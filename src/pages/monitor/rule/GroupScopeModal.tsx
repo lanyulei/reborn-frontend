@@ -197,7 +197,9 @@ export const GroupScopeModal: React.FC<{
 
           {inherited.length > 0 && (
             <>
-              <SectionTitle>{t('pages.monitor.scope.inherited')}</SectionTitle>
+              <SectionTitle style={{ margin: '24px 0 12px' }}>
+                {t('pages.monitor.scope.inherited')}
+              </SectionTitle>
               <Table<InheritedGroupRoleScope>
                 size="small"
                 rowKey={(row) => `${row.roleId}-${row.groupId}`}

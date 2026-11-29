@@ -158,7 +158,7 @@ export const PodResizeModal: React.FC<{
           {containers?.length === 0 && !error && <Empty />}
           {containers?.map((c) => (
             <div key={c.name}>
-              <SectionTitle>
+              <SectionTitle style={{ margin: '0 0 12px' }}>
                 {c.name}
                 {c.sidecar && (
                   <Tag style={{ marginInlineStart: 8 }}>Sidecar</Tag>

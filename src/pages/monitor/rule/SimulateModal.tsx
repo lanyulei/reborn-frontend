@@ -309,7 +309,9 @@ const Report: React.FC<{
           ))}
       </div>
 
-      <SectionTitle>{t('pages.monitor.rule.simulate.stages')}</SectionTitle>
+      <SectionTitle style={{ margin: '24px 0 12px' }}>
+        {t('pages.monitor.rule.simulate.stages')}
+      </SectionTitle>
       {stages.length === 0 ? (
         <span className={styles.hint}>{t('common.empty')}</span>
       ) : (
@@ -347,7 +349,9 @@ const Report: React.FC<{
         </div>
       )}
 
-      <SectionTitle>{t('pages.monitor.rule.simulate.queries')}</SectionTitle>
+      <SectionTitle style={{ margin: '24px 0 12px' }}>
+        {t('pages.monitor.rule.simulate.queries')}
+      </SectionTitle>
       <Table<SimulateQueryResult & { key: number }>
         size="small"
         rowKey="key"
@@ -395,7 +399,7 @@ const Report: React.FC<{
         ]}
       />
 
-      <SectionTitle>
+      <SectionTitle style={{ margin: '24px 0 12px' }}>
         {t('pages.monitor.rule.simulate.events', {
           shown: events.length,
           total: Math.max(result.eventTotal ?? 0, events.length),
@@ -479,7 +483,9 @@ const Report: React.FC<{
         ]}
       />
 
-      <SectionTitle>{t('pages.monitor.rule.simulate.recipients')}</SectionTitle>
+      <SectionTitle style={{ margin: '24px 0 12px' }}>
+        {t('pages.monitor.rule.simulate.recipients')}
+      </SectionTitle>
       <Recipients
         refs={recipients}
         emptyText={t('pages.monitor.rule.simulate.recipients.empty')}
@@ -490,7 +496,7 @@ const Report: React.FC<{
         </div>
       ))}
 
-      <SectionTitle>
+      <SectionTitle style={{ margin: '24px 0 12px' }}>
         {t('pages.monitor.rule.simulate.subscriptions')}
       </SectionTitle>
       {subscriptions.length === 0 ? (
@@ -515,7 +521,9 @@ const Report: React.FC<{
         </div>
       )}
 
-      <SectionTitle>{t('pages.monitor.rule.simulate.escalation')}</SectionTitle>
+      <SectionTitle style={{ margin: '24px 0 12px' }}>
+        {t('pages.monitor.rule.simulate.escalation')}
+      </SectionTitle>
       {escalation.length === 0 ? (
         <span className={styles.hint}>
           {t('pages.monitor.rule.simulate.escalation.empty')}

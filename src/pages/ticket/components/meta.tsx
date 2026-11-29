@@ -106,7 +106,7 @@ const MULTIPLE_MAX = 50;
 /** 表单里的分组标题（独占一行） */
 export const renderFormGroup = (title: string): React.ReactNode => (
   <Col span={24}>
-    <SectionTitle>{title}</SectionTitle>
+    <SectionTitle style={{ margin: '0 0 12px' }}>{title}</SectionTitle>
   </Col>
 );
 

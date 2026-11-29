@@ -306,7 +306,9 @@ const ChangeDetail: React.FC<{ id: string; onClose: () => void }> = ({
           )}
           {params && (
             <>
-              <SectionTitle>{t('pages.k8s.changeOrder.params')}</SectionTitle>
+              <SectionTitle style={{ margin: '24px 0 12px' }}>
+                {t('pages.k8s.changeOrder.params')}
+              </SectionTitle>
               <Typography.Paragraph className={styles.codeBlock}>
                 {params}
               </Typography.Paragraph>
@@ -314,7 +316,9 @@ const ChangeDetail: React.FC<{ id: string; onClose: () => void }> = ({
           )}
           {(change.items?.length ?? 0) > 0 && (
             <>
-              <SectionTitle>{t('pages.k8s.changeOrder.items')}</SectionTitle>
+              <SectionTitle style={{ margin: '24px 0 12px' }}>
+                {t('pages.k8s.changeOrder.items')}
+              </SectionTitle>
               {change.kind === 1 && (
                 <Typography.Paragraph type="secondary">
                   {t('pages.k8s.changeOrder.items.hint')}

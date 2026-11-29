@@ -59,7 +59,9 @@ export const AlertIncidentBlock: React.FC<{ alert: MonitorAlert }> = ({
 
   return (
     <>
-      <SectionTitle>{t('pages.incident.alertBlock.title')}</SectionTitle>
+      <SectionTitle style={{ margin: '24px 0 12px' }}>
+        {t('pages.incident.alertBlock.title')}
+      </SectionTitle>
       {items.length === 0 ? (
         <Typography.Text type="secondary">
           {t('pages.incident.alertBlock.none')}

@@ -27,7 +27,10 @@ export const RuleEffectiveSection: React.FC = () => {
 
   return (
     <>
-      <SectionTitle>{t('pages.monitor.rule.section.effective')}</SectionTitle>
+      {/* 分组间距统一 24px：标题顶边距归零（同 RuleQuerySection） */}
+      <SectionTitle style={{ margin: '0 0 12px' }}>
+        {t('pages.monitor.rule.section.effective')}
+      </SectionTitle>
       <Form.Item
         name="effectiveMode"
         label={t('pages.monitor.rule.form.effectiveMode')}

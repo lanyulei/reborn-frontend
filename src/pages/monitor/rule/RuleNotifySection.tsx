@@ -98,7 +98,10 @@ export const RuleNotifySection: React.FC<{
   return (
     <>
       <Col span={24}>
-        <SectionTitle>{t('pages.monitor.rule.section.notify')}</SectionTitle>
+        {/* 分组间距统一 24px：标题顶边距归零（同其他分组，间距由上一内容的收尾 margin 提供） */}
+        <SectionTitle style={{ margin: '0 0 12px' }}>
+          {t('pages.monitor.rule.section.notify')}
+        </SectionTitle>
         <Alert
           type="info"
           showIcon

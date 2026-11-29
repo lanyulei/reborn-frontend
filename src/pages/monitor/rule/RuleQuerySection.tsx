@@ -54,7 +54,10 @@ export const RuleQuerySection: React.FC<{
   return (
     <>
       <Col span={24}>
-        <SectionTitle>{t('pages.monitor.rule.section.query')}</SectionTitle>
+        {/* 分组间距统一 24px：标题顶边距归零，间距由上一内容的收尾 margin 提供 */}
+        <SectionTitle style={{ margin: '0 0 12px' }}>
+          {t('pages.monitor.rule.section.query')}
+        </SectionTitle>
       </Col>
       <ProFormRadio.Group
         name="datasourceScope"

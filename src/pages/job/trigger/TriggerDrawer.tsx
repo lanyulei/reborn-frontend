@@ -242,7 +242,7 @@ export const TriggerDrawer: React.FC<{
           current === 2 ? (
             <>
               <Col span={24}>
-                <SectionTitle>
+                <SectionTitle style={{ margin: '0 0 12px' }}>
                   {t('pages.job.trigger.section.alert')}
                 </SectionTitle>
               </Col>
@@ -333,7 +333,7 @@ export const TriggerDrawer: React.FC<{
           ) : (
             <>
               <Col span={24}>
-                <SectionTitle>
+                <SectionTitle style={{ margin: '0 0 12px' }}>
                   {t('pages.job.trigger.section.api')}
                 </SectionTitle>
               </Col>
@@ -399,7 +399,9 @@ export const TriggerDrawer: React.FC<{
         }}
       />
       <Col span={24}>
-        <SectionTitle>{t('pages.job.schedule.section.params')}</SectionTitle>
+        <SectionTitle style={{ margin: '0 0 12px' }}>
+          {t('pages.job.schedule.section.params')}
+        </SectionTitle>
         <TemplateParams
           templateId={templateId}
           saved={

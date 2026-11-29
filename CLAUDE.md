@@ -10,6 +10,8 @@ Ant Design Pro — React enterprise boilerplate on Umi Max v4, antd v6, ProCompo
 
 Other: `npm run openapi` (regenerate `src/services/`), `npm run simple` (**irreversible** — commit first), `npm run biome` (auto-fix), `npm run tsc` (type-check only).
 
+All `max` scripts carry `DID_YOU_KNOW=none` (official preset-umi switch) to silence the "[你知道吗？]" startup tips — don't remove it; new `max` invocations should carry it too.
+
 ## Critical Rules
 
 - **Never edit `src/services/ant-design-pro/`** — auto-generated, regenerate with `npm run openapi`

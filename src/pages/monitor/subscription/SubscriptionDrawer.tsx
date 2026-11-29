@@ -234,7 +234,7 @@ export const SubscriptionDrawer: React.FC<SubscriptionDrawerProps> = ({
         />
 
         <Col span={24}>
-          <SectionTitle>
+          <SectionTitle style={{ margin: '0 0 12px' }}>
             {t('pages.monitor.subscription.section.filter')}
           </SectionTitle>
           <Form.Item
@@ -365,7 +365,7 @@ export const SubscriptionDrawer: React.FC<SubscriptionDrawerProps> = ({
         </ProFormDependency>
 
         <Col span={24}>
-          <SectionTitle>
+          <SectionTitle style={{ margin: '0 0 12px' }}>
             {t('pages.monitor.subscription.section.receiver')}
           </SectionTitle>
           <TargetsFailedAlert targets={targets} />

@@ -314,7 +314,9 @@ export const MuteDrawer: React.FC<MuteDrawerProps> = ({
         />
 
         <Col span={24}>
-          <SectionTitle>{t('pages.monitor.mute.section.match')}</SectionTitle>
+          <SectionTitle style={{ margin: '0 0 12px' }}>
+            {t('pages.monitor.mute.section.match')}
+          </SectionTitle>
           <Form.Item
             name="ruleIds"
             label={t('pages.monitor.common.rules')}
@@ -368,7 +370,7 @@ export const MuteDrawer: React.FC<MuteDrawerProps> = ({
           >
             <MatchersEditor />
           </Form.Item>
-          <SectionTitle>
+          <SectionTitle style={{ margin: '0 0 12px' }}>
             {t('pages.monitor.mute.section.behaviour')}
           </SectionTitle>
         </Col>

@@ -413,7 +413,9 @@ export const ProfileDrawer: React.FC<{
         colProps={HALF}
       />
 
-      <SectionTitle>{t('pages.agent.profile.section.scope')}</SectionTitle>
+      <SectionTitle style={{ margin: '0 0 12px' }}>
+        {t('pages.agent.profile.section.scope')}
+      </SectionTitle>
       <ProFormCheckbox.Group
         name="severities"
         label={t('pages.agent.profile.severities')}
@@ -448,7 +450,9 @@ export const ProfileDrawer: React.FC<{
         extra={t('pages.agent.profile.hourlyLimitHint')}
       />
 
-      <SectionTitle>{t('pages.agent.profile.section.stages')}</SectionTitle>
+      <SectionTitle style={{ margin: '0 0 12px' }}>
+        {t('pages.agent.profile.section.stages')}
+      </SectionTitle>
       <Col span={24}>
         <div className={styles.hint} style={{ marginBottom: 8 }}>
           {t('pages.agent.profile.stage.toolsHint')}
@@ -492,7 +496,9 @@ export const ProfileDrawer: React.FC<{
         }}
       </ProFormDependency>
 
-      <SectionTitle>{t('pages.agent.profile.section.budget')}</SectionTitle>
+      <SectionTitle style={{ margin: '0 0 12px' }}>
+        {t('pages.agent.profile.section.budget')}
+      </SectionTitle>
       <ProFormDigit
         name={['budget', 'maxSteps']}
         label={t('pages.agent.profile.budget.maxSteps')}
@@ -530,7 +536,7 @@ export const ProfileDrawer: React.FC<{
         {({ kind }) =>
           kind === 'postmortem' ? null : (
             <>
-              <SectionTitle>
+              <SectionTitle style={{ margin: '0 0 12px' }}>
                 {t('pages.agent.profile.section.auto')}
               </SectionTitle>
               <ProFormSwitch

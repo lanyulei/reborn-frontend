@@ -456,7 +456,7 @@ export const EscalationDrawer: React.FC<EscalationDrawerProps> = ({
       />
 
       <Col span={24}>
-        <SectionTitle>
+        <SectionTitle style={{ margin: '0 0 12px' }}>
           {t('pages.monitor.escalation.section.levels')}
         </SectionTitle>
         <TargetsFailedAlert targets={targets} />

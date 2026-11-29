@@ -228,7 +228,10 @@ export const RuleDrawer: React.FC<RuleDrawerProps> = ({
       >
         {/* ---------- 基本信息 ---------- */}
         <Col span={24}>
-          <SectionTitle>{t('pages.monitor.rule.section.basic')}</SectionTitle>
+          {/* 首组标题去掉顶边距：抽屉 body 自带内边距，标题再顶开一段会与其他抽屉的首行不齐 */}
+          <SectionTitle style={{ margin: '0 0 12px' }}>
+            {t('pages.monitor.rule.section.basic')}
+          </SectionTitle>
         </Col>
         <ProFormText
           name="name"
@@ -307,9 +310,14 @@ export const RuleDrawer: React.FC<RuleDrawerProps> = ({
         {/* ---------- 生效范围 ---------- */}
         <Col span={24}>
           <RuleEffectiveSection />
+        </Col>
 
-          {/* ---------- 事件内容 ---------- */}
-          <SectionTitle>{t('pages.monitor.rule.section.content')}</SectionTitle>
+        {/* ---------- 事件内容 ---------- */}
+        <Col span={24}>
+          {/* 分组间距统一 24px：标题顶边距归零（同其他分组，间距由上一内容的收尾 margin 提供） */}
+          <SectionTitle style={{ margin: '0 0 12px' }}>
+            {t('pages.monitor.rule.section.content')}
+          </SectionTitle>
           <Form.Item
             name="annotations"
             label={t('pages.monitor.rule.form.annotations')}

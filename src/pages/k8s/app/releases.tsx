@@ -607,7 +607,9 @@ const ReleaseDrawer: React.FC<{
                       },
                     ]}
                   />
-                  <SectionTitle>{t('pages.k8s.app.resources')}</SectionTitle>
+                  <SectionTitle style={{ margin: '24px 0 12px' }}>
+                    {t('pages.k8s.app.resources')}
+                  </SectionTitle>
                   <Table
                     size="small"
                     rowKey={(row) =>
@@ -648,7 +650,9 @@ const ReleaseDrawer: React.FC<{
                   />
                   {data.notes && (
                     <>
-                      <SectionTitle>NOTES</SectionTitle>
+                      <SectionTitle style={{ margin: '24px 0 12px' }}>
+                        NOTES
+                      </SectionTitle>
                       <NotesBlock text={data.notes} />
                     </>
                   )}

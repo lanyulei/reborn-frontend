@@ -247,7 +247,9 @@ export const RuleDrawer: React.FC<{
         fieldProps={{ rows: 2, maxLength: INCIDENT_LIMITS.descriptionMax }}
       />
 
-      <SectionTitle>{t('pages.incident.rule.section.match')}</SectionTitle>
+      <SectionTitle style={{ margin: '24px 0 12px' }}>
+        {t('pages.incident.rule.section.match')}
+      </SectionTitle>
       <ProFormSelect
         name={['match', 'minSeverity']}
         label={t('pages.incident.rule.minSeverity')}
@@ -319,7 +321,7 @@ export const RuleDrawer: React.FC<{
         </Form.Item>
       </Col>
 
-      <SectionTitle>
+      <SectionTitle style={{ margin: '24px 0 12px' }}>
         {t('pages.incident.rule.section.correlation')}
       </SectionTitle>
       <ProFormSelect
@@ -372,7 +374,9 @@ export const RuleDrawer: React.FC<{
         extra={t('pages.incident.rule.minCisHint')}
       />
 
-      <SectionTitle>{t('pages.incident.rule.section.incident')}</SectionTitle>
+      <SectionTitle style={{ margin: '24px 0 12px' }}>
+        {t('pages.incident.rule.section.incident')}
+      </SectionTitle>
       <ProFormSelect
         name={['incident', 'severity']}
         label={t('pages.incident.field.severity')}
@@ -413,7 +417,9 @@ export const RuleDrawer: React.FC<{
         extra={t('pages.incident.rule.businessLabelHint')}
       />
 
-      <SectionTitle>{t('pages.incident.rule.section.response')}</SectionTitle>
+      <SectionTitle style={{ margin: '24px 0 12px' }}>
+        {t('pages.incident.rule.section.response')}
+      </SectionTitle>
       <ProFormSelect
         name={['response', 'commanderScheduleId']}
         label={t('pages.incident.rule.commanderSchedule')}
@@ -477,7 +483,9 @@ export const RuleDrawer: React.FC<{
         extra={t('pages.incident.business.groupsHint')}
       />
 
-      <SectionTitle>{t('pages.incident.rule.section.action')}</SectionTitle>
+      <SectionTitle style={{ margin: '24px 0 12px' }}>
+        {t('pages.incident.rule.section.action')}
+      </SectionTitle>
       <ProFormSelect
         name={['action', 'playbookId']}
         label={t('pages.incident.proposal.playbook')}
@@ -528,7 +536,9 @@ export const RuleDrawer: React.FC<{
 
       {test.result && (
         <Col span={24}>
-          <SectionTitle>{t('pages.incident.rule.testResult')}</SectionTitle>
+          <SectionTitle style={{ margin: '24px 0 12px' }}>
+            {t('pages.incident.rule.testResult')}
+          </SectionTitle>
           <div className={styles.hint} style={{ marginBottom: 8 }}>
             {t('pages.incident.rule.testSummary', {
               scanned: test.result.scanned ?? 0,

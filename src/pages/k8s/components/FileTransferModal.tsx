@@ -151,7 +151,9 @@ export const FileTransferModal: React.FC<{
             />
           </Form.Item>
         )}
-        <SectionTitle>{t('pages.k8s.file.download')}</SectionTitle>
+        <SectionTitle style={{ margin: '0 0 12px' }}>
+          {t('pages.k8s.file.download')}
+        </SectionTitle>
         <Form.Item
           label={t('pages.k8s.file.download.path')}
           validateStatus={downloadError ? 'error' : undefined}
@@ -176,7 +178,9 @@ export const FileTransferModal: React.FC<{
           {t('pages.k8s.file.download')}
         </Button>
 
-        <SectionTitle>{t('pages.k8s.file.upload')}</SectionTitle>
+        <SectionTitle style={{ margin: '0 0 12px' }}>
+          {t('pages.k8s.file.upload')}
+        </SectionTitle>
         <Form.Item
           label={t('pages.k8s.file.upload.dir')}
           validateStatus={uploadError ? 'error' : undefined}

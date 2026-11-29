@@ -74,7 +74,9 @@ export const HandleBlock: React.FC<{
   const mute = canViewRule ? muteText(alert, t) : alert.muteName;
   return (
     <>
-      <SectionTitle>{t('pages.monitor.alert.section.handle')}</SectionTitle>
+      <SectionTitle style={{ margin: '24px 0 12px' }}>
+        {t('pages.monitor.alert.section.handle')}
+      </SectionTitle>
       <Descriptions
         bordered
         size="small"
@@ -197,7 +199,9 @@ export const CIBlock: React.FC<{
   const ciName = ci.name || ci.id;
   return (
     <>
-      <SectionTitle>{t('pages.monitor.alert.ci.title')}</SectionTitle>
+      <SectionTitle style={{ margin: '24px 0 12px' }}>
+        {t('pages.monitor.alert.ci.title')}
+      </SectionTitle>
       <Descriptions
         bordered
         size="small"
@@ -283,7 +287,9 @@ export const CIBlock: React.FC<{
         ]}
       />
 
-      <SectionTitle>{t('pages.monitor.alert.impact.title')}</SectionTitle>
+      <SectionTitle style={{ margin: '24px 0 12px' }}>
+        {t('pages.monitor.alert.impact.title')}
+      </SectionTitle>
       {impact.length === 0 ? (
         <span className={styles.hint}>
           {t('pages.monitor.alert.impact.empty')}
@@ -355,7 +361,9 @@ export const TicketBlock: React.FC<{
       : undefined;
   return (
     <>
-      <SectionTitle>{t('pages.monitor.alert.section.linked')}</SectionTitle>
+      <SectionTitle style={{ margin: '24px 0 12px' }}>
+        {t('pages.monitor.alert.section.linked')}
+      </SectionTitle>
       <Descriptions
         bordered
         size="small"

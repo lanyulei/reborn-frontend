@@ -84,14 +84,15 @@ export const InhibitPreviewModal: React.FC<{
       destroyOnHidden
       onCancel={onClose}
     >
-      <SectionTitle>
+      {/* 容器首个标题贴顶：顶边距归零（后续分组由标题自带 24px 顶边距） */}
+      <SectionTitle style={{ margin: '0 0 12px' }}>
         {t('pages.monitor.inhibit.preview.sources', {
           total: result?.sourceTotal ?? 0,
           shown: sources.length,
         })}
       </SectionTitle>
       <AlertTable alerts={sources} />
-      <SectionTitle>
+      <SectionTitle style={{ margin: '24px 0 12px' }}>
         {t('pages.monitor.inhibit.preview.targets', {
           total: result?.targetTotal ?? 0,
           shown: targets.length,

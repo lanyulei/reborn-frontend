@@ -270,7 +270,10 @@ export const EvalRecordsDrawer: React.FC<{
       destroyOnHidden
       onClose={onClose}
     >
-      <SectionTitle>{t('pages.monitor.rule.eval.tasks')}</SectionTitle>
+      {/* 容器首个标题贴顶：顶边距归零（后续分组由标题自带 24px 顶边距） */}
+      <SectionTitle style={{ margin: '0 0 12px' }}>
+        {t('pages.monitor.rule.eval.tasks')}
+      </SectionTitle>
       <Table<RuleEvalTask>
         size="small"
         rowKey="datasourceId"
@@ -319,7 +322,9 @@ export const EvalRecordsDrawer: React.FC<{
         ]}
       />
 
-      <SectionTitle>{t('pages.monitor.rule.eval.records')}</SectionTitle>
+      <SectionTitle style={{ margin: '24px 0 12px' }}>
+        {t('pages.monitor.rule.eval.records')}
+      </SectionTitle>
       <ProTable<RuleEvalRecord>
         rowKey="id"
         search={{ labelWidth: 'auto' }}

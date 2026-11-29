@@ -373,7 +373,9 @@ export const RecordDrawer: React.FC<RecordDrawerProps> = ({
       />
 
       <Col span={24}>
-        <SectionTitle>{t('pages.monitor.record.section.query')}</SectionTitle>
+        <SectionTitle style={{ margin: '0 0 12px' }}>
+          {t('pages.monitor.record.section.query')}
+        </SectionTitle>
       </Col>
       <Col span={24}>
         <Form.Item

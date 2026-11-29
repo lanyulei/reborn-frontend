@@ -378,7 +378,9 @@ const ScheduleDrawer: React.FC<{
         }}
       />
       <Col span={24}>
-        <SectionTitle>{t('pages.job.schedule.section.params')}</SectionTitle>
+        <SectionTitle style={{ margin: '0 0 12px' }}>
+          {t('pages.job.schedule.section.params')}
+        </SectionTitle>
         <TemplateParams
           templateId={templateId}
           saved={

@@ -565,7 +565,9 @@ const NamespaceCreate: React.FC<{ onDone: () => void }> = ({ onDone }) => {
           >
             <Input maxLength={63} />
           </Form.Item>
-          <SectionTitle>{t('pages.k8s.namespace.quota')}</SectionTitle>
+          <SectionTitle style={{ margin: '0 0 12px' }}>
+            {t('pages.k8s.namespace.quota')}
+          </SectionTitle>
           <Typography.Paragraph type="secondary">
             {t('pages.k8s.namespace.quota.hint')}
           </Typography.Paragraph>
@@ -576,7 +578,9 @@ const NamespaceCreate: React.FC<{ onDone: () => void }> = ({ onDone }) => {
             {field('memoryLimits', '32Gi')}
             {field('pods', '100')}
           </div>
-          <SectionTitle>{t('pages.k8s.namespace.limitRange')}</SectionTitle>
+          <SectionTitle style={{ margin: '0 0 12px' }}>
+            {t('pages.k8s.namespace.limitRange')}
+          </SectionTitle>
           <Typography.Paragraph type="secondary">
             {t('pages.k8s.namespace.limitRange.hint')}
           </Typography.Paragraph>

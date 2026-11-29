@@ -28,8 +28,11 @@ export const FoldSection: React.FC<{
 
   return (
     <Col span={24}>
-      <SectionTitle>{title}</SectionTitle>
+      {/* 分组间距统一 24px：标题顶边距归零（同 RuleQuerySection） */}
+      <SectionTitle style={{ margin: '0 0 12px' }}>{title}</SectionTitle>
+      {/* 面板自带 24px 收尾 margin：下一个分组标题顶边距已归零，间距由它单独提供 */}
       <Collapse
+        style={{ marginBottom: 24 }}
         size="small"
         data-fold={foldKey}
         activeKey={open ? [foldKey] : []}

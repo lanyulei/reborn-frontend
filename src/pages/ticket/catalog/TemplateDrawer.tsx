@@ -286,7 +286,9 @@ export const TemplateDrawer: React.FC<{
         }}
       />
       <Col span={24}>
-        <SectionTitle>{t('pages.ticket.sla.title')}</SectionTitle>
+        <SectionTitle style={{ margin: '0 0 12px' }}>
+          {t('pages.ticket.sla.title')}
+        </SectionTitle>
         <Form.Item
           name="sla"
           rules={[
@@ -321,7 +323,9 @@ export const TemplateDrawer: React.FC<{
             placeholder={t('pages.ticket.sla.escalate.placeholder')}
           />
         </Form.Item>
-        <SectionTitle>{t('pages.ticket.ciLink.title')}</SectionTitle>
+        <SectionTitle style={{ margin: '0 0 12px' }}>
+          {t('pages.ticket.ciLink.title')}
+        </SectionTitle>
       </Col>
       <ProFormRadio.Group
         name="ciLink"

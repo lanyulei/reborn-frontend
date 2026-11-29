@@ -287,7 +287,9 @@ const CredentialDrawer: React.FC<{
       </ProFormDependency>
 
       <Col span={24}>
-        <SectionTitle>{t('pages.job.credential.section.become')}</SectionTitle>
+        <SectionTitle style={{ margin: '0 0 12px' }}>
+          {t('pages.job.credential.section.become')}
+        </SectionTitle>
       </Col>
       <ProFormSelect
         name="becomeMethod"

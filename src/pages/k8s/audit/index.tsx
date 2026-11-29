@@ -200,7 +200,9 @@ const AuditDetail: React.FC<{ id: string; onClose: () => void }> = ({
           )}
           {audit.patch && (
             <>
-              <SectionTitle>{t('pages.k8s.audit.patch')}</SectionTitle>
+              <SectionTitle style={{ margin: '24px 0 12px' }}>
+                {t('pages.k8s.audit.patch')}
+              </SectionTitle>
               <Typography.Paragraph className={styles.codeBlock}>
                 {prettyJson(audit.patch)}
               </Typography.Paragraph>
@@ -208,7 +210,9 @@ const AuditDetail: React.FC<{ id: string; onClose: () => void }> = ({
           )}
           {audit.beforeYaml && audit.afterYaml ? (
             <>
-              <SectionTitle>{t('pages.k8s.audit.diff')}</SectionTitle>
+              <SectionTitle style={{ margin: '24px 0 12px' }}>
+                {t('pages.k8s.audit.diff')}
+              </SectionTitle>
               <YamlDiff
                 before={audit.beforeYaml}
                 after={audit.afterYaml}
@@ -218,7 +222,7 @@ const AuditDetail: React.FC<{ id: string; onClose: () => void }> = ({
           ) : (
             (audit.beforeYaml || audit.afterYaml) && (
               <>
-                <SectionTitle>
+                <SectionTitle style={{ margin: '24px 0 12px' }}>
                   {t(
                     audit.afterYaml
                       ? 'pages.k8s.audit.after'

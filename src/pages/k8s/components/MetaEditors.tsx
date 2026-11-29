@@ -797,12 +797,16 @@ export const NamespaceQuotaModal: React.FC<{
             />
           )}
           <Form form={form} layout="vertical" disabled={busy}>
-            <SectionTitle>{t('pages.k8s.quota.section')}</SectionTitle>
+            <SectionTitle style={{ margin: '0 0 12px' }}>
+              {t('pages.k8s.quota.section')}
+            </SectionTitle>
             <Typography.Paragraph type="secondary">
               {t('pages.k8s.namespace.quota.hint')}
             </Typography.Paragraph>
             <Row gutter={16}>{QUOTA_FIELDS.map(field)}</Row>
-            <SectionTitle>{t('pages.k8s.quota.limitRange')}</SectionTitle>
+            <SectionTitle style={{ margin: '0 0 12px' }}>
+              {t('pages.k8s.quota.limitRange')}
+            </SectionTitle>
             <Typography.Paragraph type="secondary">
               {t('pages.k8s.namespace.limitRange.hint')}
             </Typography.Paragraph>

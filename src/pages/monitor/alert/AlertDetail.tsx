@@ -227,7 +227,9 @@ export const AlertDetailView: React.FC<{
         </Flex>
       </Flex>
 
-      <SectionTitle>{t('pages.monitor.alert.section.basic')}</SectionTitle>
+      <SectionTitle style={{ margin: '24px 0 12px' }}>
+        {t('pages.monitor.alert.section.basic')}
+      </SectionTitle>
       <Descriptions
         bordered
         size="small"
@@ -327,13 +329,15 @@ export const AlertDetailView: React.FC<{
 
       <HandleBlock alert={alert} canViewRule={canViewRule === true} />
 
-      <SectionTitle>{t('pages.monitor.alert.column.labels')}</SectionTitle>
+      <SectionTitle style={{ margin: '24px 0 12px' }}>
+        {t('pages.monitor.alert.column.labels')}
+      </SectionTitle>
       <LabelTags labels={alert.labels} />
       <K8sAlertLink labels={alert.labels} />
 
       {annotations.length > 0 && (
         <>
-          <SectionTitle>
+          <SectionTitle style={{ margin: '24px 0 12px' }}>
             {t('pages.monitor.rule.form.annotations')}
           </SectionTitle>
           <Descriptions
@@ -358,7 +362,9 @@ export const AlertDetailView: React.FC<{
 
       {alert.aiSummary && (
         <>
-          <SectionTitle>{t('pages.monitor.alert.section.ai')}</SectionTitle>
+          <SectionTitle style={{ margin: '24px 0 12px' }}>
+            {t('pages.monitor.alert.section.ai')}
+          </SectionTitle>
           <div style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
             {alert.aiSummary}
           </div>
@@ -380,7 +386,9 @@ export const AlertDetailView: React.FC<{
         />
       )}
 
-      <SectionTitle>{t('pages.monitor.alert.section.expr')}</SectionTitle>
+      <SectionTitle style={{ margin: '24px 0 12px' }}>
+        {t('pages.monitor.alert.section.expr')}
+      </SectionTitle>
       <div className={styles.codeBlock}>{alert.expr}</div>
       {access.canMonitorExplore && alert.expr && alert.datasourceId && (
         <div style={{ marginTop: 8 }}>
@@ -396,7 +404,9 @@ export const AlertDetailView: React.FC<{
 
       {timeline.length > 0 ? (
         <>
-          <SectionTitle>{t('pages.monitor.alert.section.events')}</SectionTitle>
+          <SectionTitle style={{ margin: '24px 0 12px' }}>
+            {t('pages.monitor.alert.section.events')}
+          </SectionTitle>
           {isFirstNotifyUndelivered(detail) && (
             <Alert
               type="warning"
@@ -410,7 +420,7 @@ export const AlertDetailView: React.FC<{
       ) : (
         // 旧版后端没有事件时间线：退回只有通知记录的时间线
         <>
-          <SectionTitle>
+          <SectionTitle style={{ margin: '24px 0 12px' }}>
             {t('pages.monitor.alert.section.timeline')}
           </SectionTitle>
           {isFirstNotifyUndelivered(detail) ? (

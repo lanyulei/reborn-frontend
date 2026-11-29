@@ -336,7 +336,7 @@ export const InhibitDrawer: React.FC<InhibitDrawerProps> = ({
         />
 
         <Col span={24}>
-          <SectionTitle>
+          <SectionTitle style={{ margin: '0 0 12px' }}>
             {t('pages.monitor.inhibit.section.source')}
           </SectionTitle>
         </Col>
@@ -350,7 +350,7 @@ export const InhibitDrawer: React.FC<InhibitDrawerProps> = ({
         })}
 
         <Col span={24}>
-          <SectionTitle>
+          <SectionTitle style={{ margin: '0 0 12px' }}>
             {t('pages.monitor.inhibit.section.target')}
           </SectionTitle>
         </Col>
