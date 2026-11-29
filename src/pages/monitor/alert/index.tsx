@@ -953,6 +953,8 @@ const AlertList: React.FC = () => {
         size={960}
         open={!!detailId}
         destroyOnHidden
+        // 底部内边距归零：详情的吸底操作条要贴合抽屉底缘（sticky 元素画不进内边距区）
+        styles={{ body: { paddingBottom: 0 } }}
         onClose={() => {
           setDetailId(undefined);
           // 详情里可能新建了屏蔽规则：关闭后刷新列表的「已屏蔽」标记

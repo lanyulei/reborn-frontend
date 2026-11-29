@@ -116,8 +116,6 @@ export const QueriesEditor: React.FC<{
                   status={result && !result.valid ? 'error' : undefined}
                   placeholder={t('pages.monitor.rule.form.expr.placeholder')}
                   maxLength={MONITOR_LIMITS.exprMax}
-                  minRows={2}
-                  maxRows={8}
                   onChange={(expr) => update(index, { expr })}
                 />
               </div>

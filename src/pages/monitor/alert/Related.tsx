@@ -3,10 +3,11 @@
  * AI 摘要、关联工单与流程。跨域链接只在「有对应菜单权限」且「后端说当前用户能看」时给出。
  */
 import { Link, useAccess } from '@umijs/max';
-import { Badge, Descriptions, Table, Tag } from 'antd';
+import { Badge, Table, Tag } from 'antd';
 import type React from 'react';
 import { SectionTitle } from '@/components/SectionTitle';
 import { CMDB_CI_STATUS_META } from '@/pages/cmdb/components/meta';
+import { FieldList } from '@/pages/monitor/components/FieldList';
 import { TICKET_STATUS_META } from '@/pages/ticket/components/meta';
 import type { AlertDetail } from '@/services/monitor/alert';
 import type {
@@ -77,17 +78,12 @@ export const HandleBlock: React.FC<{
       <SectionTitle style={{ margin: '24px 0 12px' }}>
         {t('pages.monitor.alert.section.handle')}
       </SectionTitle>
-      <Descriptions
-        bordered
-        size="small"
-        column={2}
-        styles={{ label: { width: 120, whiteSpace: 'nowrap' } }}
+      <FieldList
         items={[
           {
-            key: 'state',
             label: t('pages.monitor.alert.column.handleState'),
-            span: 2,
-            children: (
+            full: true,
+            value: (
               <>
                 <HandleStateTags alert={alert} />
                 {!alert.handleState &&
@@ -100,14 +96,12 @@ export const HandleBlock: React.FC<{
           ...(alert.ackUserId
             ? [
                 {
-                  key: 'ackUser',
                   label: t('pages.monitor.alert.column.ackUser'),
-                  children: alert.ackUserName || alert.ackUserId,
+                  value: alert.ackUserName || alert.ackUserId,
                 },
                 {
-                  key: 'ackTime',
                   label: t('pages.monitor.alert.ackTime'),
-                  children: `${formatTime(alert.ackTime) || t('common.empty')}${t(
+                  value: `${formatTime(alert.ackTime) || t('common.empty')}${t(
                     'pages.monitor.alert.ackAfter',
                     { duration: formatDuration(alert.ackDurationS, t) },
                   )}`,
@@ -117,15 +111,13 @@ export const HandleBlock: React.FC<{
           ...(alert.closedById || alert.closeReason
             ? [
                 {
-                  key: 'closedBy',
                   label: t('pages.monitor.alert.closedBy'),
-                  children:
+                  value:
                     alert.closedByName || alert.closedById || t('common.empty'),
                 },
                 {
-                  key: 'closeReason',
                   label: t('pages.monitor.alert.close.reason'),
-                  children: (
+                  value: (
                     <span style={{ whiteSpace: 'pre-wrap' }}>
                       {alert.closeReason || t('common.empty')}
                     </span>
@@ -136,20 +128,18 @@ export const HandleBlock: React.FC<{
           ...(alert.muted && mute
             ? [
                 {
-                  key: 'mute',
                   label: t('pages.monitor.alert.mutedBy'),
-                  span: 2,
-                  children: mute,
+                  full: true,
+                  value: mute,
                 },
               ]
             : []),
           ...(alert.inhibited
             ? [
                 {
-                  key: 'inhibit',
                   label: t('pages.monitor.alert.inhibitedBy'),
-                  span: 2,
-                  children: (
+                  full: true,
+                  value: (
                     <InhibitSource
                       kind={alert.inhibitKind}
                       inhibitId={alert.inhibitId}
@@ -202,16 +192,11 @@ export const CIBlock: React.FC<{
       <SectionTitle style={{ margin: '24px 0 12px' }}>
         {t('pages.monitor.alert.ci.title')}
       </SectionTitle>
-      <Descriptions
-        bordered
-        size="small"
-        column={2}
-        styles={{ label: { width: 120, whiteSpace: 'nowrap' } }}
+      <FieldList
         items={[
           {
-            key: 'name',
             label: t('pages.monitor.alert.ci.name'),
-            children: (
+            value: (
               <>
                 <CIName ci={ci} exists={ci.exists === true} />
                 {!ci.exists && (
@@ -223,24 +208,20 @@ export const CIBlock: React.FC<{
             ),
           },
           {
-            key: 'model',
             label: t('pages.monitor.alert.ci.model'),
-            children: ci.modelName || ci.modelCode || t('common.empty'),
+            value: ci.modelName || ci.modelCode || t('common.empty'),
           },
           {
-            key: 'env',
             label: t('pages.monitor.alert.ci.env'),
-            children: ci.env || t('common.empty'),
+            value: ci.env || t('common.empty'),
           },
           {
-            key: 'owner',
             label: t('pages.monitor.alert.ci.owner'),
-            children: ci.owner || t('common.empty'),
+            value: ci.owner || t('common.empty'),
           },
           {
-            key: 'status',
             label: t('common.column.status'),
-            children: status ? (
+            value: status ? (
               <Badge
                 status={badgeStatus(status.status)}
                 text={t(status.textId)}
@@ -250,9 +231,8 @@ export const CIBlock: React.FC<{
             ),
           },
           {
-            key: 'firing',
             label: t('pages.monitor.alert.ci.firing'),
-            children: (
+            value: (
               <>
                 {ci.firingCount ?? 0}
                 {onShowCi ? (
@@ -276,10 +256,9 @@ export const CIBlock: React.FC<{
             ),
           },
           {
-            key: 'tags',
             label: t('pages.monitor.alert.ci.tags'),
-            span: 2,
-            children:
+            full: true,
+            value:
               (ci.tags ?? []).length > 0
                 ? (ci.tags ?? []).map((tag) => <Tag key={tag}>{tag}</Tag>)
                 : t('common.empty'),
@@ -364,18 +343,13 @@ export const TicketBlock: React.FC<{
       <SectionTitle style={{ margin: '24px 0 12px' }}>
         {t('pages.monitor.alert.section.linked')}
       </SectionTitle>
-      <Descriptions
-        bordered
-        size="small"
-        column={2}
-        styles={{ label: { width: 120, whiteSpace: 'nowrap' } }}
+      <FieldList
         items={[
           ...(ticket
             ? [
                 {
-                  key: 'ticket',
                   label: t('pages.monitor.alert.ticket.number'),
-                  children: (
+                  value: (
                     <>
                       <TicketLink ticket={ticket} />
                       {ticket.auto && (
@@ -387,9 +361,8 @@ export const TicketBlock: React.FC<{
                   ),
                 },
                 {
-                  key: 'ticketStatus',
                   label: t('pages.monitor.alert.ticket.status'),
-                  children: status ? (
+                  value: status ? (
                     <Badge
                       status={badgeStatus(status.status)}
                       text={t(status.textId)}
@@ -399,21 +372,19 @@ export const TicketBlock: React.FC<{
                   ),
                 },
                 {
-                  key: 'ticketTitle',
                   label: t('pages.monitor.alert.ticket.titleField'),
-                  span: 2,
+                  full: true,
                   // 无权查看该工单时后端不返回标题
-                  children: ticket.title || t('common.empty'),
+                  value: ticket.title || t('common.empty'),
                 },
               ]
             : []),
           ...(workflowInstanceId
             ? [
                 {
-                  key: 'workflow',
                   label: t('pages.monitor.alert.workflow.title'),
-                  span: 2,
-                  children: <WorkflowLink id={workflowInstanceId} />,
+                  full: true,
+                  value: <WorkflowLink id={workflowInstanceId} />,
                 },
               ]
             : []),

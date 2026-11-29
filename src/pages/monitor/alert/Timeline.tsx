@@ -3,8 +3,9 @@
  * 通知类条目（type=notification）内嵌一条通知记录，与第一期的「通知时间线」同样展示。
  * 后端新增的类型在旧前端上也要能看：不认识的类型按原样显示类型名与说明，不报错。
  */
+import { SendOutlined } from '@ant-design/icons';
 import { Link, useAccess } from '@umijs/max';
-import { Flex, Tag, Timeline } from 'antd';
+import { Flex, Tag, Timeline, Tooltip } from 'antd';
 import type React from 'react';
 import type {
   AlertEventDetail,
@@ -60,7 +61,8 @@ export const NotifyLogBody: React.FC<{ log: AlertNotifyLog }> = ({ log }) => {
               : t('pages.monitor.alert.notify.source.rule')}
         </span>
       </Flex>
-      <div style={{ marginTop: 4 }}>
+      {/* 接收方标签：共享 tagList 容器（标签间四向 4px） */}
+      <div style={{ marginTop: 4 }} className={styles.tagList}>
         {(log.recipients ?? []).length > 0 ? (
           (log.recipients ?? []).map((recipient) => (
             <Tag
@@ -79,15 +81,23 @@ export const NotifyLogBody: React.FC<{ log: AlertNotifyLog }> = ({ log }) => {
       {log.note && <div className={styles.hint}>{log.note}</div>}
       <div className={styles.hint}>
         {formatTime(log.createTime)}
+        {/* 投递入口图标化：悬停显示「投递情况 N」，与详情抽屉内其他行内图标同款 */}
         {access.canNotifyDispatch &&
           (log.notifyEventIds ?? []).map((eventId, index) => (
-            <Link
+            <Tooltip
               key={eventId}
-              to={`/notify/trace/dispatch?eventId=${eventId}`}
-              style={{ marginInlineStart: 12 }}
+              title={t('pages.monitor.alert.notify.delivery', { n: index + 1 })}
             >
-              {t('pages.monitor.alert.notify.delivery', { n: index + 1 })}
-            </Link>
+              <Link
+                to={`/notify/trace/dispatch?eventId=${eventId}`}
+                aria-label={t('pages.monitor.alert.notify.delivery', {
+                  n: index + 1,
+                })}
+                className={styles.iconAction}
+              >
+                <SendOutlined />
+              </Link>
+            </Tooltip>
           ))}
       </div>
     </>
@@ -154,9 +164,8 @@ const EventBody: React.FC<{
   switch (type) {
     case 'fire':
     case 'resolve':
-      return isSeverity(detail.severity) ? (
-        <SeverityTag severity={detail.severity} />
-      ) : null;
+      // 级别标签由 AlertTimeline 并入首行（与类型标签同行 4px 间距），这里不再单独输出
+      return null;
     case 'close':
       return (
         <>
@@ -293,17 +302,24 @@ export const AlertTimeline: React.FC<{
         const color = known(item.type)
           ? TIMELINE_TYPE_COLOR[item.type]
           : 'gray';
+        // 级别标签与类型标签同行展示（标签间四向 4px，同全站标签约定）
+        const severity =
+          (item.type === 'fire' || item.type === 'resolve') &&
+          isSeverity(item.detail?.severity)
+            ? item.detail.severity
+            : undefined;
         return {
           key: item.id,
           color,
           content: (
             <>
-              <Flex gap={8} wrap align="center">
+              <Flex gap={4} wrap align="center">
                 <Tag color={color} style={{ marginInlineEnd: 0 }}>
                   {known(item.type)
                     ? t(`pages.monitor.alert.timeline.type.${item.type}`)
                     : item.type || t('common.empty')}
                 </Tag>
+                {severity && <SeverityTag severity={severity} />}
                 {item.operator && <span>{refName(item.operator)}</span>}
               </Flex>
               <EventBody

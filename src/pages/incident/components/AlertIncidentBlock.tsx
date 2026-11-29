@@ -63,7 +63,11 @@ export const AlertIncidentBlock: React.FC<{ alert: MonitorAlert }> = ({
         {t('pages.incident.alertBlock.title')}
       </SectionTitle>
       {items.length === 0 ? (
-        <Typography.Text type="secondary">
+        /* 块级展示：inline 文字会与下方 inline-flex 的按钮组排进同一行、基线错位 */
+        <Typography.Text
+          type="secondary"
+          style={{ display: 'block', marginBottom: 8 }}
+        >
           {t('pages.incident.alertBlock.none')}
         </Typography.Text>
       ) : (

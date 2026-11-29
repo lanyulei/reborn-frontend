@@ -436,29 +436,20 @@ export const MuteDrawer: React.FC<MuteDrawerProps> = ({
                   name="range"
                   label={t('pages.monitor.mute.form.range')}
                   rules={[rules.select(t('pages.monitor.mute.form.range'))]}
-                  extra={
-                    <Space size={4} wrap style={{ marginTop: 8 }}>
-                      {QUICK_MINUTES.map((minutes) => (
-                        <Button
-                          key={minutes}
-                          size="small"
-                          onClick={() =>
-                            formRef.current?.setFieldValue('range', [
-                              dayjs(),
-                              dayjs().add(minutes, 'minute'),
-                            ])
-                          }
-                        >
-                          {t(`pages.monitor.mute.quick.${minutes}`)}
-                        </Button>
-                      ))}
-                    </Space>
-                  }
                 >
+                  {/* 快捷时长用选择面板自带的 presets（点击即填充，起点取打开面板的当下） */}
                   <DatePicker.RangePicker
                     showTime
                     allowClear={false}
                     style={{ width: '100%' }}
+                    presets={QUICK_MINUTES.map((minutes) => ({
+                      label: t(`pages.monitor.mute.quick.${minutes}`),
+                      value: () =>
+                        [dayjs(), dayjs().add(minutes, 'minute')] as [
+                          Dayjs,
+                          Dayjs,
+                        ],
+                    }))}
                   />
                 </Form.Item>
               </Col>

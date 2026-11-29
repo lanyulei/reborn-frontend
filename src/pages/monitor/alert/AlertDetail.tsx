@@ -1,21 +1,22 @@
 /**
  * 告警事件详情（列表抽屉与 /monitor/alert/:id 深链页共用）：基本信息、处理状态、标签、附加信息、
  * AI 摘要、关联资源与影响面、关联工单、触发表达式（可带到即时查询复算）、事件时间线（触发、每次
- * 通知、升级、认领、屏蔽、备注、恢复……），头部是事件操作（认领 / 转交 / 备注 / 转工单 / 手动关闭）
- * 与「屏蔽」「订阅同类告警」两个快捷入口（按该事件预填）。
+ * 通知、升级、认领、屏蔽、备注、恢复……）。事件操作（认领 / 转交 / 备注 / 转工单 / 手动关闭）
+ * 与「屏蔽」「订阅同类告警」两个快捷入口统一放在吸底操作条（居中，按该事件预填）。
  * 本组件除事件详情外不主动请求任何接口：仅作为通知对象打开的用户别的接口一概调不通。
  */
+import { HistoryOutlined, LineChartOutlined } from '@ant-design/icons';
 import { history, Link, useAccess } from '@umijs/max';
 import {
   Alert,
   Badge,
   Button,
-  Descriptions,
   Empty,
   Flex,
   Spin,
   Tag,
   Timeline,
+  Tooltip,
   Typography,
 } from 'antd';
 import dayjs from 'dayjs';
@@ -37,6 +38,7 @@ import {
 import type { MonitorAlert, RuleGroup } from '@/services/monitor/typings';
 import { usePermissions } from '@/services/system/permissions';
 import { useEnumText, useT } from '@/utils/i18n';
+import { FieldList } from '../components/FieldList';
 import {
   explorePath,
   formatDuration,
@@ -185,61 +187,37 @@ export const AlertDetailView: React.FC<{
     canViewRule && status === 1 && canQuickMute(access, has) && canManageGroup;
   const canSubscribe = canViewRule && canQuickSubscribe(access, has);
 
+  // 操作区（吸底操作条）：与头部状态行分离，统一放页脚居中
+  const visibleOps = HEADER_OPS.filter((op) => opStates[op].show);
+  const hasOps = visibleOps.length > 0 || canMute || canSubscribe;
+
   return (
     <div>
-      <Flex justify="space-between" align="center" gap={12} wrap>
-        <Flex gap={8} align="center" style={{ minWidth: 0 }}>
-          <SeverityTag severity={alert.severity} />
-          <Typography.Text strong ellipsis>
-            {alert.ruleName}
-          </Typography.Text>
-          <Badge status={STATUS_BADGE[status]} text={statusText(status)} />
-          {alert.muted && (
-            <Tag>
-              {t('pages.monitor.alert.muted')}
-              {alert.muteName ? ` · ${alert.muteName}` : ''}
-            </Tag>
-          )}
-          {alert.closing && (
-            <Tag color="warning">{t('pages.monitor.alert.closing')}</Tag>
-          )}
-        </Flex>
-        <Flex gap={8} wrap>
-          {HEADER_OPS.filter((op) => opStates[op].show).map((op) => (
-            <OpButton
-              key={op}
-              op={op}
-              state={opStates[op]}
-              loading={ops.pending === `${op}:${alert.id}`}
-              onClick={() => void ops.run(op, alert)}
-            />
-          ))}
-          {canMute && (
-            <Button onClick={() => setQuick('mute')}>
-              {t('pages.monitor.alert.action.mute')}
-            </Button>
-          )}
-          {canSubscribe && (
-            <Button onClick={() => setQuick('subscribe')}>
-              {t('pages.monitor.alert.action.subscribe')}
-            </Button>
-          )}
-        </Flex>
+      <Flex gap={8} align="center" wrap style={{ minWidth: 0 }}>
+        <SeverityTag severity={alert.severity} />
+        <Typography.Text strong ellipsis>
+          {alert.ruleName}
+        </Typography.Text>
+        <Badge status={STATUS_BADGE[status]} text={statusText(status)} />
+        {alert.muted && (
+          <Tag>
+            {t('pages.monitor.alert.muted')}
+            {alert.muteName ? ` · ${alert.muteName}` : ''}
+          </Tag>
+        )}
+        {alert.closing && (
+          <Tag color="warning">{t('pages.monitor.alert.closing')}</Tag>
+        )}
       </Flex>
 
       <SectionTitle style={{ margin: '24px 0 12px' }}>
         {t('pages.monitor.alert.section.basic')}
       </SectionTitle>
-      <Descriptions
-        bordered
-        size="small"
-        column={2}
-        styles={{ label: { width: 120, whiteSpace: 'nowrap' } }}
+      <FieldList
         items={[
           {
-            key: 'rule',
             label: t('pages.monitor.alert.column.rule'),
-            children:
+            value:
               canViewRule && alert.ruleExists && access.canMonitorRule ? (
                 <Link to={`/monitor/rule?ruleId=${alert.ruleId}`}>
                   {alert.ruleName}
@@ -256,70 +234,65 @@ export const AlertDetailView: React.FC<{
               ),
           },
           {
-            key: 'group',
             label: t('pages.monitor.common.group'),
-            children: alert.groupName || t('common.empty'),
+            value: alert.groupName || t('common.empty'),
           },
           {
-            key: 'datasource',
             label: t('pages.monitor.common.datasource'),
-            children: alert.datasourceName || t('common.empty'),
+            value: alert.datasourceName || t('common.empty'),
           },
           {
-            key: 'duration',
             label: t('pages.monitor.alert.column.duration'),
-            children: formatDuration(alert.durationS, t),
+            value: formatDuration(alert.durationS, t),
           },
           {
-            key: 'value',
             label: t('pages.monitor.alert.column.value'),
-            children: formatValue(alert.value) || t('common.empty'),
+            value: formatValue(alert.value) || t('common.empty'),
           },
           {
-            key: 'recoveryValue',
             label: t('pages.monitor.alert.recoveryValue'),
-            children: formatValue(alert.recoveryValue) || t('common.empty'),
+            value: formatValue(alert.recoveryValue) || t('common.empty'),
           },
           {
-            key: 'firstFireTime',
             label: t('pages.monitor.alert.column.firstFireTime'),
-            children: formatTime(alert.firstFireTime) || t('common.empty'),
+            value: formatTime(alert.firstFireTime) || t('common.empty'),
           },
           {
-            key: 'lastFireTime',
             label: t('pages.monitor.alert.lastFireTime'),
-            children: formatTime(alert.lastFireTime) || t('common.empty'),
+            value: formatTime(alert.lastFireTime) || t('common.empty'),
           },
           {
-            key: 'resolveTime',
             label: t('pages.monitor.alert.column.resolveTime'),
-            children: formatTime(alert.resolveTime) || t('common.empty'),
+            value: formatTime(alert.resolveTime) || t('common.empty'),
           },
           {
-            key: 'notifyCount',
             label: t('pages.monitor.alert.column.notifyCount'),
-            children: `${alert.notifyCount ?? 0}${
+            value: `${alert.notifyCount ?? 0}${
               alert.lastNotifyTime
                 ? ` · ${formatTime(alert.lastNotifyTime)}`
                 : ''
             }`,
           },
           {
-            key: 'fingerprint',
             label: t('pages.monitor.alert.fingerprint'),
-            span: 2,
-            children: (
+            full: true,
+            value: (
               <>
                 <Typography.Text copyable className={styles.code}>
                   {alert.fingerprint}
                 </Typography.Text>
                 {onShowHistory && alert.fingerprint && (
-                  <a
-                    style={{ marginInlineStart: 12 }}
-                    onClick={() => onShowHistory(alert.fingerprint as string)}
-                  >
-                    {t('pages.monitor.alert.sameObject')}
-                  </a>
+                  <Tooltip title={t('pages.monitor.alert.sameObject')}>
+                    {/* 与 Typography 复制图标同款形态：裸图标按钮（主题蓝、悬停变色，无背景块） */}
+                    <button
+                      type="button"
+                      aria-label={t('pages.monitor.alert.sameObject')}
+                      className={styles.iconAction}
+                      onClick={() => onShowHistory(alert.fingerprint as string)}
+                    >
+                      <HistoryOutlined />
+                    </button>
+                  </Tooltip>
                 )}
               </>
             ),
@@ -340,15 +313,11 @@ export const AlertDetailView: React.FC<{
           <SectionTitle style={{ margin: '24px 0 12px' }}>
             {t('pages.monitor.rule.form.annotations')}
           </SectionTitle>
-          <Descriptions
-            bordered
-            size="small"
+          <FieldList
             column={1}
-            styles={{ label: { width: 160 } }}
             items={annotations.map(([key, value]) => ({
-              key,
               label: key,
-              children: isHttpUrl(value) ? (
+              value: isHttpUrl(value) ? (
                 <a href={value} target="_blank" rel="noopener noreferrer">
                   {value}
                 </a>
@@ -389,18 +358,26 @@ export const AlertDetailView: React.FC<{
       <SectionTitle style={{ margin: '24px 0 12px' }}>
         {t('pages.monitor.alert.section.expr')}
       </SectionTitle>
-      <div className={styles.codeBlock}>{alert.expr}</div>
-      {access.canMonitorExplore && alert.expr && alert.datasourceId && (
-        <div style={{ marginTop: 8 }}>
-          <a
-            onClick={() =>
-              history.push(explorePath(alert.datasourceId, alert.expr))
-            }
-          >
-            {t('pages.monitor.alert.openExplore')}
-          </a>
-        </div>
-      )}
+      {/* 表达式与「在即时查询中打开」图标同行：图标贴在语句行尾（多行表达式时贴块右上角） */}
+      <div className={styles.codeBlock}>
+        <Flex gap={8} align="center">
+          <span style={{ flex: 1, minWidth: 0 }}>{alert.expr}</span>
+          {access.canMonitorExplore && alert.expr && alert.datasourceId && (
+            <Tooltip title={t('pages.monitor.alert.openExplore')}>
+              <button
+                type="button"
+                aria-label={t('pages.monitor.alert.openExplore')}
+                className={styles.iconAction}
+                onClick={() =>
+                  history.push(explorePath(alert.datasourceId, alert.expr))
+                }
+              >
+                <LineChartOutlined />
+              </button>
+            </Tooltip>
+          )}
+        </Flex>
+      </div>
 
       {timeline.length > 0 ? (
         <>
@@ -444,6 +421,31 @@ export const AlertDetailView: React.FC<{
             />
           )}
         </>
+      )}
+
+      {/* ---------- 操作区：吸底、居中（与分组内容分离，滚到底部时贴合抽屉底缘） ---------- */}
+      {hasOps && (
+        <Flex className={styles.opsFooter}>
+          {visibleOps.map((op) => (
+            <OpButton
+              key={op}
+              op={op}
+              state={opStates[op]}
+              loading={ops.pending === `${op}:${alert.id}`}
+              onClick={() => void ops.run(op, alert)}
+            />
+          ))}
+          {canMute && (
+            <Button onClick={() => setQuick('mute')}>
+              {t('pages.monitor.alert.action.mute')}
+            </Button>
+          )}
+          {canSubscribe && (
+            <Button onClick={() => setQuick('subscribe')}>
+              {t('pages.monitor.alert.action.subscribe')}
+            </Button>
+          )}
+        </Flex>
       )}
 
       {ops.dialogs}

@@ -350,8 +350,6 @@ export const RuleDrawer: React.FC<RuleDrawerProps> = ({
           >
             <PromqlEditor
               placeholder={'cpu_usage{instance="{{ $labels.instance }}"}'}
-              minRows={1}
-              maxRows={6}
               maxLength={MONITOR_LIMITS.exprMax}
             />
           </Form.Item>

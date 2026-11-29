@@ -172,8 +172,8 @@ export const PromqlEditor: React.FC<{
   onChange,
   placeholder,
   maxLength,
-  minRows = 2,
-  maxRows = 10,
+  minRows = 1,
+  maxRows = 5,
   status,
   datasourceId,
 }) => {

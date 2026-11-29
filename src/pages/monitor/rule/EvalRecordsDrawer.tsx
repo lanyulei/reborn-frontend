@@ -7,6 +7,7 @@ import type { ProColumns } from '@ant-design/pro-components';
 import { ProTable } from '@ant-design/pro-components';
 import { Link } from '@umijs/max';
 import { Alert, Drawer, Table, Tag, Tooltip } from 'antd';
+import { createStyles } from 'antd-style';
 import type React from 'react';
 import { useEffect, useState } from 'react';
 import { SectionTitle } from '@/components/SectionTitle';
@@ -31,6 +32,16 @@ import { EVAL_STATUS_META, EVAL_STEP_META } from '../components/meta';
 import { useMonitorStyles } from '../components/styles';
 import { LabelTags, SeverityTag } from '../components/tags';
 
+/** 仅本抽屉生效的样式（不影响其他页面的 QueryFilter） */
+const useStyles = createStyles(({ css }) => ({
+  /** 搜索框容器：顶部收窄到 8px、无左右/底部留白（选择器双写类名压过 pro 自身的 padding 规则） */
+  filterScope: css`
+    .ant-pro-query-filter.ant-pro-query-filter {
+      padding: 8px 0 0;
+    }
+  `,
+}));
+
 /** 判定记录里不会出现「未评估」 */
 const { 0: _unevaluated, ...RECORD_STATUS_META } = EVAL_STATUS_META;
 
@@ -39,6 +50,7 @@ export const EvalRecordsDrawer: React.FC<{
   onClose: () => void;
 }> = ({ rule, onClose }) => {
   const t = useT();
+  const { styles: filterStyles } = useStyles();
   const { styles } = useMonitorStyles();
   const recordStatusEnum = useValueEnum(RECORD_STATUS_META);
   const statusText = useEnumText(EVAL_STATUS_META);
@@ -325,35 +337,37 @@ export const EvalRecordsDrawer: React.FC<{
       <SectionTitle style={{ margin: '24px 0 12px' }}>
         {t('pages.monitor.rule.eval.records')}
       </SectionTitle>
-      <ProTable<RuleEvalRecord>
-        rowKey="id"
-        search={{ labelWidth: 'auto' }}
-        options={false}
-        columns={columns}
-        columnEmptyText={t('common.empty')}
-        scroll={{ x: 'max-content' }}
-        expandable={{
-          expandedRowRender: expanded,
-          rowExpandable: (record) =>
-            (record.queries ?? []).length > 0 ||
-            (record.points ?? []).length > 0,
-        }}
-        pagination={{ defaultPageSize: 20 }}
-        request={async (params) =>
-          toTableResult(
-            await listRuleEvalRecords(rule.id, {
-              page: params.current,
-              pageSize: params.pageSize,
-              datasourceId: params.datasourceId || undefined,
-              status: params.status
-                ? (Number(params.status) as Exclude<MonitorEvalStatus, 0>)
-                : undefined,
-              evalTimeStart: params.evalTimeStart,
-              evalTimeEnd: params.evalTimeEnd,
-            }),
-          )
-        }
-      />
+      <div className={filterStyles.filterScope}>
+        <ProTable<RuleEvalRecord>
+          rowKey="id"
+          search={{ labelWidth: 'auto' }}
+          options={false}
+          columns={columns}
+          columnEmptyText={t('common.empty')}
+          scroll={{ x: 'max-content' }}
+          expandable={{
+            expandedRowRender: expanded,
+            rowExpandable: (record) =>
+              (record.queries ?? []).length > 0 ||
+              (record.points ?? []).length > 0,
+          }}
+          pagination={{ defaultPageSize: 20 }}
+          request={async (params) =>
+            toTableResult(
+              await listRuleEvalRecords(rule.id, {
+                page: params.current,
+                pageSize: params.pageSize,
+                datasourceId: params.datasourceId || undefined,
+                status: params.status
+                  ? (Number(params.status) as Exclude<MonitorEvalStatus, 0>)
+                  : undefined,
+                evalTimeStart: params.evalTimeStart,
+                evalTimeEnd: params.evalTimeEnd,
+              }),
+            )
+          }
+        />
+      </div>
     </Drawer>
   );
 };

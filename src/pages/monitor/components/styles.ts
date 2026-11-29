@@ -182,22 +182,53 @@ export const useMonitorStyles = createStyles(({ token, css }) => ({
     align-items: flex-start;
     margin-bottom: 8px;
   `,
-  /** 一组 Tag 的容器（标签集 / 引用对象 / 匹配条件），可换行 */
+  /** 详情里与 Typography 复制图标同款的行内图标按钮（主题蓝、悬停变链接悬停色、无背景） */
+  iconAction: css`
+    margin-inline-start: 8px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: ${token.colorPrimary};
+    font-size: 12px;
+    line-height: 1;
+    cursor: pointer;
+    transition: color 0.3s;
+    &:hover {
+      color: ${token.colorLinkHover};
+    }
+  `,
+  /** 一组 Tag 的容器（标签集 / 引用对象 / 匹配条件），可换行；标签间四向 4px（antd v6 的 Tag 无默认外边距） */
   tagList: css`
     display: inline-flex;
     flex-wrap: wrap;
-    gap: 4px 0;
+    gap: 4px;
   `,
   /** 「+N」悬停展开的全部 Tag */
   tagListPopover: css`
     display: flex;
     flex-wrap: wrap;
-    gap: 4px 0;
+    gap: 4px;
     max-width: 480px;
   `,
   hint: css`
     color: ${token.colorTextTertiary};
     font-size: ${token.fontSizeSM}px;
+  `,
+  /** 详情抽屉的吸底操作条：居中、横跨 body 全宽（负 margin 抵消 body 左右内边距）。
+    宿主容器须把 padding-bottom 归零（sticky 元素画不进内边距区，靠负 margin 抵消不掉），
+    操作条的下内边距(12px)即视觉底距 */
+  opsFooter: css`
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin: 16px -24px 0;
+    padding: 12px 24px;
+    background: ${token.colorBgContainer};
+    border-top: 1px solid ${token.colorBorderSecondary};
   `,
   expired: css`
     color: ${token.colorTextTertiary};

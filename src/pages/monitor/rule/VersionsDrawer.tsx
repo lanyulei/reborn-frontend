@@ -28,6 +28,12 @@ import { useWindowText } from '../components/TimeWindowsEditor';
 import { type SpecField, specFields } from './specFields';
 
 const useStyles = createStyles(({ token, css }) => ({
+  /** 仅本抽屉生效：工具条容器去顶部留白、底部留 16px（全站其他 ProTable 不受影响） */
+  tableScope: css`
+    .ant-pro-table-list-toolbar-container {
+      padding-block: 0 16px;
+    }
+  `,
   table: css`
     width: 100%;
     border-collapse: collapse;
@@ -143,6 +149,7 @@ export const VersionsDrawer: React.FC<{
 }> = ({ rule, datasources, canRollback, onClose, onChanged }) => {
   const t = useT();
   const { message } = App.useApp();
+  const { styles } = useStyles();
   const actionRef = useRef<ActionType>(null);
   const windowText = useWindowText();
   const has = usePermissions();
@@ -314,42 +321,46 @@ export const VersionsDrawer: React.FC<{
       destroyOnHidden
       onClose={onClose}
     >
-      <ProTable<RuleVersion>
-        rowKey="version"
-        actionRef={actionRef}
-        search={false}
-        options={false}
-        columns={columns}
-        columnEmptyText={t('common.empty')}
-        headerTitle={
-          <Button
-            disabled={selected.length !== 2}
-            onClick={() => void open(selected)}
-          >
-            {t('pages.monitor.rule.version.compare')}
-          </Button>
-        }
-        rowSelection={{
-          selectedRowKeys: selected,
-          hideSelectAll: true,
-          // 只能勾两个：已满两个时其余行不可再勾
-          getCheckboxProps: (record) => ({
-            disabled:
-              selected.length >= 2 && !selected.includes(record.version),
-          }),
-          onChange: (keys) => setSelected(keys as number[]),
-        }}
-        tableAlertRender={false}
-        pagination={{ defaultPageSize: 10 }}
-        request={async (params) =>
-          toTableResult(
-            await listRuleVersions(rule.id, {
-              page: params.current,
-              pageSize: params.pageSize,
+      {/* ProTable 内嵌的 ProCard 自带 24px 内边距，与抽屉 body 的 24px 叠成双层；归零后以抽屉为唯一节奏 */}
+      <div className={styles.tableScope}>
+        <ProTable<RuleVersion>
+          rowKey="version"
+          actionRef={actionRef}
+          search={false}
+          options={false}
+          columns={columns}
+          cardProps={{ styles: { body: { padding: 0 } } }}
+          columnEmptyText={t('common.empty')}
+          headerTitle={
+            <Button
+              disabled={selected.length !== 2}
+              onClick={() => void open(selected)}
+            >
+              {t('pages.monitor.rule.version.compare')}
+            </Button>
+          }
+          rowSelection={{
+            selectedRowKeys: selected,
+            hideSelectAll: true,
+            // 只能勾两个：已满两个时其余行不可再勾
+            getCheckboxProps: (record) => ({
+              disabled:
+                selected.length >= 2 && !selected.includes(record.version),
             }),
-          )
-        }
-      />
+            onChange: (keys) => setSelected(keys as number[]),
+          }}
+          tableAlertRender={false}
+          pagination={{ defaultPageSize: 10 }}
+          request={async (params) =>
+            toTableResult(
+              await listRuleVersions(rule.id, {
+                page: params.current,
+                pageSize: params.pageSize,
+              }),
+            )
+          }
+        />
+      </div>
 
       <Modal
         title={

@@ -40,7 +40,8 @@ const AlertDetailPage: React.FC = () => {
           {t('pages.monitor.alert.backToList')}
         </Button>
       )}
-      <Card variant="outlined">
+      {/* 底部内边距归零：吸底操作条贴合卡片底缘（同列表抽屉的处理） */}
+      <Card variant="outlined" styles={{ body: { paddingBottom: 0 } }}>
         <AlertDetailView
           key={id}
           id={id}
