@@ -12,7 +12,8 @@ export type NotifyChannelType =
   | 'NOTIFY_CHANNEL_TYPE_WEBHOOK'
   | 'NOTIFY_CHANNEL_TYPE_DINGTALK'
   | 'NOTIFY_CHANNEL_TYPE_WECOM'
-  | 'NOTIFY_CHANNEL_TYPE_FEISHU';
+  | 'NOTIFY_CHANNEL_TYPE_FEISHU'
+  | 'NOTIFY_CHANNEL_TYPE_PLUGIN';
 
 /** EmailChannelConfig 邮件渠道配置（type=EMAIL）；secret 为 SMTP 密码（必传） */
 export interface EmailChannelConfig {
@@ -60,6 +61,25 @@ export interface NotifyRateLimit {
   perMinute?: string;
 }
 
+/**
+ * PluginChannelConfig 插件渠道配置（type=PLUGIN）：由「插件管理」里登记在通知渠道分组下的插件发送。
+ * secret 可选，每次发送时交给插件。
+ */
+export interface PluginChannelConfig {
+  /** 插件名；创建后不可改 */
+  plugin: string;
+  /** 插件自己定义的配置（JSON 对象，不含凭据） */
+  config?: Record<string, unknown>;
+}
+
+/** NotifyChannelPlugin 可用于渠道的一个插件 */
+export interface NotifyChannelPlugin {
+  name: string;
+  title?: string;
+  /** 所属插件包是否启用 */
+  enabled?: boolean;
+}
+
 /** NotifyChannel 渠道实体（出参；secret 只写不读，任何响应恒不返回） */
 export interface NotifyChannel {
   /** 渠道唯一标识（UUIDv7） */
@@ -75,6 +95,8 @@ export interface NotifyChannel {
   webhook?: WebhookChannelConfig;
   /** 群机器人配置（type=DINGTALK/WECOM/FEISHU 时返回） */
   robot?: RobotChannelConfig;
+  /** 插件渠道配置（type=PLUGIN 时返回） */
+  plugin?: PluginChannelConfig;
   rateLimit?: NotifyRateLimit;
   /** 启用状态；停用后管道路由匹配跳过（≤10s 生效） */
   enabled: boolean;
@@ -95,7 +117,8 @@ export type NotifyTemplateChannelType =
   | 'webhook'
   | 'dingtalk'
   | 'wecom'
-  | 'feishu';
+  | 'feishu'
+  | 'plugin';
 
 /** 模板输出格式 */
 export type NotifyTemplateFormat = 'text' | 'markdown' | 'html' | 'card';

@@ -11,7 +11,9 @@ import type {
   TicketCategory,
   TicketComment,
   TicketDetail,
+  TicketFieldOption,
   TicketPriority,
+  TicketRefSource,
   TicketStats,
   TicketStatus,
   TicketTemplate,
@@ -38,6 +40,42 @@ export async function listManagedCatalog(options?: {
     method: 'GET',
     silent: options?.silent,
   });
+}
+
+/** ListFieldSources 模板设计器用：平台数据字段可用的数据来源，可供资源字段限定的资源类型，以及可供角色字段限定的角色 */
+export async function listFieldSources(): Promise<{
+  sources: TicketRefSource[];
+  models: TicketFieldOption[];
+  roles: TicketFieldOption[];
+}> {
+  const result = await authRequest<{
+    sources?: TicketRefSource[];
+    models?: TicketFieldOption[];
+    roles?: TicketFieldOption[];
+  }>(`${BASE}/field-source`, { method: 'GET', silent: true });
+  return {
+    sources: result.sources ?? [],
+    models: result.models ?? [],
+    roles: result.roles ?? [],
+  };
+}
+
+/**
+ * ListFieldOptions 平台数据字段的候选项：提单时传模板，处理人改表单时传工单。
+ * 候选项只带标识、名称与一行说明；能选什么由字段的可选范围决定。
+ */
+export async function listFieldOptions(params: {
+  templateId?: string;
+  ticketId?: string;
+  field: string;
+  keyword?: string;
+  model?: string;
+}): Promise<{ items: TicketFieldOption[]; models: TicketFieldOption[] }> {
+  const result = await authRequest<{
+    items?: TicketFieldOption[];
+    models?: TicketFieldOption[];
+  }>(`${BASE}/field-option`, { method: 'GET', params, silent: true });
+  return { items: result.items ?? [], models: result.models ?? [] };
 }
 
 export interface CategoryBody {

@@ -134,6 +134,48 @@ export default {
   'pages.ticket.field.code.pattern': '字母开头，1-32 位字母、数字或下划线',
   'pages.ticket.field.code.reserved': 'priority 是保留字段码（表示工单优先级）',
   'pages.ticket.field.code.duplicate': '字段码已存在',
+  'pages.ticket.field.type.ref': '平台数据',
+  'pages.ticket.field.source': '数据来源',
+  'pages.ticket.field.source.tooltip':
+    '提单人从平台里已有的数据中选择，取值随表单进入流程；对象之后改名或删除，工单上仍显示当时的名称',
+  'pages.ticket.field.source.ci': '资源',
+  'pages.ticket.field.source.role': '角色',
+  'pages.ticket.field.source.k8s_cluster': '容器集群',
+  'pages.ticket.field.source.oncall_schedule': '值班表',
+  'pages.ticket.field.source.job_template': '作业模板',
+  'pages.ticket.handler.title': '办理与自动操作',
+  'pages.ticket.handler.dept': '处理部门',
+  'pages.ticket.handler.dept.tooltip':
+    '这类工单固定归哪个部门办理。流程里用「处理部门的负责人」或「处理部门的成员」规则时，由这个部门的负责人或成员处理；提单人看不到也改不了',
+  'pages.ticket.handler.dept.placeholder': '不配置',
+  'pages.ticket.action.kind': '审批通过后',
+  'pages.ticket.action.kind.tooltip':
+    '流程走完并通过后由系统自动执行，结果会以评论写在工单上；执行失败时工单详情里会标出，需要人工处理',
+  'pages.ticket.action.kind.none': '不自动操作',
+  'pages.ticket.action.kind.bind_role': '自动绑定角色',
+  'pages.ticket.action.roleField': '绑定哪些角色',
+  'pages.ticket.action.roleField.tooltip':
+    '取表单里这个字段选的角色。字段须是「平台数据」类型、数据来源为「角色」',
+  'pages.ticket.action.roleField.empty': '表单里还没有数据来源为「角色」的字段',
+  'pages.ticket.action.userField': '绑定给谁',
+  'pages.ticket.action.userField.tooltip':
+    '取表单里这个人员字段选的人；不选 = 绑定给提单人',
+  'pages.ticket.action.userField.placeholder': '提单人',
+  'pages.ticket.action.status.pending': '审批已通过，系统正在执行后续操作',
+  'pages.ticket.action.status.done': '后续操作已自动完成',
+  'pages.ticket.action.status.failed':
+    '审批已通过，但后续操作没有自动完成，请手动处理',
+  'pages.ticket.field.refScope': '可选范围',
+  'pages.ticket.field.refScope.tooltip':
+    '「申请自己还没有的权限」这类工单选「全部」：候选项只显示名称，不显示其它内容',
+  'pages.ticket.field.refScope.own': '只能选自己有权查看的',
+  'pages.ticket.field.refScope.all': '全部',
+  'pages.ticket.field.refModels': '限定资源类型',
+  'pages.ticket.field.refModels.tooltip':
+    '只能选这些类型的资源；不限定时提单人可以选任意类型。可选范围为「全部」时必须限定',
+  'pages.ticket.field.refItems': '限定可选的角色',
+  'pages.ticket.field.refItems.tooltip':
+    '只能选这些角色；不限定时可以选任何启用的角色。模板配了「审批通过后自动绑定角色」时必须限定，否则不能启用',
   'pages.ticket.field.preview': '预览表单',
   'pages.ticket.field.copy.name': '{name} 副本',
   'pages.ticket.field.multiple.suffix': '（多选）',

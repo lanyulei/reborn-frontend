@@ -13,7 +13,7 @@ import {
   ProFormTextArea,
   ProTable,
 } from '@ant-design/pro-components';
-import { Link, useAccess } from '@umijs/max';
+import { Link, useAccess, useQuery } from '@umijs/max';
 import { App, Modal, Tag, Typography } from 'antd';
 import React, { useRef, useState } from 'react';
 import { CreateButton, DeleteConfirmLink } from '@/components/TableActions';
@@ -27,6 +27,7 @@ import {
   createChannel,
   deleteChannel,
   getChannel,
+  listChannelPlugins,
   listChannels,
   sendTestEvent,
   updateChannel,
@@ -87,7 +88,29 @@ interface ChannelFormValues {
   cardUrl?: string;
   /** 卡片按钮文字（须同时配置 cardUrl） */
   cardButton?: string;
+  // plugin（type=PLUGIN）
+  /** 插件名（创建后不可改） */
+  pluginName?: string;
+  /** 插件自己定义的配置：JSON 对象文本 */
+  pluginConfigText?: string;
 }
+
+/** 插件渠道配置的字节上限（与后端 kit/notifycontract.PluginChannelConfigMaxBytes 一致） */
+const PLUGIN_CONFIG_MAX_BYTES = 64 * 1024;
+
+/** 插件渠道的配置文本 → 对象；留空按空对象；不是 JSON 对象返回 undefined */
+export const parsePluginChannelConfig = (
+  text?: string,
+): Record<string, unknown> | undefined => {
+  try {
+    const value: unknown = JSON.parse(text?.trim() || '{}');
+    return value !== null && typeof value === 'object' && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : undefined;
+  } catch {
+    return undefined;
+  }
+};
 
 /** 表单 headers 键值对列表 → API map（过滤未填名称的行） */
 const headersListToMap = (
@@ -137,6 +160,15 @@ const buildChannelConfig = (values: ChannelFormValues) => {
       },
     };
   }
+  if (kind === 'plugin') {
+    return {
+      plugin: {
+        plugin: values.pluginName ?? '',
+        // 表单校验已保证是 JSON 对象
+        config: parsePluginChannelConfig(values.pluginConfigText) ?? {},
+      },
+    };
+  }
   const atMobiles = values.atMobiles?.filter(Boolean) ?? [];
   const cardUrl = values.cardUrl?.trim();
   const cardButton = values.cardButton?.trim();
@@ -172,8 +204,72 @@ const buildSignSecret = (values: ChannelFormValues, editing: boolean) => {
 };
 
 /**
+ * 插件渠道的字段：选插件（创建后不可改）+ 插件自己定义的配置（JSON 对象）。
+ * 可选的插件来自「插件管理」里登记在通知渠道分组下的；取不到清单时下拉为空，其它类型的渠道不受影响。
+ */
+const PluginChannelFields: React.FC<{ editing?: boolean }> = ({ editing }) => {
+  const t = useT();
+  const rules = useFormRules();
+  const { data } = useQuery({
+    queryKey: ['notify', 'channel', 'plugins'],
+    queryFn: listChannelPlugins,
+    retry: false,
+  });
+  const options = (data?.items ?? []).map((item) => {
+    const label = item.title ? `${item.title}（${item.name}）` : item.name;
+    return {
+      value: item.name,
+      label: item.enabled
+        ? label
+        : `${label}${t('pages.notify.channel.form.plugin.disabled')}`,
+      disabled: !item.enabled,
+    };
+  });
+  return (
+    <>
+      <ProFormSelect
+        name="pluginName"
+        label={t('pages.notify.channel.form.plugin')}
+        colProps={HALF}
+        tooltip={t('pages.notify.channel.form.plugin.tooltip')}
+        options={options}
+        disabled={editing}
+        allowClear={false}
+        rules={[rules.select(t('pages.notify.channel.form.plugin'))]}
+      />
+      <ProFormTextArea
+        name="pluginConfigText"
+        label={t('pages.notify.channel.form.pluginConfig')}
+        colProps={FULL}
+        tooltip={t('pages.notify.channel.form.pluginConfig.tooltip')}
+        placeholder={'{\n  "url": "https://hooks.example.com/..."\n}'}
+        fieldProps={{ rows: 6, style: { fontFamily: 'monospace' } }}
+        rules={[
+          {
+            validator: (_: unknown, value?: string) => {
+              if (new Blob([value ?? '']).size > PLUGIN_CONFIG_MAX_BYTES) {
+                return Promise.reject(
+                  new Error(
+                    t('pages.notify.channel.form.pluginConfig.tooLarge'),
+                  ),
+                );
+              }
+              return parsePluginChannelConfig(value)
+                ? Promise.resolve()
+                : Promise.reject(
+                    new Error(t('pages.notify.channel.form.pluginConfig.rule')),
+                  );
+            },
+          },
+        ]}
+      />
+    </>
+  );
+};
+
+/**
  * 类型化配置 + 凭据表单字段组（新建/编辑共用，两列栅格）：
- * 按 meta.kind 切换 email / webhook / robot 分支，凭据标签与必填语义随类型变化；
+ * 按 meta.kind 切换 email / webhook / robot / plugin 分支，凭据标签与必填语义随类型变化；
  * editing 模式下凭据可选（留空=保留旧密文，填写=轮换）。
  */
 const ChannelConfigFields: React.FC<{
@@ -371,6 +467,7 @@ const ChannelConfigFields: React.FC<{
           />
         </>
       )}
+      {meta.kind === 'plugin' && <PluginChannelFields editing={editing} />}
       <ProFormText.Password
         name="secret"
         label={secretLabel}
@@ -511,6 +608,8 @@ const ChannelList: React.FC = () => {
             ? t('pages.notify.channel.config.atMobiles', { count })
             : t('common.empty');
         }
+        // 插件渠道：摘要给出由哪个插件发送（配置结构由插件自己定义，这里不展开）
+        if (record.plugin) return record.plugin.plugin;
         return t('common.empty');
       },
     },
@@ -756,6 +855,14 @@ const ChannelList: React.FC = () => {
               values.atMobiles = channel.robot.atMobiles ?? [];
               values.cardUrl = channel.robot.cardUrl;
               values.cardButton = channel.robot.cardButton;
+            }
+            if (channel.plugin) {
+              values.pluginName = channel.plugin.plugin;
+              values.pluginConfigText = JSON.stringify(
+                channel.plugin.config ?? {},
+                null,
+                2,
+              );
             }
             if (channel.rateLimit) {
               values.qps = Number(channel.rateLimit.qps);

@@ -361,4 +361,14 @@ export default {
   'pages.notify.deliveryLog.latency.ms': '{ms} ms',
   'pages.notify.deliveryLog.column.providerMsgId': '渠道消息标识',
   'pages.notify.deliveryLog.column.createTime': '落库时间',
+  'pages.notify.channel.form.plugin': '插件',
+  'pages.notify.channel.form.plugin.tooltip':
+    '由「插件管理」里登记在通知渠道分组下的插件发送。创建后不可修改。',
+  'pages.notify.channel.form.plugin.disabled': '（已停用）',
+  'pages.notify.channel.form.pluginConfig': '插件配置',
+  'pages.notify.channel.form.pluginConfig.tooltip':
+    'JSON 对象，结构由该渠道插件定义（见插件的说明）。不要把凭据写在这里，凭据填在下面。',
+  'pages.notify.channel.form.pluginConfig.rule':
+    '应为 JSON 对象（花括号包起来的键值对），不能是数组或其他类型',
+  'pages.notify.channel.form.pluginConfig.tooLarge': '配置不能超过 64KB',
 };

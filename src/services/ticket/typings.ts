@@ -13,7 +13,27 @@ export type TicketFieldType =
   | 'date'
   | 'user'
   | 'dept'
-  | 'file';
+  | 'file'
+  | 'ref';
+
+/** 平台数据字段（type = ref）的数据来源：CMDB 资源 / 平台角色 / 容器集群 / 值班表 / 作业模板 */
+export type TicketRefSource =
+  | 'ci'
+  | 'role'
+  | 'k8s_cluster'
+  | 'oncall_schedule'
+  | 'job_template';
+
+/** 平台数据字段的可选范围：own = 只能选提单人有权查看的；all = 可选全部（候选项只带名称） */
+export type TicketRefScope = 'own' | 'all';
+
+/** 平台数据字段的一个候选项（资源类型候选项里 value 是类型编码） */
+export interface TicketFieldOption {
+  value: string;
+  label: string;
+  /** 补充说明：资源的类型名与环境、角色标识、集群环境、值班表所属值班组 */
+  description?: string;
+}
 
 /** 表单字段定义 */
 export interface TicketFormField {
@@ -27,7 +47,7 @@ export interface TicketFormField {
   description?: string;
   /** 下拉选项的展示值（实际值 → 展示值） */
   enumLabels?: Record<string, string>;
-  /** 多选（下拉 / 人员 / 部门）：取值为列表；附件：可以带多个文件（取值恒为文件 ID 列表） */
+  /** 多选（下拉 / 人员 / 部门 / 平台数据）：取值为列表；附件：可以带多个文件（取值恒为文件 ID 列表） */
   multiple?: boolean;
   /** 提单表单的初始值 */
   defaultValue?: unknown;
@@ -45,6 +65,14 @@ export interface TicketFormField {
   showWhen?: { field: string; values: string[] };
   /** 双列布局下所占的宽度：full 独占一行 / half 占半行；缺省多行文本独占一行、其余占半行 */
   width?: FieldWidth;
+  /** 平台数据字段的数据来源；其它类型不填 */
+  source?: TicketRefSource;
+  /** 平台数据字段的可选范围；不填由后端按来源取缺省（资源、作业模板 own，集群 all，角色与值班表恒为 all） */
+  refScope?: TicketRefScope;
+  /** 资源字段限定的资源类型编码；空 = 不限定 */
+  refModels?: string[];
+  /** 角色字段限定的可选角色（角色 ID）；空 = 不限定。配了「审批通过后自动绑定角色」的模板启用时必须限定 */
+  refItems?: string[];
 }
 
 /** 一段时限（workTime：按工作时间计，分钟 / 小时只算工作时段，天 = 工作日） */
@@ -59,6 +87,26 @@ export interface SlaRule {
   priority: TicketPriority;
   response?: SlaDuration;
   resolve?: SlaDuration;
+}
+
+/** 流程通过后的自动动作：bind_role = 给人绑定平台角色 */
+export type TicketActionKind = 'bind_role';
+
+/** 模板上的自动动作配置 */
+export interface TicketCompleteAction {
+  kind: TicketActionKind;
+  /** 取哪个表单字段里选的角色（数据来源为角色的平台数据字段） */
+  roleField?: string;
+  /** 给哪个表单字段里选的人绑定（人员字段）；空 = 给提单人 */
+  userField?: string;
+}
+
+/** 工单上自动动作的执行情况：1=待执行 2=已完成 3=失败（需要人工处理） */
+export interface TicketAction {
+  kind: TicketActionKind;
+  status: 1 | 2 | 3;
+  /** 成功时是做了什么，失败时是原因 */
+  message?: string;
 }
 
 /** 提单时关联 CMDB 资源：0=不关联 1=可选 2=必填 */
@@ -94,6 +142,10 @@ export interface TicketTemplate {
   formColumns?: FormColumns;
   /** 内置模板（随版本预置）：可修改、停用，不可删除 */
   builtin?: boolean;
+  /** 处理部门（名称在 labels 里）；仅详情接口对目录维护者返回 */
+  handlerDeptId?: string;
+  /** 流程通过后的自动动作；仅详情接口对目录维护者返回 */
+  completeAction?: TicketCompleteAction;
 }
 
 /** 模板内容（创建 / 整组更新） */
@@ -111,6 +163,10 @@ export interface TicketTemplateSpec {
   slaEscalateTo: string[];
   ciLink: CiLink;
   formColumns: FormColumns;
+  /** 处理部门；不配置时不传 */
+  handlerDeptId?: string;
+  /** 流程通过后的自动动作；没有时不传 */
+  completeAction?: TicketCompleteAction;
 }
 
 /** 工单分类；templates 仅目录接口返回 */
@@ -194,6 +250,8 @@ export interface TicketDetail {
   fieldPermissions?: Record<string, TicketFieldPermission>;
   canEditForm?: boolean;
   canRate?: boolean;
+  /** 流程通过后的自动动作及其执行情况；工单没有自动动作、或流程尚未通过时没有 */
+  action?: TicketAction;
 }
 
 /** 一个维度值上的工单数（count 为 int64 字符串） */

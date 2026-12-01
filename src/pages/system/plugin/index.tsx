@@ -21,7 +21,7 @@ import {
 import React, { useRef, useState } from 'react';
 import { ENABLED_META } from '@/constants';
 import { usePermissions } from '@/services/system/permissions';
-import type { PluginBundle } from '@/services/system/plugin';
+import type { PluginBundle, PluginGroup } from '@/services/system/plugin';
 import {
   deleteBundle,
   getBundle,
@@ -153,8 +153,6 @@ const PluginList: React.FC = () => {
       title: t('pages.system.plugin.column.group'),
       dataIndex: 'group',
       valueEnum: groupEnum,
-      // 目前只有资源采集器分组有服务在加载（通知分组尚未接入），筛选没有意义：接入后再放开
-      search: false,
       width: 110,
     },
     {
@@ -393,6 +391,7 @@ const PluginList: React.FC = () => {
               page: params.current,
               pageSize: params.pageSize,
               keyword: params.keyword || undefined,
+              group: (params.group as PluginGroup | undefined) || undefined,
             });
             return toTableResult(result);
           }}

@@ -173,6 +173,7 @@ export default {
   'component.flow.rule.deptLeaderOf': 'Leader of Department',
   'component.flow.rule.formUser': 'User in Form',
   'component.flow.rule.formDeptLeader': 'Leader of Form Department',
+  'component.flow.rule.formOncall': 'On-call of Form Schedule',
   'component.flow.rule.oncall': 'On-call',
   'component.flow.rule.oncall.group': 'Select on-call group',
   'component.flow.rule.oncall.schedule': 'Select schedule',
@@ -187,6 +188,23 @@ export default {
   'component.flow.rule.superAdmin': 'System Administrators',
   'component.flow.rule.superAdmin.hint':
     'Handled by all current super admins; no account, role or department has to be set up first',
+  'component.flow.rule.handlerDeptLeader': 'Leader of Handler Department',
+  'component.flow.rule.handlerDeptLeader.hint':
+    'Handled by the leader of the handler department set on the ticket template; falls back to the parent department when it has no leader',
+  'component.flow.rule.deptMember': 'Members of Department',
+  'component.flow.rule.deptMember.text': 'Members of {name}',
+  'component.flow.rule.formDeptMember': 'Members of Form Department',
+  'component.flow.rule.formDeptMember.text':
+    'Members of form department: {field}',
+  'component.flow.rule.handlerDeptMember': 'Members of Handler Department',
+  'component.flow.rule.handlerDeptMember.hint':
+    'Handled by any member of the handler department set on the ticket template',
+  'component.flow.rule.member.includeSub': 'Include sub-departments',
+  'component.flow.rule.member.includeSub.tooltip':
+    'Also members of every sub-department; a task takes at most 100 assignees, the rest are not notified',
+  'component.flow.rule.member.excludeInitiator': 'Exclude initiator',
+  'component.flow.rule.member.excludeInitiator.tooltip':
+    'For approval steps: the initiator cannot handle it',
   'component.flow.rule.deptLeader.prefix': 'Level',
   'component.flow.rule.deptLeader.suffix': 'up',
   'component.flow.rule.deptLeader.direct': 'Direct leader',
@@ -197,6 +215,7 @@ export default {
   'component.flow.rule.formUser.text': 'Form user: {field}',
   'component.flow.rule.formDeptLeader.text':
     'Leader of form department: {field}',
+  'component.flow.rule.formOncall.text': 'On-call of form schedule: {field}',
   'component.flow.condition.builder': 'Builder',
   'component.flow.condition.expr': 'Expression',
   'component.flow.condition.expr.hint':

@@ -1,6 +1,6 @@
 /**
  * 工单域的枚举元数据与表单字段适配：状态 / 优先级 → 徽标与标签色，
- * 以及「人员」「部门」「附件」字段的表单控件与展示（通用表单组件经 renderers 注入）。
+ * 以及「人员」「部门」「附件」「平台数据」字段的表单控件与展示（通用表单组件经 renderers 注入）。
  */
 import { Col, Form, Tag, Typography } from 'antd';
 import type React from 'react';
@@ -13,6 +13,7 @@ import {
 import { SectionTitle } from '@/components/SectionTitle';
 import { UserSelect } from '@/components/UserSelect';
 import { fetchWorkflowUsers } from '@/components/UserSelect/sources';
+import { listFieldOptions } from '@/services/ticket';
 import type {
   FormColumns,
   TemplateStatus,
@@ -20,6 +21,8 @@ import type {
   TicketFile,
   TicketFormField,
   TicketPriority,
+  TicketRefScope,
+  TicketRefSource,
   TicketStatus,
 } from '@/services/ticket/typings';
 import { type EnumMeta, type Translate, useT } from '@/utils/i18n';
@@ -68,9 +71,16 @@ export const TEMPLATE_STATUS_META: EnumMeta<TemplateStatus> = {
 };
 export const TEMPLATE_STATUS_ORDER: readonly TemplateStatus[] = [1, 0];
 
-/** 表单字段类型：名称取自公共字段库，这里只声明工单开放哪些类型 */
+/**
+ * 表单字段类型：名称取自公共字段库，这里只声明工单开放哪些类型。ref 在工单里是「平台数据」
+ * （从资源 / 角色 / 集群 / 值班表里选），另起名称。
+ */
+export const FIELD_TYPE_META_ALL = {
+  ...SCHEMA_FIELD_TYPE_META,
+  ref: { textId: 'pages.ticket.field.type.ref' },
+};
 export const FIELD_TYPE_META: Record<TicketFieldType, { textId: string }> =
-  SCHEMA_FIELD_TYPE_META;
+  FIELD_TYPE_META_ALL;
 export const FIELD_TYPE_ORDER: readonly TicketFieldType[] = [
   'string',
   'text',
@@ -83,7 +93,44 @@ export const FIELD_TYPE_ORDER: readonly TicketFieldType[] = [
   'user',
   'dept',
   'file',
+  'ref',
 ];
+
+/** 平台数据字段的数据来源（下拉顺序）与名称 */
+export const REF_SOURCE_ORDER: readonly TicketRefSource[] = [
+  'ci',
+  'role',
+  'k8s_cluster',
+  'oncall_schedule',
+  'job_template',
+];
+export const REF_SOURCE_META: Record<TicketRefSource, { textId: string }> = {
+  ci: { textId: 'pages.ticket.field.source.ci' },
+  role: { textId: 'pages.ticket.field.source.role' },
+  k8s_cluster: { textId: 'pages.ticket.field.source.k8s_cluster' },
+  oncall_schedule: { textId: 'pages.ticket.field.source.oncall_schedule' },
+  job_template: { textId: 'pages.ticket.field.source.job_template' },
+};
+/** 可以配置可选范围的来源（角色、值班表恒为全部） */
+export const REF_SCOPED_SOURCES: readonly TicketRefSource[] = [
+  'ci',
+  'k8s_cluster',
+  'job_template',
+];
+/** 各来源缺省的可选范围（与后端一致） */
+export const REF_SCOPE_DEFAULT: Record<TicketRefSource, TicketRefScope> = {
+  ci: 'own',
+  role: 'all',
+  k8s_cluster: 'all',
+  oncall_schedule: 'all',
+  job_template: 'own',
+};
+/** 平台数据字段一次最多选的个数、资源字段最多限定的资源类型个数（与后端一致） */
+export const REF_ITEMS_MAX = 20;
+export const REF_MODELS_MAX = 20;
+/** 角色字段最多限定的可选角色个数（与后端一致） */
+export const REF_LIMIT_MAX = 50;
+
 /** 一张表单里附件字段的个数上限（与后端校验一致） */
 export const FILE_FIELD_MAX = 5;
 
@@ -126,15 +173,22 @@ export interface FileFieldOptions {
   dryRun?: boolean;
 }
 
+/** 平台数据字段的候选项从哪里取：提单时按模板，处理人改表单时按工单；都不给 = 只看样子 */
+export interface RefFieldContext {
+  templateId?: string;
+  ticketId?: string;
+}
+
 /**
- * 「人员」「部门」「附件」字段的表单控件（人员 / 部门的值为 ID，多选时为 ID 列表；附件的值恒为
- * 文件 ID 列表）。修改已有工单时传入当前取值与名称（详情的 labels、files）：交给控件回显，
- * 候选尚未加载 / 当前值不在候选里时不至于只显示裸 ID。
+ * 「人员」「部门」「附件」「平台数据」字段的表单控件（人员 / 部门 / 平台数据的值为 ID，多选时为 ID
+ * 列表；附件的值恒为文件 ID 列表）。修改已有工单时传入当前取值与名称（详情的 labels、files）：
+ * 交给控件回显，候选尚未加载 / 当前值不在候选里时不至于只显示裸 ID。
  */
 export const ticketFieldRenderers = (
   data?: Record<string, unknown>,
   labels?: Record<string, string>,
   fileOptions?: FileFieldOptions,
+  refContext?: RefFieldContext,
 ): Readonly<Record<string, SchemaFieldRenderer<TicketFormField>>> => {
   /** 字段当前取值的 ID → 名称（没有名称的不给，交由控件自行处理） */
   const known = (field: TicketFormField) => {
@@ -167,6 +221,30 @@ export const ticketFieldRenderers = (
             id,
             name: label,
           }))}
+        />
+      </Form.Item>
+    ),
+    // 平台数据：远程搜索候选项（后端按字段的可选范围过滤），值为对象标识；候选项带一行说明
+    ref: (field, props) => (
+      <Form.Item {...props}>
+        <UserSelect
+          fetchUsers={async (keyword) => {
+            // 没有上下文（模板的表单预览）：只看样子，不取候选项
+            if (!refContext?.templateId && !refContext?.ticketId) return [];
+            const { items } = await listFieldOptions({
+              ...refContext,
+              field: field.code,
+              keyword: keyword || undefined,
+            });
+            return items.map((o) => ({
+              id: o.value,
+              label: o.description ? `${o.label}（${o.description}）` : o.label,
+            }));
+          }}
+          disabled={props.disabled}
+          multiple={field.multiple}
+          maxCount={field.multiple ? REF_ITEMS_MAX : undefined}
+          knownUsers={known(field)}
         />
       </Form.Item>
     ),
@@ -217,7 +295,7 @@ export const PREVIEW_FIELD_RENDERERS = ticketFieldRenderers(
   { dryRun: true },
 );
 
-/** 详情里的字段取值：人员 / 部门显示名称（labels 为 ID → 名称），其余按类型格式化 */
+/** 详情里的字段取值：人员 / 部门 / 平台数据显示名称（labels 为 ID → 名称），其余按类型格式化 */
 export const renderTicketValue = (
   field: TicketFormField,
   value: unknown,
@@ -235,7 +313,8 @@ export const renderTicketValue = (
       <Typography.Text type="secondary">{t('common.empty')}</Typography.Text>
     );
   }
-  if (field.type === 'user' || field.type === 'dept') {
+  // 人员 / 部门 / 平台数据：显示名称（平台数据的名称是提单或改表单时的快照）
+  if (field.type === 'user' || field.type === 'dept' || field.type === 'ref') {
     const ids = (Array.isArray(value) ? value : [value]).filter(
       (id): id is string => typeof id === 'string' && id !== '',
     );

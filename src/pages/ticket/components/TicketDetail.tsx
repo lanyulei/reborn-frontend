@@ -289,8 +289,27 @@ export const TicketDetail: React.FC<{
       : []),
   ];
 
+  // 流程通过后的自动动作：执行情况单独标出（工单状态只反映审批结论，动作可能还没做或没做成）
+  const action = detail.action;
+  const actionNotice = action && (
+    <Alert
+      showIcon
+      type={
+        action.status === 3 ? 'error' : action.status === 2 ? 'success' : 'info'
+      }
+      title={t(
+        action.status === 3
+          ? 'pages.ticket.action.status.failed'
+          : action.status === 2
+            ? 'pages.ticket.action.status.done'
+            : 'pages.ticket.action.status.pending',
+      )}
+      description={action.message || undefined}
+    />
+  );
+
   // 工单结束后提单人的评价入口：摘要下方单独一条
-  const notice = detail.canRate && mayHandle && (
+  const rateNotice = detail.canRate && mayHandle && (
     <Card variant="outlined" title={t('pages.ticket.rating.prompt')}>
       <Flex vertical gap={12}>
         <Rate value={rating} onChange={setRating} />
@@ -314,6 +333,14 @@ export const TicketDetail: React.FC<{
       </Flex>
     </Card>
   );
+
+  const notice =
+    actionNotice || rateNotice ? (
+      <Flex vertical gap={12}>
+        {actionNotice}
+        {rateNotice}
+      </Flex>
+    ) : undefined;
 
   const main = (
     <>
@@ -364,10 +391,13 @@ export const TicketDetail: React.FC<{
               <SchemaFormItems
                 fields={editable}
                 namePath={DATA_PATH}
-                renderers={ticketFieldRenderers(ticket.data, detail.labels, {
-                  files: detail.files,
-                  onUploadingChange,
-                })}
+                renderers={ticketFieldRenderers(
+                  ticket.data,
+                  detail.labels,
+                  { files: detail.files, onUploadingChange },
+                  // 平台数据字段的候选项按这张工单的表单快照取
+                  { ticketId },
+                )}
                 customColSpan={colSpan}
                 // 显示条件的控制字段不一定在可编辑的字段里：用工单现有的取值判断
                 baseValues={ticket.data}

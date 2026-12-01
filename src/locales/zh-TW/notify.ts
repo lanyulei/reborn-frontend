@@ -362,4 +362,14 @@ export default {
   'pages.notify.deliveryLog.latency.ms': '{ms} ms',
   'pages.notify.deliveryLog.column.providerMsgId': '頻道訊息標識',
   'pages.notify.deliveryLog.column.createTime': '落庫時間',
+  'pages.notify.channel.form.plugin': '插件',
+  'pages.notify.channel.form.plugin.tooltip':
+    '由「插件管理」裡登記在通知渠道分組下的插件傳送。建立後不可修改。',
+  'pages.notify.channel.form.plugin.disabled': '（已停用）',
+  'pages.notify.channel.form.pluginConfig': '插件設定',
+  'pages.notify.channel.form.pluginConfig.tooltip':
+    'JSON 物件，結構由該渠道插件定義（見插件的說明）。不要把憑證寫在這裡，憑證填在下面。',
+  'pages.notify.channel.form.pluginConfig.rule':
+    '應為 JSON 物件（大括號包起來的鍵值對），不能是陣列或其他類型',
+  'pages.notify.channel.form.pluginConfig.tooLarge': '設定不能超過 64KB',
 };

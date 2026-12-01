@@ -167,6 +167,7 @@ export default {
   'component.flow.rule.deptLeaderOf': '指定部门负责人',
   'component.flow.rule.formUser': '表单中的人员',
   'component.flow.rule.formDeptLeader': '表单部门的负责人',
+  'component.flow.rule.formOncall': '表单值班表的值班人',
   'component.flow.rule.oncall': '值班人',
   'component.flow.rule.oncall.group': '选择值班组',
   'component.flow.rule.oncall.schedule': '选择值班表',
@@ -181,6 +182,22 @@ export default {
   'component.flow.rule.superAdmin': '系统管理员',
   'component.flow.rule.superAdmin.hint':
     '由当前全部超级管理员处理，不需要事先配置账号、角色或部门',
+  'component.flow.rule.handlerDeptLeader': '处理部门的负责人',
+  'component.flow.rule.handlerDeptLeader.hint':
+    '由工单模板上配置的处理部门的负责人处理；该部门没有负责人时向上找',
+  'component.flow.rule.deptMember': '指定部门的成员',
+  'component.flow.rule.deptMember.text': '{name}的成员',
+  'component.flow.rule.formDeptMember': '表单部门的成员',
+  'component.flow.rule.formDeptMember.text': '表单部门的成员：{field}',
+  'component.flow.rule.handlerDeptMember': '处理部门的成员',
+  'component.flow.rule.handlerDeptMember.hint':
+    '由工单模板上配置的处理部门的全部成员处理，任一人处理即可',
+  'component.flow.rule.member.includeSub': '含下级部门',
+  'component.flow.rule.member.includeSub.tooltip':
+    '连同全部下级部门的成员；一个任务最多 100 个处理人，超出的不会收到',
+  'component.flow.rule.member.excludeInitiator': '不含发起人',
+  'component.flow.rule.member.excludeInitiator.tooltip':
+    '用于审批环节：发起人自己不能处理',
   'component.flow.rule.deptLeader.prefix': '向上第',
   'component.flow.rule.deptLeader.suffix': '级',
   'component.flow.rule.deptLeader.direct': '直属主管',
@@ -190,6 +207,7 @@ export default {
   'component.flow.rule.field.placeholder': '表单字段',
   'component.flow.rule.formUser.text': '表单人员：{field}',
   'component.flow.rule.formDeptLeader.text': '表单部门负责人：{field}',
+  'component.flow.rule.formOncall.text': '表单值班表的值班人：{field}',
   'component.flow.condition.builder': '条件设置',
   'component.flow.condition.expr': '表达式',
   'component.flow.condition.expr.hint':

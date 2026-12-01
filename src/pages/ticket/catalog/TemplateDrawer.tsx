@@ -1,10 +1,12 @@
 /**
  * 工单模板的新建 / 编辑抽屉：基本信息（所属分类、绑定的流程、编号前缀）、表单字段、
- * SLA（按优先级的响应 / 解决时限与超时升级对象）以及提单时是否关联 CMDB 资源。
+ * SLA（按优先级的响应 / 解决时限与超时升级对象）、提单时是否关联 CMDB 资源，以及处理部门与
+ * 审批通过后的自动操作。
  * 模板保存后只影响之后提交的工单：已有工单保存的是提单时的表单。
  */
 import {
   DrawerForm,
+  ProFormDependency,
   ProFormDigit,
   ProFormRadio,
   ProFormSelect,
@@ -14,6 +16,7 @@ import {
 import { App, Col, Form } from 'antd';
 import type React from 'react';
 import { useState } from 'react';
+import { DeptSelect } from '@/components/DeptSelect';
 import { IconPicker } from '@/components/IconPicker';
 import { SectionTitle } from '@/components/SectionTitle';
 import { type UserOption, UserSelect } from '@/components/UserSelect';
@@ -25,6 +28,7 @@ import type {
   FormColumns,
   SlaRule,
   TemplateStatus,
+  TicketActionKind,
   TicketCategory,
   TicketFormField,
 } from '@/services/ticket/typings';
@@ -65,6 +69,12 @@ interface TemplateValues {
   sla?: SlaRule[];
   slaEscalateTo?: string[];
   ciLink?: CiLink;
+  /** 处理部门 */
+  handlerDeptId?: string;
+  /** 流程通过后的自动动作：类型（'' = 没有）与它引用的表单字段 */
+  actionKind?: TicketActionKind | '';
+  actionRoleField?: string;
+  actionUserField?: string;
 }
 
 export const TemplateDrawer: React.FC<{
@@ -85,6 +95,10 @@ export const TemplateDrawer: React.FC<{
   const editing = !!templateId;
   // 升级通知对象的显示名（编辑时由模板详情带回，用于回显）
   const [knownUsers, setKnownUsers] = useState<UserOption[]>([]);
+  // 处理部门的名称（同样由模板详情带回）
+  const [knownDepts, setKnownDepts] = useState<{ id: string; name: string }[]>(
+    [],
+  );
 
   if (templateId === undefined) return null;
 
@@ -118,6 +132,7 @@ export const TemplateDrawer: React.FC<{
             sla: [],
             slaEscalateTo: [],
             ciLink: 0,
+            actionKind: '',
           } as Partial<TemplateValues> as TemplateValues;
         }
         let template: Awaited<ReturnType<typeof getTemplate>>['template'];
@@ -133,6 +148,14 @@ export const TemplateDrawer: React.FC<{
             id: uid,
             label,
           })),
+        );
+        const deptName = template.handlerDeptId
+          ? template.labels?.[template.handlerDeptId]
+          : undefined;
+        setKnownDepts(
+          template.handlerDeptId && deptName
+            ? [{ id: template.handlerDeptId, name: deptName }]
+            : [],
         );
         return {
           // 模板名称不能重复：复制时加后缀，超长则截短原名
@@ -153,6 +176,10 @@ export const TemplateDrawer: React.FC<{
           sla: template.sla ?? [],
           slaEscalateTo: template.slaEscalateTo ?? [],
           ciLink: template.ciLink ?? 0,
+          handlerDeptId: template.handlerDeptId || undefined,
+          actionKind: template.completeAction?.kind ?? '',
+          actionRoleField: template.completeAction?.roleField || undefined,
+          actionUserField: template.completeAction?.userField || undefined,
         };
       }}
       onFinish={async (values) => {
@@ -170,6 +197,16 @@ export const TemplateDrawer: React.FC<{
           sla: values.sla ?? [],
           slaEscalateTo: values.slaEscalateTo ?? [],
           ciLink: values.ciLink ?? 0,
+          // 没有配置就不传（后端按「不配置」处理）
+          handlerDeptId: values.handlerDeptId || undefined,
+          completeAction:
+            values.actionKind && values.actionRoleField
+              ? {
+                  kind: values.actionKind,
+                  roleField: values.actionRoleField,
+                  userField: values.actionUserField || undefined,
+                }
+              : undefined,
         };
         if (editing) await updateTemplate(templateId, spec);
         else await createTemplate(spec);
@@ -336,6 +373,94 @@ export const TemplateDrawer: React.FC<{
           label: t(`pages.ticket.ciLink.${value}`),
         }))}
       />
+      <Col span={24}>
+        <SectionTitle style={{ margin: '0 0 12px' }}>
+          {t('pages.ticket.handler.title')}
+        </SectionTitle>
+      </Col>
+      <Col span={12}>
+        <Form.Item
+          name="handlerDeptId"
+          label={t('pages.ticket.handler.dept')}
+          tooltip={t('pages.ticket.handler.dept.tooltip')}
+        >
+          <DeptSelect
+            knownDepts={knownDepts}
+            placeholder={t('pages.ticket.handler.dept.placeholder')}
+          />
+        </Form.Item>
+      </Col>
+      <ProFormSelect
+        colProps={HALF}
+        name="actionKind"
+        label={t('pages.ticket.action.kind')}
+        tooltip={t('pages.ticket.action.kind.tooltip')}
+        allowClear={false}
+        options={[
+          { value: '', label: t('pages.ticket.action.kind.none') },
+          {
+            value: 'bind_role',
+            label: t('pages.ticket.action.kind.bind_role'),
+          },
+        ]}
+      />
+      <ProFormDependency name={['actionKind', 'form']}>
+        {({
+          actionKind,
+          form,
+        }: {
+          actionKind?: TicketActionKind | '';
+          form?: TicketFormField[];
+        }) => {
+          if (actionKind !== 'bind_role') return null;
+          // 可选的字段随表单变化：角色取数据来源为「角色」的平台数据字段，人取人员字段
+          const option = (f: TicketFormField) => ({
+            value: f.code,
+            label: `${f.name}（${f.code}）`,
+          });
+          const roleFields = (form ?? [])
+            .filter((f) => f.type === 'ref' && f.source === 'role')
+            .map(option);
+          const userFields = (form ?? [])
+            .filter((f) => f.type === 'user')
+            .map(option);
+          return (
+            <>
+              <ProFormSelect
+                colProps={HALF}
+                name="actionRoleField"
+                label={t('pages.ticket.action.roleField')}
+                tooltip={t('pages.ticket.action.roleField.tooltip')}
+                options={roleFields}
+                allowClear={false}
+                fieldProps={{
+                  notFoundContent: t('pages.ticket.action.roleField.empty'),
+                }}
+                rules={[
+                  rules.select(t('pages.ticket.action.roleField')),
+                  {
+                    // 字段被删掉或改了类型之后，原来选的值不再可用
+                    validator: (_: unknown, value?: string) =>
+                      !value || roleFields.some((o) => o.value === value)
+                        ? Promise.resolve()
+                        : Promise.reject(
+                            new Error(t('pages.ticket.action.roleField.empty')),
+                          ),
+                  },
+                ]}
+              />
+              <ProFormSelect
+                colProps={HALF}
+                name="actionUserField"
+                label={t('pages.ticket.action.userField')}
+                tooltip={t('pages.ticket.action.userField.tooltip')}
+                options={userFields}
+                placeholder={t('pages.ticket.action.userField.placeholder')}
+              />
+            </>
+          );
+        }}
+      </ProFormDependency>
     </DrawerForm>
   );
 };

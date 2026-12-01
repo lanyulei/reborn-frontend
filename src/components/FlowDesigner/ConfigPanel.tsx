@@ -15,6 +15,7 @@ import {
   Segmented,
   Select,
   Switch,
+  Tooltip,
   Typography,
 } from 'antd';
 import type React from 'react';
@@ -65,8 +66,13 @@ const RULE_KINDS: readonly AssigneeRuleKind[] = [
   'superAdmin',
   'deptLeader',
   'deptLeaderOf',
+  'handlerDeptLeader',
+  'deptMember',
+  'handlerDeptMember',
   'formUser',
   'formDeptLeader',
+  'formDeptMember',
+  'formOncall',
   'oncall',
 ];
 
@@ -231,6 +237,34 @@ const RuleValue: React.FC<{
 }> = ({ rule, onChange, deps }) => {
   const t = useT();
   const fill = { flex: 1, minWidth: 0 } as const;
+  // 部门成员规则共有的两个选项
+  const memberOptions = (
+    <Flex gap={16} wrap>
+      <Tooltip title={t('component.flow.rule.member.includeSub.tooltip')}>
+        <Checkbox
+          checked={!!rule.includeSub}
+          onChange={(e) =>
+            onChange({ ...rule, includeSub: e.target.checked || undefined })
+          }
+        >
+          {t('component.flow.rule.member.includeSub')}
+        </Checkbox>
+      </Tooltip>
+      <Tooltip title={t('component.flow.rule.member.excludeInitiator.tooltip')}>
+        <Checkbox
+          checked={!!rule.excludeInitiator}
+          onChange={(e) =>
+            onChange({
+              ...rule,
+              excludeInitiator: e.target.checked || undefined,
+            })
+          }
+        >
+          {t('component.flow.rule.member.excludeInitiator')}
+        </Checkbox>
+      </Tooltip>
+    </Flex>
+  );
   switch (rule.kind) {
     case 'user':
       return (
@@ -294,9 +328,10 @@ const RuleValue: React.FC<{
         />
       );
     case 'deptLeaderOf':
-      return (
+    case 'deptMember': {
+      const dept = (
         <DeptSelect
-          style={fill}
+          style={rule.kind === 'deptMember' ? undefined : fill}
           allowClear={false}
           value={rule.deptId}
           knownDepts={
@@ -310,17 +345,48 @@ const RuleValue: React.FC<{
               : undefined
           }
           placeholder={t('component.flow.rule.deptLeaderOf.placeholder')}
-          onLabeledChange={(dept) =>
+          onLabeledChange={(picked) =>
             onChange({
               ...rule,
-              deptId: dept?.id,
-              labels: dept ? { [dept.id]: dept.name } : {},
+              deptId: picked?.id,
+              labels: picked ? { [picked.id]: picked.name } : {},
             })
           }
         />
       );
+      return rule.kind === 'deptMember' ? (
+        <Flex vertical gap={4} style={fill}>
+          {dept}
+          {memberOptions}
+        </Flex>
+      ) : (
+        dept
+      );
+    }
+    case 'formDeptMember':
+      return (
+        <Flex vertical gap={4} style={fill}>
+          <FieldInput
+            value={rule.field}
+            fields={deps.fields}
+            placeholder={t('component.flow.rule.field.placeholder')}
+            onChange={(field) => onChange({ ...rule, field })}
+          />
+          {memberOptions}
+        </Flex>
+      );
+    case 'handlerDeptMember':
+      return (
+        <Flex vertical gap={4} style={fill}>
+          <Typography.Text type="secondary">
+            {t('component.flow.rule.handlerDeptMember.hint')}
+          </Typography.Text>
+          {memberOptions}
+        </Flex>
+      );
     case 'formUser':
     case 'formDeptLeader':
+    case 'formOncall':
       return (
         <FieldInput
           style={fill}
@@ -396,6 +462,12 @@ const RuleValue: React.FC<{
       return (
         <Typography.Text type="secondary" style={fill}>
           {t('component.flow.rule.superAdmin.hint')}
+        </Typography.Text>
+      );
+    case 'handlerDeptLeader':
+      return (
+        <Typography.Text type="secondary" style={fill}>
+          {t('component.flow.rule.handlerDeptLeader.hint')}
         </Typography.Text>
       );
     default:

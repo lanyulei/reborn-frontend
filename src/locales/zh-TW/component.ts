@@ -167,6 +167,7 @@ export default {
   'component.flow.rule.deptLeaderOf': '指定部門負責人',
   'component.flow.rule.formUser': '表單中的人員',
   'component.flow.rule.formDeptLeader': '表單部門的負責人',
+  'component.flow.rule.formOncall': '表單值班表的值班人',
   'component.flow.rule.oncall': '值班人',
   'component.flow.rule.oncall.group': '選擇值班組',
   'component.flow.rule.oncall.schedule': '選擇值班表',
@@ -181,6 +182,22 @@ export default {
   'component.flow.rule.superAdmin': '系統管理員',
   'component.flow.rule.superAdmin.hint':
     '由目前全部超級管理員處理，不需要事先設定帳號、角色或部門',
+  'component.flow.rule.handlerDeptLeader': '處理部門的負責人',
+  'component.flow.rule.handlerDeptLeader.hint':
+    '由工單範本上設定的處理部門的負責人處理；該部門沒有負責人時向上找',
+  'component.flow.rule.deptMember': '指定部門的成員',
+  'component.flow.rule.deptMember.text': '{name}的成員',
+  'component.flow.rule.formDeptMember': '表單部門的成員',
+  'component.flow.rule.formDeptMember.text': '表單部門的成員：{field}',
+  'component.flow.rule.handlerDeptMember': '處理部門的成員',
+  'component.flow.rule.handlerDeptMember.hint':
+    '由工單範本上設定的處理部門的全部成員處理，任一人處理即可',
+  'component.flow.rule.member.includeSub': '含下級部門',
+  'component.flow.rule.member.includeSub.tooltip':
+    '連同全部下級部門的成員；一個任務最多 100 個處理人，超出的不會收到',
+  'component.flow.rule.member.excludeInitiator': '不含發起人',
+  'component.flow.rule.member.excludeInitiator.tooltip':
+    '用於審批環節：發起人自己不能處理',
   'component.flow.rule.deptLeader.prefix': '向上第',
   'component.flow.rule.deptLeader.suffix': '級',
   'component.flow.rule.deptLeader.direct': '直屬主管',
@@ -190,6 +207,7 @@ export default {
   'component.flow.rule.field.placeholder': '表單欄位',
   'component.flow.rule.formUser.text': '表單人員：{field}',
   'component.flow.rule.formDeptLeader.text': '表單部門負責人：{field}',
+  'component.flow.rule.formOncall.text': '表單值班表的值班人：{field}',
   'component.flow.condition.builder': '條件設定',
   'component.flow.condition.expr': '運算式',
   'component.flow.condition.expr.hint':

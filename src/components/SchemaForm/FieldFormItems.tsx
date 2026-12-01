@@ -72,8 +72,17 @@ export interface FieldFormItemsProps {
   afterType?: React.ReactNode;
   /** 附加的开关项，排在最后（说明之前） */
   switches?: React.ReactNode;
-  /** 「引用资源」类型的候选模型；开放了 ref 类型时须提供 */
+  /** 「引用资源」类型的候选模型；开放了 ref 类型且没有提供 refItems 时须提供 */
   refOptions?: () => Promise<{ label: string; value: string }[]>;
+  /**
+   * ref 类型的配置项由调用方自己给（提供后不再显示「引用的模型」）：ref 在不同业务里含义不同
+   * （资源管理 = 引用另一个模型的资源；工单 = 平台数据）
+   */
+  refItems?: React.ReactNode;
+  /** 可以多选的类型，缺省 MULTIPLE_TYPES */
+  multipleTypes?: readonly FieldType[];
+  /** 类型的名称，缺省 FIELD_TYPE_META（调用方给某个类型另起名称时传） */
+  typeMeta?: Record<FieldType, { textId: string }>;
   /** 开放扩展配置：多选、内容格式、单位与小数位、输入提示、初始值、字段宽度（需要后端支持） */
   advanced?: boolean;
   /** 已有的分组名称；提供后可以设置字段的所属分组 */
@@ -293,13 +302,16 @@ export const FieldFormItems: React.FC<FieldFormItemsProps> = ({
   afterType,
   switches,
   refOptions,
+  refItems,
+  multipleTypes = MULTIPLE_TYPES,
+  typeMeta = FIELD_TYPE_META,
   advanced,
   groupNames,
   controls,
 }) => {
   const t = useT();
   const rules = useFormRules();
-  const typeOptions = useOptions(FIELD_TYPE_META, types);
+  const typeOptions = useOptions(typeMeta, types);
   const inline = requiredPlacement === 'rules';
 
   const required = (
@@ -479,6 +491,14 @@ export const FieldFormItems: React.FC<FieldFormItemsProps> = ({
               </>
             );
           }
+          if (type === 'ref' && refItems) {
+            return (
+              <>
+                {refItems}
+                {inline && required}
+              </>
+            );
+          }
           if (type === 'ref') {
             return (
               <>
@@ -638,7 +658,7 @@ export const FieldFormItems: React.FC<FieldFormItemsProps> = ({
             };
             return (
               <>
-                {MULTIPLE_TYPES.includes(type) && (
+                {multipleTypes.includes(type) && (
                   <ProFormSwitch
                     colProps={HALF}
                     name="multiple"

@@ -30,13 +30,18 @@ export const ruleComplete = (rule: AssigneeRule): boolean => {
     case 'initiator':
       return true;
     case 'superAdmin':
+    case 'handlerDeptLeader':
+    case 'handlerDeptMember':
       return true;
     case 'deptLeader':
       return (rule.level ?? 0) >= 1;
     case 'deptLeaderOf':
+    case 'deptMember':
       return !!rule.deptId;
     case 'formUser':
     case 'formDeptLeader':
+    case 'formDeptMember':
+    case 'formOncall':
       return !!rule.field;
     case 'oncall':
       return !!rule.groupId && !!rule.scheduleId;
@@ -46,6 +51,19 @@ export const ruleComplete = (rule: AssigneeRule): boolean => {
 };
 
 /** 一条处理人规则的可读文字；未填完整返回空串 */
+/** 部门成员规则的摘要：后面带上勾选了的选项（含下级部门 / 不含发起人） */
+const memberText = (text: string, rule: AssigneeRule, t: Translate): string => {
+  const options = [
+    ...(rule.includeSub ? [t('component.flow.rule.member.includeSub')] : []),
+    ...(rule.excludeInitiator
+      ? [t('component.flow.rule.member.excludeInitiator')]
+      : []),
+  ];
+  return options.length
+    ? `${text}（${options.join(t('component.flow.separator'))}）`
+    : text;
+};
+
 export const ruleText = (rule: AssigneeRule, t: Translate): string => {
   if (!ruleComplete(rule)) return '';
   const names = (ids?: string[]) =>
@@ -63,6 +81,24 @@ export const ruleText = (rule: AssigneeRule, t: Translate): string => {
       return t('component.flow.rule.initiator');
     case 'superAdmin':
       return t('component.flow.rule.superAdmin');
+    case 'handlerDeptLeader':
+      return t('component.flow.rule.handlerDeptLeader');
+    case 'deptMember':
+      return memberText(
+        t('component.flow.rule.deptMember.text', {
+          name: rule.labels?.[rule.deptId ?? ''] ?? rule.deptId,
+        }),
+        rule,
+        t,
+      );
+    case 'formDeptMember':
+      return memberText(
+        t('component.flow.rule.formDeptMember.text', { field: rule.field }),
+        rule,
+        t,
+      );
+    case 'handlerDeptMember':
+      return memberText(t('component.flow.rule.handlerDeptMember'), rule, t);
     case 'deptLeader':
       return rule.level === 1
         ? t('component.flow.rule.deptLeader.direct')
@@ -77,6 +113,8 @@ export const ruleText = (rule: AssigneeRule, t: Translate): string => {
       return t('component.flow.rule.formDeptLeader.text', {
         field: rule.field,
       });
+    case 'formOncall':
+      return t('component.flow.rule.formOncall.text', { field: rule.field });
     case 'oncall':
       return t('component.flow.rule.oncall.text', {
         group: rule.labels?.[rule.groupId ?? ''] ?? rule.groupId,

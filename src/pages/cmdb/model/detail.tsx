@@ -60,6 +60,12 @@ import { UniqueRules } from './UniqueRules';
 import { ViewEditor } from './ViewEditor';
 
 const useStyles = createStyles(({ token, css }) => ({
+  /** 概要头：本页的上下内边距比共用样式（20px）收紧一档；&& 提高优先级以覆盖共用类 */
+  summaryHeader: css`
+    && {
+      padding: 16px 24px;
+    }
+  `,
   /** 概要头右侧元信息栅格（标签在上、取值在下） */
   metaGrid: css`
     display: grid;
@@ -407,7 +413,7 @@ const ModelDetailPage: React.FC = () => {
 
   return (
     <PageContainer title={false}>
-      <div className={pageStyles.summaryHeader}>
+      <div className={cx(pageStyles.summaryHeader, styles.summaryHeader)}>
         <IconBadge icon={model.icon} size={56} muted={model.status === 2} />
         <div className={pageStyles.summaryBody}>
           <span className={pageStyles.summaryTitle}>

@@ -385,4 +385,15 @@ export default {
   'pages.notify.deliveryLog.latency.ms': '{ms} ms',
   'pages.notify.deliveryLog.column.providerMsgId': 'Provider message ID',
   'pages.notify.deliveryLog.column.createTime': 'Stored at',
+  'pages.notify.channel.form.plugin': 'Plugin',
+  'pages.notify.channel.form.plugin.tooltip':
+    'Delivered by a plugin registered under the notification channel group in Plugins. Cannot be changed later.',
+  'pages.notify.channel.form.plugin.disabled': ' (disabled)',
+  'pages.notify.channel.form.pluginConfig': 'Plugin config',
+  'pages.notify.channel.form.pluginConfig.tooltip':
+    'A JSON object whose structure is defined by the channel plugin (see its documentation). Do not put credentials here; use the field below.',
+  'pages.notify.channel.form.pluginConfig.rule':
+    'Must be a JSON object (key-value pairs in curly braces), not an array or any other type',
+  'pages.notify.channel.form.pluginConfig.tooLarge':
+    'The config must not exceed 64KB',
 };

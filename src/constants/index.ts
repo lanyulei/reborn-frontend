@@ -57,8 +57,8 @@ export interface NotifyChannelTypeMeta {
   textId: string;
   /** Tag 颜色 */
   color: string;
-  /** 配置表单分支：email / webhook / robot（钉钉/企微/飞书共用 robot） */
-  kind: 'email' | 'webhook' | 'robot';
+  /** 配置表单分支：email / webhook / robot（钉钉/企微/飞书共用 robot）/ plugin（由渠道插件发送） */
+  kind: 'email' | 'webhook' | 'robot' | 'plugin';
   /** 凭据表单项标签 i18n 键 */
   secretLabelId: string;
   /** 凭据是否必传（email/群机器人必传，webhook 可选） */
@@ -118,6 +118,16 @@ export const NOTIFY_CHANNEL_TYPE_META: Record<
     secretPlaceholderId: 'enum.channelType.feishu.secretPlaceholder',
     signSecretSupported: true,
   },
+  // 插件渠道：凭据可选（交给插件，含义由插件定义）；页面只暴露一个凭据
+  NOTIFY_CHANNEL_TYPE_PLUGIN: {
+    textId: 'enum.channelType.plugin',
+    color: 'geekblue',
+    kind: 'plugin',
+    secretLabelId: 'enum.channelType.plugin.secretLabel',
+    secretRequired: false,
+    secretPlaceholderId: 'enum.channelType.plugin.secretPlaceholder',
+    signSecretSupported: false,
+  },
 };
 
 /** Webhook 出站超时缺省值（秒，1-10）；与后端 biz.DefaultWebhookTimeoutS 一致，表单必填并以此预填 */
@@ -142,6 +152,7 @@ export const NOTIFY_TEMPLATE_CHANNEL_META: Record<
   dingtalk: { textId: 'enum.templateChannel.dingtalk' },
   wecom: { textId: 'enum.templateChannel.wecom' },
   feishu: { textId: 'enum.templateChannel.feishu' },
+  plugin: { textId: 'enum.templateChannel.plugin' },
 };
 
 /** 可订阅渠道类型（webhook 为系统目标非用户可达，不参与订阅） */

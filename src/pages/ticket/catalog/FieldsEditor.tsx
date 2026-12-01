@@ -13,7 +13,12 @@ import {
   PlusOutlined,
   SearchOutlined,
 } from '@ant-design/icons';
-import { ModalForm, ProForm } from '@ant-design/pro-components';
+import {
+  ModalForm,
+  ProForm,
+  ProFormDependency,
+  ProFormSelect,
+} from '@ant-design/pro-components';
 import {
   Alert,
   App,
@@ -47,20 +52,32 @@ import {
   toEnumPairs,
 } from '@/components/SchemaForm';
 import { DeleteConfirmLink } from '@/components/TableActions';
+import { FULL, HALF } from '@/constants/layout';
+import { listFieldSources } from '@/services/ticket';
 import type {
   FormColumns,
+  TicketFieldOption,
   TicketFieldType,
   TicketFormField,
+  TicketRefScope,
+  TicketRefSource,
 } from '@/services/ticket/typings';
 import { getDefinition, listDefinitions } from '@/services/workflow/definition';
-import { useEnumText, useT } from '@/utils/i18n';
+import { useEnumText, useFormRules, useOptions, useT } from '@/utils/i18n';
 import { fetchAllPages } from '@/utils/paging';
 import {
   FIELD_TYPE_META,
+  FIELD_TYPE_META_ALL,
   FIELD_TYPE_ORDER,
   FILE_FIELD_MAX,
   formColSpan,
   PREVIEW_FIELD_RENDERERS,
+  REF_LIMIT_MAX,
+  REF_MODELS_MAX,
+  REF_SCOPE_DEFAULT,
+  REF_SCOPED_SOURCES,
+  REF_SOURCE_META,
+  REF_SOURCE_ORDER,
   renderFormGroup,
 } from '../components/meta';
 import { fieldUsage } from './fieldUsage';
@@ -80,6 +97,16 @@ const GROUP_MAX = 32;
 /** 字段多于这个数时显示搜索框 */
 const SEARCH_THRESHOLD = 8;
 const DATA_PATH = ['data'] as const;
+/** 工单里可以多选的类型：公共的那些，加上平台数据 */
+const TICKET_MULTIPLE_TYPES: readonly TicketFieldType[] = [
+  ...(MULTIPLE_TYPES as readonly TicketFieldType[]),
+  'ref',
+];
+const REF_SCOPES: readonly TicketRefScope[] = ['own', 'all'];
+const REF_SCOPE_META: Record<TicketRefScope, { textId: string }> = {
+  own: { textId: 'pages.ticket.field.refScope.own' },
+  all: { textId: 'pages.ticket.field.refScope.all' },
+};
 
 interface FieldValues {
   name: string;
@@ -105,6 +132,11 @@ interface FieldValues {
   group?: string;
   showWhenField?: string;
   showWhenValues?: string[];
+  /** 平台数据字段：数据来源、可选范围、限定的资源类型 */
+  source?: TicketRefSource;
+  refScope?: TicketRefScope;
+  refModels?: string[];
+  refItems?: string[];
 }
 
 const toValues = (field: TicketFormField): FieldValues => ({
@@ -132,6 +164,10 @@ const toValues = (field: TicketFormField): FieldValues => ({
   group: field.group,
   showWhenField: field.showWhen?.field,
   showWhenValues: field.showWhen?.values,
+  source: field.source,
+  refScope: field.refScope,
+  refModels: field.refModels,
+  refItems: field.refItems,
 });
 
 /** 初始值只保留与类型相符的（换过类型后表单里可能留着别的类型的值） */
@@ -159,8 +195,11 @@ const toField = (values: FieldValues): TicketFormField => {
   const isEnum = type === 'enum';
   const numeric = NUMERIC_TYPES.includes(type);
   const { enumValues, enumLabels } = fromEnumPairs(values.enumPairs);
-  const multiple = MULTIPLE_TYPES.includes(type) && !!values.multiple;
+  const multiple = TICKET_MULTIPLE_TYPES.includes(type) && !!values.multiple;
   const showValues = values.showWhenValues ?? [];
+  // 平台数据：可选范围只对能配置的来源保留；限定的资源类型只对资源来源保留
+  const source = type === 'ref' ? values.source : undefined;
+  const scoped = !!source && REF_SCOPED_SOURCES.includes(source);
   return {
     name: values.name.trim(),
     code: values.code,
@@ -199,7 +238,44 @@ const toField = (values: FieldValues): TicketFormField => {
             values: showValues.slice(0, CONDITION_VALUES_MAX),
           }
         : undefined,
+    source,
+    refScope: source
+      ? scoped
+        ? (values.refScope ?? REF_SCOPE_DEFAULT[source])
+        : REF_SCOPE_DEFAULT[source]
+      : undefined,
+    refModels:
+      source === 'ci' && (values.refModels ?? []).length > 0
+        ? values.refModels
+        : undefined,
+    refItems:
+      source === 'role' && (values.refItems ?? []).length > 0
+        ? values.refItems
+        : undefined,
   };
+};
+
+/** 平台数据字段可用的数据来源与可限定的资源类型；查不到（无权限等）时来源按全部给、资源类型为空 */
+const useFieldSources = () => {
+  const [sources, setSources] =
+    useState<readonly TicketRefSource[]>(REF_SOURCE_ORDER);
+  const [models, setModels] = useState<TicketFieldOption[]>([]);
+  const [roles, setRoles] = useState<TicketFieldOption[]>([]);
+  useEffect(() => {
+    let stale = false;
+    listFieldSources()
+      .then((result) => {
+        if (stale) return;
+        setSources(REF_SOURCE_ORDER.filter((s) => result.sources.includes(s)));
+        setModels(result.models);
+        setRoles(result.roles);
+      })
+      .catch(() => undefined);
+    return () => {
+      stale = true;
+    };
+  }, []);
+  return { sources, models, roles };
 };
 
 /** 字段作为显示条件的控制字段时可取的值；不能做控制字段返回 undefined */
@@ -300,6 +376,30 @@ export const FieldsEditor: React.FC<{
   const columns = Form.useWatch('formColumns', form) as FormColumns | undefined;
   const workflowKey = Form.useWatch('workflowKey', form) as string | undefined;
   const usage = useFieldUsage(workflowKey, templateId);
+  const rules = useFormRules();
+  const {
+    sources: refSources,
+    models: refModels,
+    roles: refRoles,
+  } = useFieldSources();
+  const refSourceOptions = useOptions(REF_SOURCE_META, refSources);
+  const refScopeOptions = useOptions(REF_SCOPE_META, REF_SCOPES);
+  const refModelOptions = useMemo(
+    () =>
+      refModels.map((m) => ({
+        value: m.value,
+        label: `${m.label}（${m.value}）`,
+      })),
+    [refModels],
+  );
+  const refRoleOptions = useMemo(
+    () =>
+      refRoles.map((r) => ({
+        value: r.value,
+        label: r.description ? `${r.label}（${r.description}）` : r.label,
+      })),
+    [refRoles],
+  );
   /**
    * 字段弹窗：index = 正在编辑的字段下标（新增时没有）；at = 新字段插入的位置。
    * undefined = 弹窗关闭
@@ -807,6 +907,92 @@ export const FieldsEditor: React.FC<{
             advanced
             groupNames={groupNames}
             controls={controls}
+            typeMeta={FIELD_TYPE_META_ALL}
+            multipleTypes={TICKET_MULTIPLE_TYPES}
+            refItems={
+              <>
+                <ProFormSelect
+                  name="source"
+                  colProps={HALF}
+                  label={t('pages.ticket.field.source')}
+                  tooltip={t('pages.ticket.field.source.tooltip')}
+                  options={refSourceOptions}
+                  allowClear={false}
+                  rules={[rules.select(t('pages.ticket.field.source'))]}
+                />
+                <ProFormDependency name={['source', 'refScope']}>
+                  {({
+                    source,
+                    refScope,
+                  }: {
+                    source?: TicketRefSource;
+                    refScope?: TicketRefScope;
+                  }) => {
+                    // 角色：可以圈定能选哪些角色（配了自动绑定角色的模板启用时必须圈定）
+                    if (source === 'role') {
+                      return (
+                        <ProFormSelect
+                          name="refItems"
+                          colProps={FULL}
+                          label={t('pages.ticket.field.refItems')}
+                          tooltip={t('pages.ticket.field.refItems.tooltip')}
+                          mode="multiple"
+                          options={refRoleOptions}
+                          fieldProps={{
+                            maxCount: REF_LIMIT_MAX,
+                            optionFilterProp: 'label',
+                          }}
+                        />
+                      );
+                    }
+                    if (!source || !REF_SCOPED_SOURCES.includes(source)) {
+                      return null;
+                    }
+                    // 可选全部资源时必须限定资源类型（不把全部资源的名称都给提单人看）
+                    const scope = refScope ?? REF_SCOPE_DEFAULT[source];
+                    const modelsRequired = source === 'ci' && scope === 'all';
+                    return (
+                      <>
+                        <ProFormSelect
+                          name="refScope"
+                          colProps={HALF}
+                          label={t('pages.ticket.field.refScope')}
+                          tooltip={t('pages.ticket.field.refScope.tooltip')}
+                          options={refScopeOptions}
+                          allowClear={false}
+                          placeholder={t(
+                            REF_SCOPE_META[REF_SCOPE_DEFAULT[source]].textId,
+                          )}
+                        />
+                        {source === 'ci' && (
+                          <ProFormSelect
+                            name="refModels"
+                            colProps={FULL}
+                            label={t('pages.ticket.field.refModels')}
+                            tooltip={t('pages.ticket.field.refModels.tooltip')}
+                            mode="multiple"
+                            options={refModelOptions}
+                            fieldProps={{
+                              maxCount: REF_MODELS_MAX,
+                              optionFilterProp: 'label',
+                            }}
+                            rules={
+                              modelsRequired
+                                ? [
+                                    rules.select(
+                                      t('pages.ticket.field.refModels'),
+                                    ),
+                                  ]
+                                : []
+                            }
+                          />
+                        )}
+                      </>
+                    );
+                  }}
+                </ProFormDependency>
+              </>
+            }
           />
         </ModalForm>
       )}

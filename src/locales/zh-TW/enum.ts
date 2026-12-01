@@ -75,4 +75,9 @@ export default {
 
   'enum.deliveryOk.true': '成功',
   'enum.deliveryOk.false': '失敗',
+  'enum.channelType.plugin': '插件',
+  'enum.channelType.plugin.secretLabel': '憑證',
+  'enum.channelType.plugin.secretPlaceholder':
+    '可選，原樣交給插件（含義見插件的說明）',
+  'enum.templateChannel.plugin': '插件',
 };

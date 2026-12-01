@@ -143,6 +143,51 @@ export default {
   'pages.ticket.field.code.reserved':
     '"priority" is reserved for the ticket priority',
   'pages.ticket.field.code.duplicate': 'This code is already used',
+  'pages.ticket.field.type.ref': 'Platform Data',
+  'pages.ticket.field.source': 'Data Source',
+  'pages.ticket.field.source.tooltip':
+    'The submitter picks from data that already exists on the platform; the value goes into the workflow with the form. If the item is renamed or deleted later, the ticket keeps the name it had',
+  'pages.ticket.field.source.ci': 'Resource',
+  'pages.ticket.field.source.role': 'Role',
+  'pages.ticket.field.source.k8s_cluster': 'Kubernetes Cluster',
+  'pages.ticket.field.source.oncall_schedule': 'On-call Schedule',
+  'pages.ticket.field.source.job_template': 'Job Template',
+  'pages.ticket.handler.title': 'Handling and Automation',
+  'pages.ticket.handler.dept': 'Handler Department',
+  'pages.ticket.handler.dept.tooltip':
+    'The department that always handles this kind of ticket. Workflows using the "Leader of Handler Department" or "Members of Handler Department" rule assign work to its leader or members; submitters cannot see or change it',
+  'pages.ticket.handler.dept.placeholder': 'Not set',
+  'pages.ticket.action.kind': 'After Approval',
+  'pages.ticket.action.kind.tooltip':
+    'Run by the system once the workflow completes as approved; the result is posted on the ticket as a comment. If it fails, the ticket shows it and someone has to handle it manually',
+  'pages.ticket.action.kind.none': 'Nothing',
+  'pages.ticket.action.kind.bind_role': 'Bind Roles',
+  'pages.ticket.action.roleField': 'Roles to Bind',
+  'pages.ticket.action.roleField.tooltip':
+    'The roles picked in this form field. It must be a Platform Data field whose data source is Role',
+  'pages.ticket.action.roleField.empty':
+    'The form has no field whose data source is Role yet',
+  'pages.ticket.action.userField': 'Bind To',
+  'pages.ticket.action.userField.tooltip':
+    'The users picked in this user field; leave empty to bind to the submitter',
+  'pages.ticket.action.userField.placeholder': 'The submitter',
+  'pages.ticket.action.status.pending':
+    'Approved; the system is carrying out the follow-up',
+  'pages.ticket.action.status.done':
+    'The follow-up was completed automatically',
+  'pages.ticket.action.status.failed':
+    'Approved, but the follow-up was not completed automatically. Please handle it manually',
+  'pages.ticket.field.refScope': 'Selectable Items',
+  'pages.ticket.field.refScope.tooltip':
+    'Choose "All" for requests for access the submitter does not have yet: candidates show names only',
+  'pages.ticket.field.refScope.own': 'Only what the submitter can view',
+  'pages.ticket.field.refScope.all': 'All',
+  'pages.ticket.field.refModels': 'Limit to Resource Models',
+  'pages.ticket.field.refModels.tooltip':
+    'Only resources of these models can be picked; unlimited lets the submitter pick any model. Required when all items are selectable',
+  'pages.ticket.field.refItems': 'Limit to Roles',
+  'pages.ticket.field.refItems.tooltip':
+    'Only these roles can be picked; unlimited allows any enabled role. Required before a template that binds roles after approval can be enabled',
   'pages.ticket.field.preview': 'Preview form',
   'pages.ticket.field.copy.name': '{name} (copy)',
   'pages.ticket.field.multiple.suffix': ' (multiple)',

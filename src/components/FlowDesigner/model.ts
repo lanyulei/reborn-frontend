@@ -14,10 +14,15 @@ export type AssigneeRuleKind =
   | 'role'
   | 'initiator'
   | 'superAdmin'
+  | 'handlerDeptLeader'
+  | 'deptMember'
+  | 'formDeptMember'
+  | 'handlerDeptMember'
   | 'deptLeader'
   | 'deptLeaderOf'
   | 'formUser'
   | 'formDeptLeader'
+  | 'formOncall'
   | 'oncall';
 
 export interface AssigneeRule {
@@ -30,6 +35,9 @@ export interface AssigneeRule {
   /** 值班人规则：值班组与其下的值班表（取流程到达节点那一刻的主、备值班人） */
   groupId?: string;
   scheduleId?: string;
+  /** 部门成员规则：连同下级部门的成员；去掉发起人本人 */
+  includeSub?: boolean;
+  excludeInitiator?: boolean;
   /** 仅设计器使用：已选用户 / 角色 / 部门 / 值班组 / 值班表的显示名，卡片摘要与回显用 */
   labels?: Record<string, string>;
 }

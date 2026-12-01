@@ -74,8 +74,15 @@ const TicketCreateForm: React.FC = () => {
     reset: resetUploading,
   } = useUploadingFields();
   const renderers = useMemo(
-    () => ticketFieldRenderers(undefined, undefined, { onUploadingChange }),
-    [onUploadingChange],
+    () =>
+      ticketFieldRenderers(
+        undefined,
+        undefined,
+        { onUploadingChange },
+        // 平台数据字段的候选项按这张模板的字段定义取
+        { templateId },
+      ),
+    [onUploadingChange, templateId],
   );
   const [submitting, setSubmitting] = useState(false);
   // 幂等键：每次进入一张模板的表单对应一个，重复点击提交不会创建两张工单

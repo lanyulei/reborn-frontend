@@ -77,4 +77,9 @@ export default {
 
   'enum.deliveryOk.true': 'Success',
   'enum.deliveryOk.false': 'Failed',
+  'enum.channelType.plugin': 'Plugin',
+  'enum.channelType.plugin.secretLabel': 'Credential',
+  'enum.channelType.plugin.secretPlaceholder':
+    'Optional; passed to the plugin as is (see its documentation)',
+  'enum.templateChannel.plugin': 'Plugin',
 };

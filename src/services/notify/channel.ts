@@ -8,9 +8,11 @@ import { authRequest } from '@/services/system/request';
 import type {
   EmailChannelConfig,
   NotifyChannel,
+  NotifyChannelPlugin,
   NotifyChannelType,
   NotifyEvent,
   NotifyRateLimit,
+  PluginChannelConfig,
   RobotChannelConfig,
   WebhookChannelConfig,
 } from './typings';
@@ -33,6 +35,7 @@ export interface CreateChannelParams {
   email?: EmailChannelConfig;
   webhook?: WebhookChannelConfig;
   robot?: RobotChannelConfig;
+  plugin?: PluginChannelConfig;
   /** 未指定默认不限（qps=0/burst=0） */
   rateLimit?: NotifyRateLimit;
   /** 未指定默认启用 */
@@ -49,12 +52,24 @@ export interface UpdateChannelParams {
   email?: EmailChannelConfig;
   webhook?: WebhookChannelConfig;
   robot?: RobotChannelConfig;
+  /** 插件渠道：插件名不可改，只能改 config */
+  plugin?: PluginChannelConfig;
   rateLimit?: NotifyRateLimit;
   enabled?: boolean;
   /** 不传=保留旧密文，传新值=轮换（旧凭据即刻作废） */
   secret?: string;
   /** 机器人签名密钥：不传 = 保留；传非空 = 轮换；传空串 = 清除（停用签名） */
   signSecret?: string;
+}
+
+/** ListChannelPlugins 可用于渠道的插件（登记在通知渠道分组下的）；辅助性查询，失败不弹错误 */
+export async function listChannelPlugins(): Promise<{
+  items?: NotifyChannelPlugin[];
+}> {
+  return authRequest<{ items?: NotifyChannelPlugin[] }>(
+    '/api/v1/notify/channel-plugin',
+    { method: 'GET', silent: true },
+  );
 }
 
 /** ListChannels 分页查询渠道，page_size 上限 100 */
