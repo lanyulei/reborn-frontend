@@ -53,6 +53,9 @@ export const QueryRunner: React.FC<{
 
   const query = expr?.trim();
   const ready = Boolean(datasourceId && query);
+  // 未执行任何查询（无结果 / 无错误 / 未加载）时不保留控件行的下边距：
+  // 页面收尾即按钮，避免按钮下悬挂一段空白
+  const hasOutput = Boolean(result) || Boolean(error) || loading;
 
   const run = async () => {
     if (!datasourceId || !query) return;
@@ -105,7 +108,12 @@ export const QueryRunner: React.FC<{
 
   return (
     <div>
-      <Flex gap={8} wrap align="center" style={{ marginBottom: 12 }}>
+      <Flex
+        gap={8}
+        wrap
+        align="center"
+        style={{ marginBottom: hasOutput ? 12 : 0 }}
+      >
         {mode === 'instant' ? (
           <DatePicker
             showTime
@@ -173,11 +181,12 @@ export const QueryRunner: React.FC<{
           style={{ marginBottom: 12 }}
         />
       )}
-      <Spin spinning={loading}>
-        {result && (
-          <QueryResultView result={result.data} chart={result.chart} />
-        )}
-      </Spin>
+      {/* 未加载且无结果时不渲染任何节点：antd Spin 空载也会占一个 22px 的空 div，造成按钮下的空白 */}
+      {loading ? (
+        <Spin />
+      ) : (
+        result && <QueryResultView result={result.data} chart={result.chart} />
+      )}
     </div>
   );
 };

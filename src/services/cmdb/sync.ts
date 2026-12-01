@@ -4,13 +4,40 @@
  */
 import { authRequest } from '@/services/system/request';
 
+/** 内置提供方 */
 export type CmdbProvider = 'aliyun' | 'tencent' | 'aws' | 'vmware';
+
+/** 内置提供方清单（顺序即展示顺序） */
+export const CMDB_BUILTIN_PROVIDERS: readonly CmdbProvider[] = [
+  'aliyun',
+  'tencent',
+  'aws',
+  'vmware',
+];
+
+/** 提供方是不是内置的；不是则是「插件管理」里登记的采集器插件名 */
+export const isBuiltinProvider = (provider: string): provider is CmdbProvider =>
+  (CMDB_BUILTIN_PROVIDERS as readonly string[]).includes(provider);
+
+/** 采集源可用的一个提供方 */
+export interface SyncProvider {
+  /** 内置提供方的标识，或采集器插件名 */
+  name: string;
+  /** 展示名（内置提供方为空，由前端给文案） */
+  title?: string;
+  builtin?: boolean;
+  /** 该提供方写入的资源类型编码 */
+  models?: string[];
+  /** 插件所在的插件包是否启用（内置恒为 true） */
+  enabled?: boolean;
+}
 export type CmdbRunStatus = 'never' | 'running' | 'succeeded' | 'failed';
 
 export interface SyncSource {
   id: string;
   name: string;
-  provider: CmdbProvider;
+  /** 内置提供方，或采集器插件名 */
+  provider: string;
   config: Record<string, unknown>;
   hasCredential: boolean;
   env?: string;
@@ -60,7 +87,17 @@ export interface ListSourcesParams {
   page?: number;
   pageSize?: number;
   keyword?: string;
-  provider?: CmdbProvider;
+  provider?: string;
+}
+
+/** ListSyncProviders 采集源可用的提供方：内置的，加上登记在资源采集器分组下的插件 */
+export async function listSyncProviders(): Promise<{
+  items?: SyncProvider[];
+}> {
+  return authRequest<{ items?: SyncProvider[] }>(
+    '/api/v1/cmdb/sync/provider',
+    { method: 'GET', silent: true },
+  );
 }
 
 export async function listSources(
@@ -76,7 +113,7 @@ export async function listSources(
 
 export interface CreateSourceBody {
   name: string;
-  provider: CmdbProvider;
+  provider: string;
   config: Record<string, unknown>;
   credential: string;
   env?: string;

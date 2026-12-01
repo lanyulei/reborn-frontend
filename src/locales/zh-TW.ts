@@ -19,6 +19,7 @@ import network from './zh-TW/network';
 import notify from './zh-TW/notify';
 import oncall from './zh-TW/oncall';
 import pages from './zh-TW/pages';
+import plugin from './zh-TW/plugin';
 import settingDrawer from './zh-TW/settingDrawer';
 import settings from './zh-TW/settings';
 import system from './zh-TW/system';
@@ -41,6 +42,7 @@ export default {
   ...common,
   ...enumMessages,
   ...system,
+  ...plugin,
   ...notify,
   ...cmdb,
   ...oncall,

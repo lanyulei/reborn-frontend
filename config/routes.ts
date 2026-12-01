@@ -1169,6 +1169,13 @@ export default [
         access: 'canSystemLoginLog',
       },
       {
+        // 插件管理：登记插件包（按分组由通知管道 / 资源管理数据面加载），查看各实例上的实际状态
+        path: '/system/plugin',
+        name: 'plugin',
+        component: './system/plugin',
+        access: 'canSystemPlugin',
+      },
+      {
         // 系统配置：全局配置（标题/子标题/logo/页脚），置于菜单最下
         path: '/system/config',
         name: 'config',

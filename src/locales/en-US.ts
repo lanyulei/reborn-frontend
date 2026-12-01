@@ -19,6 +19,7 @@ import network from './en-US/network';
 import notify from './en-US/notify';
 import oncall from './en-US/oncall';
 import pages from './en-US/pages';
+import plugin from './en-US/plugin';
 import settingDrawer from './en-US/settingDrawer';
 import settings from './en-US/settings';
 import system from './en-US/system';
@@ -41,6 +42,7 @@ export default {
   ...common,
   ...enumMessages,
   ...system,
+  ...plugin,
   ...notify,
   ...cmdb,
   ...oncall,

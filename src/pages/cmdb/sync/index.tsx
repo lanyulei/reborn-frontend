@@ -17,6 +17,7 @@ import {
   ProFormTextArea,
   ProTable,
 } from '@ant-design/pro-components';
+import { useQuery } from '@umijs/max';
 import {
   Alert,
   App,
@@ -30,19 +31,22 @@ import {
   Typography,
 } from 'antd';
 import type React from 'react';
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { JsonView } from '@/components/JsonView';
 import { CreateButton } from '@/components/TableActions';
 import { HALF } from '@/constants/layout';
 import {
+  CMDB_BUILTIN_PROVIDERS,
   type CmdbProvider,
   type CmdbRunStatus,
   claimConflict,
   createSource,
   deleteSource,
+  isBuiltinProvider,
   listConflicts,
   listRuns,
   listSources,
+  listSyncProviders,
   type SyncConflict,
   type SyncRun,
   type SyncSource,
@@ -70,12 +74,24 @@ export const CMDB_PROVIDER_META: EnumMeta<CmdbProvider> = {
   aws: { textId: 'enum.cmdb.provider.aws', status: 'Warning' },
   vmware: { textId: 'enum.cmdb.provider.vmware', status: 'Default' },
 };
-const CMDB_PROVIDER_ORDER: readonly CmdbProvider[] = [
-  'aliyun',
-  'tencent',
-  'aws',
-  'vmware',
-];
+const CMDB_PROVIDER_ORDER = CMDB_BUILTIN_PROVIDERS;
+
+/** 插件提供方配置的字节上限（与后端 kit/cmdbcontract.PluginConfigMaxBytes 一致） */
+const PLUGIN_CONFIG_MAX_BYTES = 64 * 1024;
+
+/** 插件提供方的配置文本 → 对象；不是 JSON 对象返回 undefined */
+export const parsePluginConfig = (
+  text?: string,
+): Record<string, unknown> | undefined => {
+  try {
+    const value: unknown = JSON.parse(text?.trim() || '{}');
+    return value !== null && typeof value === 'object' && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : undefined;
+  } catch {
+    return undefined;
+  }
+};
 
 export const CMDB_RUN_STATUS_META: EnumMeta<CmdbRunStatus> = {
   never: { textId: 'enum.cmdb.runStatus.never', status: 'Default' },
@@ -87,7 +103,8 @@ export const CMDB_RUN_STATUS_META: EnumMeta<CmdbRunStatus> = {
 /** 表单值：平铺的提供方配置 + 公共字段 */
 interface SourceFormValues {
   name: string;
-  provider: CmdbProvider;
+  /** 内置提供方，或采集器插件名 */
+  provider: string;
   credential?: string;
   env?: string;
   intervalMinutes: number;
@@ -104,6 +121,8 @@ interface SourceFormValues {
   url?: string;
   username?: string;
   insecure?: boolean;
+  // 插件提供方：配置是插件自己定义的 JSON 对象
+  plugin_config_text?: string;
 }
 
 /** 提供方配置的 jsonb 结构（与 kit/cmdbcontract 一致） */
@@ -119,6 +138,10 @@ const parseFieldMap = (text?: string): Record<string, string> | undefined => {
 };
 
 const buildConfig = (values: SourceFormValues): Record<string, unknown> => {
+  if (!isBuiltinProvider(values.provider)) {
+    // 表单校验已保证是 JSON 对象
+    return parsePluginConfig(values.plugin_config_text) ?? {};
+  }
   const fieldMap = parseFieldMap(values.field_map_text);
   const extra = {
     ...(values.endpoint ? { endpoint: values.endpoint } : {}),
@@ -169,10 +192,79 @@ const toFormValues = (src: SyncSource): SourceFormValues => ({
   url: src.config.url as string | undefined,
   username: src.config.username as string | undefined,
   insecure: src.config.insecure as boolean | undefined,
+  plugin_config_text: isBuiltinProvider(src.provider)
+    ? undefined
+    : JSON.stringify(src.config ?? {}, null, 2),
 });
+
+/** 插件提供方的字段：配置（JSON 对象，结构由插件定义）+ 凭据 */
+const PluginProviderFields: React.FC<{ editing?: boolean }> = ({ editing }) => {
+  const t = useT();
+  const rules = useFormRules();
+  const credentialLabel = t('pages.cmdb.sync.form.pluginCredential');
+  return (
+    <>
+      <ProFormTextArea
+        name="plugin_config_text"
+        label={t('pages.cmdb.sync.form.pluginConfig')}
+        tooltip={t('pages.cmdb.sync.form.pluginConfig.tooltip')}
+        colProps={{ span: 24 }}
+        placeholder={'{\n  "region": "cn-north-4"\n}'}
+        fieldProps={{ rows: 6, style: { fontFamily: 'monospace' } }}
+        rules={[
+          {
+            validator: (_: unknown, value?: string) => {
+              if (new Blob([value ?? '']).size > PLUGIN_CONFIG_MAX_BYTES) {
+                return Promise.reject(
+                  new Error(t('pages.cmdb.sync.form.pluginConfig.tooLarge')),
+                );
+              }
+              return parsePluginConfig(value)
+                ? Promise.resolve()
+                : Promise.reject(
+                    new Error(t('pages.cmdb.sync.form.pluginConfig.rule')),
+                  );
+            },
+          },
+        ]}
+      />
+      <ProFormText.Password
+        name="credential"
+        label={credentialLabel}
+        colProps={HALF}
+        tooltip={t('pages.cmdb.sync.form.pluginCredential.tooltip')}
+        placeholder={
+          editing ? t('pages.cmdb.sync.form.credential.editPlaceholder') : ''
+        }
+        // 新凭据而不是登录密码：不让浏览器自动填充
+        fieldProps={{ autoComplete: 'new-password' }}
+        rules={[
+          {
+            required: !editing,
+            message: t('common.validation.required', {
+              label: credentialLabel,
+            }),
+          },
+          rules.lengthRange(1, 512),
+        ]}
+      />
+    </>
+  );
+};
 
 /** 提供方配置字段（新建/编辑共用）；editing 时凭据可选 */
 const ProviderFields: React.FC<{
+  provider: string;
+  editing?: boolean;
+}> = ({ provider, editing }) =>
+  isBuiltinProvider(provider) ? (
+    <BuiltinProviderFields provider={provider} editing={editing} />
+  ) : (
+    <PluginProviderFields editing={editing} />
+  );
+
+/** 内置提供方的配置字段 */
+const BuiltinProviderFields: React.FC<{
   provider: CmdbProvider;
   editing?: boolean;
 }> = ({ provider, editing }) => {
@@ -600,8 +692,43 @@ const SyncSourcePage: React.FC = () => {
   const rules = useFormRules();
   const submitter = useSubmitter();
   const actionRef = useRef<ActionType>(null);
-  const providerEnum = useValueEnum(CMDB_PROVIDER_META);
-  const providerOptions = useOptions(CMDB_PROVIDER_META, CMDB_PROVIDER_ORDER);
+  const builtinProviderEnum = useValueEnum(CMDB_PROVIDER_META);
+  const builtinProviderOptions = useOptions(
+    CMDB_PROVIDER_META,
+    CMDB_PROVIDER_ORDER,
+  );
+  // 提供方 = 内置的 + 登记在资源采集器分组下的插件。取不到插件清单（接口失败、没有权限）时只有内置的，
+  // 原有功能不受影响。
+  const { data: providerData } = useQuery({
+    queryKey: ['cmdb', 'sync', 'providers'],
+    queryFn: listSyncProviders,
+    retry: false,
+  });
+  const { providerEnum, providerOptions } = useMemo(() => {
+    const plugins = (providerData?.items ?? []).filter(
+      (item) => !item.builtin && !isBuiltinProvider(item.name),
+    );
+    const label = (item: { name: string; title?: string }) =>
+      item.title ? `${item.title}（${item.name}）` : item.name;
+    return {
+      providerEnum: {
+        ...builtinProviderEnum,
+        ...Object.fromEntries(
+          plugins.map((item) => [item.name, { text: label(item) }]),
+        ),
+      },
+      providerOptions: [
+        ...builtinProviderOptions,
+        ...plugins.map((item) => ({
+          value: item.name,
+          label: item.enabled
+            ? label(item)
+            : `${label(item)}${t('pages.cmdb.sync.provider.pluginDisabled')}`,
+          disabled: !item.enabled,
+        })),
+      ],
+    };
+  }, [providerData, builtinProviderEnum, builtinProviderOptions, t]);
   const statusText = useEnumText(CMDB_RUN_STATUS_META);
   const [createOpen, setCreateOpen] = useState(false);
   const [editRow, setEditRow] = useState<SyncSource | null>(null);
@@ -654,6 +781,8 @@ const SyncSourcePage: React.FC = () => {
       search: false,
       ellipsis: true,
       render: (_, r) => {
+        // 插件提供方的配置结构由插件自己定义，这里不猜
+        if (!isBuiltinProvider(r.provider)) return t('common.empty');
         const c = r.config as Record<string, string | undefined>;
         // vmware 用地址；云厂商用「地域 · 账号标识」（各家字段名不同）
         if (c.url) return c.url;
@@ -830,7 +959,7 @@ const SyncSourcePage: React.FC = () => {
             page: params.current,
             pageSize: params.pageSize,
             keyword: params.keyword || undefined,
-            provider: params.provider as CmdbProvider | undefined,
+            provider: (params.provider as string | undefined) || undefined,
           });
           setRunning(
             result.items.some(
@@ -890,7 +1019,7 @@ const SyncSourcePage: React.FC = () => {
         />
         <ProFormDependency name={['provider']}>
           {({ provider }) => (
-            <ProviderFields provider={(provider as CmdbProvider) ?? 'aliyun'} />
+            <ProviderFields provider={(provider as string) ?? 'aliyun'} />
           )}
         </ProFormDependency>
         <CommonFields />

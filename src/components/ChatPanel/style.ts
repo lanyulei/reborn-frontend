@@ -26,6 +26,7 @@ export const useStyles = createStyles(({ css, token }) => ({
   `,
 
   messages: css`
+    position: relative;
     flex: 1;
     overflow-y: auto;
     padding: ${token.paddingMD}px;
@@ -36,6 +37,42 @@ export const useStyles = createStyles(({ css, token }) => ({
     > * {
       width: 100%;
     }
+  `,
+
+  /* 「回到底部」：悬浮在消息区底部居中，不占布局、不随内容滚动 */
+  scrollBottom: css`
+    && {
+      position: absolute;
+      bottom: ${token.padding}px;
+      left: 50%;
+      transform: translateX(-50%);
+      box-shadow: ${token.boxShadowSecondary};
+    }
+  `,
+
+  /* 消息下方的操作（复制 / 重新编辑）：弱化显示，悬停时恢复 */
+  messageActions: css`
+    opacity: 0.55;
+    transition: opacity ${token.motionDurationMid};
+    &:hover,
+    &:focus-within {
+      opacity: 1;
+    }
+  `,
+
+  /* 欢迎页快捷提问 */
+  prompts: css`
+    display: flex;
+    flex-direction: column;
+    gap: ${token.margin}px;
+    margin-top: ${token.marginSM}px;
+  `,
+  promptRecent: css`
+    display: block;
+    max-width: 260px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   `,
 
   footer: css`

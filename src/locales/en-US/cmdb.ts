@@ -578,4 +578,15 @@ export default {
   'pages.cmdb.detail.transition.cascade.failed':
     'Failed to load the affected related resources; proceed with care',
   'pages.cmdb.modelDetail.loadFailed': 'Failed to load model details',
+  'pages.cmdb.sync.form.pluginConfig': 'Plugin config',
+  'pages.cmdb.sync.form.pluginConfig.tooltip':
+    'A JSON object whose structure is defined by the collector plugin (see its documentation). Do not put credentials here; use the field below.',
+  'pages.cmdb.sync.form.pluginConfig.rule':
+    'Must be a JSON object (key-value pairs in curly braces), not an array or any other type',
+  'pages.cmdb.sync.form.pluginConfig.tooLarge':
+    'The config must not exceed 64KB',
+  'pages.cmdb.sync.form.pluginCredential': 'Credential',
+  'pages.cmdb.sync.form.pluginCredential.tooltip':
+    'Passed to the plugin as is (see its documentation for the format). Stored encrypted and never returned by any API.',
+  'pages.cmdb.sync.provider.pluginDisabled': ' (disabled)',
 };

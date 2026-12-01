@@ -558,4 +558,14 @@ export default {
   'pages.cmdb.detail.transition.cascade.failed':
     '关联资源影响范围加载失败，请谨慎操作',
   'pages.cmdb.modelDetail.loadFailed': '模型详情加载失败',
+  'pages.cmdb.sync.form.pluginConfig': '插件配置',
+  'pages.cmdb.sync.form.pluginConfig.tooltip':
+    'JSON 对象，结构由该采集器插件定义（见插件的说明）。不要把凭据写在这里，凭据填在下面。',
+  'pages.cmdb.sync.form.pluginConfig.rule':
+    '应为 JSON 对象（花括号包起来的键值对），不能是数组或其他类型',
+  'pages.cmdb.sync.form.pluginConfig.tooLarge': '配置不能超过 64KB',
+  'pages.cmdb.sync.form.pluginCredential': '凭据',
+  'pages.cmdb.sync.form.pluginCredential.tooltip':
+    '原样交给插件（格式见插件的说明）。加密保存，任何接口都不返回。',
+  'pages.cmdb.sync.provider.pluginDisabled': '（已停用）',
 };

@@ -558,4 +558,14 @@ export default {
   'pages.cmdb.detail.transition.cascade.failed':
     '關聯資源影響範圍載入失敗，請謹慎操作',
   'pages.cmdb.modelDetail.loadFailed': '模型詳情載入失敗',
+  'pages.cmdb.sync.form.pluginConfig': '插件設定',
+  'pages.cmdb.sync.form.pluginConfig.tooltip':
+    'JSON 物件，結構由該採集器插件定義（見插件的說明）。不要把憑證寫在這裡，憑證填在下面。',
+  'pages.cmdb.sync.form.pluginConfig.rule':
+    '應為 JSON 物件（大括號包起來的鍵值對），不能是陣列或其他類型',
+  'pages.cmdb.sync.form.pluginConfig.tooLarge': '設定不能超過 64KB',
+  'pages.cmdb.sync.form.pluginCredential': '憑證',
+  'pages.cmdb.sync.form.pluginCredential.tooltip':
+    '原樣交給插件（格式見插件的說明）。加密儲存，任何介面都不回傳。',
+  'pages.cmdb.sync.provider.pluginDisabled': '（已停用）',
 };

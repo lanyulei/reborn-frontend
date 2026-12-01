@@ -94,6 +94,7 @@ export default function access(
     canSystemDept: has('system.dept'),
     canSystemRole: has('system.role'),
     canSystemLoginLog: has('system.login_log'),
+    canSystemPlugin: has('system.plugin'),
     canSystemConfig: has('system.config'),
     canNotifyChannel: has('notify.channel'),
     canNotifyTemplate: has('notify.template'),

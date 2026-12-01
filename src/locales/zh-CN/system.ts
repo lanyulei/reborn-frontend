@@ -218,7 +218,8 @@ export default {
   'component.chat.group.today': '今天',
   'component.chat.group.yesterday': '昨天',
   'component.chat.group.earlier': '更早',
-  'component.chat.placeholder': '输入消息，按 Enter 发送...',
+  'component.chat.placeholder':
+    '输入消息，Enter 发送，Shift + Enter 换行，↑ 调出历史提问',
   'component.chat.thinking': '思考过程',
   'component.chat.steps': '操作步骤',
   'component.chat.steps.summary': '已调用 {count} 个工具',
@@ -245,6 +246,17 @@ export default {
   'component.chat.error.loadFailed': '加载会话失败',
   'component.chat.deleteConfirm': '确定删除该会话？',
   'component.chat.stopped': '已停止',
+  'component.chat.prompt.title': '常用提问',
+  'component.chat.prompt.recent': '最近提问',
+  'component.chat.prompt.alert': '当前有哪些正在触发的告警？按严重程度汇总',
+  'component.chat.prompt.ticket': '我有哪些待处理的工单？',
+  'component.chat.prompt.k8s': '各 K8s 集群的节点和工作负载是否健康？',
+  'component.chat.prompt.incident': '最近有哪些未关闭的故障？进展如何？',
+  'component.chat.prompt.knowledge': '在知识库中查找常见故障的处理手册',
+  'component.chat.prompt.cmdb': '统计 CMDB 中各模型的资源数量',
+  'component.chat.reedit': '重新编辑',
+  'component.chat.copyFailed': '复制失败，请手动选择文本复制',
+  'component.chat.scrollBottom': '回到底部',
 
   // 请求错误（requestErrorConfig / request.ts）
   'app.request.httpFailed': '请求失败（HTTP {status}）',

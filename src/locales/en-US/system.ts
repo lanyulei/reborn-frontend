@@ -238,7 +238,8 @@ export default {
   'component.chat.group.today': 'Today',
   'component.chat.group.yesterday': 'Yesterday',
   'component.chat.group.earlier': 'Earlier',
-  'component.chat.placeholder': 'Type a message and press Enter to send...',
+  'component.chat.placeholder':
+    'Type a message. Enter to send, Shift + Enter for a new line, ↑ for previous questions',
   'component.chat.thinking': 'Thinking',
   'component.chat.steps': 'Steps',
   'component.chat.steps.summary': '{count} tool calls',
@@ -268,6 +269,22 @@ export default {
   'component.chat.error.loadFailed': 'Failed to load conversation',
   'component.chat.deleteConfirm': 'Delete this conversation?',
   'component.chat.stopped': 'Stopped',
+  'component.chat.prompt.title': 'Common questions',
+  'component.chat.prompt.recent': 'Recent questions',
+  'component.chat.prompt.alert':
+    'Which alerts are firing right now? Summarize by severity',
+  'component.chat.prompt.ticket': 'Which tickets are waiting for me?',
+  'component.chat.prompt.k8s':
+    'Are the nodes and workloads of each K8s cluster healthy?',
+  'component.chat.prompt.incident':
+    'Which recent incidents are still open, and how are they going?',
+  'component.chat.prompt.knowledge':
+    'Find runbooks for common incidents in the knowledge base',
+  'component.chat.prompt.cmdb': 'Count CMDB resources by model',
+  'component.chat.reedit': 'Edit and resend',
+  'component.chat.copyFailed':
+    'Copy failed. Select the text and copy it manually',
+  'component.chat.scrollBottom': 'Back to bottom',
 
   // Request errors (requestErrorConfig / request.ts)
   'app.request.httpFailed': 'Request failed (HTTP {status})',

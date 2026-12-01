@@ -72,6 +72,7 @@ export type MenuPermissionCode =
   | 'system.dept'
   | 'system.role'
   | 'system.login_log'
+  | 'system.plugin'
   | 'system.config'
   | 'notify.channel'
   | 'notify.template'
@@ -150,6 +151,11 @@ export type ElementPermissionCode =
   | 'system.role.edit'
   | 'system.role.delete'
   | 'system.role.grant'
+  | 'system.plugin.create'
+  | 'system.plugin.edit'
+  | 'system.plugin.toggle'
+  | 'system.plugin.restart'
+  | 'system.plugin.delete'
   | 'system.config.edit'
   | 'notify.channel.create'
   | 'notify.channel.edit'
@@ -343,6 +349,7 @@ export const MENU_PERMISSIONS: MenuPermissionDef[] = [
   { code: 'system.dept', labelKey: 'menu.system.dept', parentKey: 'menu.system' },
   { code: 'system.role', labelKey: 'menu.system.role', parentKey: 'menu.system' },
   { code: 'system.login_log', labelKey: 'menu.system.login-log', parentKey: 'menu.system' },
+  { code: 'system.plugin', labelKey: 'menu.system.plugin', parentKey: 'menu.system' },
   { code: 'system.config', labelKey: 'menu.system.config', parentKey: 'menu.system' },
   { code: 'notify.channel', labelKey: 'menu.notify.channel', parentKey: 'menu.notify' },
   { code: 'notify.template', labelKey: 'menu.notify.template', parentKey: 'menu.notify' },
@@ -460,6 +467,11 @@ export const ELEMENT_PERMISSIONS: ElementPermissionDef[] = [
   { code: 'system.role.edit', labelKey: 'permission.system.role.edit', parentCode: 'system.role' },
   { code: 'system.role.grant', labelKey: 'permission.system.role.grant', parentCode: 'system.role' },
   { code: 'system.role.delete', labelKey: 'permission.system.role.delete', parentCode: 'system.role' },
+  { code: 'system.plugin.create', labelKey: 'permission.system.plugin.create', parentCode: 'system.plugin' },
+  { code: 'system.plugin.edit', labelKey: 'permission.system.plugin.edit', parentCode: 'system.plugin' },
+  { code: 'system.plugin.toggle', labelKey: 'permission.system.plugin.toggle', parentCode: 'system.plugin' },
+  { code: 'system.plugin.restart', labelKey: 'permission.system.plugin.restart', parentCode: 'system.plugin' },
+  { code: 'system.plugin.delete', labelKey: 'permission.system.plugin.delete', parentCode: 'system.plugin' },
   { code: 'system.config.edit', labelKey: 'permission.system.config.edit', parentCode: 'system.config' },
   { code: 'notify.channel.create', labelKey: 'permission.notify.channel.create', parentCode: 'notify.channel' },
   { code: 'notify.channel.edit', labelKey: 'permission.notify.channel.edit', parentCode: 'notify.channel' },

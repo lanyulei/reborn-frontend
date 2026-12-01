@@ -4,6 +4,7 @@ import {
   LoadingOutlined,
   RightOutlined,
   UserOutlined,
+  VerticalAlignBottomOutlined,
 } from '@ant-design/icons';
 import {
   Bubble,
@@ -16,7 +17,9 @@ import {
 import type {
   BubbleItemType,
   BubbleListProps,
+  BubbleListRef,
 } from '@ant-design/x/es/bubble/interface';
+import type { SenderRef } from '@ant-design/x/es/sender';
 import type { ThoughtChainItemType } from '@ant-design/x/es/thought-chain/interface';
 import XMarkdown from '@ant-design/x-markdown';
 import { useModel } from '@umijs/max';
@@ -30,7 +33,13 @@ import {
   Spin,
   Typography,
 } from 'antd';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { linkCitations } from '@/components/Citations';
 import { JsonView } from '@/components/JsonView';
 import { getAgentErrorMessage } from '@/services/agent/request';
@@ -46,8 +55,11 @@ import type {
   ChatStep,
   ConversationGroup,
 } from './data';
+import MessageActions from './MessageActions';
+import QuickPrompts from './QuickPrompts';
 import { useStyles } from './style';
 import { DRAFT_KEY, useAssistantChat } from './useAssistantChat';
+import { useInputHistory } from './useInputHistory';
 
 const TypewriterTitle: React.FC = () => {
   const { styles } = useStyles();
@@ -194,6 +206,9 @@ const StepContent: React.FC<{ step: ChatStep; t: Translate }> = ({
 
 /** 步骤达到这个数量才收成一行摘要；更少时直接平铺 */
 const STEPS_COLLAPSE_MIN = 3;
+
+/** 距底部超过这个距离（px）才显示「回到底部」 */
+const SCROLL_BOTTOM_THRESHOLD = 200;
 
 const formatDuration = (ms: number) =>
   ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`;
@@ -367,9 +382,28 @@ const ChatPanel: React.FC<{
     () => buildRoleConfig(initialState?.currentUser?.avatar),
     [initialState?.currentUser?.avatar],
   );
+  // 历史提问：↑/↓ 翻阅，欢迎页展示最近几条
+  const history = useInputHistory(
+    initialState?.currentUser?.id,
+    inputValue,
+    setInputValue,
+  );
+  const senderRef = useRef<SenderRef>(null);
+  /** 把一段文字填进输入框并聚焦（常用提问 / 重新编辑），由用户确认后发送 */
+  const fillInput = useCallback((text: string) => {
+    setInputValue(text);
+    senderRef.current?.focus();
+  }, []);
+  // 上翻查看历史消息时显示「回到底部」；切换会话后复位
+  const listRef = useRef<BubbleListRef>(null);
+  const [scrolledUp, setScrolledUp] = useState(false);
+  useEffect(() => {
+    setScrolledUp(false);
+  }, [chat.activeKey]);
 
   const sendMessage = (content: string) => {
     setInputValue('');
+    history.push(content);
     const context = contextRef.current?.context;
     const focus = parseAgentMention(content);
     if (focus === null) {
@@ -411,14 +445,19 @@ const ChatPanel: React.FC<{
   }>({ deps: [], items: new WeakMap() });
 
   const bubbleItems = useMemo<BubbleItemType[]>(() => {
-    const deps = [chat.confirm, chat.isRequesting, styles, t];
+    const deps = [chat.confirm, chat.isRequesting, styles, t, fillInput];
     if (deps.some((d, i) => d !== bubbleCache.current.deps[i])) {
       bubbleCache.current = { deps, items: new WeakMap() };
     }
     const cache = bubbleCache.current.items;
     const build = (msg: ChatMessage): BubbleItemType => {
       if (msg.role === 'user') {
-        return { key: msg.id, role: 'user', content: msg.content };
+        return {
+          key: msg.id,
+          role: 'user',
+          content: msg.content,
+          footer: <MessageActions text={msg.content} onEdit={fillInput} />,
+        };
       }
       const pendingStep = msg.pendingConfirm
         ? msg.steps.find((s) => s.id === msg.pendingConfirm)
@@ -480,6 +519,8 @@ const ChatPanel: React.FC<{
         if (confirmCard) item.content = confirmCard;
       } else if (confirmCard) {
         item.footer = confirmCard;
+      } else if (msg.content && !msg.streaming) {
+        item.footer = <MessageActions text={msg.content} />;
       }
       return item;
     };
@@ -491,7 +532,7 @@ const ChatPanel: React.FC<{
       }
       return item;
     });
-  }, [chat.confirm, chat.isRequesting, chat.messages, styles, t]);
+  }, [chat.confirm, chat.isRequesting, chat.messages, styles, t, fillInput]);
 
   const hasMessages = chat.messages.length > 0;
 
@@ -544,13 +585,31 @@ const ChatPanel: React.FC<{
           {!chat.historyLoading && hasMessages && (
             <div className={styles.messages}>
               <Bubble.List
+                ref={listRef}
                 items={bubbleItems}
                 role={roleConfig}
                 autoScroll
+                // autoScroll 的滚动盒为 column-reverse：贴底时 scrollTop 为 0，上翻为负
+                onScroll={(e) =>
+                  setScrolledUp(
+                    Math.abs(e.currentTarget.scrollTop) >
+                      SCROLL_BOTTOM_THRESHOLD,
+                  )
+                }
                 styles={{
                   root: { maxWidth: 940, containerType: 'inline-size' },
                 }}
               />
+              {scrolledUp && (
+                <Button
+                  shape="circle"
+                  className={styles.scrollBottom}
+                  icon={<VerticalAlignBottomOutlined />}
+                  aria-label={t('component.chat.scrollBottom')}
+                  title={t('component.chat.scrollBottom')}
+                  onClick={() => listRef.current?.scrollTo({ top: 'bottom' })}
+                />
+              )}
             </div>
           )}
 
@@ -573,16 +632,21 @@ const ChatPanel: React.FC<{
                 />
               )}
               <Sender
+                ref={senderRef}
                 value={inputValue}
                 onChange={setInputValue}
                 loading={chat.isRequesting}
                 onSubmit={sendMessage}
                 onCancel={chat.stop}
+                onKeyDown={history.onKeyDown}
                 placeholder={t('component.chat.placeholder')}
                 autoSize={{ minRows: 4, maxRows: 8 }}
                 style={{ width: '100%' }}
                 styles={{ input: { paddingBlock: 0 } }}
               />
+              {!hasMessages && !chat.historyLoading && (
+                <QuickPrompts history={history.entries} onPick={fillInput} />
+              )}
             </Space>
           </div>
         </div>

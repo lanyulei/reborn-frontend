@@ -89,6 +89,17 @@ describe('access', () => {
     expect(result.canSystemUser).toBe(false);
   });
 
+  it('should grant plugin management access by granted menu code', () => {
+    // 仅授予插件管理：可见插件管理、不可见系统配置
+    const result = access({
+      currentUser: normalUser,
+      menus: ['system.plugin'],
+    });
+
+    expect(result.canSystemPlugin).toBe(true);
+    expect(result.canSystemConfig).toBe(false);
+  });
+
   it('should grant notify channel access by granted menu code', () => {
     // 仅授予通知渠道：可见通知渠道、不可见系统菜单
     const result = access({

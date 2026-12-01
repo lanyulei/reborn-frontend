@@ -220,7 +220,8 @@ export default {
   'component.chat.group.today': '今天',
   'component.chat.group.yesterday': '昨天',
   'component.chat.group.earlier': '更早',
-  'component.chat.placeholder': '輸入訊息，按 Enter 送出...',
+  'component.chat.placeholder':
+    '輸入訊息，Enter 送出，Shift + Enter 換行，↑ 叫出歷史提問',
   'component.chat.thinking': '思考過程',
   'component.chat.steps': '操作步驟',
   'component.chat.steps.summary': '已呼叫 {count} 個工具',
@@ -247,6 +248,17 @@ export default {
   'component.chat.error.loadFailed': '載入會話失敗',
   'component.chat.deleteConfirm': '確定刪除該會話？',
   'component.chat.stopped': '已停止',
+  'component.chat.prompt.title': '常用提問',
+  'component.chat.prompt.recent': '最近提問',
+  'component.chat.prompt.alert': '目前有哪些正在觸發的告警？依嚴重程度彙總',
+  'component.chat.prompt.ticket': '我有哪些待處理的工單？',
+  'component.chat.prompt.k8s': '各 K8s 叢集的節點和工作負載是否健康？',
+  'component.chat.prompt.incident': '最近有哪些未關閉的故障？進展如何？',
+  'component.chat.prompt.knowledge': '在知識庫中查找常見故障的處理手冊',
+  'component.chat.prompt.cmdb': '統計 CMDB 中各模型的資源數量',
+  'component.chat.reedit': '重新編輯',
+  'component.chat.copyFailed': '複製失敗，請手動選取文字複製',
+  'component.chat.scrollBottom': '回到底部',
 
   // 請求錯誤（requestErrorConfig / request.ts）
   'app.request.httpFailed': '請求失敗（HTTP {status}）',
