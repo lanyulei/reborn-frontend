@@ -18,6 +18,7 @@ import type {
   TicketStatus,
   TicketTemplate,
   TicketTemplateSpec,
+  TicketActionKind,
 } from './typings';
 
 const BASE = '/api/v1/ticket';
@@ -42,21 +43,24 @@ export async function listManagedCatalog(options?: {
   });
 }
 
-/** ListFieldSources 模板设计器用：平台数据字段可用的数据来源，可供资源字段限定的资源类型，以及可供角色字段限定的角色 */
+/** ListFieldSources 模板设计器用：平台数据字段可用的数据来源，可供资源字段限定的资源类型，可供角色字段限定的角色，以及可配置的自动动作类型 */
 export async function listFieldSources(): Promise<{
   sources: TicketRefSource[];
   models: TicketFieldOption[];
   roles: TicketFieldOption[];
+  actionKinds: TicketActionKind[];
 }> {
   const result = await authRequest<{
     sources?: TicketRefSource[];
     models?: TicketFieldOption[];
     roles?: TicketFieldOption[];
+    actionKinds?: TicketActionKind[];
   }>(`${BASE}/field-source`, { method: 'GET', silent: true });
   return {
     sources: result.sources ?? [],
     models: result.models ?? [],
     roles: result.roles ?? [],
+    actionKinds: result.actionKinds ?? [],
   };
 }
 

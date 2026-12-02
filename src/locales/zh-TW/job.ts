@@ -508,7 +508,7 @@ export default {
   'pages.job.options.exclusive.disabled': '已設定作業切片，無法開啟禁止並行',
   'pages.job.template.form.requireApproval': '須審批',
   'pages.job.template.form.requireApproval.extra':
-    '每次實際執行須先審批（預檢除外）；目標含受保護環境時一律須審批',
+    '每次執行（含預檢）須先審批；目標含受保護環境時一律須審批',
   'pages.job.template.requireApproval': '須審批',
   'pages.job.template.slice': '切片',
   'pages.job.template.slice.tooltip': '作業切片：每片 {size} 台主機',
@@ -774,7 +774,7 @@ export default {
     '審批流程不可用：須審批的範本、受保護環境及命中須審批規則的快速執行均無法提交。',
   'pages.job.policy.global.protectedEnvs': '受保護環境',
   'pages.job.policy.global.protectedEnvs.extra':
-    'CMDB 環境取值（如 prod），按 Enter 新增；目標含這些環境時須審批（預檢除外）',
+    'CMDB 環境取值（如 prod），按 Enter 新增；目標含這些環境時須審批（預檢也一樣）',
   'pages.job.policy.global.protectedEnvs.rule':
     '至多 {max} 個，每個最多 {len} 個字元',
   'pages.job.policy.global.adhocApproval': '快速執行一律須審批',

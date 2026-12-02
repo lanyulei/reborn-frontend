@@ -95,8 +95,8 @@ export const RunModal: React.FC<{
   // 主机数上限（全局策略与切片设置综合后的值）
   const maxHosts = targets?.maxHosts || JOB_LIMITS.targetCiMax;
   const tooMany = targets?.truncated === true || summary.total > maxHosts;
-  // 实际执行（非预检）才需要审批
-  const approvalReasons = check ? [] : (targets?.approvalReasons ?? []);
+  // 预检与实际执行同一口径：需要审批时预检也走审批
+  const approvalReasons = targets?.approvalReasons ?? [];
   const needApproval = approvalReasons.length > 0;
   const approvalBlocked = needApproval && targets?.approvalReady !== true;
   const sliceSize = template?.spec.sliceSize ?? 0;

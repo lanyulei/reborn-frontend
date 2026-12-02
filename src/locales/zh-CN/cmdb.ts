@@ -222,15 +222,20 @@ export default {
   'pages.cmdb.scope.column.models': '可见模型',
   'pages.cmdb.scope.column.envs': '可见环境',
   'pages.cmdb.scope.unlimited': '不限',
+  'pages.cmdb.scope.unset': '未配置（不可见）',
+  'pages.cmdb.scope.revoke': '收回范围',
+  'pages.cmdb.scope.revoke.confirm':
+    '收回后，仅有这个角色的用户将看不到任何资源，确定吗？',
+  'pages.cmdb.scope.revoked': '已收回',
   'pages.cmdb.scope.edit.title': '数据范围：{name}',
   'pages.cmdb.scope.form.models': '可见模型',
   'pages.cmdb.scope.form.models.hint':
-    '留空 = 不限；该角色的用户只能看到并操作所选类型的资源',
+    '留空 = 不限（要让角色看不到任何资源请用「收回范围」）；该角色的用户只能看到并操作所选类型的资源',
   'pages.cmdb.scope.form.envs': '可见环境',
   'pages.cmdb.scope.form.envs.hint':
     '留空 = 不限；输入后回车添加，如 prod、test',
   'pages.cmdb.scope.notice':
-    '数据范围是接口权限之外的第二道门：任一启用角色未配置即不限，超级管理员恒不限。',
+    '数据范围是接口权限之外的第二道门：资源要落在用户某一个启用角色的「模型 × 环境」之内才可见；没有配置范围的角色不贡献任何可见范围，超级管理员恒不限。',
 
   'menu.cmdb.sync': '资源同步',
   'permission.cmdb.sync.create': '新建采集源',

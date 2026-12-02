@@ -544,7 +544,7 @@ export default {
     'Slicing is set; exclusive is not available',
   'pages.job.template.form.requireApproval': 'Requires approval',
   'pages.job.template.form.requireApproval.extra':
-    'Real runs wait for approval (not check mode); protected environments always need it',
+    'Every run (check mode included) waits for approval; protected environments always need it',
   'pages.job.template.requireApproval': 'Approval',
   'pages.job.template.slice': 'Sliced',
   'pages.job.template.slice.tooltip': 'Sliced: {size} hosts per slice',
@@ -832,7 +832,7 @@ export default {
     'Approval workflow unavailable: nothing that needs approval can be submitted.',
   'pages.job.policy.global.protectedEnvs': 'Protected environments',
   'pages.job.policy.global.protectedEnvs.extra':
-    'CMDB environments (e.g. prod), Enter to add; such targets need approval (not check mode)',
+    'CMDB environments (e.g. prod), Enter to add; such targets need approval (check mode included)',
   'pages.job.policy.global.protectedEnvs.rule':
     '{max} at most, up to {len} characters each',
   'pages.job.policy.global.adhocApproval': 'All quick runs need approval',

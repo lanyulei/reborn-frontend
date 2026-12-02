@@ -56,6 +56,7 @@ import { FULL, HALF } from '@/constants/layout';
 import { listFieldSources } from '@/services/ticket';
 import type {
   FormColumns,
+  TicketActionKind,
   TicketFieldOption,
   TicketFieldType,
   TicketFormField,
@@ -256,11 +257,13 @@ const toField = (values: FieldValues): TicketFormField => {
 };
 
 /** 平台数据字段可用的数据来源与可限定的资源类型；查不到（无权限等）时来源按全部给、资源类型为空 */
-const useFieldSources = () => {
+/** 模板设计器要的后端登记项：平台数据字段的来源 / 资源类型 / 角色，以及自动动作类型（接口不通时各自留空或缺省） */
+export const useFieldSources = () => {
   const [sources, setSources] =
     useState<readonly TicketRefSource[]>(REF_SOURCE_ORDER);
   const [models, setModels] = useState<TicketFieldOption[]>([]);
   const [roles, setRoles] = useState<TicketFieldOption[]>([]);
+  const [actionKinds, setActionKinds] = useState<TicketActionKind[]>([]);
   useEffect(() => {
     let stale = false;
     listFieldSources()
@@ -269,13 +272,14 @@ const useFieldSources = () => {
         setSources(REF_SOURCE_ORDER.filter((s) => result.sources.includes(s)));
         setModels(result.models);
         setRoles(result.roles);
+        setActionKinds(result.actionKinds);
       })
       .catch(() => undefined);
     return () => {
       stale = true;
     };
   }, []);
-  return { sources, models, roles };
+  return { sources, models, roles, actionKinds };
 };
 
 /** 字段作为显示条件的控制字段时可取的值；不能做控制字段返回 undefined */

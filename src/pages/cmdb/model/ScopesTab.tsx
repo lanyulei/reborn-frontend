@@ -1,10 +1,10 @@
 /**
  * 数据范围：按角色配置可见资源类型 / 环境（空 = 不限）。
- * 用户生效范围 = 启用角色范围并集，任一角色未配置即不限；超管恒不限。
+ * 资源要落在某一个启用角色的「类型 × 环境」里才可见；没配置过范围的角色不贡献任何范围；超管恒不限。
  */
 import type { ActionType, ProColumns } from '@ant-design/pro-components';
 import { ModalForm, ProFormSelect, ProTable } from '@ant-design/pro-components';
-import { Alert, App, Tag } from 'antd';
+import { Alert, App, Button, Popconfirm, Tag, Typography } from 'antd';
 import type React from 'react';
 import { useRef, useState } from 'react';
 import { listAllModels } from '@/services/cmdb/model';
@@ -29,6 +29,18 @@ export const ScopesTab: React.FC = () => {
   const [editRow, setEditRow] = useState<RoleScope | null>(null);
   const canEdit = has('cmdb.model.scope');
   const unlimited = t('pages.cmdb.scope.unlimited');
+  // 没配置过范围的角色两列都显示「未配置」：它什么都看不到，与「配置为不限」正相反
+  const unset = (
+    <Typography.Text type="secondary">
+      {t('pages.cmdb.scope.unset')}
+    </Typography.Text>
+  );
+  const revoke = async (roleId: string) => {
+    await setRoleScope(roleId, { modelCodes: [], envs: [], remove: true });
+    message.success(t('pages.cmdb.scope.revoked'));
+    setEditRow(null);
+    actionRef.current?.reload();
+  };
 
   const columns: ProColumns<RoleScope>[] = [
     {
@@ -46,18 +58,22 @@ export const ScopesTab: React.FC = () => {
     {
       title: t('pages.cmdb.scope.column.models'),
       dataIndex: 'modelCodes',
-      render: (_, r) =>
-        r.modelCodes?.length
+      render: (_, r) => {
+        if (!r.configured) return unset;
+        return r.modelCodes?.length
           ? r.modelCodes.map((code) => <Tag key={code}>{code}</Tag>)
-          : unlimited,
+          : unlimited;
+      },
     },
     {
       title: t('pages.cmdb.scope.column.envs'),
       dataIndex: 'envs',
-      render: (_, r) =>
-        r.envs?.length
+      render: (_, r) => {
+        if (!r.configured) return unset;
+        return r.envs?.length
           ? r.envs.map((env) => <Tag key={env}>{env}</Tag>)
-          : unlimited,
+          : unlimited;
+      },
     },
     {
       title: t('common.column.action'),
@@ -111,7 +127,22 @@ export const ScopesTab: React.FC = () => {
             modelCodes: editRow.modelCodes ?? [],
             envs: editRow.envs ?? [],
           }}
-          submitter={submitter.save}
+          submitter={{
+            ...submitter.save,
+            // 收回：清空两个列表再保存得到的是「不限」，要让角色什么都看不到只能删掉配置
+            render: (_, dom) => [
+              editRow.configured && (
+                <Popconfirm
+                  key="revoke"
+                  title={t('pages.cmdb.scope.revoke.confirm')}
+                  onConfirm={() => revoke(editRow.roleId)}
+                >
+                  <Button danger>{t('pages.cmdb.scope.revoke')}</Button>
+                </Popconfirm>
+              ),
+              ...dom,
+            ],
+          }}
           onFinish={async (values) => {
             await setRoleScope(editRow.roleId, {
               modelCodes: values.modelCodes ?? [],

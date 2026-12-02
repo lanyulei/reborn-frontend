@@ -229,6 +229,11 @@ export default {
   'pages.cmdb.scope.column.models': 'Visible models',
   'pages.cmdb.scope.column.envs': 'Visible environments',
   'pages.cmdb.scope.unlimited': 'Unlimited',
+  'pages.cmdb.scope.unset': 'Not configured (sees nothing)',
+  'pages.cmdb.scope.revoke': 'Revoke scope',
+  'pages.cmdb.scope.revoke.confirm':
+    'Users who only have this role will no longer see any resource. Continue?',
+  'pages.cmdb.scope.revoked': 'Revoked',
   'pages.cmdb.scope.edit.title': 'Data scope: {name}',
   'pages.cmdb.scope.form.models': 'Visible models',
   'pages.cmdb.scope.form.models.hint':
@@ -237,7 +242,7 @@ export default {
   'pages.cmdb.scope.form.envs.hint':
     'Empty = unlimited; type and press Enter, e.g. prod, test',
   'pages.cmdb.scope.notice':
-    'Data scope is a second gate beyond API permissions: any enabled role without a scope means unlimited; super admins are always unlimited.',
+    "Data scope is a second gate beyond API permissions: a resource is visible only when it falls within the model × environment scope of one of the user's enabled roles; a role without a scope grants nothing; super admins are always unlimited.",
 
   'menu.cmdb.sync': 'Sync',
   'permission.cmdb.sync.create': 'Create sync source',

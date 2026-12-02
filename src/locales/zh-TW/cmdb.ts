@@ -222,6 +222,11 @@ export default {
   'pages.cmdb.scope.column.models': '可見模型',
   'pages.cmdb.scope.column.envs': '可見環境',
   'pages.cmdb.scope.unlimited': '不限',
+  'pages.cmdb.scope.unset': '未設定（不可見）',
+  'pages.cmdb.scope.revoke': '收回範圍',
+  'pages.cmdb.scope.revoke.confirm':
+    '收回後，僅有這個角色的使用者將看不到任何資源，確定嗎？',
+  'pages.cmdb.scope.revoked': '已收回',
   'pages.cmdb.scope.edit.title': '資料範圍：{name}',
   'pages.cmdb.scope.form.models': '可見模型',
   'pages.cmdb.scope.form.models.hint':
@@ -230,7 +235,7 @@ export default {
   'pages.cmdb.scope.form.envs.hint':
     '留空 = 不限；輸入後按 Enter 新增，如 prod、test',
   'pages.cmdb.scope.notice':
-    '資料範圍是介面權限之外的第二道門：任一啟用角色未設定即不限，超級管理員恆不限。',
+    '資料範圍是介面權限之外的第二道門：資源要落在使用者某一個啟用角色的「模型 × 環境」之內才可見；沒有設定範圍的角色不貢獻任何可見範圍，超級管理員恆不限。',
 
   'menu.cmdb.sync': '資源同步',
   'permission.cmdb.sync.create': '新增採集來源',

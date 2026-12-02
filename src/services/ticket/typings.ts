@@ -89,8 +89,8 @@ export interface SlaRule {
   resolve?: SlaDuration;
 }
 
-/** 流程通过后的自动动作：bind_role = 给人绑定平台角色 */
-export type TicketActionKind = 'bind_role';
+/** 流程通过后的自动动作类型：后端登记的处理器之一（ListFieldSources.actionKinds），内置 bind_role = 给人绑定平台角色 */
+export type TicketActionKind = string;
 
 /** 模板上的自动动作配置 */
 export interface TicketCompleteAction {

@@ -41,7 +41,7 @@ import {
   TEMPLATE_STATUS_ORDER,
   TICKET_ICON,
 } from '../components/meta';
-import { FieldsEditor } from './FieldsEditor';
+import { FieldsEditor, useFieldSources } from './FieldsEditor';
 import { SlaEditor, slaRuleComplete, slaRuleInverted } from './SlaEditor';
 
 const NAME_MAX = 64;
@@ -89,6 +89,8 @@ export const TemplateDrawer: React.FC<{
 }> = ({ templateId, copyFrom, categories, onClose, onSaved }) => {
   const { message } = App.useApp();
   const t = useT();
+  // 自动动作的类型来自后端登记的处理器；接口不通时只剩「不自动操作」
+  const { actionKinds } = useFieldSources();
   const rules = useFormRules();
   const submitter = useSubmitter();
   const statusOptions = useOptions(TEMPLATE_STATUS_META, TEMPLATE_STATUS_ORDER);
@@ -398,10 +400,10 @@ export const TemplateDrawer: React.FC<{
         allowClear={false}
         options={[
           { value: '', label: t('pages.ticket.action.kind.none') },
-          {
-            value: 'bind_role',
-            label: t('pages.ticket.action.kind.bind_role'),
-          },
+          ...actionKinds.map((kind) => ({
+            value: kind,
+            label: t(`pages.ticket.action.kind.${kind}`),
+          })),
         ]}
       />
       <ProFormDependency name={['actionKind', 'form']}>

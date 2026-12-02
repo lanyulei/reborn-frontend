@@ -524,7 +524,7 @@ export default {
   'pages.job.options.exclusive.disabled': '已设置作业切片，不能开启禁止并发',
   'pages.job.template.form.requireApproval': '须审批',
   'pages.job.template.form.requireApproval.extra':
-    '每次实际执行须先审批（预检除外）；目标含受保护环境时始终须审批',
+    '每次执行（含预检）须先审批；目标含受保护环境时始终须审批',
   'pages.job.template.requireApproval': '须审批',
   'pages.job.template.slice': '切片',
   'pages.job.template.slice.tooltip': '作业切片：每片 {size} 台主机',
@@ -795,7 +795,7 @@ export default {
     '审批流程不可用：须审批的模板、受保护环境及命中须审批规则的快速执行均无法提交。',
   'pages.job.policy.global.protectedEnvs': '受保护环境',
   'pages.job.policy.global.protectedEnvs.extra':
-    'CMDB 环境取值（如 prod），回车添加；目标含这些环境时须审批（预检除外）',
+    'CMDB 环境取值（如 prod），回车添加；目标含这些环境时须审批（预检也一样）',
   'pages.job.policy.global.protectedEnvs.rule':
     '至多 {max} 个，每个最多 {len} 个字符',
   'pages.job.policy.global.adhocApproval': '快速执行一律须审批',
