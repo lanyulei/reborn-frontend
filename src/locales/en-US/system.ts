@@ -231,15 +231,13 @@ export default {
   'component.avatar.logout': 'Sign out',
   'component.avatar.logout.confirm': 'Are you sure you want to sign out?',
   'component.chat.title': 'Assistant',
-  'component.chat.welcome': '🤖 Hi, how can I help you?',
-  'component.chat.newConversation': '💬 New chat',
   'component.chat.newConversationPlain': 'New chat',
   'component.chat.create': 'New chat',
   'component.chat.group.today': 'Today',
   'component.chat.group.yesterday': 'Yesterday',
   'component.chat.group.earlier': 'Earlier',
   'component.chat.placeholder':
-    'Type a message. Enter to send, Shift + Enter for a new line, ↑ for previous questions',
+    'Ask a question, or have the assistant run an operation for you…',
   'component.chat.thinking': 'Thinking',
   'component.chat.steps': 'Steps',
   'component.chat.steps.summary': '{count} tool calls',
@@ -262,6 +260,8 @@ export default {
   'component.chat.step.cancelled': 'Cancelled',
   'component.chat.error.disabled':
     'The assistant is not configured yet. Please contact an administrator.',
+  'component.chat.error.unavailable':
+    'The AI service is not deployed or is temporarily unavailable. Please contact an administrator.',
   'component.chat.error.busy':
     'This conversation is still replying. Please try again later.',
   'component.chat.error.notPending': 'This action has already been handled.',
@@ -269,7 +269,6 @@ export default {
   'component.chat.error.loadFailed': 'Failed to load conversation',
   'component.chat.deleteConfirm': 'Delete this conversation?',
   'component.chat.stopped': 'Stopped',
-  'component.chat.prompt.title': 'Common questions',
   'component.chat.prompt.recent': 'Recent questions',
   'component.chat.prompt.alert':
     'Which alerts are firing right now? Summarize by severity',
@@ -281,6 +280,23 @@ export default {
   'component.chat.prompt.knowledge':
     'Find runbooks for common incidents in the knowledge base',
   'component.chat.prompt.cmdb': 'Count CMDB resources by model',
+  'component.chat.greeting.night': 'Up late, {name}?',
+  'component.chat.greeting.morning': 'Good morning, {name}',
+  'component.chat.greeting.noon': 'Good afternoon, {name}',
+  'component.chat.greeting.afternoon': 'Good afternoon, {name}',
+  'component.chat.greeting.evening': 'Good evening, {name}',
+  'component.chat.intro':
+    'Ask me about alerts, tickets, cluster health or the knowledge base. Anything that changes data waits for your confirmation first.',
+  'component.chat.inputHint':
+    'Enter to send · Shift + Enter for a new line · ↑ for history',
+  'component.chat.disclaimer':
+    'AI-generated content. Verify before acting on anything critical.',
+  'component.chat.prompt.alert.label': 'Alerts',
+  'component.chat.prompt.ticket.label': 'My tickets',
+  'component.chat.prompt.k8s.label': 'Cluster health',
+  'component.chat.prompt.incident.label': 'Incidents',
+  'component.chat.prompt.knowledge.label': 'Knowledge',
+  'component.chat.prompt.cmdb.label': 'Inventory',
   'component.chat.reedit': 'Edit and resend',
   'component.chat.copyFailed':
     'Copy failed. Select the text and copy it manually',

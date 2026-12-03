@@ -1,19 +1,75 @@
 import { createStyles } from 'antd-style';
 
+/** 消息列与输入框共同的最大宽度（px） */
+export const CONTENT_MAX_WIDTH = 880;
+
 export const useStyles = createStyles(({ css, token }) => ({
   layout: css`
     display: flex;
     flex: 1;
+    min-height: 0;
     overflow: hidden;
   `,
 
+  /* 会话侧栏：比主区低一档的底色；当前会话以白底凸起 */
   sidebar: css`
-    width: 260px;
-    background: ${token.colorBgContainer};
+    flex: none;
+    width: 264px;
+    background: ${token.colorBgLayout};
     border-right: 1px solid ${token.colorBorderSecondary};
     display: flex;
     flex-direction: column;
     overflow: hidden;
+
+    .ant-conversations {
+      flex: 1;
+      min-height: 0;
+      padding: ${token.paddingSM}px;
+      scrollbar-width: thin;
+    }
+    .ant-conversations .ant-conversations-creation {
+      height: ${token.controlHeightLG}px;
+      align-items: center;
+      margin-block-end: ${token.marginXS}px;
+      color: ${token.colorText};
+      background: ${token.colorBgContainer};
+      border: 1px solid ${token.colorBorder};
+      box-shadow: ${token.boxShadowTertiary};
+      &:not(.ant-conversations-creation-disabled):hover {
+        color: ${token.colorPrimary};
+        background: ${token.colorBgContainer};
+        border-color: ${token.colorPrimary};
+      }
+    }
+    .ant-conversations .ant-conversations-group-title {
+      height: ${token.controlHeight}px;
+      min-height: ${token.controlHeight}px;
+      margin-block-start: ${token.marginXS}px;
+      color: ${token.colorTextTertiary};
+      font-size: ${token.fontSizeSM}px;
+    }
+    .ant-conversations .ant-conversations-item {
+      height: 36px;
+      min-height: 36px;
+      padding-inline: ${token.paddingSM}px ${token.paddingXS}px;
+      border-radius: ${token.borderRadius}px;
+      .ant-conversations-label {
+        color: ${token.colorTextSecondary};
+      }
+      &:hover .ant-conversations-label {
+        color: ${token.colorText};
+      }
+    }
+    .ant-conversations .ant-conversations-item-active {
+      background: ${token.colorBgContainer};
+      box-shadow: ${token.boxShadowTertiary};
+      &:not(.ant-conversations-item-disabled):hover {
+        background: ${token.colorBgContainer};
+      }
+      .ant-conversations-label {
+        color: ${token.colorText};
+      }
+    }
   `,
 
   main: css`
@@ -25,17 +81,73 @@ export const useStyles = createStyles(({ css, token }) => ({
     background: ${token.colorBgContainer};
   `,
 
+  /* 品牌标识：欢迎页大图标与助手消息头像共用 */
+  mark: css`
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    color: ${token.colorWhite};
+    font-size: 18px;
+    background: linear-gradient(135deg, ${token.colorPrimary} 0%, ${token.cyan5} 100%);
+    border-radius: ${token.borderRadiusLG}px;
+  `,
+  markLarge: css`
+    width: 52px;
+    height: 52px;
+    font-size: 28px;
+    border-radius: 16px;
+    box-shadow: 0 8px 20px -6px color-mix(in srgb, ${token.colorPrimary} 55%, transparent);
+  `,
+
+  /* 消息区：滚动盒铺满主区（滚动条贴右缘），消息列居中限宽；
+     消息列是容器查询上下文（确认卡宽度按它取） */
   messages: css`
     position: relative;
     flex: 1;
-    overflow-y: auto;
-    padding: ${token.paddingMD}px;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
+    justify-content: center;
 
-    > * {
-      width: 100%;
+    .ant-bubble-list {
+      height: 100%;
+    }
+    .ant-bubble-list .ant-bubble-list-scroll-box {
+      height: 100%;
+    }
+    .ant-bubble-list .ant-bubble-list-scroll-content {
+      align-self: center;
+      max-width: ${CONTENT_MAX_WIDTH + token.paddingLG * 2}px;
+      padding: ${token.paddingSM}px ${token.paddingLG}px ${token.paddingXS}px;
+      container-type: inline-size;
+    }
+    .ant-bubble-list .ant-bubble {
+      padding-block: ${token.paddingSM}px;
+    }
+    /* 正文列可收缩：长代码行在代码块内部滚动，不把消息撑出消息列 */
+    .ant-bubble-list .ant-bubble-body {
+      min-width: 0;
+    }
+    /* 助手回答不套气泡，占满消息列；用户消息靠右、主色浅底 */
+    .ant-bubble-list .ant-bubble-start .ant-bubble-body {
+      flex: 1;
+    }
+    .ant-bubble-list .ant-bubble-start:not(.ant-bubble-divider):not(.ant-bubble-system) {
+      padding-inline-end: 0;
+    }
+    .ant-bubble-list .ant-bubble-end .ant-bubble-content-filled {
+      color: ${token.colorText};
+      background: ${token.colorPrimaryBg};
+      border-radius: ${token.borderRadiusLG * 2}px;
+      border-start-end-radius: ${token.borderRadiusSM}px;
+    }
+    .ant-bubble-list .ant-bubble-start .ant-bubble-content-borderless {
+      min-height: 32px;
+      padding-block-start: 5px;
     }
   `,
 
@@ -60,44 +172,255 @@ export const useStyles = createStyles(({ css, token }) => ({
     }
   `,
 
-  /* 欢迎页快捷提问 */
-  prompts: css`
+  /* 欢迎态：问候 + 输入框 + 能力卡片整体居中略偏上；内容超出视口时可滚动（上下伪元素分配余量） */
+  welcome: css`
+    flex: 1;
+    min-height: 0;
     display: flex;
     flex-direction: column;
-    gap: ${token.margin}px;
-    margin-top: ${token.marginSM}px;
+    align-items: center;
+    padding: ${token.paddingLG}px;
+    overflow-y: auto;
+    background: radial-gradient(
+      50% 300px at 50% 0%,
+      color-mix(in srgb, ${token.colorPrimary} 6%, transparent),
+      transparent
+    );
+    &::before {
+      flex: 2;
+      content: '';
+    }
+    &::after {
+      flex: 3;
+      content: '';
+    }
   `,
-  promptRecent: css`
-    display: block;
-    max-width: 260px;
+
+  hero: css`
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: center;
+    margin-block-end: ${token.marginXL}px;
+    text-align: center;
+    animation: chat-panel-rise 0.4s ${token.motionEaseOut} both;
+
+    @keyframes chat-panel-rise {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  `,
+  heroTitle: css`
+    margin: ${token.marginMD}px 0 ${token.marginXS}px;
+    color: ${token.colorTextHeading};
+    font-weight: 600;
+    font-size: ${token.fontSizeHeading2}px;
+    line-height: ${token.lineHeightHeading2};
+  `,
+  heroDesc: css`
+    max-width: 560px;
+    color: ${token.colorTextSecondary};
+    text-wrap: balance;
+    font-size: ${token.fontSize}px;
+  `,
+
+  /* 对话态：输入框停靠底部，上缘用渐隐衔接消息区（不画分隔线） */
+  dock: css`
+    position: relative;
+    flex: none;
+    display: flex;
+    justify-content: center;
+    padding: 0 ${token.paddingLG}px ${token.paddingSM}px;
+    &::before {
+      position: absolute;
+      inset: -${token.paddingLG}px 0 auto;
+      height: ${token.paddingLG}px;
+      background: linear-gradient(to bottom, transparent, ${token.colorBgContainer});
+      content: '';
+      pointer-events: none;
+    }
+  `,
+
+  /* 输入框所在列：与消息列同宽 */
+  column: css`
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: ${token.marginSM}px;
+    width: 100%;
+    max-width: ${CONTENT_MAX_WIDTH}px;
+  `,
+
+  sender: css`
+    &&.ant-sender {
+      width: 100%;
+      background: ${token.colorBgContainer};
+      border-color: ${token.colorBorder};
+      border-radius: ${token.borderRadiusLG * 2}px;
+      box-shadow: 0 2px 12px -2px color-mix(in srgb, ${token.colorTextBase} 8%, transparent);
+      transition:
+        border-color ${token.motionDurationMid},
+        box-shadow ${token.motionDurationMid};
+    }
+    &&.ant-sender:focus-within {
+      border-color: ${token.colorPrimary};
+      box-shadow: 0 0 0 3px ${token.controlOutline};
+    }
+    .ant-sender-content {
+      padding: ${token.padding}px ${token.padding}px ${token.paddingXXS}px;
+    }
+    .ant-sender-footer {
+      padding: 0 ${token.paddingSM}px ${token.paddingSM}px ${token.padding}px;
+    }
+  `,
+  senderFooter: css`
+    display: flex;
+    gap: ${token.marginSM}px;
+    align-items: center;
+    justify-content: space-between;
+  `,
+  senderHint: css`
+    min-width: 0;
     overflow: hidden;
+    color: ${token.colorTextQuaternary};
+    font-size: ${token.fontSizeSM}px;
     white-space: nowrap;
     text-overflow: ellipsis;
   `,
 
-  footer: css`
-    padding: ${token.paddingMD}px;
-    border-top: 1px solid ${token.colorBorderSecondary};
-    display: flex;
-    justify-content: center;
+  disclaimer: css`
+    color: ${token.colorTextQuaternary};
+    font-size: ${token.fontSizeSM}px;
+    text-align: center;
   `,
 
-  footerCenter: css`
-    flex: 1;
+  /* 欢迎页快捷提问：能力卡片（预置）+ 最近提问（胶囊） */
+  prompts: css`
     display: flex;
     flex-direction: column;
+    gap: ${token.marginSM}px;
+    margin-top: ${token.marginSM}px;
+    container-type: inline-size;
+    animation: chat-panel-rise 0.4s ${token.motionEaseOut} 0.08s both;
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  `,
+  promptGrid: css`
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: ${token.marginSM}px;
+    @container (max-width: 640px) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    @container (max-width: 400px) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  `,
+  promptCard: css`
+    display: flex;
+    gap: ${token.marginSM}px;
+    align-items: center;
+    padding: ${token.paddingSM}px;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    background: ${token.colorBgContainer};
+    border: 1px solid ${token.colorBorderSecondary};
+    border-radius: ${token.borderRadiusLG}px;
+    cursor: pointer;
+    transition:
+      border-color ${token.motionDurationMid},
+      box-shadow ${token.motionDurationMid},
+      transform ${token.motionDurationMid};
+    &:hover {
+      border-color: ${token.colorPrimaryBorderHover};
+      box-shadow: ${token.boxShadowTertiary};
+      transform: translateY(-1px);
+    }
+    &:focus-visible {
+      outline: 2px solid ${token.colorPrimaryBorder};
+      outline-offset: 1px;
+    }
+  `,
+  promptIcon: css`
+    display: inline-flex;
+    flex: none;
     align-items: center;
     justify-content: center;
-    padding: ${token.paddingLG}px;
-    gap: 32px;
-    margin-top: -10%;
+    width: 32px;
+    height: 32px;
+    font-size: ${token.fontSizeLG}px;
+    border-radius: ${token.borderRadius}px;
   `,
-
-  welcomeTitle: css`
-    font-size: 32px;
-    font-weight: 600;
-    color: ${token.colorText};
-    text-align: center;
+  promptBody: css`
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  `,
+  promptLabel: css`
+    color: ${token.colorTextHeading};
+    font-weight: 500;
+    font-size: ${token.fontSize}px;
+    line-height: ${token.lineHeight};
+  `,
+  promptText: css`
+    overflow: hidden;
+    color: ${token.colorTextTertiary};
+    font-size: ${token.fontSizeSM}px;
+    line-height: ${token.lineHeightSM};
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  `,
+  recentRow: css`
+    display: flex;
+    flex-wrap: wrap;
+    gap: ${token.marginXS}px;
+    align-items: center;
+    margin-top: ${token.marginXXS}px;
+  `,
+  recentTitle: css`
+    flex: none;
+    color: ${token.colorTextTertiary};
+    font-size: ${token.fontSizeSM}px;
+  `,
+  recentChip: css`
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    max-width: 260px;
+    height: 28px;
+    padding: 0 ${token.paddingSM}px;
+    color: ${token.colorTextSecondary};
+    font: inherit;
+    font-size: ${token.fontSizeSM}px;
+    background: ${token.colorFillQuaternary};
+    border: 0;
+    border-radius: 14px;
+    cursor: pointer;
+    transition:
+      color ${token.motionDurationMid},
+      background ${token.motionDurationMid};
+    &:hover {
+      color: ${token.colorPrimary};
+      background: ${token.colorPrimaryBg};
+    }
+    &:focus-visible {
+      outline: 2px solid ${token.colorPrimaryBorder};
+      outline-offset: 1px;
+    }
+    > span:last-child {
+      min-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
   `,
 
   /* 助手消息正文：覆盖 x-markdown 缺省样式，按主题 token 分层（标题/段落/列表/表格/代码/引用） */
@@ -305,7 +628,7 @@ export const useStyles = createStyles(({ css, token }) => ({
   `,
 
   /* 写操作确认卡：警示色系（与输入框上方的待确认提示一致），在白色面板与灰色气泡上都有清晰轮廓；
-     宽度至少为消息列表宽度的 30%（列表根节点为容器查询上下文） */
+     宽度至少为消息列宽度的 40%（消息列为容器查询上下文） */
   confirmCard: css`
     min-width: 40cqw;
     max-width: 100%;
@@ -339,15 +662,6 @@ export const useStyles = createStyles(({ css, token }) => ({
     .anticon {
       color: ${token.colorWarning};
       font-size: ${token.fontSizeLG}px;
-    }
-  `,
-
-  cursor: css`
-    animation: chatbot-blink 0.8s step-end infinite;
-
-    @keyframes chatbot-blink {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0; }
     }
   `,
 }));

@@ -17,6 +17,7 @@ const domain = createDomainRequest({
     AGENT_RUN_NOT_FOUND: false,
     AGENT_FORBIDDEN: false,
     AGENT_DISABLED: false,
+    AI_PLANE_UNAVAILABLE: false,
     AGENT_ACCOUNT_INVALID: false,
     AGENT_TASK_EXISTS: false,
     AGENT_PROFILE_IN_USE: true,

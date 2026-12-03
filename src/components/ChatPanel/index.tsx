@@ -3,7 +3,7 @@ import {
   ExclamationCircleFilled,
   LoadingOutlined,
   RightOutlined,
-  UserOutlined,
+  RobotOutlined,
   VerticalAlignBottomOutlined,
 } from '@ant-design/icons';
 import {
@@ -23,16 +23,7 @@ import type { SenderRef } from '@ant-design/x/es/sender';
 import type { ThoughtChainItemType } from '@ant-design/x/es/thought-chain/interface';
 import XMarkdown from '@ant-design/x-markdown';
 import { useModel } from '@umijs/max';
-import {
-  Alert,
-  App,
-  Avatar,
-  Button,
-  Card,
-  Space,
-  Spin,
-  Typography,
-} from 'antd';
+import { Alert, App, Button, Card, Space, Spin, Typography } from 'antd';
 import React, {
   useCallback,
   useEffect,
@@ -61,33 +52,24 @@ import { useStyles } from './style';
 import { DRAFT_KEY, useAssistantChat } from './useAssistantChat';
 import { useInputHistory } from './useInputHistory';
 
-const TypewriterTitle: React.FC = () => {
-  const { styles } = useStyles();
-  const t = useT();
-  const text = t('component.chat.welcome');
-  const [index, setIndex] = useState(0);
-  const done = index >= text.length;
-
-  useEffect(() => {
-    setIndex(0);
-    const timer = setInterval(() => {
-      setIndex((i) => {
-        if (i >= text.length) {
-          clearInterval(timer);
-          return i;
-        }
-        return i + 1;
-      });
-    }, 80);
-    return () => clearInterval(timer);
-  }, [text]);
-
+/** 品牌标识：欢迎页大图标与助手消息头像共用 */
+const AssistantMark: React.FC<{ large?: boolean }> = ({ large }) => {
+  const { styles, cx } = useStyles();
   return (
-    <>
-      {text.slice(0, index)}
-      {!done && <span className={styles.cursor}>|</span>}
-    </>
+    <span className={cx(styles.mark, large && styles.markLarge)}>
+      <RobotOutlined />
+    </span>
   );
+};
+
+/** 按当前时段取问候语的文案 key 后缀 */
+const greetingPeriod = () => {
+  const hour = new Date().getHours();
+  if (hour < 5) return 'night';
+  if (hour < 11) return 'morning';
+  if (hour < 13) return 'noon';
+  if (hour < 18) return 'afternoon';
+  return 'evening';
 };
 
 const STREAMING_ACTIVE = { hasNextChunk: true, enableAnimation: true };
@@ -121,27 +103,15 @@ const MarkdownBody: React.FC<{ content: string; updating: boolean }> = ({
   );
 };
 
-/** 角色配置：用户气泡头像取当前登录用户头像（无头像回退图标） */
-const buildRoleConfig = (avatar?: string): BubbleListProps['role'] => ({
+/** 角色配置：用户消息靠右、主色浅底气泡；助手回答不套气泡，前置品牌标识 */
+const ROLE_CONFIG: BubbleListProps['role'] = {
   user: {
     placement: 'end',
-    avatar: <Avatar src={avatar || undefined} icon={<UserOutlined />} />,
   },
   ai: {
     placement: 'start',
-    avatar: (
-      <Avatar
-        style={{
-          background: 'transparent',
-          fontSize: 22,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        🤖
-      </Avatar>
-    ),
+    variant: 'borderless',
+    avatar: <AssistantMark />,
     typing: { effect: 'typing', step: 2, interval: 20 },
     contentRender: (
       content: React.ReactNode,
@@ -158,7 +128,7 @@ const buildRoleConfig = (avatar?: string): BubbleListProps['role'] => ({
       );
     },
   },
-});
+};
 
 /** 工具步骤状态 → 思维链节点状态（pending 等待用户，不展示进度图标） */
 const stepStatus = (
@@ -228,9 +198,8 @@ const StepsBlock: React.FC<{
   const failed = steps.filter(
     (step) => step.status === 'failed' || step.status === 'denied',
   ).length;
-  // 默认：进行中收起（摘要里看当前步骤）；结束后有失败则展开。用户手动点过后以用户为准
-  const [picked, setPicked] = useState<boolean>();
-  const expanded = picked ?? (!msg.streaming && failed > 0);
+  // 默认始终收起：进行中在摘要里看当前步骤，结束后摘要行给出数量 / 失败数 / 耗时；点击才展开
+  const [expanded, setExpanded] = useState(false);
 
   const chain = <ThoughtChain items={items} />;
   if (steps.length < STEPS_COLLAPSE_MIN) {
@@ -246,7 +215,7 @@ const StepsBlock: React.FC<{
         type="button"
         className={styles.stepsSummary}
         aria-expanded={expanded}
-        onClick={() => setPicked(!expanded)}
+        onClick={() => setExpanded(!expanded)}
       >
         {running ? (
           <LoadingOutlined className={styles.stepsIconRunning} />
@@ -364,7 +333,9 @@ const ChatPanel: React.FC<{
   const conversationItems = useMemo(
     () =>
       chat.conversations.map((c) =>
-        c.isDraft ? { ...c, label: t('component.chat.newConversation') } : c,
+        c.isDraft
+          ? { ...c, label: t('component.chat.newConversationPlain') }
+          : c,
       ),
     [chat.conversations, t],
   );
@@ -378,16 +349,9 @@ const ChatPanel: React.FC<{
     }
   }, [chat.activeKey]);
   const { initialState } = useModel('@@initialState');
-  const roleConfig = useMemo(
-    () => buildRoleConfig(initialState?.currentUser?.avatar),
-    [initialState?.currentUser?.avatar],
-  );
+  const currentUser = initialState?.currentUser;
   // 历史提问：↑/↓ 翻阅，欢迎页展示最近几条
-  const history = useInputHistory(
-    initialState?.currentUser?.id,
-    inputValue,
-    setInputValue,
-  );
+  const history = useInputHistory(currentUser?.id, inputValue, setInputValue);
   const senderRef = useRef<SenderRef>(null);
   /** 把一段文字填进输入框并聚焦（常用提问 / 重新编辑），由用户确认后发送 */
   const fillInput = useCallback((text: string) => {
@@ -512,9 +476,8 @@ const ChatPanel: React.FC<{
         header: <AssistantHeader msg={msg} t={t} />,
       };
       if (!content && !loading) {
-        // 正文为空（仅有思考/工具步骤或待确认操作）：去掉气泡壳与内边距；
+        // 正文为空（仅有思考/工具步骤或待确认操作）：正文不占高度；
         // 确认卡直接占据正文位置，避免空正文 + footer 外边距造成的大段留白
-        item.variant = 'borderless';
         item.styles = { content: { padding: 0, minHeight: 0 } };
         if (confirmCard) item.content = confirmCard;
       } else if (confirmCard) {
@@ -535,6 +498,8 @@ const ChatPanel: React.FC<{
   }, [chat.confirm, chat.isRequesting, chat.messages, styles, t, fillInput]);
 
   const hasMessages = chat.messages.length > 0;
+  // 欢迎态：草稿会话且尚无消息；加载历史期间输入框先停靠底部，避免来回跳动
+  const welcome = !hasMessages && !chat.historyLoading;
 
   return (
     <XProvider>
@@ -587,7 +552,7 @@ const ChatPanel: React.FC<{
               <Bubble.List
                 ref={listRef}
                 items={bubbleItems}
-                role={roleConfig}
+                role={ROLE_CONFIG}
                 autoScroll
                 // autoScroll 的滚动盒为 column-reverse：贴底时 scrollTop 为 0，上翻为负
                 onScroll={(e) =>
@@ -596,9 +561,6 @@ const ChatPanel: React.FC<{
                       SCROLL_BOTTOM_THRESHOLD,
                   )
                 }
-                styles={{
-                  root: { maxWidth: 940, containerType: 'inline-size' },
-                }}
               />
               {scrolledUp && (
                 <Button
@@ -613,17 +575,21 @@ const ChatPanel: React.FC<{
             </div>
           )}
 
-          <div className={hasMessages ? styles.footer : styles.footerCenter}>
-            {!hasMessages && !chat.historyLoading && (
-              <div className={styles.welcomeTitle}>
-                <TypewriterTitle />
+          <div className={welcome ? styles.welcome : styles.dock}>
+            {welcome && (
+              <div className={styles.hero}>
+                <AssistantMark large />
+                <div className={styles.heroTitle}>
+                  {t(`component.chat.greeting.${greetingPeriod()}`, {
+                    name: currentUser?.nickname || currentUser?.username || '',
+                  })}
+                </div>
+                <div className={styles.heroDesc}>
+                  {t('component.chat.intro')}
+                </div>
               </div>
             )}
-            <Space
-              vertical
-              size="small"
-              style={{ maxWidth: 940, width: '100%' }}
-            >
+            <div className={styles.column}>
               {chat.pending && !chat.isRequesting && (
                 <Alert
                   type="warning"
@@ -633,6 +599,7 @@ const ChatPanel: React.FC<{
               )}
               <Sender
                 ref={senderRef}
+                className={styles.sender}
                 value={inputValue}
                 onChange={setInputValue}
                 loading={chat.isRequesting}
@@ -640,14 +607,26 @@ const ChatPanel: React.FC<{
                 onCancel={chat.stop}
                 onKeyDown={history.onKeyDown}
                 placeholder={t('component.chat.placeholder')}
-                autoSize={{ minRows: 4, maxRows: 8 }}
-                style={{ width: '100%' }}
+                autoSize={{ minRows: 2, maxRows: 8 }}
                 styles={{ input: { paddingBlock: 0 } }}
+                suffix={false}
+                footer={(actions) => (
+                  <div className={styles.senderFooter}>
+                    <span className={styles.senderHint}>
+                      {t('component.chat.inputHint')}
+                    </span>
+                    {actions}
+                  </div>
+                )}
               />
-              {!hasMessages && !chat.historyLoading && (
+              {welcome ? (
                 <QuickPrompts history={history.entries} onPick={fillInput} />
+              ) : (
+                <div className={styles.disclaimer}>
+                  {t('component.chat.disclaimer')}
+                </div>
               )}
-            </Space>
+            </div>
           </div>
         </div>
       </div>

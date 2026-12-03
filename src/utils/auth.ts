@@ -1,23 +1,50 @@
 /**
  * 双令牌存取（localStorage）
  * access token 短效走 Authorization 头；refresh token 仅用于 /api/v1/token/refresh。
+ *
+ * 键名以项目名为前缀（reborn:*）。此前沿用脚手架的 monitor_* 键：读取时若新键为空则读旧键并迁到新键（迁移后删除旧键），
+ * 已登录的用户升级后不用重新登录；过渡期后可以去掉旧键的回退。
  */
 
-const ACCESS_TOKEN_KEY = 'monitor_access_token';
-const REFRESH_TOKEN_KEY = 'monitor_refresh_token';
-const EXPIRES_AT_KEY = 'monitor_token_expires_at';
+const ACCESS_TOKEN_KEY = 'reborn:access_token';
+const REFRESH_TOKEN_KEY = 'reborn:refresh_token';
+const EXPIRES_AT_KEY = 'reborn:token_expires_at';
+
+/** 旧键（2026-12 之前的版本写入），只在迁移时读。 */
+const LEGACY_KEYS: Record<string, string> = {
+  [ACCESS_TOKEN_KEY]: 'monitor_access_token',
+  [REFRESH_TOKEN_KEY]: 'monitor_refresh_token',
+  [EXPIRES_AT_KEY]: 'monitor_token_expires_at',
+};
+
+/** 读新键；新键为空时把旧键的值搬到新键再返回（三个键一起搬，避免半新半旧）。 */
+function readItem(key: string): string | null {
+  const value = localStorage.getItem(key);
+  if (value !== null) return value;
+  migrateLegacyKeys();
+  return localStorage.getItem(key);
+}
+
+function migrateLegacyKeys(): void {
+  for (const [key, legacy] of Object.entries(LEGACY_KEYS)) {
+    const value = localStorage.getItem(legacy);
+    if (value === null) continue;
+    if (localStorage.getItem(key) === null) localStorage.setItem(key, value);
+    localStorage.removeItem(legacy);
+  }
+}
 
 export function getAccessToken(): string | null {
-  return localStorage.getItem(ACCESS_TOKEN_KEY);
+  return readItem(ACCESS_TOKEN_KEY);
 }
 
 export function getRefreshToken(): string | null {
-  return localStorage.getItem(REFRESH_TOKEN_KEY);
+  return readItem(REFRESH_TOKEN_KEY);
 }
 
 /** access token 过期时间戳（毫秒）；未知返回 null */
 export function getTokenExpiresAt(): number | null {
-  const raw = localStorage.getItem(EXPIRES_AT_KEY);
+  const raw = readItem(EXPIRES_AT_KEY);
   if (!raw) return null;
   const value = Number(raw);
   return Number.isFinite(value) ? value : null;
@@ -34,10 +61,12 @@ export function setTokens(
     EXPIRES_AT_KEY,
     String(Date.now() + Number(expiresIn) * 1000),
   );
+  for (const legacy of Object.values(LEGACY_KEYS))
+    localStorage.removeItem(legacy);
 }
 
 export function clearTokens(): void {
-  localStorage.removeItem(ACCESS_TOKEN_KEY);
-  localStorage.removeItem(REFRESH_TOKEN_KEY);
-  localStorage.removeItem(EXPIRES_AT_KEY);
+  for (const key of Object.keys(LEGACY_KEYS)) localStorage.removeItem(key);
+  for (const legacy of Object.values(LEGACY_KEYS))
+    localStorage.removeItem(legacy);
 }

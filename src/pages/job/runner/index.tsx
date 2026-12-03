@@ -57,7 +57,7 @@ import { CodeText } from '../components/tags';
 /** 自动刷新间隔 */
 const REFRESH_MS = 10_000;
 /** 节点读取接入令牌的环境变量名 */
-const TOKEN_ENV = 'KRATOS_RUNNER_TOKEN';
+const TOKEN_ENV = 'REBORN_RUNNER_TOKEN';
 
 interface RunnerFormValues {
   name: string;

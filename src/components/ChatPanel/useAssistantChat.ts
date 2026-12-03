@@ -219,6 +219,7 @@ export const useAssistantChat = () => {
       if (error instanceof AssistantRequestError) {
         const byReason: Record<string, string> = {
           ASSISTANT_DISABLED: t('component.chat.error.disabled'),
+          AI_PLANE_UNAVAILABLE: t('component.chat.error.unavailable'),
           ASSISTANT_RUN_BUSY: t('component.chat.error.busy'),
           ASSISTANT_CONFIRMATION_NOT_PENDING: t(
             'component.chat.error.notPending',

@@ -7,20 +7,59 @@ import {
   HistoryOutlined,
   ThunderboltOutlined,
 } from '@ant-design/icons';
-import { Prompts } from '@ant-design/x';
+import type { GlobalToken } from 'antd';
 import type React from 'react';
-import { useMemo } from 'react';
 import { useT } from '@/utils/i18n';
 import { useStyles } from './style';
 
-/** 常用提问：文案在 component.chat.prompt.<key> */
-const PRESETS: { key: string; icon: React.ReactNode }[] = [
-  { key: 'alert', icon: <AlertOutlined /> },
-  { key: 'ticket', icon: <FileDoneOutlined /> },
-  { key: 'k8s', icon: <ClusterOutlined /> },
-  { key: 'incident', icon: <ThunderboltOutlined /> },
-  { key: 'knowledge', icon: <BookOutlined /> },
-  { key: 'cmdb', icon: <DatabaseOutlined /> },
+/** 常用提问：分类名在 component.chat.prompt.<key>.label，问题在 component.chat.prompt.<key>；图标按领域取语义色 */
+const PRESETS: {
+  key: string;
+  icon: React.ReactNode;
+  tint: (token: GlobalToken) => React.CSSProperties;
+}[] = [
+  {
+    key: 'alert',
+    icon: <AlertOutlined />,
+    tint: (token) => ({
+      color: token.colorError,
+      background: token.colorErrorBg,
+    }),
+  },
+  {
+    key: 'ticket',
+    icon: <FileDoneOutlined />,
+    tint: (token) => ({
+      color: token.colorPrimary,
+      background: token.colorPrimaryBg,
+    }),
+  },
+  {
+    key: 'k8s',
+    icon: <ClusterOutlined />,
+    tint: (token) => ({ color: token.cyan6, background: token.cyan1 }),
+  },
+  {
+    key: 'incident',
+    icon: <ThunderboltOutlined />,
+    tint: (token) => ({
+      color: token.colorWarning,
+      background: token.colorWarningBg,
+    }),
+  },
+  {
+    key: 'knowledge',
+    icon: <BookOutlined />,
+    tint: (token) => ({ color: token.purple6, background: token.purple1 }),
+  },
+  {
+    key: 'cmdb',
+    icon: <DatabaseOutlined />,
+    tint: (token) => ({
+      color: token.colorSuccess,
+      background: token.colorSuccessBg,
+    }),
+  },
 ];
 
 /** 欢迎页展示的最近提问条数 */
@@ -35,46 +74,53 @@ const QuickPrompts: React.FC<{
   history: string[];
   onPick: (text: string) => void;
 }> = ({ history, onPick }) => {
-  const { styles } = useStyles();
+  const { styles, theme } = useStyles();
   const t = useT();
-  const presets = useMemo(
-    () =>
-      PRESETS.map(({ key, icon }) => ({
-        key,
-        icon,
-        label: t(`component.chat.prompt.${key}`),
-      })),
-    [t],
-  );
-  const recent = useMemo(
-    () =>
-      history
-        .slice(-RECENT_COUNT)
-        .reverse()
-        .map((text) => ({
-          key: text,
-          icon: <HistoryOutlined />,
-          label: <span className={styles.promptRecent}>{text}</span>,
-        })),
-    [history, styles.promptRecent],
-  );
+  const recent = history.slice(-RECENT_COUNT).reverse();
   return (
     <div className={styles.prompts}>
-      <Prompts
-        title={t('component.chat.prompt.title')}
-        items={presets}
-        wrap
-        onItemClick={({ data }) =>
-          onPick(t(`component.chat.prompt.${data.key}`))
-        }
-      />
+      <div className={styles.promptGrid}>
+        {PRESETS.map(({ key, icon, tint }) => {
+          const question = t(`component.chat.prompt.${key}`);
+          return (
+            <button
+              key={key}
+              type="button"
+              className={styles.promptCard}
+              title={question}
+              onClick={() => onPick(question)}
+            >
+              <span className={styles.promptIcon} style={tint(theme)}>
+                {icon}
+              </span>
+              <span className={styles.promptBody}>
+                <span className={styles.promptLabel}>
+                  {t(`component.chat.prompt.${key}.label`)}
+                </span>
+                <span className={styles.promptText}>{question}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
       {recent.length > 0 && (
-        <Prompts
-          title={t('component.chat.prompt.recent')}
-          items={recent}
-          wrap
-          onItemClick={({ data }) => onPick(data.key)}
-        />
+        <div className={styles.recentRow}>
+          <span className={styles.recentTitle}>
+            {t('component.chat.prompt.recent')}
+          </span>
+          {recent.map((text) => (
+            <button
+              key={text}
+              type="button"
+              className={styles.recentChip}
+              title={text}
+              onClick={() => onPick(text)}
+            >
+              <HistoryOutlined />
+              <span>{text}</span>
+            </button>
+          ))}
+        </div>
       )}
     </div>
   );

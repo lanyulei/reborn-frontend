@@ -263,6 +263,8 @@ export default {
   'pages.agent.error.AGENT_FORBIDDEN':
     'Commander, responder or admin of the incident required',
   'pages.agent.error.AGENT_DISABLED': 'The Ops Agent is disabled',
+  'pages.agent.error.AI_PLANE_UNAVAILABLE':
+    'The AI service is not deployed or is temporarily unavailable',
   'pages.agent.error.AGENT_ACCOUNT_INVALID':
     'Machine account missing, disabled or not a machine account',
   'pages.agent.error.AGENT_TASK_EXISTS':

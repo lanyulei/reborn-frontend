@@ -41,6 +41,7 @@ import {
   toGraph,
   walkNodes,
 } from '@/components/FlowDesigner';
+import { useLayoutFooterHeight } from '@/components/Footer/useLayoutFooterHeight';
 import { UserSelect } from '@/components/UserSelect';
 import { fetchWorkflowUsers } from '@/components/UserSelect/sources';
 import { listGroups } from '@/services/oncall/group';
@@ -66,19 +67,27 @@ import { fetchAllPages } from '@/utils/paging';
 import { Simulate } from './Simulate';
 import { VersionCompare } from './VersionCompare';
 
+/** 面板以外占去的固定高度：顶栏 56 + 面包屑 64 + 内容区下边距 32；页脚高度另按实测扣除 */
+const PANEL_OFFSET = 152;
+
 const useStyles = createStyles(({ token, css }) => ({
-  /** 工具栏、提示与画布连成一块面板 */
+  /** 工具栏、提示与画布连成一块面板；定高（视口剩余高度，见 PANEL_OFFSET），画布占满其余空间 */
   panel: css`
+    display: flex;
+    flex-direction: column;
+    min-height: 480px;
     overflow: hidden;
     background: ${token.colorBgContainer};
     border: 1px solid ${token.colorBorderSecondary};
     border-radius: ${token.borderRadiusLG}px;
   `,
   toolbar: css`
+    flex: none;
     padding: 14px 20px;
     border-bottom: 1px solid ${token.colorBorderSecondary};
   `,
   alert: css`
+    flex: none;
     border-bottom: 1px solid ${token.colorBorderSecondary};
   `,
   title: css`
@@ -86,8 +95,8 @@ const useStyles = createStyles(({ token, css }) => ({
     font-size: ${token.fontSizeLG}px !important;
   `,
   canvas: css`
-    height: calc(100vh - 320px);
-    min-height: 420px;
+    flex: 1;
+    min-height: 0;
 
     /* 画布自带圆角，嵌在面板里时由面板统一裁切 */
     > * {
@@ -447,11 +456,15 @@ const DefinitionDesign: React.FC = () => {
 
   const target = flow ? findTarget(flow, selectedId) : {};
   const canPublish = has('workflow.definition.publish');
+  const footerHeight = useLayoutFooterHeight();
 
   return (
     <PageContainer title={false}>
       <Spin spinning={loading}>
-        <div className={styles.panel}>
+        <div
+          className={styles.panel}
+          style={{ height: `calc(100vh - ${PANEL_OFFSET + footerHeight}px)` }}
+        >
           <Flex className={styles.toolbar} align="center" gap={12} wrap>
             <Typography.Title level={5} className={styles.title}>
               {definition?.name}

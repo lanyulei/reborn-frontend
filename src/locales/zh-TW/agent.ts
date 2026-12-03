@@ -254,6 +254,7 @@ export default {
   'pages.agent.error.AGENT_RUN_NOT_FOUND': '執行不存在',
   'pages.agent.error.AGENT_FORBIDDEN': '需要故障的指揮 / 處理人身份或管理權限',
   'pages.agent.error.AGENT_DISABLED': '運維 Agent 未啟用',
+  'pages.agent.error.AI_PLANE_UNAVAILABLE': 'AI 服務未部署或暫時無法使用',
   'pages.agent.error.AGENT_ACCOUNT_INVALID':
     '機器帳號不存在、已停用或不是機器帳號',
   'pages.agent.error.AGENT_TASK_EXISTS': '該故障已有排隊或進行中的任務',

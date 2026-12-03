@@ -86,6 +86,9 @@ export type NodeState = 'done' | 'active' | 'rejected';
 export const useFlowStyles = createStyles(({ token, css }) => ({
   canvas: css`
     display: flex;
+    /* 内容按自身高度排布：缺省的拉伸会把内容列锁成画布高度，节点多时列内元素被压缩
+       （「发起人」卡片带 overflow: hidden，会被压到 0 高），底部留白也随之丢失 */
+    align-items: flex-start;
     justify-content: safe center;
     box-sizing: border-box;
     height: 100%;
@@ -469,6 +472,7 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const flowRef = useRef(flow);
   flowRef.current = flow;
+  const canvasRef = useRef<HTMLDivElement>(null);
 
   // 选中（含点击问题定位）的元素若在折叠的分支组里，自动展开它所在的各级分支组
   useEffect(() => {
@@ -479,6 +483,20 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
         ? new Set([...current].filter((id) => !groups.includes(id)))
         : current,
     );
+    // 选中的元素不在视口内（点击问题定位 / 刚插入的节点）：滚动到可见；
+    // 等一帧，让上面展开的分支组先渲染出来。已可见时 nearest 不会滚动
+    const frame = requestAnimationFrame(() => {
+      const target = Array.from(
+        canvasRef.current?.querySelectorAll<HTMLElement>('[data-flow-id]') ??
+          [],
+      ).find((el) => el.dataset.flowId === selectedId);
+      target?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'nearest',
+        inline: 'nearest',
+      });
+    });
+    return () => cancelAnimationFrame(frame);
   }, [selectedId]);
 
   const toggleCollapsed = (group: BranchGroup) => {
@@ -718,6 +736,7 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
     const mark = marks?.[opts.id];
     const node = (
       <div
+        data-flow-id={opts.id}
         className={clsx(
           styles.card,
           onSelect && styles.clickable,
@@ -1012,7 +1031,7 @@ export const FlowCanvas: React.FC<FlowCanvasProps> = ({
     );
 
   return (
-    <div className={styles.canvas}>
+    <div ref={canvasRef} className={styles.canvas}>
       <div className={styles.column}>
         {/* 运行态：流程既已发起，发起节点恒为「已完成」 */}
         <div className={clsx(styles.card, nodeStates && styles.stateDone)}>

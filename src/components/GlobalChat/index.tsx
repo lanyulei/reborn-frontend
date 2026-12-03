@@ -9,11 +9,12 @@ import { useT } from '@/utils/i18n';
 import useHeaderActionStyles from '../RightContent/style';
 import { onAskAssistant } from './ask';
 
-const useStyles = createStyles(() => ({
-  // 仅弹窗内：会话列表左侧贴边、右侧 16px（整页另有 16px 等距覆盖，互不影响）
+const useStyles = createStyles(({ token }) => ({
+  // 仅弹窗内：聊天面板四周已有弹窗留白，会话侧栏做成独立圆角块（整页里侧栏贴边、只画右边线）
   body: {
-    '.ant-conversations': {
-      padding: '12px 16px 12px 0',
+    '> div > div:first-child': {
+      border: 0,
+      borderRadius: token.borderRadiusLG,
     },
   },
 }));
