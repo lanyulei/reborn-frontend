@@ -31,7 +31,7 @@ export interface RoleGrant {
   menus: string[];
   /** 页面元素码，如 system.user.create；仅控前端元素可见性，不产生接口授权 */
   elements: string[];
-  /** 接口操作 code（32 位 md5 hex，取自 /system/operations）直接授权——后端接口校验只认此项 */
+  /** 接口操作 code（稳定权限码，形如 system.user.list_users，取自 /system/operations）直接授权——后端接口校验只认此项 */
   apis: string[];
 }
 
@@ -39,7 +39,7 @@ export interface RoleGrant {
 export interface Operation {
   /** proto full method，如 /system.v1.UserService/CreateUser；仅供展示与排查 */
   name: string;
-  /** 操作稳定标识 = md5(name) 的 32 位小写 hex；授权存储与回传统一用此值 */
+  /** 操作稳定标识（proto 上声明的权限码，形如 <域>.<服务>.<动作>）；授权存储与回传统一用此值 */
   code: string;
   /** 中文显示名（取自 rpc 的 system.v1.title 注解），恒中文 */
   title: string;

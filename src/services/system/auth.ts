@@ -25,7 +25,7 @@ export interface LoginResult extends TokenPair {
 export interface LoginProfile {
   user: SystemUser;
   roles: SystemRole[];
-  /** 有效接口操作 code 并集（32 位 md5 hex）；isAdmin 用户由前端直接放行，可为空 */
+  /** 有效接口操作 code 并集（稳定权限码）；isAdmin 用户由前端直接放行，可为空 */
   permissions?: string[];
   /** 有效菜单（页面）码并集（仅启用角色），菜单可见性判定用 */
   menus?: string[];
