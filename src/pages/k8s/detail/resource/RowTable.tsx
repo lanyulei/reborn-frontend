@@ -5,10 +5,10 @@ import { ProTable } from '@ant-design/pro-components';
 import { history } from '@umijs/max';
 import { Alert, Input } from 'antd';
 import { useMemo, useState } from 'react';
+import { formatTime, StateBadge } from '@/features/k8s/cells';
+import { detailPath } from '@/features/k8s/meta';
 import type { GVR, ListRow, StateCell } from '@/services/k8s/typings';
 import { useT } from '@/utils/i18n';
-import { formatTime, StateBadge } from '../../components/cells';
-import { detailPath } from '../../components/meta';
 
 type RowTableProps = {
   clusterId: string;

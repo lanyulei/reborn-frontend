@@ -2,9 +2,13 @@
  * 排班预览抽屉（值班表列表操作列打开）：按值班表当前配置计算未来的排班与异常，不写库。
  * 结果只反映轮转规则本身，不含已有的替班。
  */
+import { useQuery } from '@umijs/max';
 import { Alert, Drawer, Empty, Segmented, Spin, Table } from 'antd';
 import type React from 'react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useIssueText } from '@/features/oncall/hooks';
+import { useOncallStyles } from '@/features/oncall/styles';
+import { browserTimezone, formatRange } from '@/features/oncall/time';
 import {
   type PreviewScheduleResult,
   previewSchedule,
@@ -12,9 +16,7 @@ import {
 import type { OncallSchedule, OncallShift } from '@/services/oncall/typings';
 import { getErrorMessage } from '@/services/system/request';
 import { useT } from '@/utils/i18n';
-import { useIssueText } from '../components/hooks';
-import { useOncallStyles } from '../components/styles';
-import { browserTimezone, formatRange } from '../components/time';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 
 interface PreviewRow {
   key: string;
@@ -25,6 +27,28 @@ interface PreviewRow {
 }
 
 const PREVIEW_DAY_OPTIONS = [30, 60, 90];
+
+/** 一次预览计算的结果：失败时预览为空并带错误说明 */
+interface PreviewState {
+  preview: PreviewScheduleResult | null;
+  error?: string;
+}
+
+const NO_PREVIEW: PreviewState = { preview: null };
+
+const loadPreview = (
+  schedule: OncallSchedule,
+  days: number,
+): Promise<PreviewState> =>
+  previewSchedule({
+    groupId: schedule.groupId,
+    scheduleId: schedule.id,
+    config: schedule.config,
+    days,
+  }).then(
+    (preview) => ({ preview }),
+    (err) => ({ preview: null, error: getErrorMessage(err) }),
+  );
 
 interface SchedulePreviewDrawerProps {
   /** 要预览的值班表；不传即关闭 */
@@ -40,32 +64,27 @@ export const SchedulePreviewDrawer: React.FC<SchedulePreviewDrawerProps> = ({
   const { styles } = useOncallStyles();
   const issueText = useIssueText();
   const [days, setDays] = useState(PREVIEW_DAY_OPTIONS[0]);
-  const [preview, setPreview] = useState<PreviewScheduleResult | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string>();
-
-  useEffect(() => {
-    if (!schedule) return;
-    let cancelled = false;
-    setLoading(true);
-    setError(undefined);
-    previewSchedule({
-      groupId: schedule.groupId,
-      scheduleId: schedule.id,
-      config: schedule.config,
+  // 换值班表 / 天数重新计算期间，上一份结果留在原处（盖着加载态）。
+  // 失败也作为一份结果记下（预览清空 + 错误说明），这样下一次计算期间留在原处的是空表，
+  // 而不是更早一次成功的结果
+  const { data, isFetching: loading } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: [
+      'oncall',
+      'schedule',
+      'preview',
+      schedule?.groupId,
+      schedule?.id,
+      schedule?.config,
       days,
-    })
-      .then((result) => !cancelled && setPreview(result))
-      .catch((err) => {
-        if (cancelled) return;
-        setPreview(null);
-        setError(getErrorMessage(err));
-      })
-      .finally(() => !cancelled && setLoading(false));
-    return () => {
-      cancelled = true;
-    };
-  }, [schedule, days]);
+    ],
+    queryFn: () => (schedule ? loadPreview(schedule, days) : NO_PREVIEW),
+    enabled: !!schedule,
+    placeholderData: (previous) => previous,
+  });
+  const preview = data?.preview ?? null;
+  // 重新计算一开始就收起上一次的错误说明
+  const error = loading ? undefined : data?.error;
 
   const rows = useMemo<PreviewRow[]>(() => {
     const map = new Map<string, PreviewRow>();

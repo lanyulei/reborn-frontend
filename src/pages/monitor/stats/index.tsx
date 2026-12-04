@@ -4,7 +4,7 @@
  * 时间范围按事件的首次触发时间取数，至多 90 天（起点含、终点不含）；概览是当前状态，不随时间范围变化。
  */
 import { ReloadOutlined } from '@ant-design/icons';
-import { useAccess } from '@umijs/max';
+import { useAccess, useQuery } from '@umijs/max';
 import {
   Alert,
   Button,
@@ -20,9 +20,20 @@ import {
 } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import type React from 'react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { RouteTabsPage } from '@/components/RouteTabs';
 import { NOTIFY_SEVERITY_META } from '@/constants';
+import { formatDuration } from '@/features/monitor/format';
+import { GroupTreeSelect } from '@/features/monitor/GroupTreeSelect';
+import { useRuleGroups } from '@/features/monitor/hooks';
+import { SEVERITY_ORDER } from '@/features/monitor/meta';
+import { StatTile } from '@/features/monitor/stats/StatTile';
+import { useStatsStyles } from '@/features/monitor/stats/styles';
+import {
+  TrendChart,
+  type TrendSeries,
+} from '@/features/monitor/stats/TrendChart';
+import { SeverityBar, SeverityTag } from '@/features/monitor/tags';
 import { getMonitorErrorMessage } from '@/services/monitor/request';
 import {
   getAlertEfficiency,
@@ -37,19 +48,12 @@ import type {
   MonitorSeverity,
 } from '@/services/monitor/typings';
 import { useT } from '@/utils/i18n';
-import { formatDuration } from '../components/format';
-import { GroupTreeSelect } from '../components/GroupTreeSelect';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { INSIGHT_TABS } from '../components/groups';
-import { useRuleGroups } from '../components/hooks';
-import { SEVERITY_ORDER } from '../components/meta';
 import { useSeriesColors } from '../components/SeriesChart';
 import { localTimezone } from '../components/TimeWindowsEditor';
-import { SeverityBar, SeverityTag } from '../components/tags';
 import { NoisePanel } from './NoisePanel';
 import { RankList } from './RankList';
-import { StatTile } from './StatTile';
-import { useStatsStyles } from './styles';
-import { TrendChart, type TrendSeries } from './TrendChart';
 
 /** 时间范围上限（天）：后端超出即 400 MONITOR_TIME_RANGE_INVALID */
 const MAX_DAYS = 90;
@@ -58,32 +62,33 @@ type Preset = (typeof PRESETS)[number] | 'custom';
 const DAY_MS = 86_400_000;
 const TOP_LIMIT = 10;
 
-/** 一块统计的加载状态：换参数时保留上一份数据（只转圈），失败时给出文案供重试 */
-const useBlock = <T,>(load: () => Promise<T>, deps: readonly unknown[]) => {
-  const [state, setState] = useState<{
-    data?: T;
-    error?: string;
-    loading: boolean;
-  }>({ loading: true });
-  const [attempt, setAttempt] = useState(0);
-  // attempt 只用来触发重试
-  useEffect(() => {
-    let cancelled = false;
-    setState((prev) => ({ ...prev, loading: true }));
-    load()
-      .then((data) => {
-        if (!cancelled) setState({ data, loading: false });
-      })
-      .catch((e) => {
-        if (!cancelled) {
-          setState({ error: getMonitorErrorMessage(e), loading: false });
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [...deps, attempt]);
-  return { ...state, reload: () => setAttempt((n) => n + 1) };
+/**
+ * 一块统计的加载状态：换参数时保留上一份数据（只转圈），失败时给出文案供重试。
+ * 展示的始终是最近一次取数的结果（数据或失败文案），换参数 / 重试期间先留着、新结果回来再换，
+ * 所以失败也作为结果返回，而不是抛给 react-query。name 区分各块（有的块参数相同）。
+ */
+const useBlock = <T,>(
+  name: string,
+  load: () => Promise<T>,
+  deps: readonly unknown[],
+) => {
+  const {
+    data: settled,
+    isFetching: loading,
+    refetch,
+  } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['monitor', 'stats', name, ...deps],
+    placeholderData: (previous) => previous,
+    queryFn: async (): Promise<{ data?: T; error?: string }> => {
+      try {
+        return { data: await load() };
+      } catch (e) {
+        return { error: getMonitorErrorMessage(e) };
+      }
+    },
+  });
+  return { ...settled, loading, reload: () => void refetch() };
 };
 
 /** 一块统计的外框：标题 + 右上角的切换 / 说明，正文按加载状态切换 */
@@ -167,29 +172,35 @@ const AlertStats: React.FC = () => {
   const range = { startTime, endTime, groupId };
 
   const overview = useBlock(
+    'overview',
     () => getAlertOverview({ groupId, timezone }),
     [groupId, timezone],
   );
   const trend = useBlock(
+    'trend',
     () => getAlertTrend({ ...range, by: trendBy, timezone }),
     [startTime, endTime, groupId, trendBy, timezone],
   );
   const topRules = useBlock(
+    'top-rules',
     () => getAlertTop({ ...range, by: 'rule', limit: TOP_LIMIT }),
     [startTime, endTime, groupId],
   );
   const topCis = useBlock(
+    'top-cis',
     () => getAlertTop({ ...range, by: 'ci', limit: TOP_LIMIT }),
     [startTime, endTime, groupId],
   );
   const efficiency = useBlock(
+    'efficiency',
     () => getAlertEfficiency({ ...range, by: efficiencyBy }),
     [startTime, endTime, groupId, efficiencyBy],
   );
-  const noise = useBlock(
-    () => getAlertNoise(range),
-    [startTime, endTime, groupId],
-  );
+  const noise = useBlock('noise', () => getAlertNoise(range), [
+    startTime,
+    endTime,
+    groupId,
+  ]);
 
   /** 级别色：与级别标签同一口径（提示中性、警告橙、严重 / 致命红，致命更深） */
   const severityColor = (severity: MonitorSeverity): string => {

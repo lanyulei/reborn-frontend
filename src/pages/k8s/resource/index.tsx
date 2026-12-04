@@ -4,7 +4,7 @@
  * URL（?gvr=）。左栏与 CMDB 实例页 / 告警规则页同款：吸顶卡片、内部滚动。
  */
 import { ReloadOutlined, SearchOutlined } from '@ant-design/icons';
-import { useSearchParams } from '@umijs/max';
+import { useQuery, useSearchParams } from '@umijs/max';
 import {
   Button,
   Empty,
@@ -17,11 +17,12 @@ import {
 } from 'antd';
 import type React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { gvrKey } from '@/features/k8s/meta';
 import { getK8sErrorMessage } from '@/services/k8s/request';
 import { listAPIResources } from '@/services/k8s/resource';
 import type { APIResource } from '@/services/k8s/typings';
 import { useT } from '@/utils/i18n';
-import { gvrKey } from '../components/meta';
+import { PAGE_QUERY_OPTIONS, useLastDefined } from '@/utils/query';
 import { ResourceView } from '../components/ResourceView';
 import {
   K8sPage,
@@ -36,6 +37,7 @@ const RECENT_LIMIT = 5;
 const recentKeyOf = (clusterId: string) => `k8s.resource.recent.${clusterId}`;
 /** 「最近使用」分组里菜单项的键前缀：与 API 分组里的同键项区分开 */
 const RECENT_PREFIX = 'recent/';
+const NO_RESOURCES: APIResource[] = [];
 
 const loadRecent = (clusterId: string): string[] => {
   try {
@@ -55,39 +57,38 @@ const Browser: React.FC = () => {
   const { styles } = useK8sStyles();
   const scope = useK8sScope();
   const [params, setParams] = useSearchParams();
-  const [items, setItems] = useState<APIResource[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string>();
   const [keyword, setKeyword] = useState('');
   const [recent, setRecent] = useState<string[]>(() =>
     loadRecent(scope.clusterId),
   );
-  const [refresh, setRefresh] = useState(0);
   const sideRef = useRef<HTMLElement>(null);
+  /** 手动刷新过之后，目录请求都让服务端重新发现资源类型（之后切换集群也是） */
+  const forceDiscovery = useRef(false);
 
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    listAPIResources(scope.clusterId, refresh > 0)
-      .then((res) => {
-        if (cancelled) return;
-        // 只列出可以 list 的资源类型（子资源与只能创建的类型没有列表）
-        setItems(
-          (res.items ?? []).filter((item) => item.verbs?.includes('list')),
-        );
-        setError(undefined);
-      })
-      .catch((err) => {
-        // 刷新失败保留已有目录，仅记录错误（目录为空时在侧栏提示并给重试）
-        if (!cancelled) setError(getK8sErrorMessage(err));
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [scope.clusterId, refresh]);
+  // 加载失败（含切换集群后失败）保留已有目录，仅记录错误（目录为空时在侧栏提示并给重试）
+  const {
+    data,
+    isFetching: loading,
+    error: loadError,
+    refetch,
+  } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['k8s', 'resource', 'apiResources', scope.clusterId],
+    queryFn: async () => {
+      const res = await listAPIResources(
+        scope.clusterId,
+        forceDiscovery.current,
+      );
+      // 只列出可以 list 的资源类型（子资源与只能创建的类型没有列表）
+      return (res.items ?? []).filter((item) => item.verbs?.includes('list'));
+    },
+  });
+  const items = useLastDefined(data) ?? NO_RESOURCES;
+  const error = loadError ? getK8sErrorMessage(loadError) : undefined;
+  const refresh = () => {
+    forceDiscovery.current = true;
+    void refetch();
+  };
 
   const selectedKey = params.get('gvr') ?? '';
   const selected = items.find((item) => gvrKey(item) === selectedKey);
@@ -205,7 +206,7 @@ const Browser: React.FC = () => {
               icon={<ReloadOutlined />}
               aria-label={t('pages.k8s.resource.refresh')}
               loading={loading && items.length > 0}
-              onClick={() => setRefresh((n) => n + 1)}
+              onClick={refresh}
             />
           </Tooltip>
         </div>
@@ -228,9 +229,7 @@ const Browser: React.FC = () => {
             style={{ padding: 24 }}
             description={error}
           >
-            <Button onClick={() => setRefresh((n) => n + 1)}>
-              {t('pages.k8s.table.retry')}
-            </Button>
+            <Button onClick={refresh}>{t('pages.k8s.table.retry')}</Button>
           </Empty>
         ) : menuItems.length === 0 ? (
           <Empty
@@ -281,9 +280,7 @@ const Browser: React.FC = () => {
             style={{ marginTop: 96 }}
             description={t('pages.k8s.resource.missing')}
           >
-            <Button onClick={() => setRefresh((n) => n + 1)}>
-              {t('pages.k8s.resource.reload')}
-            </Button>
+            <Button onClick={refresh}>{t('pages.k8s.resource.reload')}</Button>
           </Empty>
         ) : (
           <Empty

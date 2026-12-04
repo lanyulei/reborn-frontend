@@ -1,7 +1,20 @@
 /** 向导里用到的集群候选项查询（全部经 shared/kube，失败时返回空，表单仍可手输） */
-import { useEffect, useState } from 'react';
-import { fetchObject, GVRS, listNames } from '../shared/kube';
-import type { WorkloadConfigResourceType } from './types';
+import { useQuery } from '@umijs/max';
+import { useId } from 'react';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
+import {
+  fetchObject,
+  GVRS,
+  listNames,
+  listRows,
+  NO_NAMES,
+  useActiveRound,
+} from '../shared/kube';
+import type { PvcOption } from './StorageSettings/resourceOptions';
+import type {
+  WorkloadConfigResourceType,
+  WorkloadStorageCategory,
+} from './types';
 
 type ConfigResources = {
   configMaps: string[];
@@ -21,31 +34,42 @@ const useConfigResources = (
   namespace?: string,
   enabled = true,
 ): ConfigResources => {
-  const [state, setState] = useState<ConfigResources>(EMPTY_CONFIG_RESOURCES);
+  // 每个调用方各自请求，互不复用
+  const id = useId();
+  const active = !!namespace && enabled;
+  const round = useActiveRound(active);
+  const { data, isFetching } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: [
+      'k8s',
+      'forms',
+      'config-resources',
+      id,
+      clusterId,
+      namespace,
+      round,
+    ],
+    enabled: active,
+    queryFn: async () => {
+      const [configMaps, secrets] = await Promise.all([
+        listNames(clusterId, GVRS.configMap, namespace),
+        listNames(clusterId, GVRS.secret, namespace),
+      ]);
+      return { configMaps, secrets };
+    },
+    // 同一轮里切换命名空间时先保留原有候选项；重新启用则从空开始
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey.at(-1) === round ? previous : undefined,
+  });
 
-  useEffect(() => {
-    if (!namespace || !enabled) {
-      setState(EMPTY_CONFIG_RESOURCES);
-      return;
-    }
-
-    let cancelled = false;
-    setState((prev) => ({ ...prev, loading: true }));
-    Promise.all([
-      listNames(clusterId, GVRS.configMap, namespace),
-      listNames(clusterId, GVRS.secret, namespace),
-    ]).then(([configMaps, secrets]) => {
-      if (!cancelled) {
-        setState({ configMaps, secrets, loading: false });
-      }
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [clusterId, enabled, namespace]);
-
-  return state;
+  if (!active) {
+    return EMPTY_CONFIG_RESOURCES;
+  }
+  return {
+    configMaps: data?.configMaps ?? NO_NAMES,
+    secrets: data?.secrets ?? NO_NAMES,
+    loading: isFetching,
+  };
 };
 
 const keysOf = (value: unknown) =>
@@ -83,31 +107,94 @@ const useConfigResourceKeys = (
   type: WorkloadConfigResourceType | undefined,
   name: string | undefined,
 ): { keys: string[]; loading: boolean } => {
-  const [state, setState] = useState<{ keys: string[]; loading: boolean }>({
-    keys: [],
-    loading: false,
+  // 每个调用方（如每一行环境变量）各自请求，互不复用
+  const id = useId();
+  const active = !!namespace && !!type && !!name;
+  const { data, isFetching } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: [
+      'k8s',
+      'forms',
+      'config-resource-keys',
+      id,
+      clusterId,
+      namespace,
+      type,
+      name,
+    ],
+    enabled: active,
+    queryFn: () =>
+      fetchConfigResourceKeys(
+        clusterId,
+        type as WorkloadConfigResourceType,
+        name as string,
+        namespace as string,
+      ),
   });
 
-  useEffect(() => {
-    if (!namespace || !type || !name) {
-      setState({ keys: [], loading: false });
-      return;
-    }
-
-    let cancelled = false;
-    setState({ keys: [], loading: true });
-    fetchConfigResourceKeys(clusterId, type, name, namespace).then((keys) => {
-      if (!cancelled) {
-        setState({ keys, loading: false });
-      }
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [clusterId, name, namespace, type]);
-
-  return state;
+  return { keys: data ?? NO_NAMES, loading: active && isFetching };
 };
 
-export { useConfigResourceKeys, useConfigResources };
+type VolumeCandidates = { pvcs: PvcOption[]; storageClasses: string[] };
+
+const NO_PVCS: PvcOption[] = [];
+
+/**
+ * 卷相关候选项：持久卷声明（当前命名空间）或存储类（卷声明模板）。
+ * 仅在存储类别为「卷」且已选命名空间时读取；类别、类型任一变化都重新读取，期间为空。
+ */
+const useVolumeCandidates = (
+  clusterId: string,
+  namespace: string | undefined,
+  storageCategory: WorkloadStorageCategory | undefined,
+  storageType: string | undefined,
+): VolumeCandidates & { loading: boolean } => {
+  const active = !!namespace && storageCategory === 'volume';
+  const { data, isFetching } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: [
+      'k8s',
+      'forms',
+      'workload-volume-candidates',
+      clusterId,
+      namespace,
+      storageCategory,
+      storageType,
+    ],
+    enabled: active,
+    queryFn: async (): Promise<VolumeCandidates> => {
+      if (storageType === 'volumeClaimTemplate') {
+        return {
+          pvcs: NO_PVCS,
+          storageClasses: await listNames(clusterId, GVRS.storageClass),
+        };
+      }
+      const rows = await listRows(clusterId, GVRS.pvc, namespace);
+      return {
+        pvcs: rows.map((row) => ({
+          name: row.name,
+          capacity:
+            typeof row.cells?.capacity === 'string'
+              ? row.cells.capacity
+              : undefined,
+          accessModes: Array.isArray(row.cells?.accessModes)
+            ? row.cells.accessModes.map(String)
+            : undefined,
+          storageClassName:
+            typeof row.cells?.storageClass === 'string'
+              ? row.cells.storageClass
+              : undefined,
+        })),
+        storageClasses: NO_NAMES,
+      };
+    },
+  });
+
+  return {
+    pvcs: data?.pvcs ?? NO_PVCS,
+    storageClasses: data?.storageClasses ?? NO_NAMES,
+    loading: active && isFetching,
+  };
+};
+
+export { useConfigResourceKeys, useConfigResources, useVolumeCandidates };

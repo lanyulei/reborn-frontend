@@ -1,6 +1,6 @@
 import type { ProDescriptionsItemProps } from '@ant-design/pro-components';
+import { LabelTags } from '@/features/k8s/cells';
 import { useT } from '@/utils/i18n';
-import { LabelTags } from '../../components/cells';
 import ClusterLink from '../shared/ClusterLink';
 import {
   type ConfigMapBasicInfo,

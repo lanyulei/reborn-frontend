@@ -3,18 +3,20 @@
  * 经容器内的 tar 实现，所以容器镜像里需要有 tar；能否访问由集群按当前用户判定。
  */
 import { DownloadOutlined, UploadOutlined } from '@ant-design/icons';
+import { useQuery } from '@umijs/max';
 import { Alert, App, Button, Form, Input, Modal, Select, Upload } from 'antd';
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import SectionTitle from '@/components/SectionTitle';
+import { GVRS } from '@/features/k8s/meta';
 import { downloadPodFile, uploadPodFile } from '@/services/k8s/governance';
 import { getK8sErrorMessage, isChangeSubmitted } from '@/services/k8s/request';
 import { getObject } from '@/services/k8s/resource';
 import { saveBlob } from '@/utils/download';
 import { formatBytes } from '@/utils/format';
 import { useT } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { useDangerConfirm } from './confirm';
-import { GVRS } from './meta';
 
 /** 与后端缺省上限一致（plane.max_file_mb）；后端配置更小时以后端的报错为准 */
 const MAX_BYTES = 100 * 1024 * 1024;
@@ -242,26 +244,27 @@ export const PodFileModal: React.FC<{
   pod: string;
   onClose: () => void;
 }> = ({ clusterId, namespace, pod, onClose }) => {
-  const [containers, setContainers] = useState<string[]>();
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
-  useEffect(() => {
-    let cancelled = false;
-    getObject(clusterId, { ...GVRS.pod, namespace, name: pod })
-      .then((res) => {
-        if (cancelled) return;
-        const spec = (res.object?.spec ?? {}) as {
-          containers?: { name: string }[];
-        };
-        setContainers((spec.containers ?? []).map((c) => c.name));
-      })
-      .catch(() => {
-        if (!cancelled) onCloseRef.current();
+  const { data: containers, isError } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['k8s', 'pod-file-containers', clusterId, namespace, pod],
+    queryFn: async () => {
+      const res = await getObject(clusterId, {
+        ...GVRS.pod,
+        namespace,
+        name: pod,
       });
-    return () => {
-      cancelled = true;
-    };
-  }, [clusterId, namespace, pod]);
+      const spec = (res.object?.spec ?? {}) as {
+        containers?: { name: string }[];
+      };
+      return (spec.containers ?? []).map((c) => c.name);
+    },
+  });
+  // 读不到 Pod（失败已由请求层提示）：直接关闭
+  useEffect(() => {
+    if (isError) onCloseRef.current();
+  }, [isError]);
   if (!containers) return null;
   return (
     <FileTransferModal

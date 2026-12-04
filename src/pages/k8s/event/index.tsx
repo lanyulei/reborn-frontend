@@ -8,13 +8,13 @@ import { Link } from '@umijs/max';
 import { Tag, Typography } from 'antd';
 import type React from 'react';
 import { useMemo } from 'react';
+import { formatTime } from '@/features/k8s/cells';
+import { kindPath, useKindName } from '@/features/k8s/meta';
 import { type ClusterEvent, listEvents } from '@/services/k8s/insight';
 import { useClusterOptions } from '@/services/k8s/useClusterOptions';
 import { useT } from '@/utils/i18n';
 import { timeRangeColumn, toTableResult } from '@/utils/table';
-import { formatTime } from '../components/cells';
 import { OPS_TABS } from '../components/groups';
-import { kindPath, useKindName } from '../components/meta';
 import { K8sPage } from '../components/scope';
 import { useK8sStyles } from '../components/styles';
 

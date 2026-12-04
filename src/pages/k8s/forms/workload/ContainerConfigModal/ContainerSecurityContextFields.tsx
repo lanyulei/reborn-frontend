@@ -61,7 +61,7 @@ const useStyles = createStyles(({ token }) => ({
   switchTitle: {
     color: token.colorText,
     fontSize: token.fontSizeSM,
-    fontWeight: 600,
+    fontWeight: 500,
     lineHeight: token.lineHeight,
   },
   fieldHelp: {

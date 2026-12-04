@@ -8,8 +8,8 @@ import {
 import { Empty, Tooltip } from 'antd';
 import { createStyles } from 'antd-style';
 import type { ReactNode } from 'react';
+import { statusLabel } from '@/features/k8s/statusText';
 import { useT } from '@/utils/i18n';
-import { statusLabel } from '../../components/statusText';
 import SubTitle from '../shared/SubTitle';
 import { formatValue } from './helpers';
 import type { PodConditionItem } from './podHelpers';
@@ -59,7 +59,7 @@ const useStyles = createStyles(({ token }) => ({
     gap: token.marginXS,
     color: token.colorText,
     fontSize: 14,
-    fontWeight: 600,
+    fontWeight: 500,
     lineHeight: 1.5,
   },
   helpIcon: {

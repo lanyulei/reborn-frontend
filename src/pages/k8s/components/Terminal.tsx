@@ -2,13 +2,23 @@
  * Web 终端：多个会话以页签并存于底部面板。
  * 建连：先取一次性票据（POST exec-ticket），再凭票据建立 WebSocket。帧格式为二进制，首字节是类型
  * （0 输入 / 1 输出 / 2 窗口大小 JSON / 3 状态 JSON / 4 心跳）。
+ * 面板自绘深色标题栏：会话页签 + 清屏 / 最大化 / 收起；其下一行标明当前会话的集群、命名空间、容器组、
+ * 容器与连接状态。所有会话的终端始终挂载，切换页签只切显示，连接不断。
  * 断线续接：连接意外断开后，带上会话 ID 重新取票据接回原会话（服务端保留会话约 60 秒并回放期间的输出）；
  * 收到 closed 状态后不再重连。
  */
-import { CodeOutlined } from '@ant-design/icons';
+import {
+  ClearOutlined,
+  CloseOutlined,
+  CodeOutlined,
+  FullscreenExitOutlined,
+  FullscreenOutlined,
+  MinusOutlined,
+} from '@ant-design/icons';
 import { FitAddon } from '@xterm/addon-fit';
 import { Terminal as XTerm } from '@xterm/xterm';
-import { Badge, Drawer, Tabs, Tag } from 'antd';
+import { Badge, Drawer } from 'antd';
+import { createStyles } from 'antd-style';
 import type React from 'react';
 import {
   createContext,
@@ -69,6 +79,11 @@ const whereOf = (target: TerminalTarget): string =>
 
 type SessionState = 'connecting' | 'open' | 'resuming' | 'closed';
 
+interface SessionControl {
+  clear: () => void;
+  focus: () => void;
+}
+
 const encoder = new TextEncoder();
 
 const frame = (type: number, payload?: Uint8Array): Uint8Array<ArrayBuffer> => {
@@ -92,11 +107,16 @@ const TerminalSession: React.FC<{
   target: TerminalTarget;
   active: boolean;
   onState: (state: SessionState) => void;
-}> = ({ target, active, onState }) => {
+  /** 登记本会话的终端操作（清屏）；卸载时以 undefined 注销 */
+  onControl: (control?: SessionControl) => void;
+}> = ({ target, active, onState, onControl }) => {
   const t = useT();
   const { styles } = useK8sStyles();
   const host = useRef<HTMLDivElement>(null);
   const fitRef = useRef<FitAddon | null>(null);
+  const termRef = useRef<XTerm | null>(null);
+  const onControlRef = useRef(onControl);
+  onControlRef.current = onControl;
   const tRef = useRef<Translate>(t);
   tRef.current = t;
   const onStateRef = useRef(onState);
@@ -115,6 +135,12 @@ const TerminalSession: React.FC<{
     term.loadAddon(fit);
     term.open(host.current);
     fit.fit();
+    termRef.current = term;
+    // 清屏只清本地显示（含回滚区），不向容器发送任何输入
+    onControlRef.current({
+      clear: () => term.clear(),
+      focus: () => term.focus(),
+    });
 
     let disposed = false;
     let socket: WebSocket | null = null;
@@ -255,6 +281,8 @@ const TerminalSession: React.FC<{
 
     return () => {
       disposed = true;
+      onControlRef.current(undefined);
+      termRef.current = null;
       observer.disconnect();
       dataSub.dispose();
       resizeSub.dispose();
@@ -271,12 +299,15 @@ const TerminalSession: React.FC<{
     };
   }, []);
 
+  // 切到本会话（或面板重新展开）：按当前尺寸重排，并把键盘焦点交给终端，打开即可输入
   useEffect(() => {
-    if (active) fitRef.current?.fit();
+    if (!active) return;
+    fitRef.current?.fit();
+    termRef.current?.focus();
   }, [active]);
 
   return (
-    <div className={styles.termBox} style={{ height: PANEL_HEIGHT - 110 }}>
+    <div className={styles.termBox}>
       <div ref={host} style={{ height: '100%' }} />
     </div>
   );
@@ -313,15 +344,186 @@ export const useTerminal = (): TerminalApi => {
   );
 };
 
-const STATE_BADGE: Record<
-  SessionState,
-  'processing' | 'success' | 'warning' | 'default'
-> = {
-  connecting: 'processing',
-  open: 'success',
-  resuming: 'warning',
-  closed: 'default',
+/** 连接状态的指示色与文案键 */
+const STATE_META: Record<SessionState, { color: string; label: string }> = {
+  connecting: {
+    color: TERMINAL.yellow,
+    label: 'pages.k8s.exec.state.connecting',
+  },
+  open: { color: TERMINAL.green, label: 'pages.k8s.exec.state.open' },
+  resuming: { color: TERMINAL.yellow, label: 'pages.k8s.exec.state.resuming' },
+  closed: { color: TERMINAL.dim, label: 'pages.k8s.exec.state.closed' },
 };
+
+/** 面板固定为深色（与终端区同一套色），不随站点明暗主题变化 */
+const usePanelStyles = createStyles(({ token, css }) => ({
+  panel: css`
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    color: ${TERMINAL.text};
+    background: ${TERMINAL.bg};
+  `,
+  bar: css`
+    display: flex;
+    flex: none;
+    gap: ${token.marginSM}px;
+    align-items: center;
+    height: 40px;
+    padding-inline: ${token.padding}px ${token.paddingXS}px;
+    background: ${TERMINAL.panel};
+    border-bottom: 1px solid ${TERMINAL.border};
+  `,
+  brand: css`
+    display: inline-flex;
+    flex: none;
+    gap: ${token.marginXS}px;
+    align-items: center;
+    color: ${TERMINAL.text};
+    font-size: ${token.fontSize}px;
+  `,
+  tabs: css`
+    display: flex;
+    flex: 1;
+    gap: ${token.marginXXS}px;
+    align-items: center;
+    min-width: 0;
+    height: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  `,
+  tab: css`
+    display: inline-flex;
+    flex: none;
+    gap: ${token.marginXS}px;
+    align-items: center;
+    max-width: 280px;
+    height: 28px;
+    padding-inline: ${token.paddingSM}px ${token.paddingXXS}px;
+    color: ${TERMINAL.dim};
+    font-size: ${token.fontSizeSM}px;
+    border-radius: ${token.borderRadius}px;
+    cursor: pointer;
+    transition:
+      color ${token.motionDurationMid},
+      background ${token.motionDurationMid};
+    &:hover {
+      color: ${TERMINAL.text};
+      background: ${TERMINAL.hover};
+    }
+  `,
+  tabActive: css`
+    color: ${TERMINAL.text};
+    background: ${TERMINAL.bg};
+    &:hover {
+      background: ${TERMINAL.bg};
+    }
+  `,
+  tabLabel: css`
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  `,
+  dot: css`
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  `,
+  iconButton: css`
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    color: ${TERMINAL.dim};
+    font-size: ${token.fontSize}px;
+    background: transparent;
+    border: 0;
+    border-radius: ${token.borderRadius}px;
+    cursor: pointer;
+    transition:
+      color ${token.motionDurationMid},
+      background ${token.motionDurationMid};
+    &:hover,
+    &:focus-visible {
+      color: ${TERMINAL.text};
+      background: ${TERMINAL.hover};
+      outline: none;
+    }
+  `,
+  tabClose: css`
+    width: 20px;
+    height: 20px;
+    font-size: 10px;
+  `,
+  info: css`
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    gap: ${token.marginXXS}px ${token.marginLG}px;
+    align-items: center;
+    padding: ${token.paddingXS}px ${token.padding}px;
+    color: ${TERMINAL.dim};
+    font-size: ${token.fontSizeSM}px;
+    border-bottom: 1px solid ${TERMINAL.border};
+  `,
+  infoValue: css`
+    margin-inline-start: ${token.marginXS}px;
+    color: ${TERMINAL.text};
+    font-family: ${token.fontFamilyCode};
+  `,
+  prod: css`
+    padding: 0 ${token.paddingXS}px;
+    color: ${TERMINAL.red};
+    font-size: ${token.fontSizeSM}px;
+    line-height: 18px;
+    border: 1px solid ${TERMINAL.red};
+    border-radius: ${token.borderRadiusSM}px;
+  `,
+  state: css`
+    display: inline-flex;
+    gap: ${token.marginXS}px;
+    align-items: center;
+    margin-inline-start: auto;
+  `,
+  body: css`
+    flex: 1;
+    min-height: 0;
+    padding: ${token.paddingXS}px ${token.paddingXS}px ${token.paddingSM}px;
+  `,
+  pane: css`
+    height: 100%;
+  `,
+  paneHidden: css`
+    display: none;
+  `,
+  /** 面板收起后的入口：右下角一枚深色胶囊，带会话数 */
+  reopen: css`
+    position: fixed;
+    right: ${token.marginLG}px;
+    bottom: 88px;
+    z-index: 1100;
+    display: inline-flex;
+    gap: ${token.marginXS}px;
+    align-items: center;
+    height: 36px;
+    padding-inline: ${token.padding}px;
+    color: ${TERMINAL.text};
+    font-size: ${token.fontSize}px;
+    background: ${TERMINAL.panel};
+    border: 1px solid ${TERMINAL.border};
+    border-radius: 18px;
+    box-shadow: ${token.boxShadowSecondary};
+    cursor: pointer;
+    &:hover {
+      background: ${TERMINAL.hover};
+    }
+  `,
+}));
 
 /**
  * 终端面板的宿主：挂在 /k8s 路由的布局上（见 pages/k8s/layout.tsx），所以会话在切换集群 / 命名空间、
@@ -331,9 +533,13 @@ export const TerminalProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
   const t = useT();
+  const { styles, cx } = usePanelStyles();
   const [sessions, setSessions] = useState<Session[]>([]);
   const [activeKey, setActiveKey] = useState<string>();
   const [visible, setVisible] = useState(false);
+  const [maximized, setMaximized] = useState(false);
+  // 各会话登记的终端操作（清屏），按会话 key 存
+  const controls = useRef(new Map<string, SessionControl>());
   const seq = useRef(0);
 
   const open = useCallback((target: TerminalTarget) => {
@@ -354,6 +560,8 @@ export const TerminalProvider: React.FC<{ children: React.ReactNode }> = ({
     });
   };
 
+  const current = sessions.find((session) => session.key === activeKey);
+
   const setState = useCallback((key: string, state: SessionState) => {
     setSessions((prev) =>
       prev.map((session) =>
@@ -366,60 +574,183 @@ export const TerminalProvider: React.FC<{ children: React.ReactNode }> = ({
     <TerminalContext.Provider value={api}>
       {children}
       {sessions.length > 0 && !visible && (
-        <a
-          style={{ position: 'fixed', right: 24, bottom: 88, zIndex: 1100 }}
+        <button
+          type="button"
+          className={styles.reopen}
           onClick={() => setVisible(true)}
         >
-          <Badge count={sessions.length} size="small">
-            <CodeOutlined style={{ fontSize: 24 }} />
-          </Badge>
-        </a>
+          <CodeOutlined />
+          {t('pages.k8s.exec.title')}
+          <Badge count={sessions.length} size="small" />
+        </button>
       )}
       <Drawer
-        title={t('pages.k8s.exec.title')}
+        title={null}
+        closable={false}
         placement="bottom"
-        size={PANEL_HEIGHT}
+        size={maximized ? '100vh' : PANEL_HEIGHT}
         open={visible}
         mask={false}
         forceRender
         zIndex={1100}
         onClose={() => setVisible(false)}
-        styles={{ body: { padding: '0 16px 12px' } }}
+        // 面板展开动画结束后再把焦点交给终端：展开过程中抽屉自己会接管焦点
+        afterOpenChange={(opened) => {
+          if (opened && activeKey) controls.current.get(activeKey)?.focus();
+        }}
+        styles={{ body: { padding: 0, overflow: 'hidden' } }}
       >
-        <Tabs
-          type="editable-card"
-          hideAdd
-          size="small"
-          activeKey={activeKey}
-          onChange={setActiveKey}
-          onEdit={(key, action) => {
-            if (action === 'remove' && typeof key === 'string') remove(key);
-          }}
-          items={sessions.map((session) => ({
-            key: session.key,
-            // 隐藏的页签保持挂载：会话不因切换页签而断开
-            forceRender: true,
-            label: (
-              <span>
-                <Badge status={STATE_BADGE[session.state]} />{' '}
-                {session.target.prod && (
-                  <Tag color="error" style={{ marginInlineEnd: 4 }}>
-                    {t('pages.k8s.exec.prod')}
-                  </Tag>
-                )}
-                {session.target.debug ? `${t('pages.k8s.exec.debug')} · ` : ''}
-                {whereOf(session.target)}
+        <div className={styles.panel}>
+          <div className={styles.bar}>
+            <span className={styles.brand}>
+              <CodeOutlined />
+              {t('pages.k8s.exec.title')}
+            </span>
+            <div className={styles.tabs} role="tablist">
+              {sessions.map((session) => {
+                const label = `${session.target.debug ? `${t('pages.k8s.exec.debug')} · ` : ''}${
+                  session.target.container || session.target.pod
+                }`;
+                return (
+                  <div
+                    key={session.key}
+                    role="tab"
+                    tabIndex={0}
+                    aria-selected={session.key === activeKey}
+                    title={whereOf(session.target)}
+                    className={cx(
+                      styles.tab,
+                      session.key === activeKey && styles.tabActive,
+                    )}
+                    onClick={() => setActiveKey(session.key)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setActiveKey(session.key);
+                      }
+                    }}
+                  >
+                    <span
+                      className={styles.dot}
+                      style={{ background: STATE_META[session.state].color }}
+                    />
+                    {session.target.prod && (
+                      <span className={styles.prod}>
+                        {t('pages.k8s.exec.prod')}
+                      </span>
+                    )}
+                    <span className={styles.tabLabel}>{label}</span>
+                    <button
+                      type="button"
+                      className={cx(styles.iconButton, styles.tabClose)}
+                      aria-label={t('pages.k8s.exec.action.closeSession')}
+                      title={t('pages.k8s.exec.action.closeSession')}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        remove(session.key);
+                      }}
+                    >
+                      <CloseOutlined />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+            <button
+              type="button"
+              className={styles.iconButton}
+              aria-label={t('pages.k8s.exec.action.clear')}
+              title={t('pages.k8s.exec.action.clear')}
+              onClick={() => {
+                const control = activeKey && controls.current.get(activeKey);
+                if (!control) return;
+                control.clear();
+                control.focus();
+              }}
+            >
+              <ClearOutlined />
+            </button>
+            <button
+              type="button"
+              className={styles.iconButton}
+              aria-label={t(
+                maximized
+                  ? 'pages.k8s.exec.action.restore'
+                  : 'pages.k8s.exec.action.maximize',
+              )}
+              title={t(
+                maximized
+                  ? 'pages.k8s.exec.action.restore'
+                  : 'pages.k8s.exec.action.maximize',
+              )}
+              onClick={() => setMaximized((v) => !v)}
+            >
+              {maximized ? <FullscreenExitOutlined /> : <FullscreenOutlined />}
+            </button>
+            <button
+              type="button"
+              className={styles.iconButton}
+              aria-label={t('pages.k8s.exec.action.minimize')}
+              title={t('pages.k8s.exec.action.minimize')}
+              onClick={() => setVisible(false)}
+            >
+              <MinusOutlined />
+            </button>
+          </div>
+          {current && (
+            <div className={styles.info}>
+              {(
+                [
+                  [
+                    'cluster',
+                    current.target.clusterName || current.target.clusterId,
+                  ],
+                  ['namespace', current.target.namespace],
+                  ['pod', current.target.pod],
+                  ['container', current.target.container],
+                ] as const
+              ).map(
+                ([key, value]) =>
+                  value && (
+                    <span key={key}>
+                      {t(`pages.k8s.exec.info.${key}`)}
+                      <span className={styles.infoValue}>{value}</span>
+                    </span>
+                  ),
+              )}
+              <span className={styles.state}>
+                <span
+                  className={styles.dot}
+                  style={{ background: STATE_META[current.state].color }}
+                />
+                {t(STATE_META[current.state].label)}
               </span>
-            ),
-            children: (
-              <TerminalSession
-                target={session.target}
-                active={visible && session.key === activeKey}
-                onState={(state) => setState(session.key, state)}
-              />
-            ),
-          }))}
-        />
+            </div>
+          )}
+          <div className={styles.body}>
+            {sessions.map((session) => (
+              // 所有会话的终端始终挂载（只切显示）：会话不因切换页签而断开
+              <div
+                key={session.key}
+                role="tabpanel"
+                className={cx(
+                  styles.pane,
+                  session.key !== activeKey && styles.paneHidden,
+                )}
+              >
+                <TerminalSession
+                  target={session.target}
+                  active={visible && session.key === activeKey}
+                  onState={(state) => setState(session.key, state)}
+                  onControl={(control) => {
+                    if (control) controls.current.set(session.key, control);
+                    else controls.current.delete(session.key);
+                  }}
+                />
+              </div>
+            ))}
+          </div>
+        </div>
       </Drawer>
     </TerminalContext.Provider>
   );

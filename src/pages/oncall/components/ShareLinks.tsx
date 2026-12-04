@@ -22,6 +22,9 @@ import {
   CreateButton,
   DeleteConfirmLink,
 } from '@/components/TableActions';
+import { ManageLink } from '@/features/oncall/hooks';
+import { ONCALL_NAME_MAX } from '@/features/oncall/meta';
+import { useOncallStyles } from '@/features/oncall/styles';
 import {
   createShareLink,
   deleteShareLink,
@@ -35,9 +38,6 @@ import type {
   OncallShareLink,
 } from '@/services/oncall/typings';
 import { useFormRules, useSubmitter, useT } from '@/utils/i18n';
-import { ManageLink } from './hooks';
-import { ONCALL_NAME_MAX } from './meta';
-import { useOncallStyles } from './styles';
 
 const noop = () => undefined;
 

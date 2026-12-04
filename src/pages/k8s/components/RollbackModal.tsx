@@ -1,8 +1,9 @@
 /** 回退工作负载：选择一条历史修改记录，回退到它的 Pod 模板。 */
 import { RollbackOutlined } from '@ant-design/icons';
+import { useQuery } from '@umijs/max';
 import { App, Form, Input, Modal, Select, Spin } from 'antd';
 import type React from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { isChangeSubmitted } from '@/services/k8s/request';
 import {
   listWorkloadRevisions,
@@ -10,7 +11,10 @@ import {
 } from '@/services/k8s/resource';
 import type { ResourceRef, Revision } from '@/services/k8s/typings';
 import { useT } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { ApprovalNotice } from './approval';
+
+const NO_REVISIONS: Revision[] = [];
 
 export const RollbackModal: React.FC<{
   clusterId: string;
@@ -23,25 +27,14 @@ export const RollbackModal: React.FC<{
   // 弹窗按目标对象挂载：目标在生命周期内不变
   const target = useRef(targetProp).current;
   const [form] = Form.useForm<{ revision?: number }>();
-  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [revisions, setRevisions] = useState<Revision[]>([]);
-
-  useEffect(() => {
-    let cancelled = false;
-    listWorkloadRevisions(clusterId, target)
-      .then((res) => {
-        if (!cancelled) setRevisions(res.items ?? []);
-      })
-      // 失败已由请求层提示
-      .catch(() => undefined)
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [clusterId, target]);
+  // 失败已由请求层提示，列表留空
+  const { data: revisions = NO_REVISIONS, isFetching: loading } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['k8s', 'rollback-revisions', clusterId, target],
+    queryFn: async () =>
+      (await listWorkloadRevisions(clusterId, target)).items ?? [],
+  });
 
   const current = revisions.find((item) => item.current)?.revision;
 

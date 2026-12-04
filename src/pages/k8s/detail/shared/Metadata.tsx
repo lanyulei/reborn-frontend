@@ -1,7 +1,7 @@
 import { Empty } from 'antd';
 import { createStyles } from 'antd-style';
+import { LabelTags } from '@/features/k8s/cells';
 import { useT } from '@/utils/i18n';
-import { LabelTags } from '../../components/cells';
 import KeyValueList from './KeyValueList';
 import SubTitle from './SubTitle';
 

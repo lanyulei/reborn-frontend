@@ -79,7 +79,7 @@ const useStyles = createStyles(({ token }) => ({
   },
   title: {
     fontSize: token.fontSize,
-    fontWeight: 600,
+    fontWeight: 500,
     lineHeight: 1.5,
   },
   metaList: {

@@ -6,7 +6,7 @@
  * 本组件除事件详情外不主动请求任何接口：仅作为通知对象打开的用户别的接口一概调不通。
  */
 import { HistoryOutlined, LineChartOutlined } from '@ant-design/icons';
-import { history, Link, useAccess } from '@umijs/max';
+import { history, Link, useAccess, useQuery } from '@umijs/max';
 import {
   Alert,
   Badge,
@@ -21,11 +21,23 @@ import {
 } from 'antd';
 import dayjs from 'dayjs';
 import type React from 'react';
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { KnowledgeSidebar } from '@/components/KnowledgeSidebar';
 import { SectionTitle } from '@/components/SectionTitle';
-import { AlertIncidentBlock } from '@/pages/incident/components/AlertIncidentBlock';
-import { K8sAlertLink } from '@/pages/k8s/components/monitorLink';
+import { AlertIncidentBlock } from '@/features/incident/AlertIncidentBlock';
+import { K8sAlertLink } from '@/features/k8s/monitorLink';
+import {
+  explorePath,
+  formatDuration,
+  formatTime,
+  formatValue,
+  labelEntries,
+} from '@/features/monitor/format';
+import type { DatasourceOptionsState } from '@/features/monitor/hooks';
+import { labelsToMatchers } from '@/features/monitor/MatchersEditor';
+import { ALERT_STATUS_META, SEVERITY_ORDER } from '@/features/monitor/meta';
+import { useMonitorStyles } from '@/features/monitor/styles';
+import { LabelTags, SeverityTag } from '@/features/monitor/tags';
 import {
   type AlertDetail,
   getAlert,
@@ -38,19 +50,8 @@ import {
 import type { MonitorAlert, RuleGroup } from '@/services/monitor/typings';
 import { usePermissions } from '@/services/system/permissions';
 import { useEnumText, useT } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { FieldList } from '../components/FieldList';
-import {
-  explorePath,
-  formatDuration,
-  formatTime,
-  formatValue,
-  labelEntries,
-} from '../components/format';
-import type { DatasourceOptionsState } from '../components/hooks';
-import { labelsToMatchers } from '../components/MatchersEditor';
-import { ALERT_STATUS_META, SEVERITY_ORDER } from '../components/meta';
-import { useMonitorStyles } from '../components/styles';
-import { LabelTags, SeverityTag } from '../components/tags';
 import { MuteDrawer } from '../mute/MuteDrawer';
 import { SubscriptionDrawer } from '../subscription/SubscriptionDrawer';
 import { type AlertOp, alertOpStates } from './meta';
@@ -102,45 +103,47 @@ export const AlertDetailView: React.FC<{
   const access = useAccess();
   const { styles } = useMonitorStyles();
   const statusText = useEnumText(ALERT_STATUS_META);
-  const [loading, setLoading] = useState(true);
-  const [detail, setDetail] = useState<AlertDetail>();
-  // 加载失败：retryable = 网络 / 服务端错误（可重试）；否则是事件不存在或无权查看
-  const [error, setError] = useState<{ text: string; retryable: boolean }>();
   const [quick, setQuick] = useState<'mute' | 'subscribe'>();
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      setDetail(await getAlert(id));
-      setError(undefined);
-    } catch (e) {
-      setDetail(undefined);
-      const status = (e as { response?: { status?: number } })?.response
-        ?.status;
-      // 不存在与无权查看后端同样返回 404（不泄露事件是否存在）；403 是账号层面的无权
-      const gone =
-        status === 404 ||
-        status === 403 ||
-        getErrorReason(e) === 'MONITOR_ALERT_NOT_FOUND';
-      setError(
-        gone
-          ? { text: t('pages.monitor.alert.notFound'), retryable: false }
-          : {
-              text: t('pages.monitor.error.withDetail', {
-                text: t('pages.monitor.alert.loadFailed'),
-                detail: getMonitorErrorMessage(e),
-              }),
-              retryable: true,
-            },
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [id, t]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
+  // 展示的始终是最近一次取数的结果（成功的详情或失败原因）：换事件、操作后重新取、重试期间都先
+  // 留着上一次的，新结果回来再换。所以失败也作为结果返回，而不是抛给 react-query
+  const {
+    data: result,
+    isFetching: loading,
+    refetch: load,
+  } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['monitor', 'alert', 'detail', id],
+    placeholderData: (previous) => previous,
+    queryFn: async (): Promise<{ detail?: AlertDetail; failure?: unknown }> => {
+      try {
+        return { detail: await getAlert(id) };
+      } catch (e) {
+        return { failure: e };
+      }
+    },
+  });
+  const detail = result?.detail;
+  // 加载失败：retryable = 网络 / 服务端错误（可重试）；否则是事件不存在或无权查看
+  const error = ((): { text: string; retryable: boolean } | undefined => {
+    if (!result || result.detail) return undefined;
+    const e = result.failure;
+    const status = (e as { response?: { status?: number } })?.response?.status;
+    // 不存在与无权查看后端同样返回 404（不泄露事件是否存在）；403 是账号层面的无权
+    const gone =
+      status === 404 ||
+      status === 403 ||
+      getErrorReason(e) === 'MONITOR_ALERT_NOT_FOUND';
+    return gone
+      ? { text: t('pages.monitor.alert.notFound'), retryable: false }
+      : {
+          text: t('pages.monitor.error.withDetail', {
+            text: t('pages.monitor.alert.loadFailed'),
+            detail: getMonitorErrorMessage(e),
+          }),
+          retryable: true,
+        };
+  })();
   // 事件操作成功（或因状态已变而失败）后重新取详情
   const ops = useAlertOps(() => void load());
 

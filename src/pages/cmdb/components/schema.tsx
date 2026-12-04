@@ -57,7 +57,9 @@ export const AttrFormItems: React.FC<{
   fields: CmdbField[];
   /** 编辑由采集源维护的资源时，同步只读字段禁用（人工资源没有同步来写，可人工维护） */
   syncManaged?: boolean;
-}> = ({ fields, syncManaged }) => {
+  /** 「引用」字段不搜索对端资源（表单预览：不发任何请求） */
+  offline?: boolean;
+}> = ({ fields, syncManaged, offline }) => {
   const t = useT();
   const isDisabled = useCallback(
     (f: CmdbField) => syncManaged && f.owner === 'sync',
@@ -73,6 +75,7 @@ export const AttrFormItems: React.FC<{
         placeholder={t('pages.cmdb.ci.form.ref.placeholder')}
         fieldProps={{ filterOption: false }}
         request={async ({ keyWords }) => {
+          if (offline) return [];
           const result = await listCIs({
             page: 1,
             pageSize: 20,
@@ -86,7 +89,7 @@ export const AttrFormItems: React.FC<{
         }}
       />
     ),
-    [t],
+    [t, offline],
   );
   return (
     <SchemaFormItems

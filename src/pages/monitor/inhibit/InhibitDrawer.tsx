@@ -17,6 +17,19 @@ import { useRef, useState } from 'react';
 import { SectionTitle } from '@/components/SectionTitle';
 import { NOTIFY_SEVERITY_META } from '@/constants';
 import { FULL, HALF } from '@/constants/layout';
+import { GroupTreeSelect } from '@/features/monitor/GroupTreeSelect';
+import { refsToKnown } from '@/features/monitor/hooks';
+import {
+  MatchersEditor,
+  normalizeMatchers,
+  validateMatchers,
+} from '@/features/monitor/MatchersEditor';
+import {
+  LABEL_NAME_REGEX,
+  MONITOR_LIMITS,
+  SEVERITY_ORDER,
+} from '@/features/monitor/meta';
+import { RuleSelect } from '@/features/monitor/RuleSelect';
 import {
   createInhibit,
   getInhibit,
@@ -37,19 +50,6 @@ import type {
   RuleGroup,
 } from '@/services/monitor/typings';
 import { useFormRules, useOptions, useSubmitter, useT } from '@/utils/i18n';
-import { GroupTreeSelect } from '../components/GroupTreeSelect';
-import { refsToKnown } from '../components/hooks';
-import {
-  MatchersEditor,
-  normalizeMatchers,
-  validateMatchers,
-} from '../components/MatchersEditor';
-import {
-  LABEL_NAME_REGEX,
-  MONITOR_LIMITS,
-  SEVERITY_ORDER,
-} from '../components/meta';
-import { RuleSelect } from '../components/RuleSelect';
 import { InhibitPreviewModal } from './InhibitPreviewModal';
 
 /** 与 inhibit.proto 的校验上限一致（规则数、标签匹配行数沿用 MONITOR_LIMITS） */

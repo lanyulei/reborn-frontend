@@ -53,7 +53,7 @@ const useStyles = createStyles(({ token }) => ({
     gap: token.marginSM,
     color: token.colorText,
     fontSize: 14,
-    // fontWeight: 600,
+    // fontWeight: 500,
   },
   icon: {
     color: token.colorTextSecondary,

@@ -20,6 +20,20 @@ import { App, Button, Descriptions, Modal, Tag, Tooltip } from 'antd';
 import dayjs from 'dayjs';
 import type React from 'react';
 import { useRef } from 'react';
+import { displayName } from '@/features/oncall/hooks';
+import {
+  ONCALL_DESC_MAX,
+  ONCALL_SHIFT_ROLE_META,
+  ONCALL_SHIFT_ROLE_ORDER,
+  ONCALL_SHIFT_SOURCE_META,
+} from '@/features/oncall/meta';
+import {
+  addDutyDays,
+  dutyDayOf,
+  dutyDayStart,
+  formatRange,
+  handoverClock,
+} from '@/features/oncall/time';
 import { listGroupMembers } from '@/services/oncall/group';
 import {
   createOverride,
@@ -32,20 +46,6 @@ import type {
   OncallShiftRole,
 } from '@/services/oncall/typings';
 import { useFormRules, useOptions, useT } from '@/utils/i18n';
-import { displayName } from './hooks';
-import {
-  ONCALL_DESC_MAX,
-  ONCALL_SHIFT_ROLE_META,
-  ONCALL_SHIFT_ROLE_ORDER,
-  ONCALL_SHIFT_SOURCE_META,
-} from './meta';
-import {
-  addDutyDays,
-  dutyDayOf,
-  dutyDayStart,
-  formatRange,
-  handoverClock,
-} from './time';
 
 export const ShiftDetailModal: React.FC<{
   shift: OncallShift | null;

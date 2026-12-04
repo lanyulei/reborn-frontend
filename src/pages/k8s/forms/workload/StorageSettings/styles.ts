@@ -141,7 +141,7 @@ const useStyles = createStyles(({ token }) => ({
     overflow: 'hidden',
     color: token.colorText,
     fontSize: token.fontSize,
-    fontWeight: 600,
+    fontWeight: 500,
     lineHeight: token.lineHeight,
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
@@ -160,7 +160,7 @@ const useStyles = createStyles(({ token }) => ({
     overflow: 'hidden',
     color: token.colorText,
     fontSize: token.fontSizeSM,
-    fontWeight: 600,
+    fontWeight: 'normal',
     lineHeight: token.lineHeight,
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
@@ -214,7 +214,7 @@ const useStyles = createStyles(({ token }) => ({
     gap: token.marginSM,
     color: token.colorText,
     fontSize: token.fontSizeSM,
-    fontWeight: 600,
+    fontWeight: 'normal',
   },
   cardMountMeta: {
     display: 'inline-flex',
@@ -259,7 +259,7 @@ const useStyles = createStyles(({ token }) => ({
   addStorageTitle: {
     color: token.colorText,
     fontSize: token.fontSizeSM,
-    fontWeight: 600,
+    fontWeight: 500,
     lineHeight: token.lineHeight,
   },
   addStorageDescription: {
@@ -459,7 +459,7 @@ const useStyles = createStyles(({ token }) => ({
     overflow: 'hidden',
     color: token.colorText,
     fontSize: token.fontSize,
-    fontWeight: 600,
+    fontWeight: 500,
     lineHeight: token.lineHeight,
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
@@ -477,7 +477,7 @@ const useStyles = createStyles(({ token }) => ({
     minWidth: 0,
     color: token.colorText,
     fontSize: token.fontSizeSM,
-    fontWeight: 600,
+    fontWeight: 'normal',
     lineHeight: token.lineHeight,
 
     '@media (max-width: 768px)': {
@@ -539,7 +539,7 @@ const useStyles = createStyles(({ token }) => ({
     gap: token.marginSM,
     color: token.colorText,
     fontSize: token.fontSizeSM,
-    fontWeight: 600,
+    fontWeight: 'normal',
   },
   containerIcon: {
     color: token.colorTextSecondary,
@@ -618,7 +618,7 @@ const useStyles = createStyles(({ token }) => ({
   specificText: {
     color: token.colorText,
     fontSize: token.fontSizeSM,
-    fontWeight: 600,
+    fontWeight: 'normal',
     lineHeight: token.lineHeight,
   },
   specificDescription: {

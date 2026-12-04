@@ -4,6 +4,7 @@
  * 生产集群要求输入资源名。
  */
 import { DownOutlined } from '@ant-design/icons';
+import { useQuery } from '@umijs/max';
 import {
   App,
   Dropdown,
@@ -24,6 +25,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { elementCode, GVRS, isNamespaced, sameGVR } from '@/features/k8s/meta';
 import { isChangeSubmitted } from '@/services/k8s/request';
 import {
   cordonNode,
@@ -48,6 +50,7 @@ import {
   usePermissions,
 } from '@/services/system/permissions';
 import { useT } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { type EditEntry, editEntriesOf } from '../forms/editRegistry';
 import { ApprovalNotice } from './approval';
 import { EditObjectModal } from './ChangePreview';
@@ -55,7 +58,6 @@ import { useDangerConfirm } from './confirm';
 import { DrainModal } from './DrainModal';
 import { PodFileModal } from './FileTransferModal';
 import { NamespaceQuotaModal, NodeMetaModal } from './MetaEditors';
-import { elementCode, GVRS, isNamespaced, sameGVR } from './meta';
 import { PodResizeModal } from './PodResizeModal';
 import { RollbackModal } from './RollbackModal';
 import { useTerminal } from './Terminal';
@@ -190,27 +192,28 @@ const QuickModal: React.FC<{
     container: string;
     image: string;
   }>();
-  const [object, setObject] = useState<K8sObject>();
   const [saving, setSaving] = useState(false);
 
+  const { data: object, isError } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['k8s', 'quick-action-object', clusterId, target],
+    queryFn: async (): Promise<K8sObject> =>
+      (await getObject(clusterId, target)).object,
+  });
+  // 读到对象后用当前值填充表单（只填一次）
   useEffect(() => {
-    let cancelled = false;
-    getObject(clusterId, target)
-      .then((res) => {
-        if (cancelled) return;
-        setObject(res.object);
-        const containers = res.object.spec?.template?.spec?.containers ?? [];
-        form.setFieldsValue({
-          replicas: res.object.spec?.replicas ?? 1,
-          container: containers[0]?.name,
-          image: containers[0]?.image,
-        });
-      })
-      .catch(() => onCloseRef.current());
-    return () => {
-      cancelled = true;
-    };
-  }, [clusterId, target, form]);
+    if (!object) return;
+    const containers = object.spec?.template?.spec?.containers ?? [];
+    form.setFieldsValue({
+      replicas: object.spec?.replicas ?? 1,
+      container: containers[0]?.name,
+      image: containers[0]?.image,
+    });
+  }, [object, form]);
+  // 读不到对象（失败已由请求层提示）：直接关闭
+  useEffect(() => {
+    if (isError) onCloseRef.current();
+  }, [isError]);
 
   const containers: { name: string; image: string }[] =
     object?.spec?.template?.spec?.containers ?? [];

@@ -8,12 +8,14 @@ import {
   DatabaseOutlined,
   HddOutlined,
 } from '@ant-design/icons';
+import { useQuery } from '@umijs/max';
 import { createStyles } from 'antd-style';
-import { type ReactNode, useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
+import { GVRS } from '@/features/k8s/meta';
 import { listResources } from '@/services/k8s/resource';
 import type { K8sObject } from '@/services/k8s/typings';
 import { type Translate, useT } from '@/utils/i18n';
-import { GVRS } from '../../components/meta';
+import { PAGE_QUERY_OPTIONS, useLastDefined } from '@/utils/query';
 import SubTitle from '../shared/SubTitle';
 
 const useStyles = createStyles(({ token }) => ({
@@ -58,7 +60,7 @@ const useStyles = createStyles(({ token }) => ({
   value: {
     color: token.colorText,
     fontSize: 14,
-    fontWeight: 600,
+    fontWeight: 'normal',
     lineHeight: 1.5,
   },
   label: {
@@ -167,24 +169,21 @@ type CapacityProps = {
 const Capacity = ({ clusterId, name, object }: CapacityProps) => {
   const t = useT();
   const { styles, theme: token } = useStyles();
-  const [pods, setPods] = useState<number>();
-
-  // 已调度到该节点的容器组数
-  useEffect(() => {
-    let cancelled = false;
-    listResources(
-      clusterId,
-      { ...GVRS.pod, node: name, pageSize: 1 },
-      { silent: true },
-    )
-      .then((res) => {
-        if (!cancelled && res.total >= 0) setPods(res.total);
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [clusterId, name]);
+  // 已调度到该节点的容器组数（查询结果不能是 undefined：没有总数时用 null 表示）
+  const { data } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['k8s', 'detail', 'node', 'podCount', clusterId, name],
+    queryFn: async () => {
+      const res = await listResources(
+        clusterId,
+        { ...GVRS.pod, node: name, pageSize: 1 },
+        { silent: true },
+      );
+      return res.total >= 0 ? res.total : null;
+    },
+  });
+  // 取不到（请求失败或没有总数）时保留上一次取到的数
+  const pods = useLastDefined(data ?? undefined);
 
   const allocatable = (object?.status?.allocatable ?? {}) as Record<
     string,

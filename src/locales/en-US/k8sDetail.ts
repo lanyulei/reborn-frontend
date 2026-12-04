@@ -130,6 +130,8 @@ export default {
   'pages.k8s.detail.pod.allocatedMemory': 'Allocated memory',
   'pages.k8s.detail.pod.cpuPolicy': 'CPU resize policy',
   'pages.k8s.detail.pod.memoryPolicy': 'Memory resize policy',
+  'pages.k8s.detail.pod.collapseResources': 'Hide resource details',
+  'pages.k8s.detail.pod.expandResources': 'Show resource details',
   'pages.k8s.detail.pod.volumes': 'Volumes',
   'pages.k8s.detail.pod.path': 'Path',
   'pages.k8s.detail.pod.noVolumes': 'No volumes',
@@ -159,7 +161,7 @@ export default {
   'pages.k8s.detail.probe.liveness.desc':
     'The container is restarted when this probe fails.',
   'pages.k8s.detail.probe.startup.desc':
-    'Other probes are disabled until this probe passes.',
+    'When set, readiness and liveness checks wait until the container has started.',
   'pages.k8s.detail.probe.times': '{value} times',
   'pages.k8s.detail.probe.notConfigured': 'Not configured',
   'pages.k8s.detail.probe.initialDelay': 'Initial delay',

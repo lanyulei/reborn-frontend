@@ -1,8 +1,8 @@
 /** 触发记录抽屉：一个触发器的历次触发（含被跳过与失败的），按触发时间倒序。 */
-import { Link } from '@umijs/max';
+import { Link, useQuery } from '@umijs/max';
 import { Drawer, Flex, Select, Table, Tag } from 'antd';
 import type React from 'react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { listJobTriggerFires } from '@/services/job/trigger';
 import type {
   JobFireResult,
@@ -11,10 +11,12 @@ import type {
   JobTriggerFire,
 } from '@/services/job/typings';
 import { useT } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS, useLastDefined } from '@/utils/query';
 import { formatTime } from '../components/format';
 import { FIRE_RESULT_META, SIGNAL_STATE_META } from '../components/meta';
 
 const RESULTS: readonly JobFireResult[] = [1, 2, 3];
+const NO_FIRES: JobTriggerFire[] = [];
 
 export const FiresDrawer: React.FC<{
   trigger: JobTrigger;
@@ -26,27 +28,16 @@ export const FiresDrawer: React.FC<{
   const [result, setResult] = useState<JobFireResult>();
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
-  const [items, setItems] = useState<JobTriggerFire[]>([]);
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    listJobTriggerFires({ page, pageSize, triggerId: trigger.id, result })
-      .then((res) => {
-        if (cancelled) return;
-        setItems(res.items ?? []);
-        setTotal(Number(res.total ?? 0));
-      })
-      .catch(() => undefined)
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [trigger.id, page, pageSize, result]);
+  const { data, isFetching: loading } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['job', 'trigger', 'fires', trigger.id, page, pageSize, result],
+    queryFn: () =>
+      listJobTriggerFires({ page, pageSize, triggerId: trigger.id, result }),
+  });
+  // 翻页 / 换筛选期间以及请求失败时，表格保留上一次成功的结果
+  const fires = useLastDefined(data);
+  const items = fires?.items ?? NO_FIRES;
+  const total = Number(fires?.total ?? 0);
 
   const resultOptions = useMemo(
     () =>

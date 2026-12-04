@@ -5,12 +5,12 @@
 import { Alert, Table } from 'antd';
 import dayjs from 'dayjs';
 import type React from 'react';
+import { formatValue, seriesName } from '@/features/monitor/format';
+import { useMonitorStyles } from '@/features/monitor/styles';
 import type { QueryResult, QuerySeries } from '@/services/monitor/typings';
 import { DATE_TIME_SECONDS_FORMAT } from '@/utils/format';
 import { useT } from '@/utils/i18n';
-import { formatValue, seriesName } from './format';
 import { MAX_LINES, SeriesChart, useSeriesColors } from './SeriesChart';
-import { useMonitorStyles } from './styles';
 
 export const QueryResultView: React.FC<{
   result: QueryResult;

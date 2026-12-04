@@ -11,27 +11,29 @@ import {
   ProFormSwitch,
   ProFormText,
 } from '@ant-design/pro-components';
+import { useQuery, useQueryClient } from '@umijs/max';
 import { Alert, App, Button, Card, Col, Row, Spin, Table } from 'antd';
 import type React from 'react';
-import { useEffect, useState } from 'react';
 import { RouteTabsPage } from '@/components/RouteTabs';
 import { SectionTitle } from '@/components/SectionTitle';
-import { getSettings, updateSettings } from '@/services/incident/config';
-import { getIncidentErrorMessage } from '@/services/incident/request';
-import type {
-  IncidentSettings,
-  SettingsResult,
-  SeveritySetting,
-} from '@/services/incident/typings';
-import { usePermissions } from '@/services/system/permissions';
-import { useFormRules, useT } from '@/utils/i18n';
-import { refOptions, useIncidentOptions } from '../components/hooks';
+import { refOptions, useIncidentOptions } from '@/features/incident/hooks';
 import {
   CONFIG_TABS,
   PERSONAL_EVENTS,
   SEVERITY_ORDER,
-} from '../components/meta';
-import { SeverityTag } from '../components/tags';
+} from '@/features/incident/meta';
+import { SeverityTag } from '@/features/incident/tags';
+import { getSettings, updateSettings } from '@/services/incident/config';
+import { getIncidentErrorMessage } from '@/services/incident/request';
+import type {
+  IncidentSettings,
+  SeveritySetting,
+} from '@/services/incident/typings';
+import { usePermissions } from '@/services/system/permissions';
+import { useFormRules, useT } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
+
+const SETTINGS_QUERY_KEY = ['incident', 'setting'] as const;
 
 type FormValues = Omit<IncidentSettings, 'severities'> & {
   severities: Record<string, SeveritySetting>;
@@ -42,26 +44,22 @@ const SettingPage: React.FC = () => {
   const has = usePermissions();
   const rules = useFormRules();
   const { message } = App.useApp();
-  const [result, setResult] = useState<SettingsResult | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string>();
+  const queryClient = useQueryClient();
+  // 失败时给出文案与重试；重试期间按钮转圈
+  const {
+    data: result,
+    error: failure,
+    isError,
+    isFetching: loading,
+    refetch: load,
+  } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: SETTINGS_QUERY_KEY,
+    queryFn: () => getSettings(),
+  });
+  const error = isError ? getIncidentErrorMessage(failure) : undefined;
   const { options } = useIncidentOptions(['schedules']);
   const editable = has('incident.setting.update');
-
-  const load = async () => {
-    setLoading(true);
-    try {
-      setResult(await getSettings());
-      setError(undefined);
-    } catch (e) {
-      setError(getIncidentErrorMessage(e));
-    } finally {
-      setLoading(false);
-    }
-  };
-  useEffect(() => {
-    void load();
-  }, []);
 
   if (loading && !result) {
     return (
@@ -110,7 +108,8 @@ const SettingPage: React.FC = () => {
               ...values,
               version: s.version ?? 0,
             });
-            setResult(saved);
+            // 保存接口返回的最新设置（含新版本号）直接换上
+            queryClient.setQueryData(SETTINGS_QUERY_KEY, saved);
             message.success(t('common.msg.saved'));
           }}
         >

@@ -73,7 +73,7 @@ const useStyles = createStyles(({ token }) => ({
   sourceTitle: {
     color: token.colorText,
     fontSize: token.fontSizeSM,
-    fontWeight: 600,
+    fontWeight: 500,
     lineHeight: token.lineHeight,
   },
   sourceDescription: {

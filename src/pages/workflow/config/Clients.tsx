@@ -21,6 +21,10 @@ import {
 } from '@/components/TableActions';
 import { UserSelect } from '@/components/UserSelect';
 import { fetchWorkflowUsers } from '@/components/UserSelect/sources';
+import {
+  DEFINITION_STATUS_META,
+  DEFINITION_STATUS_ORDER,
+} from '@/features/workflow/meta';
 import { usePermissions } from '@/services/system/permissions';
 import {
   createClient,
@@ -39,10 +43,6 @@ import {
   useValueEnum,
 } from '@/utils/i18n';
 import { fetchAllPages } from '@/utils/paging';
-import {
-  DEFINITION_STATUS_META,
-  DEFINITION_STATUS_ORDER,
-} from '../components/meta';
 
 const NAME_MAX = 64;
 const DESCRIPTION_MAX = 255;

@@ -3,10 +3,18 @@ import {
   ProFormSelect,
   ProFormText,
 } from '@ant-design/pro-components';
+import { useQuery } from '@umijs/max';
 import { App, Form } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
 import { useT } from '@/utils/i18n';
-import { GVRS, listNames, toYaml, useNamespaceOptions } from '../shared/kube';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
+import {
+  GVRS,
+  listNames,
+  NO_NAMES,
+  toYaml,
+  useNamespaceOptions,
+} from '../shared/kube';
 import ResourceMetadataFields from '../shared/ResourceMetadataFields';
 import { SubmitManifest } from '../shared/SubmitManifest';
 import type { CreateFormProps } from '../types';
@@ -64,7 +72,6 @@ const CreateServiceAccountModal = ({
   // 待提交的清单：有值时在表单之上打开清单弹窗（预检 → 提交）
   const [pending, setPending] = useState<{ yaml: string; namespace: string }>();
   const [namespaceSearch, setNamespaceSearch] = useState('');
-  const [secretNames, setSecretNames] = useState<string[]>([]);
   const { namespaces, loading: namespacesLoading } =
     useNamespaceOptions(clusterId);
   const selectedNamespace = Form.useWatch('namespace', form);
@@ -92,25 +99,20 @@ const CreateServiceAccountModal = ({
     }
   }, [defaultNamespace, form, namespaces]);
 
-  // 镜像拉取密钥的候选项：所选命名空间里的保密字典（取不到时仍可手输）
-  useEffect(() => {
-    let cancelled = false;
-
-    setSecretNames([]);
-    if (!selectedNamespace) {
-      return;
-    }
-
-    listNames(clusterId, GVRS.secret, selectedNamespace).then((names) => {
-      if (!cancelled) {
-        setSecretNames(names);
-      }
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [clusterId, selectedNamespace]);
+  // 镜像拉取密钥的候选项：所选命名空间里的保密字典（取不到时仍可手输；切换命名空间时先清空）
+  const { data: secretNames = NO_NAMES } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: [
+      'k8s',
+      'forms',
+      'serviceaccount',
+      'secrets',
+      clusterId,
+      selectedNamespace,
+    ],
+    enabled: !!selectedNamespace,
+    queryFn: () => listNames(clusterId, GVRS.secret, selectedNamespace),
+  });
 
   return (
     <>

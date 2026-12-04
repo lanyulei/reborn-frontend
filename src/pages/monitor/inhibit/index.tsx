@@ -11,6 +11,13 @@ import type React from 'react';
 import { useRef, useState } from 'react';
 import { CreateButton, DeleteConfirmLink } from '@/components/TableActions';
 import { ENABLED_META } from '@/constants';
+import { formatTime } from '@/features/monitor/format';
+import { GroupTreeSelect } from '@/features/monitor/GroupTreeSelect';
+import { useRuleGroups } from '@/features/monitor/hooks';
+import { MatcherTags } from '@/features/monitor/MatchersEditor';
+import { MONITOR_LIMITS } from '@/features/monitor/meta';
+import { useMonitorStyles } from '@/features/monitor/styles';
+import { ManageLink, RefTags, SeverityTag } from '@/features/monitor/tags';
 import { deleteInhibit, listInhibits } from '@/services/monitor/inhibit';
 import type {
   InhibitSelector,
@@ -20,13 +27,6 @@ import type {
 import { usePermissions } from '@/services/system/permissions';
 import { useT, useValueEnum } from '@/utils/i18n';
 import { parseBoolParam, toTableResult } from '@/utils/table';
-import { formatTime } from '../components/format';
-import { GroupTreeSelect } from '../components/GroupTreeSelect';
-import { useRuleGroups } from '../components/hooks';
-import { MatcherTags } from '../components/MatchersEditor';
-import { MONITOR_LIMITS } from '../components/meta';
-import { useMonitorStyles } from '../components/styles';
-import { ManageLink, RefTags, SeverityTag } from '../components/tags';
 import { InhibitDrawer } from './InhibitDrawer';
 
 const InhibitList: React.FC = () => {

@@ -11,6 +11,10 @@ import { history } from '@umijs/max';
 import { App, Tag } from 'antd';
 import React, { useRef, useState } from 'react';
 import { CreateButton, DeleteConfirmLink } from '@/components/TableActions';
+import {
+  DEFINITION_STATUS_META,
+  DEFINITION_STATUS_ORDER,
+} from '@/features/workflow/meta';
 import { usePermissions } from '@/services/system/permissions';
 import {
   createDefinition,
@@ -30,10 +34,6 @@ import {
   useValueEnum,
 } from '@/utils/i18n';
 import { parseBoolParam, toTableResult } from '@/utils/table';
-import {
-  DEFINITION_STATUS_META,
-  DEFINITION_STATUS_ORDER,
-} from '../components/meta';
 
 /** 流程标识格式（与后端 proto 校验一致） */
 const KEY_PATTERN = /^[a-z][a-z0-9_-]{1,63}$/;

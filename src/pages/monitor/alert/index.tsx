@@ -30,6 +30,23 @@ import type React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { NOTIFY_SEVERITY_META } from '@/constants';
 import {
+  formatDuration,
+  formatTime,
+  formatValue,
+  parseLabelFilters,
+} from '@/features/monitor/format';
+import { GroupTreeSelect } from '@/features/monitor/GroupTreeSelect';
+import { useDatasourceOptions, useRuleGroups } from '@/features/monitor/hooks';
+import {
+  ALERT_STATUS_META,
+  HANDLE_STATE_META,
+  HANDLE_STATE_ORDER,
+  LABEL_NAME_REGEX,
+  MONITOR_LIMITS,
+} from '@/features/monitor/meta';
+import { useMonitorStyles } from '@/features/monitor/styles';
+import { LabelTags, SeverityBar, SeverityTag } from '@/features/monitor/tags';
+import {
   type AlertFilterParams,
   aggregateAlerts,
   type ListAlertsParams,
@@ -47,24 +64,7 @@ import { usePermissions } from '@/services/system/permissions';
 import { useT, useValueEnum } from '@/utils/i18n';
 import { parseBoolParam, timeRangeColumn, toTableResult } from '@/utils/table';
 import { usePageVisible } from '@/utils/usePageVisible';
-import {
-  formatDuration,
-  formatTime,
-  formatValue,
-  parseLabelFilters,
-} from '../components/format';
-import { GroupTreeSelect } from '../components/GroupTreeSelect';
-import { useDatasourceOptions, useRuleGroups } from '../components/hooks';
 import { labelFilterSearch } from '../components/LabelFilter';
-import {
-  ALERT_STATUS_META,
-  HANDLE_STATE_META,
-  HANDLE_STATE_ORDER,
-  LABEL_NAME_REGEX,
-  MONITOR_LIMITS,
-} from '../components/meta';
-import { useMonitorStyles } from '../components/styles';
-import { LabelTags, SeverityBar, SeverityTag } from '../components/tags';
 import { AlertDetailView } from './AlertDetail';
 import { type AlertBatchAction, AlertBatchModal } from './BatchModal';
 import { type AlertOp, alertOpStates } from './meta';

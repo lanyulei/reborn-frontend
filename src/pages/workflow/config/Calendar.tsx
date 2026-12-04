@@ -3,6 +3,7 @@
  * 流程里「按工作时间计」的时限（任务超时、定时等待）据此推算；修改只影响此后新算出的时限。
  */
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
+import { useQuery } from '@umijs/max';
 import {
   App,
   Button,
@@ -17,10 +18,11 @@ import {
 } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import type React from 'react';
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { usePermissions } from '@/services/system/permissions';
 import { getCalendar, updateCalendar } from '@/services/workflow/config';
 import { useFormRules, useT } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 
 /** 与后端校验一致的上限 */
 const SEGMENT_MAX = 6;
@@ -82,13 +84,15 @@ export const CalendarForm: React.FC = () => {
   const t = useT();
   const rules = useFormRules();
   const [form] = Form.useForm<FormValues>();
-  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const editable = has('workflow.config.calendar');
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
+  // 取回的日历只用来给表单填初值（之后由用户编辑）：取到即写入表单，再结束加载态。
+  // 失败提示由请求层统一弹出，表单留空
+  const { isFetching: loading } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['workflow', 'config', 'calendar'],
+    queryFn: async () => {
       const calendar = await getCalendar();
       form.setFieldsValue({
         timezone: calendar.timezone,
@@ -103,16 +107,9 @@ export const CalendarForm: React.FC = () => {
         holidays: toDays(calendar.holidays),
         workdays: toDays(calendar.workdays),
       });
-    } catch {
-      // 失败提示由请求层统一弹出
-    } finally {
-      setLoading(false);
-    }
-  }, [form]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
+      return calendar;
+    },
+  });
 
   const save = async (values: FormValues) => {
     setSaving(true);

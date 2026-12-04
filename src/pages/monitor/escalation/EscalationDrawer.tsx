@@ -13,12 +13,27 @@ import {
   ProFormText,
   ProFormTextArea,
 } from '@ant-design/pro-components';
+import { useQuery } from '@umijs/max';
 import { Alert, App, Button, Col, Form } from 'antd';
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SectionTitle } from '@/components/SectionTitle';
 import { NOTIFY_SEVERITY_META } from '@/constants';
 import { FULL, HALF } from '@/constants/layout';
+import { GroupTreeSelect } from '@/features/monitor/GroupTreeSelect';
+import {
+  refsToKnown,
+  useNotifyTargets,
+  withRefOptions,
+} from '@/features/monitor/hooks';
+import {
+  ESCALATION_MODE_META,
+  ESCALATION_MODE_ORDER,
+  MONITOR_LIMITS,
+  SEVERITY_ORDER,
+} from '@/features/monitor/meta';
+import { useMonitorStyles } from '@/features/monitor/styles';
+import { TargetsFailedAlert } from '@/features/monitor/tags';
 import {
   createEscalation,
   estimateEscalation,
@@ -40,20 +55,7 @@ import type {
   RuleGroup,
 } from '@/services/monitor/typings';
 import { useFormRules, useOptions, useSubmitter, useT } from '@/utils/i18n';
-import { GroupTreeSelect } from '../components/GroupTreeSelect';
-import {
-  refsToKnown,
-  useNotifyTargets,
-  withRefOptions,
-} from '../components/hooks';
-import {
-  ESCALATION_MODE_META,
-  ESCALATION_MODE_ORDER,
-  MONITOR_LIMITS,
-  SEVERITY_ORDER,
-} from '../components/meta';
-import { useMonitorStyles } from '../components/styles';
-import { TargetsFailedAlert } from '../components/tags';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { LevelsEditor } from './LevelsEditor';
 import {
   buildLevels,
@@ -135,40 +137,27 @@ const poolRefs = (
   return [...seen.values()];
 };
 
+const NO_ONCALL_GROUPS: { value: string; label: string }[] = [];
+
 /** 值班分组候选（失败时给出提示与重试，同通知对象候选） */
 const useOncallGroups = () => {
-  const [options, setOptions] = useState<{ value: string; label: string }[]>(
-    [],
-  );
-  const [failed, setFailed] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-  // attempt 只用来触发重试
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    listOncallGroupOptions()
-      .then((result) => {
-        if (cancelled) return;
-        setOptions(
-          (result.items ?? []).map((item) => ({
-            value: item.id,
-            label: item.name || item.id,
-          })),
-        );
-        setFailed(false);
-      })
-      .catch(() => {
-        if (!cancelled) setFailed(true);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [attempt]);
-  const retry = useCallback(() => setAttempt((n) => n + 1), []);
+  const {
+    data: options = NO_ONCALL_GROUPS,
+    isError: failed,
+    isFetching: loading,
+    refetch,
+  } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['monitor', 'escalation', 'oncall-group-options'],
+    queryFn: async () =>
+      ((await listOncallGroupOptions()).items ?? []).map((item) => ({
+        value: item.id,
+        label: item.name || item.id,
+      })),
+  });
+  const retry = useCallback(() => {
+    void refetch();
+  }, [refetch]);
   return { options, failed, loading, retry };
 };
 

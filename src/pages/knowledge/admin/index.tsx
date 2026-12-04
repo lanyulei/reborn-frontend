@@ -5,9 +5,10 @@
 import { ReloadOutlined } from '@ant-design/icons';
 import type { ProColumns } from '@ant-design/pro-components';
 import { PageContainer, ProTable } from '@ant-design/pro-components';
+import { useQuery } from '@umijs/max';
 import { Alert, App, Button, Card, Descriptions, Flex, Input, Tag } from 'antd';
 import type React from 'react';
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { SectionTitle } from '@/components/SectionTitle';
 import {
   getIndexStatus,
@@ -21,6 +22,7 @@ import type {
 import { usePermissions } from '@/services/system/permissions';
 import { formatTime } from '@/utils/format';
 import { useT } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { parseBoolParam, toTableResult } from '@/utils/table';
 import { SpaceSelect } from '../components/selectors';
 import { useKnowledgeStyles } from '../components/styles';
@@ -30,18 +32,25 @@ const AdminPage: React.FC = () => {
   const { modal, message } = App.useApp();
   const has = usePermissions();
   const { styles } = useKnowledgeStyles();
-  const [status, setStatus] = useState<KnowledgeIndexStatus>();
+  const {
+    data: indexStatus,
+    isError: statusFailed,
+    refetch,
+  } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['knowledge', 'admin', 'index-status'],
+    queryFn: () => getIndexStatus(),
+  });
+  // 刷新失败即按「未知」展示，不保留上一次的状态
+  const status: KnowledgeIndexStatus | undefined = statusFailed
+    ? undefined
+    : indexStatus;
   const [rebuildSpace, setRebuildSpace] = useState<string>();
   const [rebuildDoc, setRebuildDoc] = useState('');
 
-  const loadStatus = useCallback(() => {
-    getIndexStatus()
-      .then(setStatus)
-      .catch(() => setStatus(undefined));
-  }, []);
-  useEffect(() => {
-    loadStatus();
-  }, [loadStatus]);
+  const loadStatus = () => {
+    void refetch();
+  };
 
   const rebuild = () => {
     const documentId = rebuildDoc.trim() || undefined;

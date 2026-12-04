@@ -4,9 +4,13 @@
  * 重名处理都走已有的导入流程，这里不另做一套。
  */
 import { ReloadOutlined } from '@ant-design/icons';
+import { useQuery } from '@umijs/max';
 import { Alert, Button, Empty, Modal, Spin, Table, Tag } from 'antd';
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
+import type { DatasourceOptionsState } from '@/features/monitor/hooks';
+import { useMonitorStyles } from '@/features/monitor/styles';
+import { SeverityTag } from '@/features/monitor/tags';
 import {
   getRuleTemplatePack,
   listRuleTemplatePacks,
@@ -15,16 +19,14 @@ import type {
   RuleGroup,
   RuleTemplateItem,
   RuleTemplatePack,
-  RuleTemplatePackDetail,
 } from '@/services/monitor/typings';
 import { useT } from '@/utils/i18n';
-import type { DatasourceOptionsState } from '../components/hooks';
-import { useMonitorStyles } from '../components/styles';
-import { SeverityTag } from '../components/tags';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { ImportModal } from './ImportModal';
 
 /** 后端约定的类别；其余取值原样显示 */
 const KNOWN_CATEGORIES = ['host', 'middleware', 'database', 'platform'];
+const NO_PACKS: RuleTemplatePack[] = [];
 
 export const TemplateModal: React.FC<{
   groups: readonly RuleGroup[];
@@ -39,61 +41,44 @@ export const TemplateModal: React.FC<{
   const t = useT();
   const { styles, cx } = useMonitorStyles();
 
-  const [packs, setPacks] = useState<RuleTemplatePack[]>([]);
-  const [listState, setListState] = useState<'loading' | 'ready' | 'failed'>(
-    'loading',
-  );
-  const [attempt, setAttempt] = useState(0);
   const [code, setCode] = useState<string>();
-  const [detail, setDetail] = useState<RuleTemplatePackDetail>();
-  const [detailState, setDetailState] = useState<
-    'idle' | 'loading' | 'ready' | 'failed'
-  >('idle');
   const [importing, setImporting] = useState(false);
   // 导入弹窗里是否真的导入过：导入过则连同本弹窗一起关闭，只是取消则回到模板预览
   const imported = useRef(false);
 
-  // attempt 只用来触发重试
+  // 失败已由请求层提示；这里留一个可重试的失败状态（重试期间回到加载态）
+  const packsQuery = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['monitor', 'rule', 'template-packs'],
+    queryFn: async () => (await listRuleTemplatePacks()).items ?? [],
+  });
+  const packs = packsQuery.data ?? NO_PACKS;
+  const listState = packsQuery.isFetching
+    ? 'loading'
+    : packsQuery.isError
+      ? 'failed'
+      : 'ready';
+  // 默认选中第一个，打开即有预览
   useEffect(() => {
-    let cancelled = false;
-    setListState('loading');
-    listRuleTemplatePacks()
-      .then((result) => {
-        if (cancelled) return;
-        const items = result.items ?? [];
-        setPacks(items);
-        setListState('ready');
-        // 默认选中第一个，打开即有预览
-        setCode((current) => current ?? items[0]?.code);
-      })
-      .catch(() => {
-        // 已由请求层提示；这里留一个可重试的失败状态
-        if (!cancelled) setListState('failed');
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [attempt]);
+    const items = packsQuery.data;
+    if (items) setCode((current) => current ?? items[0]?.code);
+  }, [packsQuery.data]);
 
-  useEffect(() => {
-    if (!code) return;
-    let cancelled = false;
-    setDetail(undefined);
-    setDetailState('loading');
-    getRuleTemplatePack(code)
-      .then((result) => {
-        if (cancelled) return;
-        setDetail(result);
-        setDetailState('ready');
-      })
-      .catch(() => {
-        // 已由请求层提示（如模板包不存在）
-        if (!cancelled) setDetailState('failed');
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [code]);
+  // 换模板包即换一份预览（新的没回来前不显示旧的）；失败已由请求层提示（如模板包不存在）
+  const detailQuery = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['monitor', 'rule', 'template-pack', code],
+    enabled: !!code,
+    queryFn: () => getRuleTemplatePack(code as string),
+  });
+  const detail = detailQuery.data;
+  const detailState = !code
+    ? 'idle'
+    : detailQuery.isFetching
+      ? 'loading'
+      : detailQuery.isError
+        ? 'failed'
+        : 'ready';
 
   // 按类别分组，保持后端给出的顺序（按类别、名称排序）
   const categories = [...new Set(packs.map((pack) => pack.category ?? ''))];
@@ -139,7 +124,7 @@ export const TemplateModal: React.FC<{
               <Button
                 size="small"
                 icon={<ReloadOutlined />}
-                onClick={() => setAttempt((n) => n + 1)}
+                onClick={() => void packsQuery.refetch()}
               >
                 {t('pages.monitor.retry')}
               </Button>

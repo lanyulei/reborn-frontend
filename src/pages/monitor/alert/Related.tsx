@@ -6,9 +6,12 @@ import { Link, useAccess } from '@umijs/max';
 import { Badge, Table, Tag } from 'antd';
 import type React from 'react';
 import { SectionTitle } from '@/components/SectionTitle';
-import { CMDB_CI_STATUS_META } from '@/pages/cmdb/components/meta';
+import { CMDB_CI_STATUS_META } from '@/features/cmdb/meta';
+import { formatDuration, formatTime } from '@/features/monitor/format';
+import { HANDLE_STATE_META } from '@/features/monitor/meta';
+import { useMonitorStyles } from '@/features/monitor/styles';
+import { TICKET_STATUS_META } from '@/features/ticket/meta';
 import { FieldList } from '@/pages/monitor/components/FieldList';
-import { TICKET_STATUS_META } from '@/pages/ticket/components/meta';
 import type { AlertDetail } from '@/services/monitor/alert';
 import type {
   AlertCI,
@@ -17,9 +20,6 @@ import type {
   MonitorAlert,
 } from '@/services/monitor/typings';
 import { useT } from '@/utils/i18n';
-import { formatDuration, formatTime } from '../components/format';
-import { HANDLE_STATE_META } from '../components/meta';
-import { useMonitorStyles } from '../components/styles';
 import { TicketLink } from './TicketModal';
 import { InhibitSource, WorkflowLink } from './Timeline';
 

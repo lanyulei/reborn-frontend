@@ -1,9 +1,10 @@
 /**
  * 工作负载详情页的纯逻辑：从对象原文推导状态 / 副本数 / 容器信息，以及容器组行的整理。
  */
+
+import { statusLabel } from '@/features/k8s/statusText';
 import type { K8sObject, ListRow, StateCell } from '@/services/k8s/typings';
 import { t } from '@/utils/i18n';
-import { statusLabel } from '../../components/statusText';
 import type { WorkloadKind } from '../../forms/workload/types';
 import type { StatusType } from '../shared/StatusDot';
 

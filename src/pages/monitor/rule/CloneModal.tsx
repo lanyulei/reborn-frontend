@@ -4,11 +4,11 @@
 import { ModalForm, ProFormText } from '@ant-design/pro-components';
 import { App, Form } from 'antd';
 import type React from 'react';
+import { GroupTreeSelect } from '@/features/monitor/GroupTreeSelect';
+import { MONITOR_LIMITS } from '@/features/monitor/meta';
 import { cloneRule } from '@/services/monitor/rule';
 import type { MonitorRule, RuleGroup } from '@/services/monitor/typings';
 import { useFormRules, useT } from '@/utils/i18n';
-import { GroupTreeSelect } from '../components/GroupTreeSelect';
-import { MONITOR_LIMITS } from '../components/meta';
 
 export const CloneModal: React.FC<{
   rule: MonitorRule;

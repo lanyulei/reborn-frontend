@@ -5,6 +5,7 @@
  */
 import { ReloadOutlined } from '@ant-design/icons';
 import { PageContainer } from '@ant-design/pro-components';
+import { useQuery } from '@umijs/max';
 import {
   Alert,
   Button,
@@ -20,12 +21,19 @@ import {
 } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import type React from 'react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { type BarItem, BarList } from '@/components/Charts';
+import { useIncidentOptions } from '@/features/incident/hooks';
+import { SEVERITY_META, SEVERITY_ORDER } from '@/features/incident/meta';
+import { useIncidentStyles } from '@/features/incident/styles';
+import { formatSeconds, SeverityTag } from '@/features/incident/tags';
+import { StatTile } from '@/features/monitor/stats/StatTile';
+import { useStatsStyles } from '@/features/monitor/stats/styles';
+import {
+  TrendChart,
+  type TrendSeries,
+} from '@/features/monitor/stats/TrendChart';
 import zhCN from '@/locales/zh-CN';
-import { StatTile } from '@/pages/monitor/stats/StatTile';
-import { useStatsStyles } from '@/pages/monitor/stats/styles';
-import { TrendChart, type TrendSeries } from '@/pages/monitor/stats/TrendChart';
 import { getIncidentErrorMessage } from '@/services/incident/request';
 import {
   getDistribution,
@@ -43,10 +51,7 @@ import type {
   TrendPoint,
 } from '@/services/incident/typings';
 import { useT } from '@/utils/i18n';
-import { useIncidentOptions } from '../components/hooks';
-import { SEVERITY_META, SEVERITY_ORDER } from '../components/meta';
-import { useIncidentStyles } from '../components/styles';
-import { formatSeconds, SeverityTag } from '../components/tags';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 
 /** 词条是否存在：useT 缺键时返回键名本身，不能用 `||` 回退 */
 const hasText = (id: string) => id in zhCN;
@@ -57,32 +62,38 @@ const PRESETS = [7, 30, 90] as const;
 type Preset = (typeof PRESETS)[number] | 'custom';
 type Bucket = 'day' | 'week';
 
-/** 一块统计的加载状态：换参数时保留上一份数据（只转圈），失败时给出文案供重试 */
-const useBlock = <T,>(load: () => Promise<T>, deps: readonly unknown[]) => {
-  const [state, setState] = useState<{
-    data?: T;
-    error?: string;
-    loading: boolean;
-  }>({ loading: true });
-  const [attempt, setAttempt] = useState(0);
-  // attempt 只用来触发重试
-  useEffect(() => {
-    let cancelled = false;
-    setState((prev) => ({ ...prev, loading: true }));
-    load()
-      .then((data) => {
-        if (!cancelled) setState({ data, loading: false });
-      })
-      .catch((e) => {
-        if (!cancelled) {
-          setState({ error: getIncidentErrorMessage(e), loading: false });
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [...deps, attempt]);
-  return { ...state, reload: () => setAttempt((n) => n + 1) };
+/**
+ * 一块统计的加载状态：换参数时保留上一份数据（只转圈），失败时给出文案供重试。
+ * name 区分各块（各取各的，互不合并）；params 是这块数据依赖的全部参数，任一变化即重新取数。
+ */
+const useBlock = <T,>(
+  name: string,
+  load: () => Promise<T>,
+  params: readonly unknown[],
+) => {
+  // 结果与失败文案都放在查询结果里：换参数 / 重试期间沿用上一次的（数据或错误），只转圈
+  const {
+    data: state,
+    isFetching,
+    refetch,
+  } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['incident', 'stats', name, ...params],
+    queryFn: async (): Promise<{ data?: T; error?: string }> => {
+      try {
+        return { data: await load() };
+      } catch (e) {
+        return { error: getIncidentErrorMessage(e) };
+      }
+    },
+    placeholderData: (previous) => previous,
+  });
+  return {
+    data: state?.data,
+    error: state?.error,
+    loading: isFetching,
+    reload: () => void refetch(),
+  };
 };
 
 /** 一块统计的外框：标题 + 右上角的说明，正文按加载状态切换 */
@@ -189,19 +200,25 @@ const IncidentStats: React.FC = () => {
   const endTime = end.toISOString();
   const range = { startTime, endTime, businessId };
 
-  const overview = useBlock(() => getOverview(businessId), [businessId]);
-  const trend = useBlock(
-    () => getTrend({ ...range, bucket }),
-    [startTime, endTime, businessId, bucket],
-  );
-  const efficiency = useBlock(
-    () => getEfficiency(range),
-    [startTime, endTime, businessId],
-  );
-  const distribution = useBlock(
-    () => getDistribution(range),
-    [startTime, endTime, businessId],
-  );
+  const overview = useBlock('overview', () => getOverview(businessId), [
+    businessId,
+  ]);
+  const trend = useBlock('trend', () => getTrend({ ...range, bucket }), [
+    startTime,
+    endTime,
+    businessId,
+    bucket,
+  ]);
+  const efficiency = useBlock('efficiency', () => getEfficiency(range), [
+    startTime,
+    endTime,
+    businessId,
+  ]);
+  const distribution = useBlock('distribution', () => getDistribution(range), [
+    startTime,
+    endTime,
+    businessId,
+  ]);
 
   /** 等级色：与等级标签同一口径（S1 深红、S2 红、S3 橙、S4 蓝） */
   const severityColor = (severity: IncidentSeverity): string => {

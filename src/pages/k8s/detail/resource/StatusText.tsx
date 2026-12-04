@@ -1,5 +1,5 @@
 import { Tooltip } from 'antd';
-import { statusOrigin } from '../../components/statusText';
+import { statusOrigin } from '@/features/k8s/statusText';
 import ClusterStatusText from '../shared/StatusDot';
 import { getJobStatusLabel, getJobStatusType } from './helpers';
 

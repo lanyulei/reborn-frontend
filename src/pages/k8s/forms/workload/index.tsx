@@ -6,9 +6,9 @@ import {
 } from '@ant-design/icons';
 import { Col, Form, Input, Row } from 'antd';
 import { useMemo, useState } from 'react';
+import { useKindName } from '@/features/k8s/meta';
 import type { Translate } from '@/utils/i18n';
 import { useT } from '@/utils/i18n';
-import { useKindName } from '../../components/meta';
 import { hasKeyValueContent } from '../shared/manifest';
 import ResourceCreateWizardDrawer from '../shared/ResourceCreateWizardDrawer';
 import type { CreateFormProps } from '../types';

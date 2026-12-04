@@ -10,7 +10,7 @@ import {
   ProFormSelect,
   ProFormText,
 } from '@ant-design/pro-components';
-import { Link, useAccess } from '@umijs/max';
+import { Link, useAccess, useQuery, useQueryClient } from '@umijs/max';
 import {
   Alert,
   App,
@@ -29,10 +29,24 @@ import {
   Typography,
 } from 'antd';
 import type React from 'react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { SectionTitle } from '@/components/SectionTitle';
 import { ConfirmLink, DeleteConfirmLink } from '@/components/TableActions';
 import { UserSelect } from '@/components/UserSelect';
+import {
+  fetchIncidentUsers,
+  refsToKnown,
+  useIncidentOptions,
+} from '@/features/incident/hooks';
+import {
+  INCIDENT_LIMITS,
+  ITEM_KIND_META,
+  ITEM_KIND_ORDER,
+  ITEM_STATUS_META,
+  ITEM_STATUS_ORDER,
+} from '@/features/incident/meta';
+import { useIncidentStyles } from '@/features/incident/styles';
+import { RefName, ReviewBadge } from '@/features/incident/tags';
 import {
   completePostmortem,
   createActionItemTicket,
@@ -57,20 +71,7 @@ import type {
 import { usePermissions } from '@/services/system/permissions';
 import { formatTime } from '@/utils/format';
 import { useFormRules, useT } from '@/utils/i18n';
-import {
-  fetchIncidentUsers,
-  refsToKnown,
-  useIncidentOptions,
-} from '../components/hooks';
-import {
-  INCIDENT_LIMITS,
-  ITEM_KIND_META,
-  ITEM_KIND_ORDER,
-  ITEM_STATUS_META,
-  ITEM_STATUS_ORDER,
-} from '../components/meta';
-import { useIncidentStyles } from '../components/styles';
-import { RefName, ReviewBadge } from '../components/tags';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 
 const SECTIONS: readonly (keyof PostmortemDoc)[] = [
   'summary',
@@ -235,8 +236,6 @@ export const PostmortemPanel: React.FC<{
   const access = useAccess();
   const { message, modal } = App.useApp();
   const { styles } = useIncidentStyles();
-  const [pm, setPm] = useState<Postmortem | null>(null);
-  const [loading, setLoading] = useState(true);
   const [doc, setDoc] = useState<PostmortemDoc>({});
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -251,31 +250,38 @@ export const PostmortemPanel: React.FC<{
   // 父级 refreshKey 触发的重载不覆盖未保存的本地编辑
   const dirtyRef = useRef(false);
   dirtyRef.current = dirty;
-  // 只采纳最后一次加载的结果：切换故障或连续刷新时，旧响应不覆盖新数据
-  const seq = useRef(0);
-
-  const load = useCallback(async () => {
-    const current = ++seq.current;
-    setLoading(true);
-    try {
-      const result = await getPostmortem(incident.id);
-      if (current !== seq.current) return;
-      setPm(result);
-      if (!dirtyRef.current) {
-        setDoc(result.doc ?? {});
-        setDirty(false);
-      }
-    } catch {
-      if (current !== seq.current) return;
-      setPm(null);
-    } finally {
-      if (current === seq.current) setLoading(false);
-    }
-  }, [incident.id]);
-
+  // refreshKey 在键里：父级刷新即重新取数，期间沿用上一份；行动项增删改之后由 load 重取
+  const queryClient = useQueryClient();
+  const queryKey = [
+    'incident',
+    'detail',
+    'postmortem',
+    incident.id,
+    refreshKey,
+  ];
+  const {
+    data,
+    isPlaceholderData,
+    isFetching: loading,
+    refetch: load,
+  } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey,
+    // 失败按没有复盘处理（作为这次查询的结果，下一次加载期间沿用的也是它）
+    queryFn: () => getPostmortem(incident.id).catch(() => null),
+    placeholderData: (previous) => previous,
+  });
+  const pm = data ?? null;
+  /** 保存 / 完成 / 修订接口返回的最新复盘直接换上，不等重新取数 */
+  const setPm = (next: Postmortem) =>
+    queryClient.setQueryData<Postmortem | null>(queryKey, next);
+  // 每从服务端取到一份复盘就把正文带进编辑区（沿用中的上一份不算）；有未保存的本地编辑时不覆盖
   useEffect(() => {
-    void load();
-  }, [load, refreshKey]);
+    if (data && !isPlaceholderData && !dirtyRef.current) {
+      setDoc(data.doc ?? {});
+      setDirty(false);
+    }
+  }, [data, isPlaceholderData]);
 
   const editable =
     has('incident.list.postmortem') && pm?.canEdit === true && pm.status !== 3;

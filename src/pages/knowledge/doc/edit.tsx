@@ -6,7 +6,13 @@
 import { LeftOutlined } from '@ant-design/icons';
 import { PageContainer } from '@ant-design/pro-components';
 import MDEditor from '@uiw/react-md-editor';
-import { history, useModel, useParams, useSearchParams } from '@umijs/max';
+import {
+  history,
+  useModel,
+  useParams,
+  useQuery,
+  useSearchParams,
+} from '@umijs/max';
 import {
   App,
   Button,
@@ -37,6 +43,7 @@ import {
   getErrorReason,
 } from '@/services/system/domainRequest';
 import { useFormRules, useT } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { DOC_CONTENT_MAX, DOC_TAGS_MAX, docPath } from '../components/meta';
 import { EDITOR_PREVIEW_OPTIONS } from '../components/preview';
 import { OwnerSelect, SpaceSelect } from '../components/selectors';
@@ -63,38 +70,50 @@ const DocumentEdit: React.FC = () => {
   const [params] = useSearchParams();
   const [form] = Form.useForm<FormValues>();
   const [content, setContent] = useState('');
-  const [doc, setDoc] = useState<KnowledgeDocument>();
-  const [loading, setLoading] = useState(!!id);
-  const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const { initialState } = useModel('@@initialState');
   const dark = initialState?.settings?.navTheme === 'realDark';
   const isNew = !id;
 
+  // 编辑：取文档灌入表单与正文草稿（两者仍是本地状态）。地址栏参数进 queryKey：与文档 id 一样，
+  // 变化时重新取一次；换文档期间沿用上一份并显示加载态
+  const {
+    data: loaded,
+    isPending,
+    isPlaceholderData,
+    isError: loadFailed,
+  } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['knowledge', 'doc-edit', id, params.toString()],
+    // 取到的数据用来回填可编辑的草稿：每次加载都交出新对象，内容相同也重新回填（与原先每次加载都回填一致）
+    structuralSharing: false,
+    enabled: !!id,
+    queryFn: () => getDocument(id ?? ''),
+    placeholderData: (previous) => previous,
+  });
+  const doc: KnowledgeDocument | undefined = loaded?.document;
+  // 换文档期间表单里还是上一篇的内容：盖上加载态，取到新文档再放开
+  const loading = !!id && (isPending || isPlaceholderData);
+
+  // 新建：从地址栏带入所属空间
   useEffect(() => {
-    if (!id) {
-      const spaceId = params.get('spaceId') ?? undefined;
-      form.setFieldsValue({ spaceId });
-      return;
-    }
-    getDocument(id)
-      .then((res) => {
-        const d = res.document;
-        setDoc(d);
-        setContent(d.draftContent ?? d.content ?? '');
-        form.setFieldsValue({
-          spaceId: d.spaceId,
-          title: d.title,
-          slug: d.slug,
-          tags: d.tags ?? [],
-          summary: d.summary,
-          ownerId: d.ownerId,
-          reviewAt: d.reviewAt ? dayjs(d.reviewAt) : null,
-        });
-      })
-      .catch(() => setLoadFailed(true))
-      .finally(() => setLoading(false));
+    if (id) return;
+    const spaceId = params.get('spaceId') ?? undefined;
+    form.setFieldsValue({ spaceId });
   }, [id, params, form]);
+  useEffect(() => {
+    if (!doc) return;
+    setContent(doc.draftContent ?? doc.content ?? '');
+    form.setFieldsValue({
+      spaceId: doc.spaceId,
+      title: doc.title,
+      slug: doc.slug,
+      tags: doc.tags ?? [],
+      summary: doc.summary,
+      ownerId: doc.ownerId,
+      reviewAt: doc.reviewAt ? dayjs(doc.reviewAt) : null,
+    });
+  }, [doc, form]);
 
   const explainError = (error: unknown) => {
     if (getErrorReason(error) === 'KNOWLEDGE_SECRET_DETECTED') {

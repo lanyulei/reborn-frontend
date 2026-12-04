@@ -5,9 +5,9 @@
  */
 import type { ProColumns } from '@ant-design/pro-components';
 import { Select } from 'antd';
+import { parseLabelFilters } from '@/features/monitor/format';
+import { LABEL_FILTER_REGEX, MONITOR_LIMITS } from '@/features/monitor/meta';
 import type { Translate } from '@/utils/i18n';
-import { parseLabelFilters } from './format';
-import { LABEL_FILTER_REGEX, MONITOR_LIMITS } from './meta';
 
 export const labelFilterSearch = <T,>(
   t: Translate,

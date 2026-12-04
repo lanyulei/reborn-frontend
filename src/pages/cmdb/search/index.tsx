@@ -5,17 +5,18 @@
  */
 import { SearchOutlined } from '@ant-design/icons';
 import { PageContainer } from '@ant-design/pro-components';
-import { history, useSearchParams } from '@umijs/max';
+import { history, useQuery, useSearchParams } from '@umijs/max';
 import { Button, Empty, Input, Segmented, Spin, Tag, Typography } from 'antd';
 import { createStyles } from 'antd-style';
 import type React from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import { IconBadge } from '@/components/IconPicker';
+import { CMDB_CI_STATUS_META } from '@/features/cmdb/meta';
+import { useCmdbStyles } from '@/features/cmdb/styles';
 import { type SearchHit, searchCIs } from '@/services/cmdb/ci';
 import { getModel } from '@/services/cmdb/model';
 import { useEnumText, useT } from '@/utils/i18n';
-import { CMDB_CI_STATUS_META } from '../components/meta';
-import { useCmdbStyles } from '../components/styles';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 
 const LIMIT = 50;
 const ALL = '__all__';
@@ -108,6 +109,69 @@ const useStyles = createStyles(({ token, css }) => ({
   `,
 }));
 
+/** 模型 code → { 图标, 字段 code → 字段名 }（命中模型懒取） */
+type ModelMeta = Record<
+  string,
+  { icon?: string; fields: Record<string, string> }
+>;
+const NO_HITS: SearchHit[] = [];
+const NO_META: ModelMeta = {};
+
+/**
+ * 搜索结果：先取命中，再按命中的模型取图标与字段名；两步都完成才结束加载态。
+ * hits 为 null 表示尚未搜索（关键字为空）；换关键字期间继续展示上一次的结果与字段名。
+ */
+const useSearchResult = (q: string) => {
+  const hitsQuery = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['cmdb', 'search', 'hits', q],
+    // 关键字为空时不发请求、直接给出 null；搜索失败按「没有结果」给出空数组（authRequest 已提示）。
+    // 两者都作为结果留存：下一次搜索的加载期间展示的正是它们，而不是更早一次的结果
+    queryFn: async (): Promise<SearchHit[] | null> =>
+      q
+        ? searchCIs(q, LIMIT).then(
+            (result) => result.items,
+            () => NO_HITS,
+          )
+        : null,
+    placeholderData: (previous) => previous,
+  });
+  const loaded =
+    q && hitsQuery.isSuccess && !hitsQuery.isPlaceholderData
+      ? hitsQuery.data
+      : null;
+  const metaQuery = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['cmdb', 'search', 'meta', q],
+    // 搜索失败（NO_HITS）时不取：字段名沿用上一次搜索的
+    enabled: !!loaded && loaded !== NO_HITS,
+    queryFn: async (): Promise<ModelMeta> => {
+      const codes = [...new Set((loaded ?? []).map((h) => h.ci.modelCode))];
+      const details = await Promise.all(
+        codes.map((code) => getModel(code).catch(() => null)),
+      );
+      return Object.fromEntries(
+        details
+          .filter((d) => !!d)
+          .map((d) => [
+            d.model.code,
+            {
+              icon: d.model.icon,
+              fields: Object.fromEntries(d.fields.map((f) => [f.code, f.name])),
+            },
+          ]),
+      );
+    },
+    placeholderData: (previous) => previous,
+  });
+
+  return {
+    hits: q ? (hitsQuery.data ?? null) : null,
+    meta: metaQuery.data ?? NO_META,
+    loading: !!q && (hitsQuery.isFetching || metaQuery.isFetching),
+  };
+};
+
 const SearchPage: React.FC = () => {
   const t = useT();
   const { styles: shared } = useCmdbStyles();
@@ -116,58 +180,13 @@ const SearchPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const q = (searchParams.get('q') ?? '').trim();
   const [input, setInput] = useState(q);
-  const [loading, setLoading] = useState(false);
-  const [hits, setHits] = useState<SearchHit[] | null>(null);
-  // 模型 code → { 图标, 字段 code → 字段名 }（命中模型懒取）
-  const [meta, setMeta] = useState<
-    Record<string, { icon?: string; fields: Record<string, string> }>
-  >({});
+  const { hits, meta, loading } = useSearchResult(q);
   const [activeModel, setActiveModel] = useState(ALL);
 
+  // 关键字变化（含浏览器前进 / 后退）：输入框与模型筛选跟着复位
   useEffect(() => {
     setInput(q);
     setActiveModel(ALL);
-    if (!q) {
-      setHits(null);
-      return;
-    }
-    let cancelled = false;
-    setLoading(true);
-    searchCIs(q, LIMIT)
-      .then(async (result) => {
-        if (cancelled) return;
-        setHits(result.items);
-        const codes = [...new Set(result.items.map((h) => h.ci.modelCode))];
-        const details = await Promise.all(
-          codes.map((code) => getModel(code).catch(() => null)),
-        );
-        if (cancelled) return;
-        setMeta(
-          Object.fromEntries(
-            details
-              .filter((d) => !!d)
-              .map((d) => [
-                d.model.code,
-                {
-                  icon: d.model.icon,
-                  fields: Object.fromEntries(
-                    d.fields.map((f) => [f.code, f.name]),
-                  ),
-                },
-              ]),
-          ),
-        );
-      })
-      .catch(() => {
-        // authRequest 已提示
-        if (!cancelled) setHits([]);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
   }, [q]);
 
   const onSearch = (value: string) => {

@@ -11,10 +11,10 @@ import {
 import { Button, ConfigProvider, Form, Input, Select } from 'antd';
 import { createStyles } from 'antd-style';
 import type React from 'react';
+import { LABEL_NAME_REGEX } from '@/features/monitor/meta';
+import { useMonitorStyles } from '@/features/monitor/styles';
 import type { RuleRelabelAction } from '@/services/monitor/typings';
 import { useT } from '@/utils/i18n';
-import { LABEL_NAME_REGEX } from '../components/meta';
-import { useMonitorStyles } from '../components/styles';
 import type { RelabelRow } from './ruleForm';
 import { byteLength } from './useRuleOptions';
 

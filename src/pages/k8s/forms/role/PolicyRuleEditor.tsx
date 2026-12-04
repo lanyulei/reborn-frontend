@@ -54,7 +54,7 @@ const useStyles = createStyles(({ token }) => ({
     overflow: 'hidden',
     color: token.colorText,
     fontSize: token.fontSize,
-    fontWeight: 600,
+    fontWeight: 500,
     lineHeight: token.lineHeight,
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
@@ -151,7 +151,7 @@ const useStyles = createStyles(({ token }) => ({
   addTitle: {
     color: token.colorText,
     fontSize: token.fontSizeSM,
-    fontWeight: 600,
+    fontWeight: 500,
     lineHeight: token.lineHeight,
   },
   addDescription: {

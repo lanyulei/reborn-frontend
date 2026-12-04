@@ -11,6 +11,12 @@ import type React from 'react';
 import { useRef, useState } from 'react';
 import { CreateButton, DeleteConfirmLink } from '@/components/TableActions';
 import { ENABLED_META } from '@/constants';
+import { DATASOURCE_OPTIONS_QUERY_KEY } from '@/features/monitor/hooks';
+import {
+  AUTH_TYPE_META,
+  HEALTH_STATUS_META,
+  MONITOR_LIMITS,
+} from '@/features/monitor/meta';
 import {
   deleteDatasource,
   listDatasources,
@@ -28,12 +34,6 @@ import type {
 import { usePermissions } from '@/services/system/permissions';
 import { useEnumText, useT, useValueEnum } from '@/utils/i18n';
 import { parseBoolParam, toTableResult } from '@/utils/table';
-import { DATASOURCE_OPTIONS_QUERY_KEY } from '../components/hooks';
-import {
-  AUTH_TYPE_META,
-  HEALTH_STATUS_META,
-  MONITOR_LIMITS,
-} from '../components/meta';
 import { DatasourceDrawer } from './DatasourceDrawer';
 
 const HEALTH_BADGE: Record<

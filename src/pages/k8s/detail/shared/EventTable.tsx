@@ -2,16 +2,19 @@
 import { SearchOutlined } from '@ant-design/icons';
 import type { ProColumns } from '@ant-design/pro-components';
 import { ProTable } from '@ant-design/pro-components';
+import { useQuery } from '@umijs/max';
 import { Input, Tooltip } from 'antd';
 import { createStyles } from 'antd-style';
 import dayjs from 'dayjs';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { formatTime } from '@/features/k8s/cells';
 import { listObjectEvents } from '@/services/k8s/resource';
 import type { K8sEvent, ResourceRef } from '@/services/k8s/typings';
 import { type Translate, useT } from '@/utils/i18n';
-import { formatTime } from '../../components/cells';
+import { PAGE_QUERY_OPTIONS, useLastDefined } from '@/utils/query';
 
 const DEFAULT_PAGE_SIZE = 10;
+const NO_EVENTS: K8sEvent[] = [];
 
 type EventTableProps = {
   clusterId: string;
@@ -96,30 +99,22 @@ const EventTable = ({
 }: EventTableProps) => {
   const t = useT();
   const { styles, theme: token } = useStyles();
-  const [items, setItems] = useState<K8sEvent[]>([]);
-  const [loading, setLoading] = useState(true);
   const [keyword, setKeyword] = useState('');
   // 调用方每次渲染都会新建 ref 对象：按内容比较
   const targetKey = JSON.stringify(target);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await listObjectEvents(
-        clusterId,
-        JSON.parse(targetKey) as ResourceRef,
-      );
-      setItems(res.items ?? []);
-    } catch {
-      // 已由请求层提示
-    } finally {
-      setLoading(false);
-    }
-  }, [clusterId, targetKey]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
+  // 失败已由请求层提示；加载失败（含换集群后失败）时保留已列出的事件
+  const {
+    data,
+    isFetching: loading,
+    refetch: load,
+  } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['k8s', 'detail', 'events', clusterId, targetKey],
+    queryFn: async () =>
+      (await listObjectEvents(clusterId, JSON.parse(targetKey) as ResourceRef))
+        .items ?? [],
+  });
+  const items = useLastDefined(data) ?? NO_EVENTS;
 
   const filteredItems = useMemo(() => {
     const normalizedKeyword = keyword.trim().toLowerCase();

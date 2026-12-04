@@ -4,9 +4,9 @@
  */
 import { history } from '@umijs/max';
 import { useRef } from 'react';
+import { detailPath, GVRS } from '@/features/k8s/meta';
 import type { ListQuery } from '@/services/k8s/typings';
 import { useResourceActions } from '../../components/actions';
-import { detailPath, GVRS } from '../../components/meta';
 import {
   ResourceTable,
   type ResourceTableHandle,

@@ -29,6 +29,7 @@ import {
   useState,
 } from 'react';
 import { type RouteTab, useRouteTabs } from '@/components/RouteTabs';
+import { isProdEnv } from '@/features/k8s/meta';
 import { getK8sErrorMessage } from '@/services/k8s/request';
 import { listNamespaceOptions } from '@/services/k8s/resource';
 import type { ClusterOption } from '@/services/k8s/typings';
@@ -39,7 +40,6 @@ import {
 import { useT } from '@/utils/i18n';
 import { PermissionRequestButton } from '../change/requests';
 import { ApprovalBar } from './approval';
-import { isProdEnv } from './meta';
 
 const CLUSTER_KEY = 'k8s.scope.cluster';
 const nsKey = (clusterId: string) => `k8s.scope.ns.${clusterId}`;

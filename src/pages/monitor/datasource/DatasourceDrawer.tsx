@@ -24,6 +24,12 @@ import {
 } from '@/components/KeyValueEditor';
 import { FULL, HALF } from '@/constants/layout';
 import {
+  AUTH_TYPE_META,
+  AUTH_TYPE_ORDER,
+  MONITOR_LIMITS,
+} from '@/features/monitor/meta';
+import { useMonitorStyles } from '@/features/monitor/styles';
+import {
   createDatasource,
   getDatasource,
   HEADER_VALUE_MASK,
@@ -44,12 +50,6 @@ import type {
 } from '@/services/monitor/typings';
 import { usePermissions } from '@/services/system/permissions';
 import { useFormRules, useOptions, useSubmitter, useT } from '@/utils/i18n';
-import {
-  AUTH_TYPE_META,
-  AUTH_TYPE_ORDER,
-  MONITOR_LIMITS,
-} from '../components/meta';
-import { useMonitorStyles } from '../components/styles';
 
 const URL_REGEX = /^https?:\/\/[^\s]+$/;
 /** HTTP 头名（token 字符集，与后端一致） */

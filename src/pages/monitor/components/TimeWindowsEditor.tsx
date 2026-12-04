@@ -7,10 +7,10 @@ import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
 import { Button, Checkbox, ConfigProvider, Input, TimePicker } from 'antd';
 import dayjs from 'dayjs';
 import type React from 'react';
+import { MONITOR_LIMITS } from '@/features/monitor/meta';
+import { useMonitorStyles } from '@/features/monitor/styles';
 import type { EffectiveTime, TimeWindow } from '@/services/monitor/typings';
 import { useT } from '@/utils/i18n';
-import { MONITOR_LIMITS } from './meta';
-import { useMonitorStyles } from './styles';
 
 const DAYS = [1, 2, 3, 4, 5, 6, 7] as const;
 const HM = 'HH:mm';

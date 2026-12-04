@@ -7,6 +7,7 @@
  * 调用方每次打开须换一个 key 重新挂载本组件：表单实例只在首次挂载时采用初值，
  * 复用实例会带出上一次的内容。
  */
+import { useQuery } from '@umijs/max';
 import {
   Alert,
   App,
@@ -27,22 +28,7 @@ import {
 import dayjs, { type Dayjs } from 'dayjs';
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  createSchedule,
-  getCurrentDuty,
-  getSchedule,
-  updateSchedule,
-} from '@/services/oncall/schedule';
-import type {
-  OncallCurrentDuty,
-  OncallGroupMember,
-  OncallRotationUnit,
-  OncallSchedule,
-  OncallScheduleConfig,
-} from '@/services/oncall/typings';
-import { usePermissions } from '@/services/system/permissions';
-import { useFormRules, useOptions, useT } from '@/utils/i18n';
-import { displayName } from '../components/hooks';
+import { displayName } from '@/features/oncall/hooks';
 import {
   ONCALL_DESC_MAX,
   ONCALL_HORIZON_RANGE,
@@ -52,14 +38,28 @@ import {
   ONCALL_ROTATION_INTERVAL_MAX,
   ONCALL_ROTATION_UNIT_META,
   ONCALL_ROTATION_UNIT_ORDER,
-} from '../components/meta';
+} from '@/features/oncall/meta';
 import {
   browserTimezone,
   DATE_TIME_FORMAT,
   instantToWall,
   timezoneList,
   wallToInstant,
-} from '../components/time';
+} from '@/features/oncall/time';
+import {
+  createSchedule,
+  getCurrentDuty,
+  getSchedule,
+  updateSchedule,
+} from '@/services/oncall/schedule';
+import type {
+  OncallGroupMember,
+  OncallRotationUnit,
+  OncallScheduleConfig,
+} from '@/services/oncall/typings';
+import { usePermissions } from '@/services/system/permissions';
+import { useFormRules, useOptions, useT } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { type RotationCandidate, RotationList } from './RotationList';
 
 interface ScheduleFormValues {
@@ -176,12 +176,53 @@ export const ScheduleDrawer: React.FC<ScheduleDrawerProps> = ({
   );
   const [form] = Form.useForm<ScheduleFormValues>();
 
-  const [loading, setLoading] = useState(false);
-  const [schedule, setSchedule] = useState<OncallSchedule | null>(null);
-  const [duty, setDuty] = useState<OncallCurrentDuty | null>(null);
-  // 表单初值：就绪后才渲染表单
-  const [initialValues, setInitialValues] =
-    useState<Partial<ScheduleFormValues>>();
+  // 本组件每次打开都重新挂载（见文件头），所以下面的取数与初值都是「每次打开一份」
+  const {
+    data: schedule = null,
+    isFetching: loading,
+    isError: loadFailed,
+  } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['oncall', 'schedule', 'edit', scheduleId],
+    queryFn: async () =>
+      scheduleId ? (await getSchedule(scheduleId)).schedule : null,
+    enabled: open && !!scheduleId,
+  });
+  // 失败提示已由请求层给出（如值班表已被删除）：关闭抽屉。
+  // onClose 为调用方的内联函数，不作为依赖
+  useEffect(() => {
+    if (loadFailed && open) onClose();
+  }, [loadFailed]);
+  // 当前值班用于"重新起算"的预填；取不到（停用 / 无人值班）则不预填
+  const { data: duty = null } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['oncall', 'schedule', 'edit', 'duty', scheduleId],
+    queryFn: async () =>
+      (await getCurrentDuty({ scheduleId }, { silent: true })).items?.[0] ??
+      null,
+    enabled: open && !!scheduleId,
+  });
+  // 表单初值：就绪后才渲染表单（新建用缺省值，编辑用取回的配置）
+  const initialValues = useMemo<Partial<ScheduleFormValues> | undefined>(
+    () =>
+      scheduleId
+        ? schedule
+          ? toFormValues(schedule.config)
+          : undefined
+        : {
+            timezone: browserTimezone(),
+            rotationUnit: 2,
+            rotationInterval: 1,
+            anchorTime: nextMonday(),
+            memberIds: [],
+            backupEnabled: true,
+            horizonDays: 60,
+            // 上班提醒默认不设置，需要时手动选择
+            remindMinutes: [],
+            digestTime: null,
+          },
+    [scheduleId, schedule],
+  );
   const [reanchored, setReanchored] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -189,48 +230,6 @@ export const ScheduleDrawer: React.FC<ScheduleDrawerProps> = ({
     () => timezoneList().map((zone) => ({ value: zone, label: zone })),
     [],
   );
-
-  useEffect(() => {
-    if (!open) return;
-    setSchedule(null);
-    setDuty(null);
-    setReanchored(false);
-    setInitialValues(undefined);
-    if (!scheduleId) {
-      setInitialValues({
-        timezone: browserTimezone(),
-        rotationUnit: 2,
-        rotationInterval: 1,
-        anchorTime: nextMonday(),
-        memberIds: [],
-        backupEnabled: true,
-        horizonDays: 60,
-        // 上班提醒默认不设置，需要时手动选择
-        remindMinutes: [],
-        digestTime: null,
-      });
-      return;
-    }
-    let cancelled = false;
-    setLoading(true);
-    getSchedule(scheduleId)
-      .then((result) => {
-        if (cancelled) return;
-        setSchedule(result.schedule);
-        setInitialValues(toFormValues(result.schedule.config));
-      })
-      // 失败提示已由请求层给出（如值班表已被删除）：关闭抽屉
-      .catch(() => !cancelled && onClose())
-      .finally(() => !cancelled && setLoading(false));
-    // 当前值班用于"重新起算"的预填；取不到（停用 / 无人值班）则不预填
-    getCurrentDuty({ scheduleId }, { silent: true })
-      .then(({ items }) => !cancelled && setDuty(items?.[0] ?? null))
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-    // onClose 为调用方的内联函数，不作为依赖（否则每次渲染都会重新加载）
-  }, [open, scheduleId]);
 
   // 可选成员：分组成员为准；名单里已不在分组内的人（异常数据）用值班表自带的显示名兜底
   const candidates = useMemo<RotationCandidate[]>(() => {

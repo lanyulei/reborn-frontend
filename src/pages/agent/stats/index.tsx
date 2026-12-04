@@ -5,7 +5,7 @@
  */
 import { ReloadOutlined } from '@ant-design/icons';
 import { PageContainer } from '@ant-design/pro-components';
-import { useIntl } from '@umijs/max';
+import { useIntl, useQuery } from '@umijs/max';
 import {
   Alert,
   Button,
@@ -25,21 +25,25 @@ import {
 import { createStyles } from 'antd-style';
 import dayjs, { type Dayjs } from 'dayjs';
 import type React from 'react';
-import { useEffect, useMemo, useState } from 'react';
-import { formatDuration } from '@/pages/monitor/components/format';
-import { StatTile } from '@/pages/monitor/stats/StatTile';
-import { useStatsStyles } from '@/pages/monitor/stats/styles';
+import { useMemo, useState } from 'react';
+import {
+  num,
+  TASK_STATUS_META,
+  TASK_STATUS_ORDER,
+} from '@/features/agent/meta';
+import { formatDuration } from '@/features/monitor/format';
+import { StatTile } from '@/features/monitor/stats/StatTile';
+import { useStatsStyles } from '@/features/monitor/stats/styles';
 import { listProfiles } from '@/services/agent/profile';
 import { getAgentErrorMessage } from '@/services/agent/request';
 import { getAgentOverview } from '@/services/agent/stats';
 import type {
-  AgentOverview,
   AgentProfile,
   ProfileStat,
   TaskStatus,
 } from '@/services/agent/typings';
 import { useEnumText, useT } from '@/utils/i18n';
-import { num, TASK_STATUS_META, TASK_STATUS_ORDER } from '../components/meta';
+import { PAGE_QUERY_OPTIONS, useLastDefined } from '@/utils/query';
 
 const MAX_DAYS = 90;
 const PRESETS = [7, 30, 90] as const;
@@ -98,6 +102,8 @@ const useStyles = createStyles(({ token, css }) => ({
   `,
 }));
 
+const NO_PROFILES: AgentProfile[] = [];
+
 const AgentStats: React.FC = () => {
   const t = useT();
   const { locale } = useIntl();
@@ -108,11 +114,6 @@ const AgentStats: React.FC = () => {
   const [preset, setPreset] = useState<Preset>(30);
   const [custom, setCustom] = useState<[Dayjs, Dayjs]>();
   const [profileId, setProfileId] = useState<string>();
-  const [profiles, setProfiles] = useState<AgentProfile[]>([]);
-  const [data, setData] = useState<AgentOverview>();
-  const [error, setError] = useState<string>();
-  const [loading, setLoading] = useState(true);
-  const [attempt, setAttempt] = useState(0);
 
   const [start, end] = useMemo<[Dayjs, Dayjs]>(() => {
     if (preset === 'custom' && custom) {
@@ -156,36 +157,34 @@ const AgentStats: React.FC = () => {
     }
   };
 
-  useEffect(() => {
-    listProfiles({ page: 1, pageSize: 100 }, { silent: true })
-      .then((res) => setProfiles(res.items))
-      .catch(() => setProfiles([]));
-  }, []);
+  const profilesQuery = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['agent', 'stats', 'profiles'],
+    queryFn: async () =>
+      (await listProfiles({ page: 1, pageSize: 100 }, { silent: true })).items,
+  });
+  const profiles = profilesQuery.isError
+    ? NO_PROFILES
+    : (profilesQuery.data ?? NO_PROFILES);
 
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    getAgentOverview({
-      startTime: start.toISOString(),
-      endTime: end.toISOString(),
-      profileId,
-    })
-      .then((res) => {
-        if (!cancelled) {
-          setData(res);
-          setError(undefined);
-        }
-      })
-      .catch((e) => {
-        if (!cancelled) setError(getAgentErrorMessage(e));
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [start, end, profileId, attempt]);
+  const startTime = start.toISOString();
+  const endTime = end.toISOString();
+  const overviewQuery = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['agent', 'stats', 'overview', startTime, endTime, profileId],
+    queryFn: () => getAgentOverview({ startTime, endTime, profileId }),
+  });
+  // 页面上展示最近一次成功取到的统计：换时间范围 / Profile 期间沿用，失败时照旧展示、上方给出错误与重试
+  const data = useLastDefined(overviewQuery.data);
+  // 错误提示留到下一次成功为止（换条件 / 重试的加载期间也还在）
+  const error = useLastDefined(
+    overviewQuery.isError
+      ? getAgentErrorMessage(overviewQuery.error)
+      : overviewQuery.data
+        ? ''
+        : undefined,
+  );
+  const loading = overviewQuery.isFetching;
 
   const runs = data?.runs ?? 0;
   const found = data?.succeeded ?? 0;
@@ -425,7 +424,7 @@ const AgentStats: React.FC = () => {
             <Button
               size="small"
               icon={<ReloadOutlined />}
-              onClick={() => setAttempt((n) => n + 1)}
+              onClick={() => void overviewQuery.refetch()}
             >
               {t('pages.agent.retry')}
             </Button>

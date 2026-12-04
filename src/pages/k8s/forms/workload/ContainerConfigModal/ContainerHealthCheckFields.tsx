@@ -105,7 +105,7 @@ const useStyles = createStyles(({ token }) => ({
     marginBottom: token.marginXS,
     color: token.colorText,
     fontSize: token.fontSizeSM,
-    fontWeight: 600,
+    fontWeight: 500,
     lineHeight: token.lineHeight,
   },
   addProbe: {

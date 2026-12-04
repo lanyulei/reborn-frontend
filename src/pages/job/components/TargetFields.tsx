@@ -9,6 +9,7 @@ import {
   ProFormSelect,
   ProFormText,
 } from '@ant-design/pro-components';
+import { useQuery } from '@umijs/max';
 import { Col, Form } from 'antd';
 import type React from 'react';
 import { useEffect, useMemo, useState } from 'react';
@@ -17,6 +18,7 @@ import { getModel, listAllModels } from '@/services/cmdb/model';
 import type { CmdbField, CmdbModel } from '@/services/cmdb/typings';
 import type { JobTarget, JobTargetMode } from '@/services/job/typings';
 import { useFormRules, useOptions, useT } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { CiPicker } from './CiPicker';
 import { JOB_LIMITS, TARGET_MODE_META, TARGET_MODE_ORDER } from './meta';
 import { useJobStyles } from './styles';
@@ -82,6 +84,8 @@ export const resetTargetOnModelChange = (
   }
 };
 
+const NO_FIELDS: CmdbField[] = [];
+
 export const TargetFields: React.FC = () => {
   const t = useT();
   const rules = useFormRules();
@@ -90,7 +94,6 @@ export const TargetFields: React.FC = () => {
   const modelCode = Form.useWatch('modelCode', form) as string | undefined;
   const modeOptions = useOptions(TARGET_MODE_META, TARGET_MODE_ORDER);
   const [models, setModels] = useState<CmdbModel[]>([]);
-  const [fields, setFields] = useState<CmdbField[]>([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -104,20 +107,14 @@ export const TargetFields: React.FC = () => {
     };
   }, []);
 
-  // 资源类型的属性定义（地址属性的候选）
-  useEffect(() => {
-    setFields([]);
-    if (!modelCode) return;
-    let cancelled = false;
-    getModel(modelCode, { silent: true })
-      .then((detail) => {
-        if (!cancelled) setFields(detail.fields ?? []);
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [modelCode]);
+  // 资源类型的属性定义（地址属性的候选）；换类型即换一份，取不到时没有候选
+  const { data: fields = NO_FIELDS } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['job', 'target-fields', 'model-fields', modelCode],
+    enabled: !!modelCode,
+    queryFn: async () =>
+      (await getModel(modelCode ?? '', { silent: true })).fields ?? NO_FIELDS,
+  });
 
   const modelOptions = useMemo(() => {
     const options = models.map((model) => ({

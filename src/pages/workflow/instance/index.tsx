@@ -8,6 +8,7 @@ import { history, useAccess } from '@umijs/max';
 import { Button, Tag } from 'antd';
 import type React from 'react';
 import { useRef, useState } from 'react';
+import { INSTANCE_STATUS_META } from '@/features/workflow/meta';
 import { usePermissions } from '@/services/system/permissions';
 import { TICKET_BUSINESS_TYPE } from '@/services/ticket';
 import { listInstances } from '@/services/workflow/runtime';
@@ -18,7 +19,6 @@ import type {
 import { useT, useValueEnum } from '@/utils/i18n';
 import { toTableResult } from '@/utils/table';
 import { instanceDetailPath } from '../components/detailPath';
-import { INSTANCE_STATUS_META } from '../components/meta';
 import { Handover } from './Handover';
 
 /** 业务类型筛选里「不挂业务对象的独立流程」的取值（与后端约定） */

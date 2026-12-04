@@ -17,6 +17,8 @@ import {
   useRef,
   useState,
 } from 'react';
+import { AgeText, renderCell, StateBadge } from '@/features/k8s/cells';
+import { gvrKey, STATE_META, STATE_ORDER } from '@/features/k8s/meta';
 import { getK8sErrorMessage } from '@/services/k8s/request';
 import { listResources } from '@/services/k8s/resource';
 import type {
@@ -28,8 +30,6 @@ import type {
 } from '@/services/k8s/typings';
 import { useT } from '@/utils/i18n';
 import { usePageVisible } from '@/utils/usePageVisible';
-import { AgeText, renderCell, StateBadge } from './cells';
-import { gvrKey, STATE_META, STATE_ORDER } from './meta';
 import { keepStream } from './stream';
 
 /** 行里已单独成列的键：接口若也返回这些列则跳过，避免重复 */

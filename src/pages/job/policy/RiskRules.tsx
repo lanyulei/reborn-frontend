@@ -12,9 +12,10 @@ import {
   ProFormTextArea,
   ProTable,
 } from '@ant-design/pro-components';
+import { useQuery } from '@umijs/max';
 import { Alert, App, Badge, Button, Card, Col, Input, Switch } from 'antd';
 import type React from 'react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { SectionTitle } from '@/components/SectionTitle';
 import { CreateButton, DeleteConfirmLink } from '@/components/TableActions';
 import { FULL, HALF } from '@/constants/layout';
@@ -33,6 +34,7 @@ import type {
 } from '@/services/job/typings';
 import { usePermissions } from '@/services/system/permissions';
 import { useFormRules, useOptions, useSubmitter, useT } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import {
   JOB_LIMITS,
   RISK_ACTION_META,
@@ -263,33 +265,29 @@ const RuleModal: React.FC<{
   );
 };
 
+const NO_RULES: JobRiskRule[] = [];
+
 export const RiskRules: React.FC = () => {
   const t = useT();
   const { message, modal } = App.useApp();
   const has = usePermissions();
   const canEdit = has('job.policy.rule');
-  const [items, setItems] = useState<JobRiskRule[]>([]);
-  const [loading, setLoading] = useState(true);
   // undefined = 弹窗关闭；null = 新建；对象 = 编辑
   const [formRow, setFormRow] = useState<JobRiskRule | null | undefined>(
     undefined,
   );
   const [togglingId, setTogglingId] = useState<string>();
 
-  const reload = useCallback(async () => {
-    setLoading(true);
-    try {
-      setItems((await listJobRiskRules()).items ?? []);
-    } catch {
-      // 已由请求层提示
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void reload();
-  }, [reload]);
+  // 失败已由请求层提示；重新加载失败时表格保留上一次的结果
+  const {
+    data: items = NO_RULES,
+    isFetching: loading,
+    refetch: reload,
+  } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['job', 'policy', 'risk-rules'],
+    queryFn: async () => (await listJobRiskRules()).items ?? NO_RULES,
+  });
 
   /** 启停：没有独立接口，整组回传 spec 只改 enabled */
   const setEnabled = async (record: JobRiskRule, enabled: boolean) => {

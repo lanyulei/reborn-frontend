@@ -13,7 +13,7 @@ import {
   ProFormTextArea,
   ProTable,
 } from '@ant-design/pro-components';
-import { Link, useAccess, useSearchParams } from '@umijs/max';
+import { Link, useAccess, useQuery, useSearchParams } from '@umijs/max';
 import {
   Alert,
   App,
@@ -28,9 +28,10 @@ import {
   Switch,
   Tooltip,
   Typography,
+  theme,
 } from 'antd';
 import type React from 'react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { RouteTabsPage } from '@/components/RouteTabs';
 import { SectionTitle } from '@/components/SectionTitle';
 import { CreateButton, DeleteConfirmLink } from '@/components/TableActions';
@@ -58,6 +59,7 @@ import {
   useT,
   useValueEnum,
 } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { parseBoolParam, toTableResult } from '@/utils/table';
 import { formatTime } from '../components/format';
 import { AUTOMATION_TABS } from '../components/groups';
@@ -151,6 +153,8 @@ const CronInput: React.FC<{
   );
 };
 
+const NO_TIMES: string[] = [];
+
 /** 接下来 5 次触发时间（随 Cron 表达式与时区变化，防抖后请求后端校验） */
 const NextTimes: React.FC<{ cron?: string; timezone?: string }> = ({
   cron,
@@ -158,37 +162,30 @@ const NextTimes: React.FC<{ cron?: string; timezone?: string }> = ({
 }) => {
   const t = useT();
   const { styles } = useJobStyles();
-  const [loading, setLoading] = useState(false);
-  const [times, setTimes] = useState<string[]>([]);
-  const [error, setError] = useState<string>();
-
-  useEffect(() => {
-    const expr = cron?.trim();
-    setTimes([]);
-    setError(undefined);
-    if (!expr || !timezone) {
-      setLoading(false);
-      return;
-    }
-    let cancelled = false;
-    setLoading(true);
-    const timer = setTimeout(() => {
-      previewJobSchedule({ cron: expr, timezone })
-        .then((result) => {
-          if (!cancelled) setTimes(result.nextTimes ?? []);
-        })
-        .catch((err) => {
-          if (!cancelled) setError(getJobErrorMessage(err));
-        })
-        .finally(() => {
-          if (!cancelled) setLoading(false);
-        });
-    }, PREVIEW_DEBOUNCE_MS);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [cron, timezone]);
+  const expr = cron?.trim();
+  // 防抖放在取数函数里：输入一变缓存键就变，上一个键的查询随即被取消（读取了 signal），
+  // 还在等待中的不会发出请求；加载态因此覆盖「等待 + 请求」全程
+  const {
+    data: times = NO_TIMES,
+    error: failure,
+    isFetching: loading,
+  } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['job', 'schedule', 'preview', cron, timezone],
+    enabled: !!expr && !!timezone,
+    queryFn: async ({ signal }) => {
+      await new Promise<void>((resolve) => {
+        const timer = setTimeout(resolve, PREVIEW_DEBOUNCE_MS);
+        signal.addEventListener('abort', () => clearTimeout(timer));
+      });
+      const result = await previewJobSchedule({
+        cron: expr ?? '',
+        timezone: timezone ?? '',
+      });
+      return result.nextTimes ?? NO_TIMES;
+    },
+  });
+  const error = failure ? getJobErrorMessage(failure) : undefined;
 
   if (error) {
     return (
@@ -399,6 +396,7 @@ const ScheduleDrawer: React.FC<{
 };
 
 const ScheduleList: React.FC = () => {
+  const { token } = theme.useToken();
   const actionRef = useRef<ActionType>(null);
   const { message, modal } = App.useApp();
   const has = usePermissions();
@@ -486,7 +484,10 @@ const ScheduleList: React.FC = () => {
         <div>
           <div>{record.spec.name}</div>
           {record.spec.description && (
-            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            <Typography.Text
+              type="secondary"
+              style={{ fontSize: token.fontSizeSM }}
+            >
               {record.spec.description}
             </Typography.Text>
           )}

@@ -6,6 +6,7 @@ import {
   ProFormSelect,
   ProFormTextArea,
 } from '@ant-design/pro-components';
+import { useQuery } from '@umijs/max';
 import {
   Alert,
   App,
@@ -18,13 +19,11 @@ import {
   Tag,
 } from 'antd';
 import type React from 'react';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  num,
-  RUN_STATUS_META,
-  TASK_STATUS_META,
-} from '@/pages/agent/components/meta';
-import { badgeStatus, RunDrawer } from '@/pages/agent/components/RunDrawer';
+import { useRef, useState } from 'react';
+import { num, RUN_STATUS_META, TASK_STATUS_META } from '@/features/agent/meta';
+import { badgeStatus, RunDrawer } from '@/features/agent/RunDrawer';
+import { ACTIVE_STATUSES } from '@/features/incident/meta';
+import { useIncidentStyles } from '@/features/incident/styles';
 import { listProfiles } from '@/services/agent/profile';
 import { getAgentErrorMessage } from '@/services/agent/request';
 import {
@@ -32,15 +31,15 @@ import {
   listIncidentRuns,
   runForIncident,
 } from '@/services/agent/task';
-import type { AgentRun, AgentTask } from '@/services/agent/typings';
+import type { AgentRun } from '@/services/agent/typings';
 import type { Incident } from '@/services/incident/typings';
 import { usePermissions } from '@/services/system/permissions';
 import { formatTime } from '@/utils/format';
 import { useEnumText, useT } from '@/utils/i18n';
-import { ACTIVE_STATUSES } from '../components/meta';
-import { useIncidentStyles } from '../components/styles';
+import { PAGE_QUERY_OPTIONS, useLastDefined } from '@/utils/query';
 
 const REFRESH_MS = 10_000;
+const NO_RUNS: AgentRun[] = [];
 
 export const AgentPanel: React.FC<{
   incident: Incident;
@@ -53,47 +52,35 @@ export const AgentPanel: React.FC<{
   const { styles } = useIncidentStyles();
   const statusText = useEnumText(RUN_STATUS_META);
   const taskStatusText = useEnumText(TASK_STATUS_META);
-  const [runs, setRuns] = useState<AgentRun[]>([]);
-  const [active, setActive] = useState<AgentTask | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string>();
   const [runId, setRunId] = useState<string>();
   const [summon, setSummon] = useState(false);
-  const seq = useRef(0);
-
-  const load = useCallback(
-    async (silent = false) => {
-      // 只采纳最后一次加载的结果：切换故障、轮询与手动刷新交错时，旧响应不覆盖新数据
-      const current = ++seq.current;
-      if (!silent) setLoading(true);
-      try {
-        const res = await listIncidentRuns(incident.id, { silent: true });
-        if (current !== seq.current) return;
-        setRuns(res.items ?? []);
-        setActive(res.activeTask ?? null);
-        setError(undefined);
-      } catch (e) {
-        if (current !== seq.current) return;
-        setError(getAgentErrorMessage(e));
-      } finally {
-        if (current === seq.current) setLoading(false);
-      }
-    },
-    [incident.id],
+  // 是否轮询看页面上展示的当前任务（加载失败时它照旧展示，轮询也照旧）
+  const polling = useRef(false);
+  // refreshKey 在键里：父级刷新即重新取数。有进行中的任务时每 10 秒静默刷新（页面不可见时不刷）
+  const {
+    data,
+    error: failure,
+    isError,
+    isFetching,
+    isFetched,
+    refetch: load,
+  } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['incident', 'detail', 'agent-runs', incident.id, refreshKey],
+    queryFn: () => listIncidentRuns(incident.id, { silent: true }),
+    refetchInterval: () => (polling.current ? REFRESH_MS : false),
+  });
+  // 只有换故障 / 父级刷新后的第一次加载转圈；之后的静默刷新（轮询、操作后重取）不转
+  const loading = isFetching && !isFetched;
+  // 最近一次成功取到的结果：加载期间、刷新 / 轮询失败时列表与当前任务照旧展示
+  const last = useLastDefined(data);
+  const runs = last?.items ?? NO_RUNS;
+  const active = last?.activeTask ?? null;
+  polling.current = !!active;
+  // 错误提示留到下一次成功为止（下一次加载期间也还在）
+  const error = useLastDefined(
+    isError ? getAgentErrorMessage(failure) : data ? '' : undefined,
   );
-
-  useEffect(() => {
-    void load();
-  }, [load, refreshKey]);
-
-  // 有进行中的任务时自动刷新
-  useEffect(() => {
-    if (!active) return;
-    const timer = setInterval(() => {
-      if (document.visibilityState === 'visible') void load(true);
-    }, REFRESH_MS);
-    return () => clearInterval(timer);
-  }, [active, load]);
 
   const canRun =
     has('incident.list.diagnose') && ACTIVE_STATUSES.includes(incident.status);
@@ -107,7 +94,7 @@ export const AgentPanel: React.FC<{
       onOk: async () => {
         await cancelTask(active.id);
         message.success(t('pages.agent.task.cancelled'));
-        void load(true);
+        void load();
         onChanged();
       },
     });
@@ -238,7 +225,7 @@ export const AgentPanel: React.FC<{
       <RunDrawer
         runId={runId}
         onClose={() => setRunId(undefined)}
-        onChanged={() => load(true)}
+        onChanged={() => void load()}
       />
       {summon && (
         <ModalForm<{ profileId?: string; input?: string }>
@@ -260,7 +247,7 @@ export const AgentPanel: React.FC<{
                 ? t('pages.incident.agent.existing')
                 : t('pages.incident.agent.queued'),
             );
-            void load(true);
+            void load();
             onChanged();
             return true;
           }}

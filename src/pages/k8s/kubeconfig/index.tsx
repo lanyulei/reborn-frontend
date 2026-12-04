@@ -8,6 +8,7 @@ import { App, Badge, Switch } from 'antd';
 import type React from 'react';
 import { useRef, useState } from 'react';
 import { ConfirmLink, CreateButton } from '@/components/TableActions';
+import { formatTime } from '@/features/k8s/cells';
 import {
   type KubeToken,
   listKubeTokens,
@@ -16,7 +17,6 @@ import {
 import { usePermissions } from '@/services/system/permissions';
 import { useT } from '@/utils/i18n';
 import { toTableResult } from '@/utils/table';
-import { formatTime } from '../components/cells';
 import { SECURITY_TABS } from '../components/groups';
 import { KubeconfigModal } from '../components/KubeconfigModal';
 import { K8sPage } from '../components/scope';

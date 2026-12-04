@@ -4,6 +4,7 @@
  */
 import type { ProColumns } from '@ant-design/pro-components';
 import { ProTable } from '@ant-design/pro-components';
+import { useQuery } from '@umijs/max';
 import {
   Alert,
   Badge,
@@ -16,14 +17,15 @@ import {
 import type React from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import SectionTitle from '@/components/SectionTitle';
+import { formatTime } from '@/features/k8s/cells';
 import { getAudit, listAudits, listExecSessions } from '@/services/k8s/audit';
 import type { ExecSession, K8sAudit } from '@/services/k8s/typings';
 import { useClusterOptions } from '@/services/k8s/useClusterOptions';
 import { usePermissions } from '@/services/system/permissions';
 import { formatBytes } from '@/utils/format';
 import { useT } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { timeRangeColumn, toTableResult } from '@/utils/table';
-import { formatTime } from '../components/cells';
 import { SECURITY_TABS } from '../components/groups';
 import { RecordPlayer } from '../components/RecordPlayer';
 import { K8sPage } from '../components/scope';
@@ -92,19 +94,15 @@ const AuditDetail: React.FC<{ id: string; onClose: () => void }> = ({
 }) => {
   const t = useT();
   const { styles } = useK8sStyles();
-  const [audit, setAudit] = useState<K8sAudit>();
-
+  const { data: audit, isError } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['k8s', 'audit', 'detail', id],
+    queryFn: async () => (await getAudit(id)).audit,
+  });
+  // 读取失败（请求层已提示）：直接关闭抽屉
   useEffect(() => {
-    let cancelled = false;
-    getAudit(id)
-      .then((res) => {
-        if (!cancelled) setAudit(res.audit);
-      })
-      .catch(onClose);
-    return () => {
-      cancelled = true;
-    };
-  }, [id]);
+    if (isError) onClose();
+  }, [isError]);
 
   const actionText = (action?: string) =>
     action && ACTIONS.includes(action)

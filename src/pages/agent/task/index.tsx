@@ -8,8 +8,14 @@ import { App, Space, Tag } from 'antd';
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { ConfirmLink } from '@/components/TableActions';
-import { useIncidentStyles } from '@/pages/incident/components/styles';
-import { SeverityTag } from '@/pages/incident/components/tags';
+import {
+  SOURCE_META,
+  SOURCE_ORDER,
+  TASK_STATUS_META,
+} from '@/features/agent/meta';
+import { RunDrawer } from '@/features/agent/RunDrawer';
+import { useIncidentStyles } from '@/features/incident/styles';
+import { SeverityTag } from '@/features/incident/tags';
 import { listProfiles } from '@/services/agent/profile';
 import { cancelTask, listTasks } from '@/services/agent/task';
 import type {
@@ -21,12 +27,6 @@ import { usePermissions } from '@/services/system/permissions';
 import { formatTime } from '@/utils/format';
 import { useEnumText, useT, useValueEnum } from '@/utils/i18n';
 import { toTableResult } from '@/utils/table';
-import {
-  SOURCE_META,
-  SOURCE_ORDER,
-  TASK_STATUS_META,
-} from '../components/meta';
-import { RunDrawer } from '../components/RunDrawer';
 
 const TaskList: React.FC = () => {
   const t = useT();

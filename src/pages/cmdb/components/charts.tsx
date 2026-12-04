@@ -8,9 +8,9 @@ import { createStyles } from 'antd-style';
 import type React from 'react';
 import { useMemo, useState } from 'react';
 import { useSize } from '@/components/Charts';
+import { CMDB_ACTION_META } from '@/features/cmdb/meta';
 import type { CmdbHistory } from '@/services/cmdb/typings';
 import { useEnumText, useT } from '@/utils/i18n';
-import { CMDB_ACTION_META } from './meta';
 
 const useStyles = createStyles(({ token, css }) => ({
   chartWrap: css`

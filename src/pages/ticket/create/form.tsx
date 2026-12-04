@@ -12,7 +12,7 @@ import {
   ProFormSelect,
   ProFormText,
 } from '@ant-design/pro-components';
-import { history, useAccess, useParams } from '@umijs/max';
+import { history, useAccess, useParams, useQuery } from '@umijs/max';
 import { Alert, App, Button, Card, Flex, Result, Spin, Typography } from 'antd';
 import type React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -22,12 +22,7 @@ import {
   schemaInitialValues,
 } from '@/components/SchemaForm';
 import { FULL } from '@/constants/layout';
-import { listCIs } from '@/services/cmdb/ci';
-import { createTicket, getTemplate } from '@/services/ticket';
-import type { TicketPriority, TicketTemplate } from '@/services/ticket/typings';
-import { useFormRules, useOptions, useT } from '@/utils/i18n';
-import { randomUUID } from '@/utils/uuid';
-import { useUploadingFields } from '../components/Attachments';
+import { useUploadingFields } from '@/features/ticket/Attachments';
 import {
   formColSpan,
   renderFormGroup,
@@ -35,7 +30,13 @@ import {
   TICKET_PRIORITY_META,
   TICKET_PRIORITY_ORDER,
   ticketFieldRenderers,
-} from '../components/meta';
+} from '@/features/ticket/meta';
+import { listCIs } from '@/services/cmdb/ci';
+import { createTicket, getTemplate } from '@/services/ticket';
+import type { TicketPriority } from '@/services/ticket/typings';
+import { useFormRules, useOptions, useT } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
+import { randomUUID } from '@/utils/uuid';
 
 const TITLE_MAX = 255;
 /** 单张工单关联的资源数上限（与后端 proto 校验一致） */
@@ -64,9 +65,13 @@ const TicketCreateForm: React.FC = () => {
     TICKET_PRIORITY_ORDER,
   );
   const formRef = useRef<ProFormInstance<FormValues>>(undefined);
-  /** 模板加载失败（不存在、已停用或无权使用） */
-  const [failed, setFailed] = useState(false);
-  const [template, setTemplate] = useState<TicketTemplate>();
+  // 地址里的模板切换时换一份数据（加载中 template 为空）。
+  // failed：模板加载失败（不存在、已停用或无权使用）；失败提示由请求层统一弹出，页面给出返回入口
+  const { data: template, isError: failed } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['ticket', 'create', 'template', templateId],
+    queryFn: async () => (await getTemplate(templateId)).template,
+  });
   /** 是否有附件字段仍在上传 */
   const {
     uploading,
@@ -89,30 +94,13 @@ const TicketCreateForm: React.FC = () => {
   const requestId = useRef('');
   // 提交中的标记用 ref：连续两次点击之间来不及等状态重渲染
   const submittingRef = useRef(false);
-  // 只采纳最近一次打开的模板的响应（地址里的模板切换时）
-  const pickSeq = useRef(0);
 
+  // 每取到一张模板：换一个幂等键，并清掉上一张表单留下的上传状态
   useEffect(() => {
-    pickSeq.current += 1;
-    const seq = pickSeq.current;
-    setTemplate(undefined);
-    setFailed(false);
-    getTemplate(templateId)
-      .then((result) => {
-        if (seq !== pickSeq.current) return;
-        requestId.current = randomUUID();
-        resetUploading();
-        setTemplate(result.template);
-      })
-      // 失败提示由请求层统一弹出；页面给出返回入口
-      .catch(() => {
-        if (seq === pickSeq.current) setFailed(true);
-      });
-    return () => {
-      // 离开或换模板后，丢弃还在路上的响应
-      pickSeq.current += 1;
-    };
-  }, [templateId, resetUploading]);
+    if (!template) return;
+    requestId.current = randomUUID();
+    resetUploading();
+  }, [template, resetUploading]);
 
   const fields = template?.form ?? [];
   const colSpan = formColSpan(template?.formColumns);

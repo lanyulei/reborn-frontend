@@ -7,13 +7,13 @@ import { history } from '@umijs/max';
 import { Empty, Modal } from 'antd';
 import type React from 'react';
 import { useMemo, useState } from 'react';
+import { detailPath, GVRS, isNamespaced, sameGVR } from '@/features/k8s/meta';
 import type { GVR, K8sObject, ResourceRef } from '@/services/k8s/typings';
 import { usePermissions } from '@/services/system/permissions';
 import { useT } from '@/utils/i18n';
 import { RelationsTab, usePodSelector } from '../../components/Insight';
 import { type LogContainer, LogViewer } from '../../components/LogViewer';
 import { MetricsPanel } from '../../components/MetricsPanel';
-import { detailPath, GVRS, isNamespaced, sameGVR } from '../../components/meta';
 import { PodResizeModal } from '../../components/PodResizeModal';
 import { isRbacGVR, RbacSection } from '../../components/RbacSection';
 import { DataSection } from '../../components/ResourceDetail';
@@ -146,7 +146,8 @@ const ResourceDetailPage: React.FC<ResourceDetailPageProps> = ({
   );
   const { data, loading, error, reload } = useObject(clusterId, ref);
   const [tab, setTab] = useState(initialTab ?? '');
-  const [resizing, setResizing] = useState(false);
+  // 正在调整资源的容器名（点的是哪个容器的编辑按钮）
+  const [resizing, setResizing] = useState<string>();
   const [logContainer, setLogContainer] = useState<string>();
   const object = data?.object;
   const manifest = object as Manifest | undefined;
@@ -264,7 +265,9 @@ const ResourceDetailPage: React.FC<ResourceDetailPageProps> = ({
         children: (
           <PodResourceStatus
             pod={podDetail}
-            onResize={canResize ? () => setResizing(true) : undefined}
+            onResize={
+              canResize ? (container) => setResizing(container.name) : undefined
+            }
             onLog={
               canLog
                 ? (container) => setLogContainer(container.name)
@@ -720,7 +723,8 @@ const ResourceDetailPage: React.FC<ResourceDetailPageProps> = ({
         <PodResizeModal
           clusterId={clusterId}
           target={ref}
-          onClose={() => setResizing(false)}
+          container={resizing}
+          onClose={() => setResizing(undefined)}
           onDone={() => void reload()}
         />
       )}

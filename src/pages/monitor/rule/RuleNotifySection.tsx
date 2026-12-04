@@ -17,20 +17,20 @@ import { SectionTitle } from '@/components/SectionTitle';
 import { UserSelect } from '@/components/UserSelect';
 import { fetchMonitorUsers } from '@/components/UserSelect/sources';
 import { FULL, HALF } from '@/constants/layout';
-import type { MonitorRule } from '@/services/monitor/typings';
-import { useEnumText, useT } from '@/utils/i18n';
 import {
   refsToKnown,
   useNotifyTargets,
   withRefOptions,
-} from '../components/hooks';
+} from '@/features/monitor/hooks';
 import {
   ESCALATION_MODE_META,
   LABEL_NAME_REGEX,
   MONITOR_LIMITS,
-} from '../components/meta';
-import { useMonitorStyles } from '../components/styles';
-import { TargetsFailedAlert } from '../components/tags';
+} from '@/features/monitor/meta';
+import { useMonitorStyles } from '@/features/monitor/styles';
+import { TargetsFailedAlert } from '@/features/monitor/tags';
+import type { MonitorRule } from '@/services/monitor/typings';
+import { useEnumText, useT } from '@/utils/i18n';
 import type { RuleFormValues } from './ruleForm';
 import {
   CandidatesFailedAlert,

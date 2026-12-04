@@ -126,6 +126,8 @@ export default {
   'pages.k8s.detail.pod.allocatedMemory': '分配記憶體',
   'pages.k8s.detail.pod.cpuPolicy': 'CPU 策略',
   'pages.k8s.detail.pod.memoryPolicy': '記憶體策略',
+  'pages.k8s.detail.pod.collapseResources': '收起資源明細',
+  'pages.k8s.detail.pod.expandResources': '展開資源明細',
   'pages.k8s.detail.pod.volumes': '卷',
   'pages.k8s.detail.pod.path': '路徑',
   'pages.k8s.detail.pod.noVolumes': '暫無卷',
@@ -149,7 +151,8 @@ export default {
   // ---- 健康检查 ----
   'pages.k8s.detail.probe.readiness.desc': '通過後容器組才接收流量。',
   'pages.k8s.detail.probe.liveness.desc': '失敗時重啟容器。',
-  'pages.k8s.detail.probe.startup.desc': '通過前不執行其它探針。',
+  'pages.k8s.detail.probe.startup.desc':
+    '設定後，容器啟動完成前不做就緒和存活檢查。',
   'pages.k8s.detail.probe.times': '{value} 次',
   'pages.k8s.detail.probe.notConfigured': '未設定',
   'pages.k8s.detail.probe.initialDelay': '初始延遲',

@@ -7,6 +7,10 @@ import { SendOutlined } from '@ant-design/icons';
 import { Link, useAccess } from '@umijs/max';
 import { Flex, Tag, Timeline, Tooltip } from 'antd';
 import type React from 'react';
+import { formatTime } from '@/features/monitor/format';
+import { NOTIFY_KIND_META } from '@/features/monitor/meta';
+import { useMonitorStyles } from '@/features/monitor/styles';
+import { SeverityTag } from '@/features/monitor/tags';
 import type {
   AlertEventDetail,
   AlertNotifyLog,
@@ -17,10 +21,6 @@ import type {
   NamedRef,
 } from '@/services/monitor/typings';
 import { useT } from '@/utils/i18n';
-import { formatTime } from '../components/format';
-import { NOTIFY_KIND_META } from '../components/meta';
-import { useMonitorStyles } from '../components/styles';
-import { SeverityTag } from '../components/tags';
 import { ACTION_KINDS, CLOSE_CAUSES, TIMELINE_TYPE_COLOR } from './meta';
 import { TicketLink } from './TicketModal';
 

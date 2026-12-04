@@ -22,6 +22,12 @@ import { SectionTitle } from '@/components/SectionTitle';
 import { type UserOption, UserSelect } from '@/components/UserSelect';
 import { fetchWorkflowUsers } from '@/components/UserSelect/sources';
 import { HALF } from '@/constants/layout';
+import {
+  FORM_COLUMNS,
+  TEMPLATE_STATUS_META,
+  TEMPLATE_STATUS_ORDER,
+  TICKET_ICON,
+} from '@/features/ticket/meta';
 import { createTemplate, getTemplate, updateTemplate } from '@/services/ticket';
 import type {
   CiLink,
@@ -35,12 +41,6 @@ import type {
 import { listDefinitions } from '@/services/workflow/definition';
 import { useFormRules, useOptions, useSubmitter, useT } from '@/utils/i18n';
 import { fetchAllPages } from '@/utils/paging';
-import {
-  FORM_COLUMNS,
-  TEMPLATE_STATUS_META,
-  TEMPLATE_STATUS_ORDER,
-  TICKET_ICON,
-} from '../components/meta';
 import { FieldsEditor, useFieldSources } from './FieldsEditor';
 import { SlaEditor, slaRuleComplete, slaRuleInverted } from './SlaEditor';
 

@@ -20,6 +20,16 @@ import { CreateButton, DeleteConfirmLink } from '@/components/TableActions';
 import { UserSelect } from '@/components/UserSelect';
 import { ENABLED_META } from '@/constants';
 import {
+  fetchCIs,
+  fetchIncidentUsers,
+  refOptions,
+  refsToKnown,
+  useIncidentOptions,
+} from '@/features/incident/hooks';
+import { CONFIG_TABS, INCIDENT_LIMITS } from '@/features/incident/meta';
+import { useIncidentStyles } from '@/features/incident/styles';
+import { CiLink, RefName } from '@/features/incident/tags';
+import {
   createBusiness,
   deleteBusiness,
   listBusinesses,
@@ -29,16 +39,6 @@ import type { Business, BusinessSpec } from '@/services/incident/typings';
 import { usePermissions } from '@/services/system/permissions';
 import { useFormRules, useSubmitter, useT, useValueEnum } from '@/utils/i18n';
 import { parseBoolParam, toTableResult } from '@/utils/table';
-import {
-  fetchCIs,
-  fetchIncidentUsers,
-  refOptions,
-  refsToKnown,
-  useIncidentOptions,
-} from '../components/hooks';
-import { CONFIG_TABS, INCIDENT_LIMITS } from '../components/meta';
-import { useIncidentStyles } from '../components/styles';
-import { CiLink, RefName } from '../components/tags';
 
 const BusinessList: React.FC = () => {
   const t = useT();

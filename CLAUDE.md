@@ -6,43 +6,43 @@ Ant Design Pro — React enterprise boilerplate on Umi Max v4, antd v6, ProCompo
 
 ## Commands
 
-`npm start` / `npm run dev` (dev server), `npm run build` (utoopack), `npm run lint` (Biome+tsc), `npm run test` (Vitest, browser mode via Playwright Chromium), `npx antd lint ./src` (antd-specific checks).
+Package manager is **pnpm** (`pnpm install`). `pnpm start` / `pnpm dev` (dev server), `pnpm build` (utoopack), `pnpm lint` (Biome+tsc), `pnpm test` (Vitest, browser mode via Playwright Chromium), `npx antd lint ./src` (antd-specific checks).
 
-Other: `npm run openapi` (regenerate `src/services/`), `npm run simple` (**irreversible** — commit first), `npm run biome` (auto-fix), `npm run tsc` (type-check only).
+Other: `pnpm biome` (auto-fix), `pnpm tsc` (type-check only).
 
 All `max` scripts carry `DID_YOU_KNOW=none` (official preset-umi switch) to silence the "[你知道吗？]" startup tips — don't remove it; new `max` invocations should carry it too.
 
 ## Critical Rules
 
-- **Never edit `src/services/ant-design-pro/`** — auto-generated, regenerate with `npm run openapi`
-- **Biome only** — no ESLint, no Prettier. Both `npm run lint` and `npx antd lint ./src` must pass before commit
+- **Biome only** — no ESLint, no Prettier. Both `pnpm lint` and `npx antd lint ./src` must pass before commit
 - **Always `npx antd info <Component>` before writing antd code** — don't guess APIs from memory
-- **`npm run simple` is irreversible** — always commit/branch first
 - **Destructive actions confirm with a modal, never `Popconfirm`** — delete / remove / revoke / void (作废) / reset or rotate credentials / disable. Table action links: `DeleteConfirmLink` or `ConfirmLink` from `@/components/TableActions`; buttons and menu items: `App.useApp().modal.confirm` with `okButtonProps: { danger: true }`
 - **Conventional commits** required (commitlint enforced)
-- **TypeScript strict** · **Node ≥ 22** · **`package-lock.json`** (not yarn/pnpm)
+- **TypeScript strict** · **Node ≥ 22** · **pnpm** with `pnpm-lock.yaml` (not npm/yarn — don't create `package-lock.json`)
 - **`.umi` dir is auto-generated** — delete `src/.umi` and restart if dev server acts up
 
 ## Architecture Essentials
 
-**Config**: `config/config.ts` (defineConfig), `config/routes.ts` (declarative routes). Route `name` → `menu.xxx` i18n key; `access` field gates visibility.
+**Config**: `config/config.ts` (defineConfig), `config/routes.ts` (declarative routes). Route `name` → `menu.xxx` i18n key; `access` field gates visibility. Adding a page means touching routes, `src/access.ts` and the three locale files — `src/access.test.ts` fails if a route references an undefined access key or a menu route lacks a title in any locale.
 
 **Convention files** (`src/`): `app.tsx` (runtime config + `getInitialState`), `access.ts` (permissions), `global.tsx` (side effects), `loading.tsx`, `typings.d.ts`.
 
 **Auth**: real Go Kratos backend (`/api/v1/*`, spec: `../backend/core/api/openapi.swagger.json`). `POST /api/v1/login` → accessToken + refreshToken stored in localStorage (`src/utils/auth.ts`). `getInitialState()` → `GET /api/v1/me`; 401 → single-flight refresh via `POST /api/v1/token/refresh` (`src/services/system/request.ts`) → retry → login redirect. `access.ts`: `canAdmin = currentUser.isAdmin === true` (gates `/system`). Dev proxy `/api/` → `http://127.0.0.1:8010`. System pages: `src/pages/system/{user,role}`.
 
 **State**: `useModel('@@initialState')` for currentUser/settings/permissions — the only model in use today; `src/models/` doesn't exist yet (model plugin is enabled, adding `src/models/*.ts` works out of the box). Three house rules for any new state:
-- **Server data → react-query** (`useQuery`/`useMutation` from `@umijs/max`; the umi `reactQuery` plugin wraps the provider). Use it for polling (`refetchInterval`), race-prone loads (put scope like clusterId in the `queryKey`), and data shared across pages; `retry: false` for supplementary/silent data. Reference migrations: `src/pages/k8s/overview/index.tsx` (polling), `src/pages/k8s/cluster/index.tsx` (per-cluster race).
+- **Server data → react-query** (`useQuery` from `@umijs/max`). Page data spreads `PAGE_QUERY_OPTIONS` from `@/utils/query` (fetch on every mount / key change, nothing cached across pages, no retry, fires while offline) so it behaves like a plain load; shared reference data (options, name maps) uses `REFERENCE_QUERY_OPTIONS` in `@/features/monitor/hooks`. Put every input in the `queryKey` (add `useId()` when two mounted instances must each fetch). On failure either keep the last data with `useLastDefined` or catch in the `queryFn` and return the empty value — pick whichever the screen needs, see the comment in `@/utils/query`. Polling → `refetchInterval`. When fetched data seeds an editable draft (form values, editable rows), seed it in an effect on `data` and set `structuralSharing: false` on that query so every load re-seeds even if the content is identical; never write state inside `queryFn`. What stays imperative: streams/log tailing/terminals, adaptive polling, loads that also write, and loads that seed an editable draft shared with a submit flow.
 - **Shareable page state → URL searchParams** (pattern: `src/pages/k8s/components/scope.tsx`).
 - **Pure UI state → useState/useMemo.** ProTable `request` stays the norm for paginated tables. Do NOT add new hand-written `useEffect` + `useState` data fetching.
 
-**Styling priority**: Tailwind CSS v4 (layout) → antd-style v4 / `createStyles` (theme tokens) → CSS Modules → Less (legacy only).
+**Styling**: antd-style v4 `createStyles` with theme tokens is the norm (co-located `style.ts` or a `useStyles` at the top of the file). Tailwind CSS v4 utilities are fine for one-off layout. Keep inline `style={{}}` to trivial one-offs — no colors or font sizes inline, use tokens. Less is legacy only (`global.less`). **Font weight** has three tiers — `600` only for headings (page / section / card titles, tooltip titles, large statistic numbers); `500` for the name of an item inside a list or option card; everything else is normal weight: data values in label/value pairs, field labels, table cells, action text. Hierarchy between a value and its label comes from colour (`colorText` vs `colorTextTertiary`) and size, not weight.
 
-**Request**: built-in `request` from `@umijs/max`, configured in `src/requestErrorConfig.ts`. Per-page `service.ts` for non-generated APIs.
+**Layering** (enforced by `src/architecture.test.ts`): `pages/<module>` never imports another `pages/<module>`. Anything a second module needs — enum meta, shared styles, hooks, embeddable widgets — lives in `src/features/<domain>/` (e.g. `@/features/monitor/stats/StatTile`, `@/features/incident/meta`); domain-agnostic UI lives in `src/components/`. `features` and `components` never import from `pages`; `features/<a>` may import `features/<b>`. When a page-internal file becomes needed elsewhere, move it (and what it depends on) to `features` instead of importing across pages.
+
+**Request**: built-in `request` from `@umijs/max`, configured in `src/requestErrorConfig.ts`. Hand-written services per domain in `src/services/<domain>/` (each with its own `request.ts` wrapper); there is no generated API layer.
 
 **i18n**: 3 locales in `src/locales/` (zh-CN, zh-TW, en-US). `useIntl().formatMessage({ id, defaultMessage })`.
 
-**Cloudflare Worker**: `cloudflare-worker/` — separate Hono app, own `package.json`, not an npm workspace.
+**Cloudflare Worker**: `cloudflare-worker/` — separate Hono app, own `package.json`, not a pnpm workspace package.
 
 ## AI Skills
 

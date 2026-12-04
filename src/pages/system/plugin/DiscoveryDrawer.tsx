@@ -8,6 +8,7 @@ import {
   Tag,
   Tooltip,
   Typography,
+  theme,
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import type React from 'react';
@@ -51,6 +52,7 @@ export const DiscoveryDrawer: React.FC<{
   /** 登记 / 升级成功后回调（刷新插件包列表） */
   onChanged: () => void;
 }> = ({ open, onClose, onChanged }) => {
+  const { token } = theme.useToken();
   const t = useT();
   const { message } = App.useApp();
   const has = usePermissions();
@@ -74,7 +76,7 @@ export const DiscoveryDrawer: React.FC<{
           <Typography.Text
             type="secondary"
             copyable={{ text: r.sha256 }}
-            style={{ fontSize: 12 }}
+            style={{ fontSize: token.fontSizeSM }}
           >
             {r.sha256.slice(0, 12)}… {formatBytes(r.sizeBytes)}
           </Typography.Text>
@@ -93,7 +95,10 @@ export const DiscoveryDrawer: React.FC<{
                 {groupText(r.manifest.group) || r.manifest.group}
               </Typography.Text>
             </div>
-            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            <Typography.Text
+              type="secondary"
+              style={{ fontSize: token.fontSizeSM }}
+            >
               {discoveryAction(r) && r.currentVersion
                 ? `${r.currentVersion} → ${r.manifest.version}`
                 : r.manifest.version}

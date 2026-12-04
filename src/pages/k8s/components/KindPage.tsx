@@ -4,8 +4,8 @@
  */
 import type React from 'react';
 import { useMemo } from 'react';
+import { kindOf, useKindName } from '@/features/k8s/meta';
 import type { GVR } from '@/services/k8s/typings';
-import { kindOf, useKindName } from './meta';
 import { ResourceView } from './ResourceView';
 import { K8sPage } from './scope';
 

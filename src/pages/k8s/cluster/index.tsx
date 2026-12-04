@@ -20,6 +20,7 @@ import {
   Tag,
   Tooltip,
   Typography,
+  theme,
 } from 'antd';
 import type React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -29,6 +30,8 @@ import {
   CreateButton,
   DeleteConfirmLink,
 } from '@/components/TableActions';
+import { AgeText, formatTime } from '@/features/k8s/cells';
+import { GVRS, isProdEnv, NAME_REGEX } from '@/features/k8s/meta';
 import {
   deleteCluster,
   installAgent,
@@ -48,8 +51,6 @@ import {
   useChangeSettings,
 } from '../change/requests';
 import { ManifestModal } from '../components/ChangePreview';
-import { AgeText, formatTime } from '../components/cells';
-import { GVRS, isProdEnv, NAME_REGEX } from '../components/meta';
 import { ResourceView } from '../components/ResourceView';
 import { K8sPage, useK8sScope } from '../components/scope';
 import { useK8sStyles } from '../components/styles';
@@ -106,6 +107,7 @@ const AgentModal: React.FC<{
 };
 
 const ClusterList: React.FC = () => {
+  const { token } = theme.useToken();
   const t = useT();
   const has = usePermissions();
   const { message } = App.useApp();
@@ -156,7 +158,10 @@ const ClusterList: React.FC = () => {
             )}
           </div>
           {(row.spec.displayName || row.spec.description) && (
-            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            <Typography.Text
+              type="secondary"
+              style={{ fontSize: token.fontSizeSM }}
+            >
               {[row.spec.displayName, row.spec.description]
                 .filter(Boolean)
                 .join(' · ')}
@@ -611,6 +616,7 @@ const NamespaceCreate: React.FC<{ onDone: () => void }> = ({ onDone }) => {
 
 /** 配额用量：每项资源一条进度（已用 / 上限）；没有配额的命名空间显示 - */
 const QuotaCell: React.FC<{ quota?: NamespaceQuota }> = ({ quota }) => {
+  const { token } = theme.useToken();
   const items = (quota?.items ?? []).filter((item) =>
     QUOTA_SHOWN.includes(item.resource),
   );
@@ -623,7 +629,9 @@ const QuotaCell: React.FC<{ quota?: NamespaceQuota }> = ({ quota }) => {
           title={`${item.resource}: ${item.used} / ${item.hard}`}
         >
           <Flex gap={8} align="center">
-            <span style={{ width: 96, fontSize: 12 }}>{item.resource}</span>
+            <span style={{ width: 96, fontSize: token.fontSizeSM }}>
+              {item.resource}
+            </span>
             <Progress
               size="small"
               style={{ flex: 1, margin: 0 }}

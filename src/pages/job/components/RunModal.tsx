@@ -3,7 +3,7 @@
  * 确认模板版本、Playbook、凭据与将要执行的主机，填写执行参数，选择是否预检，然后提交。
  * 弹窗打开时生成一个幂等键并在重试时复用——重复点击或网络重试不会产生两条执行。
  */
-import { history } from '@umijs/max';
+import { history, useQuery } from '@umijs/max';
 import {
   Alert,
   App,
@@ -16,12 +16,12 @@ import {
   Switch,
 } from 'antd';
 import type React from 'react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { submitJobExecution } from '@/services/job/execution';
 import { getJobErrorMessage } from '@/services/job/request';
 import { getJobTemplate, listJobTemplateHosts } from '@/services/job/template';
-import type { JobTemplate, JobTemplateHosts } from '@/services/job/typings';
 import { useT } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { randomUUID } from '@/utils/uuid';
 import { HostTable, summarizeHosts } from './HostTable';
 import { JOB_LIMITS } from './meta';
@@ -48,37 +48,35 @@ export const RunModal: React.FC<{
   // 幂等键：同一份内容的重复提交（连点、网络重试）复用；参数或预检开关一改即换新，
   // 以免改过的内容被当成上一次提交的重试而拿回旧的执行
   const requestId = useRef(randomUUID());
-  const [template, setTemplate] = useState<JobTemplate>();
-  // 参数表单的初值：表单在模板加载完成后才挂载，初值随挂载传入（不对未挂载的表单 setFieldsValue）
-  const [initialValues, setInitialValues] = useState<ParamValues>();
-  const [targets, setTargets] = useState<JobTemplateHosts>();
-  const [loadError, setLoadError] = useState<string>();
-  const [check, setCheck] = useState(false);
+  // 模板与目标主机一起取：两者都到齐才展示确认内容，任一失败即整体报错
+  const { data, error } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['job', 'run-modal', templateId],
+    queryFn: async () => {
+      const [{ template: loaded }, hosts] = await Promise.all([
+        getJobTemplate(templateId, { silent: true }),
+        listJobTemplateHosts(templateId),
+      ]);
+      return {
+        template: loaded,
+        targets: hosts,
+        // 参数表单的初值：表单在模板加载完成后才挂载，初值随挂载传入（不对未挂载的表单 setFieldsValue）
+        initialValues: initialParamValues(
+          loaded.spec.params ?? [],
+          presetParams,
+        ),
+      };
+    },
+  });
+  const template = data?.template;
+  const targets = data?.targets;
+  const initialValues = data?.initialValues;
+  const loadError = error ? getJobErrorMessage(error) : undefined;
+  // 预检开关：缺省取模板的设置，用户改过之后以用户的选择为准
+  const [checkChoice, setCheck] = useState<boolean>();
+  const check = checkChoice ?? template?.spec.options?.check === true;
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string>();
-
-  useEffect(() => {
-    let cancelled = false;
-    Promise.all([
-      getJobTemplate(templateId, { silent: true }),
-      listJobTemplateHosts(templateId),
-    ])
-      .then(([{ template: loaded }, hosts]) => {
-        if (cancelled) return;
-        setTemplate(loaded);
-        setTargets(hosts);
-        setCheck(loaded.spec.options?.check === true);
-        setInitialValues(
-          initialParamValues(loaded.spec.params ?? [], presetParams),
-        );
-      })
-      .catch((error) => {
-        if (!cancelled) setLoadError(getJobErrorMessage(error));
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [templateId]);
 
   // 本次要执行的主机：指定了子集时取交集（已不在模板目标内 / 数据范围外的不会执行）
   const hosts = useMemo(() => {

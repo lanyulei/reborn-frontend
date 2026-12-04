@@ -2,6 +2,7 @@
  * 资源新建 / 编辑表单（右侧抽屉，两列栅格）：基础信息 + 按类型字段定义生成的属性项。
  * 传入 sections（详情布局）时属性按布局分组展示，与详情页一致；缺省平铺。
  * 编辑携带 version 做乐观锁；属性按键合并（空值清空）。
+ * preview：表单预览（模型管理）——与新建表单同一套控件与校验，但不发任何请求、不保存。
  */
 import {
   DrawerForm,
@@ -9,9 +10,11 @@ import {
   ProFormSelect,
   ProFormText,
 } from '@ant-design/pro-components';
-import { App, Col } from 'antd';
+import { Alert, App, Col } from 'antd';
 import type React from 'react';
 import { Fragment, useMemo } from 'react';
+import { CMDB_CI_STATUS_META } from '@/features/cmdb/meta';
+import { useCmdbStyles } from '@/features/cmdb/styles';
 import { createCI, updateCI } from '@/services/cmdb/ci';
 import type { ViewSection } from '@/services/cmdb/model';
 import type {
@@ -21,10 +24,8 @@ import type {
   CmdbModel,
 } from '@/services/cmdb/typings';
 import { useFormRules, useOptions, useSubmitter, useT } from '@/utils/i18n';
-import { CMDB_CI_STATUS_META } from './meta';
 import { OwnerSelect } from './OwnerSelect';
 import { AttrFormItems, attrsToForm, formToAttrs } from './schema';
-import { useCmdbStyles } from './styles';
 
 interface CIFormValues {
   name: string;
@@ -51,8 +52,20 @@ export const CIForm: React.FC<{
   sections?: ViewSection[];
   /** 编辑目标；缺省新建 */
   ci?: CmdbCI;
-  onSuccess: (ci: CmdbCI) => void;
-}> = ({ open, onOpenChange, model, fields, sections, ci, onSuccess }) => {
+  /** 表单预览：只展示新建表单并做字段校验，不发任何请求 */
+  preview?: boolean;
+  /** 保存成功回调；预览不会触发 */
+  onSuccess?: (ci: CmdbCI) => void;
+}> = ({
+  open,
+  onOpenChange,
+  model,
+  fields,
+  sections,
+  ci,
+  preview,
+  onSuccess,
+}) => {
   const t = useT();
   const { message } = App.useApp();
   const { styles } = useCmdbStyles();
@@ -60,6 +73,15 @@ export const CIForm: React.FC<{
   const submitter = useSubmitter();
   const statusOptions = useOptions(CMDB_CI_STATUS_META, CREATE_STATUSES);
   const editing = !!ci;
+  const previewSubmitter = useMemo(
+    () => ({
+      searchConfig: {
+        submitText: t('pages.cmdb.ci.preview.validate'),
+        resetText: t('pages.cmdb.ci.preview.close'),
+      },
+    }),
+    [t],
+  );
 
   // 属性分组：按布局的 attrs 段；未入段的字段归「其他」；未配置布局时平铺
   const attrGroups = useMemo(() => {
@@ -87,11 +109,17 @@ export const CIForm: React.FC<{
 
   return (
     <DrawerForm<CIFormValues>
-      key={ci ? `edit-${ci.id}-${ci.version}` : `create-${model.code}`}
+      key={
+        ci
+          ? `edit-${ci.id}-${ci.version}`
+          : `${preview ? 'preview' : 'create'}-${model.code}`
+      }
       title={
         ci
           ? t('pages.cmdb.ci.edit.title', { name: ci.name })
-          : t('pages.cmdb.ci.create.title', { model: model.name })
+          : preview
+            ? t('pages.cmdb.ci.preview.title', { model: model.name })
+            : t('pages.cmdb.ci.create.title', { model: model.name })
       }
       width={760}
       grid
@@ -100,7 +128,9 @@ export const CIForm: React.FC<{
       open={open}
       onOpenChange={onOpenChange}
       drawerProps={{ destroyOnHidden: true }}
-      submitter={editing ? submitter.save : submitter.create}
+      submitter={
+        preview ? previewSubmitter : editing ? submitter.save : submitter.create
+      }
       initialValues={
         ci
           ? {
@@ -114,6 +144,11 @@ export const CIForm: React.FC<{
           : { status: 'active', tags: [] }
       }
       onFinish={async (values) => {
+        if (preview) {
+          // 走到这里说明全部字段校验通过；预览不保存，抽屉保持打开
+          message.success(t('pages.cmdb.ci.preview.passed'));
+          return false;
+        }
         const attrs = formToAttrs(fields, values.attrs);
         if (ci) {
           const { ci: saved } = await updateCI(ci.id, {
@@ -126,7 +161,7 @@ export const CIForm: React.FC<{
             attrs,
           });
           message.success(t('common.msg.saved'));
-          onSuccess(saved);
+          onSuccess?.(saved);
           return true;
         }
         // 新建：空值不提交（后端全量校验必填）
@@ -145,10 +180,20 @@ export const CIForm: React.FC<{
           attrs: created,
         });
         message.success(t('common.msg.created'));
-        onSuccess(saved);
+        onSuccess?.(saved);
         return true;
       }}
     >
+      {preview && (
+        <Col span={24}>
+          <Alert
+            type="info"
+            showIcon
+            title={t('pages.cmdb.ci.preview.hint', { model: model.name })}
+            style={{ marginBottom: 16 }}
+          />
+        </Col>
+      )}
       <Col span={24}>
         <div className={styles.sectionTitle}>
           {t('pages.cmdb.detail.section.basic')}
@@ -172,12 +217,17 @@ export const CIForm: React.FC<{
         label={t('pages.cmdb.ci.column.env')}
         rules={[rules.max(32)]}
       />
-      <ProForm.Item name="owner" label={t('pages.cmdb.ci.column.owner')}>
-        <OwnerSelect
-          currentName={ci?.ownerName}
-          placeholder={t('pages.cmdb.ci.form.owner.placeholder')}
-        />
-      </ProForm.Item>
+      {/* ProForm.Item 不消费 colProps，用 Col 包裹使其与其他字段同处栅格列 */}
+      <Col span={12}>
+        <ProForm.Item name="owner" label={t('pages.cmdb.ci.column.owner')}>
+          <OwnerSelect
+            currentName={ci?.ownerName}
+            offline={preview}
+            style={{ width: '100%' }}
+            placeholder={t('pages.cmdb.ci.form.owner.placeholder')}
+          />
+        </ProForm.Item>
+      </Col>
       <ProFormSelect
         name="tags"
         label={t('pages.cmdb.ci.column.tags')}
@@ -204,6 +254,7 @@ export const CIForm: React.FC<{
             <AttrFormItems
               fields={group.fields}
               syncManaged={editing && !!ci?.source?.startsWith('sync:')}
+              offline={preview}
             />
           </Fragment>
         ),

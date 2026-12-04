@@ -1,7 +1,7 @@
 /** 自定义资源定义：CustomResourceDefinition（集群级） */
 import type React from 'react';
+import { GVRS } from '@/features/k8s/meta';
 import { type KindDef, KindPage } from '../components/KindPage';
-import { GVRS } from '../components/meta';
 
 const KINDS: KindDef[] = [{ key: 'crd', gvr: GVRS.crd, namespaced: false }];
 

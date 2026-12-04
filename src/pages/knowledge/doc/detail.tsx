@@ -18,7 +18,14 @@ import {
   ProFormTextArea,
 } from '@ant-design/pro-components';
 import XMarkdown from '@ant-design/x-markdown';
-import { history, Link, useAccess, useLocation, useParams } from '@umijs/max';
+import {
+  history,
+  Link,
+  useAccess,
+  useLocation,
+  useParams,
+  useQuery,
+} from '@umijs/max';
 import {
   Alert,
   App,
@@ -61,6 +68,7 @@ import type {
 import { usePermissions } from '@/services/system/permissions';
 import { formatTime } from '@/utils/format';
 import { useEnumText, useFormRules, useOptions, useT } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import {
   DOC_STATUS_META,
   docEditPath,
@@ -83,8 +91,26 @@ const DocumentDetail: React.FC = () => {
   const indexText = useEnumText(INDEX_STATUS_META);
   const linkTypeText = useEnumText(LINK_TARGET_META);
   const linkTypeOptions = useOptions(LINK_TARGET_META, LINK_TARGET_ORDER);
-  const [doc, setDoc] = useState<KnowledgeDocument>();
-  const [loading, setLoading] = useState(true);
+  // 操作后重新加载期间继续展示当前文档；取不到（含重新加载失败）按「文档不存在」展示。
+  // 每次加载都换一个新对象（不做结构共享）：#chunk 定位在每次加载后都重新滚动一次
+  // 失败作为「无文档」留存为本次结果：下一次加载期间不会把更早一次的文档带回来
+  const {
+    data,
+    isFetching: loading,
+    refetch,
+  } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['knowledge', 'doc-detail', id],
+    enabled: !!id,
+    queryFn: (): Promise<KnowledgeDocument | null> =>
+      getDocument(id).then(
+        (res) => res.document,
+        () => null,
+      ),
+    placeholderData: (previous) => previous,
+    structuralSharing: false,
+  });
+  const doc: KnowledgeDocument | undefined = data ?? undefined;
   const [versionsOpen, setVersionsOpen] = useState(false);
   const [versions, setVersions] = useState<KnowledgeVersion[]>([]);
   const [viewing, setViewing] = useState<KnowledgeVersion>();
@@ -99,20 +125,8 @@ const DocumentDetail: React.FC = () => {
 
   const load = useCallback(async () => {
     if (!id) return;
-    setLoading(true);
-    try {
-      const res = await getDocument(id);
-      setDoc(res.document);
-    } catch {
-      setDoc(undefined);
-    } finally {
-      setLoading(false);
-    }
-  }, [id]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
+    await refetch();
+  }, [id, refetch]);
 
   useEffect(() => {
     if (!doc || !chunkSeq) return;

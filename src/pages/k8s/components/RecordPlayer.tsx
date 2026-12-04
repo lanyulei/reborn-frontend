@@ -7,6 +7,7 @@ import {
   PauseOutlined,
   ReloadOutlined,
 } from '@ant-design/icons';
+import { useQuery } from '@umijs/max';
 import { FitAddon } from '@xterm/addon-fit';
 import { Terminal as XTerm } from '@xterm/xterm';
 import { Alert, Button, Modal, Select, Slider, Space, Spin } from 'antd';
@@ -16,6 +17,7 @@ import '@xterm/xterm/css/xterm.css';
 import { getExecRecord } from '@/services/k8s/governance';
 import type { ExecSession } from '@/services/k8s/typings';
 import { useT } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { TERMINAL } from './styles';
 
 interface Frame {
@@ -59,49 +61,49 @@ export const RecordPlayer: React.FC<{
   const frames = useRef<Frame[]>([]);
   /** 已写入终端的帧数 */
   const cursor = useRef(0);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
-  const [truncated, setTruncated] = useState(false);
-  const [duration, setDuration] = useState(0);
   const [position, setPosition] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
   const positionRef = useRef(0);
   positionRef.current = position;
 
+  const {
+    data: record,
+    isPending: loading,
+    isError: error,
+  } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['k8s', 'exec-record', session.id],
+    queryFn: async () => {
+      const res = await getExecRecord(session.id);
+      // 压缩长空闲：回放时间轴用压缩后的偏移
+      let shift = 0;
+      let last = 0;
+      const list: Frame[] = [];
+      for (const e of res.events ?? []) {
+        const raw = Number(e.offsetMs ?? 0);
+        if (raw - last > MAX_IDLE_MS) shift += raw - last - MAX_IDLE_MS;
+        last = raw;
+        const at = raw - shift;
+        if (e.type === 'r') list.push({ at, cols: e.cols, rows: e.rows });
+        else if (e.data) list.push({ at, data: decode(e.data) });
+      }
+      return {
+        frames: list,
+        duration: list.length ? list[list.length - 1].at : 0,
+        truncated: Boolean(res.truncated),
+      };
+    },
+  });
+  const duration = record?.duration ?? 0;
+  const truncated = record?.truncated ?? false;
+
+  // 录像取回后交给回放并自动开始播放
   useEffect(() => {
-    let cancelled = false;
-    getExecRecord(session.id)
-      .then((res) => {
-        if (cancelled) return;
-        // 压缩长空闲：回放时间轴用压缩后的偏移
-        let shift = 0;
-        let last = 0;
-        const list: Frame[] = [];
-        for (const e of res.events ?? []) {
-          const raw = Number(e.offsetMs ?? 0);
-          if (raw - last > MAX_IDLE_MS) shift += raw - last - MAX_IDLE_MS;
-          last = raw;
-          const at = raw - shift;
-          if (e.type === 'r') list.push({ at, cols: e.cols, rows: e.rows });
-          else if (e.data) list.push({ at, data: decode(e.data) });
-        }
-        frames.current = list;
-        setDuration(list.length ? list[list.length - 1].at : 0);
-        setTruncated(Boolean(res.truncated));
-        setLoading(false);
-        setPlaying(true);
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setError(true);
-          setLoading(false);
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [session.id]);
+    if (!record) return;
+    frames.current = record.frames;
+    setPlaying(true);
+  }, [record]);
 
   useEffect(() => {
     if (loading || error || !host.current) return;

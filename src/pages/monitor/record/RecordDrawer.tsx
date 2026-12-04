@@ -26,6 +26,13 @@ import {
 } from '@/components/KeyValueEditor';
 import { SectionTitle } from '@/components/SectionTitle';
 import { FULL, HALF } from '@/constants/layout';
+import { GroupTreeSelect } from '@/features/monitor/GroupTreeSelect';
+import {
+  type DatasourceOptionsState,
+  withRefOptions,
+} from '@/features/monitor/hooks';
+import { LABEL_NAME_REGEX } from '@/features/monitor/meta';
+import { useMonitorStyles } from '@/features/monitor/styles';
 import {
   type NormalizedRecordRuleSpec,
   normalizeRecordRuleSpec,
@@ -44,15 +51,8 @@ import type {
   RuleGroup,
 } from '@/services/monitor/typings';
 import { useFormRules, useSubmitter, useT } from '@/utils/i18n';
-import { GroupTreeSelect } from '../components/GroupTreeSelect';
-import {
-  type DatasourceOptionsState,
-  withRefOptions,
-} from '../components/hooks';
-import { LABEL_NAME_REGEX } from '../components/meta';
 import { PromqlEditor } from '../components/PromqlEditor';
 import { type QueryMode, QueryRunner } from '../components/QueryRunner';
-import { useMonitorStyles } from '../components/styles';
 import { probeDatasourceWritable, useWritableDatasources } from './datasources';
 import {
   ISSUE_FIELD,

@@ -3,7 +3,7 @@
  */
 import type React from 'react';
 import { RouteTabsLanding } from '@/components/RouteTabs';
-import { CONFIG_TABS } from './components/meta';
+import { CONFIG_TABS } from '@/features/incident/meta';
 
 const IncidentConfig: React.FC = () => <RouteTabsLanding tabs={CONFIG_TABS} />;
 

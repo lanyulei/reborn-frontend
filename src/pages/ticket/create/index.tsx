@@ -4,17 +4,18 @@
  */
 import { SearchOutlined } from '@ant-design/icons';
 import { PageContainer } from '@ant-design/pro-components';
-import { history } from '@umijs/max';
+import { history, useQuery } from '@umijs/max';
 import { Empty, Input, Space, Spin } from 'antd';
 import { createStyles } from 'antd-style';
 import type React from 'react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { IconBadge } from '@/components/IconPicker';
-import { useCmdbStyles } from '@/pages/cmdb/components/styles';
+import { useCmdbStyles } from '@/features/cmdb/styles';
+import { TICKET_ICON } from '@/features/ticket/meta';
 import { listCatalog } from '@/services/ticket';
 import type { TicketCategory } from '@/services/ticket/typings';
 import { useT } from '@/utils/i18n';
-import { TICKET_ICON } from '../components/meta';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 
 const useStyles = createStyles(({ token, css }) => ({
   /** 搜索栏与下方分组的间距（叠在通用工具栏样式之后） */
@@ -38,19 +39,20 @@ const useStyles = createStyles(({ token, css }) => ({
   `,
 }));
 
+const NO_CATEGORIES: TicketCategory[] = [];
+
 const SubmitTicket: React.FC = () => {
   const t = useT();
   const { styles, cx } = useCmdbStyles();
   const { styles: own } = useStyles();
-  const [catalog, setCatalog] = useState<TicketCategory[]>();
   const [keyword, setKeyword] = useState('');
-
-  useEffect(() => {
-    listCatalog()
-      .then((result) => setCatalog(result.items ?? []))
-      // 失败提示由请求层统一弹出
-      .catch(() => setCatalog([]));
-  }, []);
+  // 加载中为 undefined（显示加载态）；失败提示由请求层统一弹出，页面按空目录展示
+  const { data, isError } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['ticket', 'catalog'],
+    queryFn: async () => (await listCatalog()).items ?? [],
+  });
+  const catalog = isError ? NO_CATEGORIES : data;
 
   // 只展示有模板的分类；搜索时只留有命中的分类
   const groups = useMemo(() => {

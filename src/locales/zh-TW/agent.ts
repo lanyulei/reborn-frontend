@@ -197,6 +197,12 @@ export default {
   'pages.incident.setting.agentAutoMaxRunning': 'Agent 自動執行併發上限',
   'pages.incident.setting.agentAutoMaxRunningPerBusiness':
     '同一業務自動執行併發上限',
+  'pages.incident.setting.agentAutoCooldownMHint':
+    '同一資源的同一預案步驟，在此時間內已自動執行過則轉人工確認',
+  'pages.incident.setting.agentAutoMaxRunningHint':
+    '全域同時自動執行的建議數；達到後新的建議轉人工確認',
+  'pages.incident.setting.agentAutoMaxRunningPerBusinessHint':
+    '同一業務同時自動執行的建議數；達到後轉人工確認',
 
   'pages.agent.stats.allProfiles': '全部 Profile',
   'pages.agent.stats.range.days': '近 {n} 天',

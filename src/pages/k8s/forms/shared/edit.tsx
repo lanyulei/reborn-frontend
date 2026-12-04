@@ -4,9 +4,11 @@
  * - EditSubmit：把改好的对象交给统一的写路径——预检（dry-run）→ 对比 → 提交，冲突时提示重新加载。
  * 编辑表单只在取到的对象上就地修改它建模的字段，其余字段原样保留。
  */
+
+import { useQuery } from '@umijs/max';
 import { Alert, App, Button, Flex, Modal, Spin } from 'antd';
 import type React from 'react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import {
   getErrorReason,
   getK8sErrorMessage,
@@ -15,6 +17,7 @@ import {
 import { applyObject, getObject, previewObject } from '@/services/k8s/resource';
 import type { PreviewResult, ResourceRef } from '@/services/k8s/typings';
 import { useT } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { ApprovalNotice } from '../../components/approval';
 import { parseObject } from '../../components/workloadForm';
 import { YamlDiff } from '../../components/YamlEditor';
@@ -37,6 +40,8 @@ export interface EditObjectState {
   resourceVersion: string;
   loading: boolean;
   error?: string;
+  /** 本次结果的到达时间：每次加载完成都会变，供依赖「每次加载到对象」的查询放进 queryKey */
+  loadedAt: number;
   reload: () => void;
 }
 
@@ -46,44 +51,46 @@ export const useEditObject = (
 ): EditObjectState => {
   // 目标在挂载期间不变（调用方每次渲染都会新建 ref 对象）
   const target = useRef(targetProp).current;
-  const [state, setState] = useState<Omit<EditObjectState, 'reload'>>({
-    resourceVersion: '',
-    loading: true,
-  });
-  const [tick, setTick] = useState(0);
-
-  // tick 只用于触发重新加载
-  useEffect(() => {
-    let cancelled = false;
-    setState((prev) => ({ ...prev, loading: true, error: undefined }));
-    getObject(clusterId, target, { silent: true })
-      .then((res) => {
-        if (cancelled) return;
+  // 取到的对象会被编辑表单就地修改：每个调用方独占自己的查询结果
+  const id = useId();
+  const { data, dataUpdatedAt, isFetching, refetch } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['k8s', 'forms', 'edit-object', id, clusterId, target],
+    // 失败即「没有对象 + 错误信息」：在这里接住错误，让它成为这次查询的结果，
+    // 之后的加载期间保留的就是它，而不是更早一次成功取到的对象
+    queryFn: async (): Promise<{
+      object?: KubeObject;
+      resourceVersion: string;
+      error?: string;
+    }> => {
+      try {
+        const res = await getObject(clusterId, target, { silent: true });
         const object = parseObject(res.yaml);
         // 运行状态不属于期望配置：不带进编辑与提交
         delete object.status;
-        setState({
-          object,
-          resourceVersion: res.resourceVersion,
-          loading: false,
-        });
-      })
-      .catch((err) => {
-        if (!cancelled) {
-          setState({
-            resourceVersion: '',
-            loading: false,
-            error: getK8sErrorMessage(err),
-          });
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [clusterId, target, tick]);
+        return { object, resourceVersion: res.resourceVersion };
+      } catch (err) {
+        return { resourceVersion: '', error: getK8sErrorMessage(err) };
+      }
+    },
+    // 每次加载都交出新的对象：不与上一次（可能已被就地修改）的结果做结构共享
+    structuralSharing: false,
+    // 加载期间（含换集群）保留上一次的结果
+    placeholderData: (previous) => previous,
+  });
 
-  const reload = useCallback(() => setTick((n) => n + 1), []);
-  return { ...state, reload };
+  const reload = useCallback(() => {
+    void refetch();
+  }, [refetch]);
+  return {
+    object: data?.object,
+    resourceVersion: data?.resourceVersion ?? '',
+    loading: isFetching,
+    // 重新加载一开始就收起上一次的错误提示
+    error: isFetching ? undefined : data?.error,
+    loadedAt: dataUpdatedAt,
+    reload,
+  };
 };
 
 /**

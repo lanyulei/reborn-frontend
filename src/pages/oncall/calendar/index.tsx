@@ -10,7 +10,7 @@
 import { LinkOutlined, SwapOutlined } from '@ant-design/icons';
 import type { ProColumns } from '@ant-design/pro-components';
 import { PageContainer, ProTable } from '@ant-design/pro-components';
-import { useSearchParams } from '@umijs/max';
+import { useQuery, useSearchParams } from '@umijs/max';
 import {
   Alert,
   App,
@@ -26,7 +26,23 @@ import {
 import dayjs, { type Dayjs } from 'dayjs';
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ShiftAlertCounts } from '@/pages/monitor/components/ShiftAlertCounts';
+import { ShiftAlertCounts } from '@/features/monitor/ShiftAlertCounts';
+import { ManageLink, useIssueText } from '@/features/oncall/hooks';
+import { MonthCalendar } from '@/features/oncall/MonthCalendar';
+import {
+  ONCALL_SHIFT_ROLE_META,
+  ONCALL_SHIFT_SOURCE_META,
+} from '@/features/oncall/meta';
+import { useOncallStyles } from '@/features/oncall/styles';
+import {
+  addDutyDays,
+  DATE_TIME_FORMAT,
+  dutyDayStart,
+  formatDateTime,
+  formatRange,
+  mergeAdjacentShifts,
+  monthQueryRange,
+} from '@/features/oncall/time';
 import { listGroups } from '@/services/oncall/group';
 import {
   getCurrentDuty,
@@ -44,28 +60,13 @@ import type {
 import { usePermissions } from '@/services/system/permissions';
 import { useEnumText, useT } from '@/utils/i18n';
 import { fetchAllPages } from '@/utils/paging';
-import { ManageLink, useIssueText } from '../components/hooks';
-import { MonthCalendar } from '../components/MonthCalendar';
-import {
-  ONCALL_SHIFT_ROLE_META,
-  ONCALL_SHIFT_SOURCE_META,
-} from '../components/meta';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { ShareLinks } from '../components/ShareLinks';
 import {
   OverrideModal,
   type OverrideTarget,
   ShiftDetailModal,
 } from '../components/ShiftModals';
-import { useOncallStyles } from '../components/styles';
-import {
-  addDutyDays,
-  DATE_TIME_FORMAT,
-  dutyDayStart,
-  formatDateTime,
-  formatRange,
-  mergeAdjacentShifts,
-  monthQueryRange,
-} from '../components/time';
 import { UserSelect } from '../components/UserSelect';
 
 type ViewMode = 'month' | 'list';
@@ -73,6 +74,14 @@ type ViewMode = 'month' | 'list';
 const MAX_RANGE_DAYS = 100;
 /** 异常摘要最多列出的条数 */
 const ISSUE_PREVIEW = 5;
+
+const NO_GROUPS: OncallGroup[] = [];
+const NO_SCHEDULES: OncallSchedule[] = [];
+const NO_SHIFTS: { items: OncallShift[]; issues: OncallShiftIssue[] } = {
+  items: [],
+  issues: [],
+};
+const NO_DUTIES: OncallCurrentDuty[] = [];
 
 const OncallCalendar: React.FC = () => {
   const t = useT();
@@ -84,9 +93,25 @@ const OncallCalendar: React.FC = () => {
   const sourceText = useEnumText(ONCALL_SHIFT_SOURCE_META);
   const [searchParams, setSearchParams] = useSearchParams();
 
-  // 分组与值班表：加载完成前为 null
-  const [groups, setGroups] = useState<OncallGroup[] | null>(null);
-  const [schedules, setSchedules] = useState<OncallSchedule[] | null>(null);
+  // 筛选项：全部分组与全部值班表（值班表按所选分组在前端过滤）。
+  // 加载完成前为 null；取不到按空列表处理
+  const groupsQuery = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['oncall', 'calendar', 'groups'],
+    queryFn: () =>
+      fetchAllPages<OncallGroup>((page, pageSize) =>
+        listGroups({ page, pageSize }),
+      ),
+  });
+  const groups = groupsQuery.isError ? NO_GROUPS : (groupsQuery.data ?? null);
+  const schedulesQuery = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['oncall', 'calendar', 'schedules'],
+    queryFn: async () => (await listSchedules()).items ?? [],
+  });
+  const schedules = schedulesQuery.isError
+    ? NO_SCHEDULES
+    : (schedulesQuery.data ?? null);
   // 当前分组与值班表以地址栏参数为准（?groupId=&scheduleId=），刷新、分享链接都保持不变
   const groupId = searchParams.get('groupId') || undefined;
   const scheduleId = searchParams.get('scheduleId') || undefined;
@@ -111,13 +136,6 @@ const OncallCalendar: React.FC = () => {
     dayjs().add(30, 'day').startOf('day'),
   ]);
 
-  const [shifts, setShifts] = useState<OncallShift[]>([]);
-  const [issues, setIssues] = useState<OncallShiftIssue[]>([]);
-  const [duties, setDuties] = useState<OncallCurrentDuty[]>([]);
-  const [loading, setLoading] = useState(false);
-  // 替班 / 撤销后递增，触发班次与当前值班重新拉取
-  const [version, setVersion] = useState(0);
-
   const [activeShift, setActiveShift] = useState<OncallShift | null>(null);
   const [overrideTarget, setOverrideTarget] = useState<OverrideTarget | null>(
     null,
@@ -125,18 +143,6 @@ const OncallCalendar: React.FC = () => {
   const [shareOpen, setShareOpen] = useState(false);
 
   const canOverride = has('oncall.calendar.override');
-
-  // 筛选项：全部分组与全部值班表（值班表按所选分组在前端过滤）
-  useEffect(() => {
-    fetchAllPages<OncallGroup>((page, pageSize) =>
-      listGroups({ page, pageSize }),
-    )
-      .then(setGroups)
-      .catch(() => setGroups([]));
-    listSchedules()
-      .then(({ items }) => setSchedules(items ?? []))
-      .catch(() => setSchedules([]));
-  }, []);
 
   const scheduleList = schedules ?? [];
   const scheduleById = useMemo(
@@ -179,59 +185,65 @@ const OncallCalendar: React.FC = () => {
     [view, monthKey, listRange],
   );
 
-  useEffect(() => {
-    // 没有选中值班表（还在加载，或所选分组下没有值班表）：不取数
-    if (!scheduleId) {
-      setShifts([]);
-      setIssues([]);
-      return;
-    }
-    let cancelled = false;
-    setLoading(true);
-    listShifts({
-      ...range,
+  // 班次与当前值班：换筛选条件重新取数期间，上一份结果留在原处（班次盖着加载态）。
+  // 两点是为了让「留在原处的上一份」始终是最近一次的结果：
+  // - 取数失败按空结果收下（提示已由请求层给出），不让更早一次成功的数据在下次加载时重新冒出来；
+  // - 没有选中值班表（还在加载，或所选分组下没有值班表）时不发请求，直接给空结果。
+  const shiftsQuery = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: [
+      'oncall',
+      'calendar',
+      'shifts',
+      range,
       groupId,
       scheduleId,
-      userId: mine ? undefined : userId,
-      mine: mine || undefined,
-    })
-      .then((result) => {
-        if (cancelled) return;
-        setShifts(result.items ?? []);
-        setIssues(result.issues ?? []);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setShifts([]);
-        setIssues([]);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [range, groupId, scheduleId, userId, mine, version]);
+      userId,
+      mine,
+    ],
+    queryFn: () =>
+      scheduleId
+        ? listShifts({
+            ...range,
+            groupId,
+            scheduleId,
+            userId: mine ? undefined : userId,
+            mine: mine || undefined,
+          }).then(
+            (result) => ({
+              items: result.items ?? [],
+              issues: result.issues ?? [],
+            }),
+            () => NO_SHIFTS,
+          )
+        : NO_SHIFTS,
+    placeholderData: (previous) => previous,
+  });
+  const { items: shifts, issues } =
+    (scheduleId ? shiftsQuery.data : undefined) ?? NO_SHIFTS;
+  const loading = !!scheduleId && shiftsQuery.isFetching;
 
-  useEffect(() => {
-    if (!scheduleId) {
-      setDuties([]);
-      return;
-    }
-    let cancelled = false;
-    getCurrentDuty({ groupId, scheduleId }, { silent: true })
-      .then(({ items }) => {
-        if (!cancelled) setDuties(items ?? []);
-      })
-      .catch(() => {
-        if (!cancelled) setDuties([]);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [groupId, scheduleId, version]);
+  const dutiesQuery = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['oncall', 'calendar', 'duties', groupId, scheduleId],
+    queryFn: () =>
+      scheduleId
+        ? getCurrentDuty({ groupId, scheduleId }, { silent: true }).then(
+            ({ items }) => items ?? [],
+            () => NO_DUTIES,
+          )
+        : NO_DUTIES,
+    placeholderData: (previous) => previous,
+  });
+  const duties = (scheduleId ? dutiesQuery.data : undefined) ?? NO_DUTIES;
 
-  const refresh = useCallback(() => setVersion((v) => v + 1), []);
+  // 替班 / 撤销后：班次与当前值班重新拉取
+  const refetchShifts = shiftsQuery.refetch;
+  const refetchDuties = dutiesQuery.refetch;
+  const refresh = useCallback(() => {
+    void refetchShifts();
+    void refetchDuties();
+  }, [refetchShifts, refetchDuties]);
 
   const canManageShift = (shift: OncallShift) =>
     !!shift.scheduleId &&

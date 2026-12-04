@@ -19,6 +19,7 @@ import {
 import type React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CreateButton, DeleteConfirmLink } from '@/components/TableActions';
+import { formatTime } from '@/features/k8s/cells';
 import {
   createHelmRepo,
   deleteHelmRepo,
@@ -36,7 +37,6 @@ import { usePermissions } from '@/services/system/permissions';
 import { useT } from '@/utils/i18n';
 import { toTableResult } from '@/utils/table';
 import { ApprovalNotice } from '../components/approval';
-import { formatTime } from '../components/cells';
 
 interface RepoForm extends HelmRepoSpec {
   secret?: string;

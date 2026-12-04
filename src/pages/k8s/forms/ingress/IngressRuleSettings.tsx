@@ -142,7 +142,7 @@ const useStyles = createStyles(({ token }) => ({
   addTitle: {
     color: token.colorText,
     fontSize: token.fontSizeSM,
-    fontWeight: 600,
+    fontWeight: 500,
     lineHeight: token.lineHeight,
   },
   addDescription: {
@@ -205,7 +205,7 @@ const useStyles = createStyles(({ token }) => ({
     marginBottom: token.marginSM,
     color: token.colorText,
     fontSize: token.fontSizeSM,
-    fontWeight: 600,
+    fontWeight: 'normal',
     lineHeight: token.lineHeight,
   },
   helpIcon: {

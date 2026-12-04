@@ -35,37 +35,16 @@ import {
 } from 'antd';
 import { createStyles } from 'antd-style';
 import type React from 'react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
-  DEFAULT_TYPES,
   type FieldControl,
   FieldFormItems,
-  type FieldWidth,
-  fromEnumPairs,
   groupFields,
-  MULTIPLE_TYPES,
-  NUMERIC_TYPES,
-  PLACEHOLDER_TYPES,
   SchemaFormItems,
   schemaInitialValues,
-  TEXTUAL_TYPES,
-  toEnumPairs,
 } from '@/components/SchemaForm';
 import { DeleteConfirmLink } from '@/components/TableActions';
 import { FULL, HALF } from '@/constants/layout';
-import { listFieldSources } from '@/services/ticket';
-import type {
-  FormColumns,
-  TicketActionKind,
-  TicketFieldOption,
-  TicketFieldType,
-  TicketFormField,
-  TicketRefScope,
-  TicketRefSource,
-} from '@/services/ticket/typings';
-import { getDefinition, listDefinitions } from '@/services/workflow/definition';
-import { useEnumText, useFormRules, useOptions, useT } from '@/utils/i18n';
-import { fetchAllPages } from '@/utils/paging';
 import {
   FIELD_TYPE_META,
   FIELD_TYPE_META_ALL,
@@ -78,254 +57,41 @@ import {
   REF_SCOPE_DEFAULT,
   REF_SCOPED_SOURCES,
   REF_SOURCE_META,
-  REF_SOURCE_ORDER,
   renderFormGroup,
-} from '../components/meta';
-import { fieldUsage } from './fieldUsage';
+} from '@/features/ticket/meta';
+import type {
+  FormColumns,
+  TicketFormField,
+  TicketRefScope,
+  TicketRefSource,
+} from '@/services/ticket/typings';
+import { useEnumText, useFormRules, useOptions, useT } from '@/utils/i18n';
+import {
+  CODE_MAX,
+  CODE_PATTERN,
+  controlValues,
+  DATA_PATH,
+  DESCRIPTION_MAX,
+  ENUM_MAX,
+  FIELD_MAX,
+  type FieldValues,
+  GROUP_MAX,
+  NAME_MAX,
+  PATTERN_MAX,
+  REF_SCOPE_META,
+  REF_SCOPES,
+  RESERVED_CODE,
+  SEARCH_THRESHOLD,
+  sanitize,
+  TICKET_MULTIPLE_TYPES,
+  toField,
+  toValues,
+  valueLabel,
+} from './fieldValues';
+import { useFieldSources } from './useFieldSources';
+import { useFieldUsage } from './useFieldUsage';
 
-/** 与后端 proto 校验一致的上限 */
-export const FIELD_MAX = 50;
-const CODE_PATTERN = /^[a-zA-Z][a-zA-Z0-9_]{0,31}$/;
-const CODE_MAX = 32;
-/** 保留字段码：流程变量里表示工单优先级 */
-const RESERVED_CODE = 'priority';
-const NAME_MAX = 64;
-const DESCRIPTION_MAX = 255;
-const PATTERN_MAX = 255;
-const ENUM_MAX = 50;
-const CONDITION_VALUES_MAX = 20;
-const GROUP_MAX = 32;
-/** 字段多于这个数时显示搜索框 */
-const SEARCH_THRESHOLD = 8;
-const DATA_PATH = ['data'] as const;
-/** 工单里可以多选的类型：公共的那些，加上平台数据 */
-const TICKET_MULTIPLE_TYPES: readonly TicketFieldType[] = [
-  ...(MULTIPLE_TYPES as readonly TicketFieldType[]),
-  'ref',
-];
-const REF_SCOPES: readonly TicketRefScope[] = ['own', 'all'];
-const REF_SCOPE_META: Record<TicketRefScope, { textId: string }> = {
-  own: { textId: 'pages.ticket.field.refScope.own' },
-  all: { textId: 'pages.ticket.field.refScope.all' },
-};
-
-interface FieldValues {
-  name: string;
-  code: string;
-  type: TicketFieldType;
-  required?: boolean;
-  enumPairs?: { value: string; label?: string }[];
-  min?: number;
-  max?: number;
-  /** 界面不提供编辑，仅原样带回（经接口配置的值不因编辑而丢失） */
-  minLen?: number;
-  maxLen?: number;
-  pattern?: string;
-  description?: string;
-  multiple?: boolean;
-  format?: string;
-  unit?: string;
-  precision?: number;
-  placeholder?: string;
-  width?: FieldWidth;
-  /** 是否类型在表单里是 'true' / 'false' */
-  defaultValue?: unknown;
-  group?: string;
-  showWhenField?: string;
-  showWhenValues?: string[];
-  /** 平台数据字段：数据来源、可选范围、限定的资源类型 */
-  source?: TicketRefSource;
-  refScope?: TicketRefScope;
-  refModels?: string[];
-  refItems?: string[];
-}
-
-const toValues = (field: TicketFormField): FieldValues => ({
-  name: field.name,
-  code: field.code,
-  type: field.type,
-  required: field.required,
-  enumPairs: toEnumPairs(field.enumValues, field.enumLabels),
-  min: field.rule?.min,
-  max: field.rule?.max,
-  minLen: field.rule?.minLen,
-  maxLen: field.rule?.maxLen,
-  pattern: field.rule?.pattern,
-  description: field.description,
-  multiple: field.multiple,
-  format: field.format || undefined,
-  unit: field.unit,
-  precision: field.precision,
-  placeholder: field.placeholder,
-  defaultValue:
-    typeof field.defaultValue === 'boolean'
-      ? String(field.defaultValue)
-      : field.defaultValue,
-  width: field.width || undefined,
-  group: field.group,
-  showWhenField: field.showWhen?.field,
-  showWhenValues: field.showWhen?.values,
-  source: field.source,
-  refScope: field.refScope,
-  refModels: field.refModels,
-  refItems: field.refItems,
-});
-
-/** 初始值只保留与类型相符的（换过类型后表单里可能留着别的类型的值） */
-const defaultOf = (
-  type: TicketFieldType,
-  value: unknown,
-  enumValues: readonly string[],
-  multiple: boolean,
-): unknown => {
-  if (!DEFAULT_TYPES.includes(type) || multiple) return undefined;
-  if (type === 'bool') {
-    return value === 'true' ? true : value === 'false' ? false : undefined;
-  }
-  if (NUMERIC_TYPES.includes(type)) {
-    return typeof value === 'number' ? value : undefined;
-  }
-  if (typeof value !== 'string' || value.trim() === '') return undefined;
-  if (type === 'enum') return enumValues.includes(value) ? value : undefined;
-  return value;
-};
-
-/** 只保留与类型相符的配置 */
-const toField = (values: FieldValues): TicketFormField => {
-  const { type } = values;
-  const isEnum = type === 'enum';
-  const numeric = NUMERIC_TYPES.includes(type);
-  const { enumValues, enumLabels } = fromEnumPairs(values.enumPairs);
-  const multiple = TICKET_MULTIPLE_TYPES.includes(type) && !!values.multiple;
-  const showValues = values.showWhenValues ?? [];
-  // 平台数据：可选范围只对能配置的来源保留；限定的资源类型只对资源来源保留
-  const source = type === 'ref' ? values.source : undefined;
-  const scoped = !!source && REF_SCOPED_SOURCES.includes(source);
-  return {
-    name: values.name.trim(),
-    code: values.code,
-    type,
-    required: !!values.required,
-    enumValues: isEnum ? enumValues : undefined,
-    enumLabels: isEnum ? enumLabels : undefined,
-    rule: {
-      ...(numeric
-        ? { min: values.min ?? undefined, max: values.max ?? undefined }
-        : {}),
-      ...(TEXTUAL_TYPES.includes(type)
-        ? {
-            minLen: values.minLen ?? undefined,
-            maxLen: values.maxLen ?? undefined,
-            // 文本框里可能带进换行：正则是单行的，保存时去掉
-            pattern: values.pattern?.replace(/[\r\n]/g, '') || undefined,
-          }
-        : {}),
-    },
-    description: values.description ?? '',
-    multiple: multiple || undefined,
-    format: type === 'string' ? values.format || undefined : undefined,
-    unit: numeric ? values.unit?.trim() || undefined : undefined,
-    precision: type === 'float' ? (values.precision ?? undefined) : undefined,
-    placeholder: PLACEHOLDER_TYPES.includes(type)
-      ? values.placeholder?.trim() || undefined
-      : undefined,
-    defaultValue: defaultOf(type, values.defaultValue, enumValues, multiple),
-    width: values.width || undefined,
-    group: values.group?.trim() || undefined,
-    showWhen:
-      values.showWhenField && showValues.length > 0
-        ? {
-            field: values.showWhenField,
-            values: showValues.slice(0, CONDITION_VALUES_MAX),
-          }
-        : undefined,
-    source,
-    refScope: source
-      ? scoped
-        ? (values.refScope ?? REF_SCOPE_DEFAULT[source])
-        : REF_SCOPE_DEFAULT[source]
-      : undefined,
-    refModels:
-      source === 'ci' && (values.refModels ?? []).length > 0
-        ? values.refModels
-        : undefined,
-    refItems:
-      source === 'role' && (values.refItems ?? []).length > 0
-        ? values.refItems
-        : undefined,
-  };
-};
-
-/** 平台数据字段可用的数据来源与可限定的资源类型；查不到（无权限等）时来源按全部给、资源类型为空 */
-/** 模板设计器要的后端登记项：平台数据字段的来源 / 资源类型 / 角色，以及自动动作类型（接口不通时各自留空或缺省） */
-export const useFieldSources = () => {
-  const [sources, setSources] =
-    useState<readonly TicketRefSource[]>(REF_SOURCE_ORDER);
-  const [models, setModels] = useState<TicketFieldOption[]>([]);
-  const [roles, setRoles] = useState<TicketFieldOption[]>([]);
-  const [actionKinds, setActionKinds] = useState<TicketActionKind[]>([]);
-  useEffect(() => {
-    let stale = false;
-    listFieldSources()
-      .then((result) => {
-        if (stale) return;
-        setSources(REF_SOURCE_ORDER.filter((s) => result.sources.includes(s)));
-        setModels(result.models);
-        setRoles(result.roles);
-        setActionKinds(result.actionKinds);
-      })
-      .catch(() => undefined);
-    return () => {
-      stale = true;
-    };
-  }, []);
-  return { sources, models, roles, actionKinds };
-};
-
-/** 字段作为显示条件的控制字段时可取的值；不能做控制字段返回 undefined */
-const controlValues = (field: TicketFormField): string[] | undefined => {
-  if (field.multiple) return undefined;
-  if (field.type === 'enum') return field.enumValues ?? [];
-  if (field.type === 'bool') return ['true', 'false'];
-  return undefined;
-};
-
-/**
- * 修正显示条件：控制字段必须排在前面、是单选下拉或是否字段，取值须是它能取到的值。
- * 排序、改类型、删可选项之后不再成立的条件在这里去掉（否则保存时后端会拒绝）。
- */
-const sanitize = (
-  fields: TicketFormField[],
-): { fields: TicketFormField[]; dropped: number } => {
-  let dropped = 0;
-  const out = fields.map((field, index) => {
-    const when = field.showWhen;
-    if (!when) return field;
-    const control = fields.slice(0, index).find((f) => f.code === when.field);
-    const allowed = (control && controlValues(control)) ?? [];
-    const values = when.values.filter((v) => allowed.includes(v));
-    if (values.length === when.values.length) return field;
-    dropped += 1;
-    return {
-      ...field,
-      showWhen: values.length > 0 ? { field: when.field, values } : undefined,
-    };
-  });
-  return { fields: out, dropped };
-};
-
-/** 字段某个取值的展示文字：是否 → 是 / 否，下拉 → 展示值 */
-const valueLabel = (
-  field: TicketFormField | undefined,
-  value: unknown,
-  t: (id: string) => string,
-): string => {
-  const text = String(value);
-  if (field?.type === 'bool') {
-    return t(`component.schemaForm.field.bool.${text}`);
-  }
-  return field?.enumLabels?.[text] ?? text;
-};
+export { useFieldSources } from './useFieldSources';
 
 /** 拖动排序时的落点指示线：落在目标行的上沿或下沿 */
 const useStyles = createStyles(({ token, css }) => ({
@@ -340,31 +106,6 @@ const useStyles = createStyles(({ token, css }) => ({
     }
   `,
 }));
-
-/** 所绑定流程里各字段的引用情况（字段码 → 引用它的节点名）；查不到（无权限等）时为空 */
-const useFieldUsage = (workflowKey?: string, templateId?: string) => {
-  const [usage, setUsage] = useState<Map<string, string[]>>(new Map());
-  useEffect(() => {
-    setUsage(new Map());
-    if (!workflowKey) return;
-    let stale = false;
-    fetchAllPages((page, pageSize) =>
-      listDefinitions({ page, pageSize }, { silent: true }),
-    )
-      .then(async (items) => {
-        const definition = items.find((d) => d.key === workflowKey);
-        if (!definition) return;
-        const { draft } = await getDefinition(definition.id, { silent: true });
-        if (!stale) setUsage(fieldUsage(draft, templateId));
-      })
-      // 提醒只是辅助：查不到就不提醒
-      .catch(() => undefined);
-    return () => {
-      stale = true;
-    };
-  }, [workflowKey, templateId]);
-  return usage;
-};
 
 export const FieldsEditor: React.FC<{
   value?: TicketFormField[];

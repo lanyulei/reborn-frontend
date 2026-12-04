@@ -9,6 +9,7 @@ import { App, Tag } from 'antd';
 import type React from 'react';
 import { useRef, useState } from 'react';
 import { CreateButton, DeleteConfirmLink } from '@/components/TableActions';
+import { ManageLink } from '@/features/oncall/hooks';
 import {
   createGroup,
   deleteGroup,
@@ -19,7 +20,6 @@ import type { OncallGroup } from '@/services/oncall/typings';
 import { usePermissions } from '@/services/system/permissions';
 import { useSubmitter, useT } from '@/utils/i18n';
 import { parseBoolParam, toTableResult } from '@/utils/table';
-import { ManageLink } from '../components/hooks';
 import { GroupFormFields, type GroupFormValues } from './GroupFormFields';
 
 const OncallGroupList: React.FC = () => {

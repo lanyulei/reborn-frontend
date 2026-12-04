@@ -3,8 +3,8 @@
  */
 import { ProFormText, ProFormTextArea } from '@ant-design/pro-components';
 import type React from 'react';
+import { ONCALL_DESC_MAX, ONCALL_NAME_MAX } from '@/features/oncall/meta';
 import { useFormRules, useT } from '@/utils/i18n';
-import { ONCALL_DESC_MAX, ONCALL_NAME_MAX } from '../components/meta';
 
 export interface GroupFormValues {
   name: string;

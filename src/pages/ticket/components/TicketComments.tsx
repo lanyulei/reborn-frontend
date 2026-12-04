@@ -2,6 +2,7 @@
  * 工单评论：顶部是输入框，下面是评论列表，最新的在最上面；评论的回复挂在该评论下面，
  * 按时间正序。回复只有一层。
  */
+import { useQuery, useQueryClient } from '@umijs/max';
 import { App, Button, Empty, Flex, Input } from 'antd';
 import { createStyles } from 'antd-style';
 import type React from 'react';
@@ -15,8 +16,10 @@ import {
 import type { TicketComment } from '@/services/ticket/typings';
 import { formatTime } from '@/utils/format';
 import { useT } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 
 const COMMENT_MAX = 2000;
+const NO_COMMENTS: TicketComment[] = [];
 
 const useStyles = createStyles(({ token, css }) => ({
   // 字数统计显示在输入框下方，按钮让出这一行
@@ -70,28 +73,30 @@ export const TicketComments: React.FC<{
   const { styles } = useStyles();
   const { message } = App.useApp();
   const t = useT();
-  const [comments, setComments] = useState<TicketComment[]>([]);
+  const queryClient = useQueryClient();
+  // 失败提示由请求层统一弹出，列表按没有评论展示
+  const { data: comments = NO_COMMENTS } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['ticket', 'comments', ticketId],
+    queryFn: async () => (await listTicketComments(ticketId)).items ?? [],
+  });
   const [draft, setDraft] = useState('');
   /** 正在回复的顶层评论 */
   const [replyTo, setReplyTo] = useState<string>();
   const [replyDraft, setReplyDraft] = useState('');
   const [posting, setPosting] = useState(false);
-  // 只采纳当前工单的响应
+  // 发评论的响应只写回当前工单的列表
   const current = useRef(ticketId);
 
   useEffect(() => {
     current.current = ticketId;
-    setComments([]);
     setDraft('');
     setReplyTo(undefined);
     setReplyDraft('');
-    // 失败提示由请求层统一弹出
-    listTicketComments(ticketId).then(
-      (result) => {
-        if (current.current === ticketId) setComments(result.items ?? []);
-      },
-      () => undefined,
-    );
+    return () => {
+      // 离开后才返回的发评论响应不再写列表（否则会在缓存里留下一份只有这一条的残缺列表）
+      current.current = '';
+    };
   }, [ticketId]);
 
   /** 发表评论（parentId 非空即回复）；成功返回 true */
@@ -101,8 +106,12 @@ export const TicketComments: React.FC<{
     setPosting(true);
     try {
       const { comment } = await addTicketComment(ticketId, content, parentId);
+      // 发出的评论直接接在当前列表后面，不重新取列表（已换到别的工单则不写）
       if (current.current === ticketId) {
-        setComments((list) => [...list, comment]);
+        queryClient.setQueryData<TicketComment[]>(
+          ['ticket', 'comments', ticketId],
+          (list) => [...(list ?? []), comment],
+        );
       }
       message.success(t('pages.ticket.comment.posted'));
       return true;

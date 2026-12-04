@@ -1,9 +1,17 @@
 /**
  * 作业中心页面共享 hook：项目 / 凭据 / 区域选项，页面可见性，随时间跳动的「当前时刻」，
- * 自动刷新的表格请求。
+ * 自动刷新的表格请求，保留上一次成功结果的取数辅助。
  */
+import { useQuery } from '@umijs/max';
 import { App } from 'antd';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { listJobCredentialOptions } from '@/services/job/credential';
 import { listJobProjectOptions } from '@/services/job/project';
 import { getErrorStatus, getJobErrorMessage } from '@/services/job/request';
@@ -14,24 +22,25 @@ import type {
 } from '@/services/job/typings';
 import type { PagedResult } from '@/services/system/typings';
 import { useT } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { toTableResult } from '@/utils/table';
 import { BECOME_METHOD_META, CREDENTIAL_TYPE_META, toBecomeKey } from './meta';
 
-/** 加载一次的选项列表；失败静默为空 */
-const useLoadOnce = <T>(load: () => Promise<T[]>): T[] => {
-  const [items, setItems] = useState<T[]>([]);
-  useEffect(() => {
-    let cancelled = false;
-    load()
-      .then((result) => {
-        if (!cancelled) setItems(result);
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-  return items;
+const NO_ITEMS: never[] = [];
+
+/**
+ * 加载一次的选项列表；失败静默为空。
+ * 缓存键带上调用方实例：同一份选项会被页面和它打开的抽屉同时使用，各取各的、互不复用，
+ * 抽屉每次打开都拿到最新的选项（共用一个键的话后挂载的一方会先显示对方的旧结果）。
+ */
+const useLoadOnce = <T>(purpose: string, load: () => Promise<T[]>): T[] => {
+  const instance = useId();
+  const { data } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['job', 'options', purpose, instance],
+    queryFn: load,
+  });
+  return data ?? NO_ITEMS;
 };
 
 const loadProjects = async () => (await listJobProjectOptions()).items ?? [];
@@ -41,11 +50,11 @@ const loadZones = async () => (await listJobRunnerZones()).zones ?? [];
 
 /** 项目下拉选项 */
 export const useProjectOptions = (): JobProjectOption[] =>
-  useLoadOnce(loadProjects);
+  useLoadOnce('projects', loadProjects);
 
 /** 凭据下拉选项 */
 export const useCredentialOptions = (): JobCredentialOption[] =>
-  useLoadOnce(loadCredentials);
+  useLoadOnce('credentials', loadCredentials);
 
 /** 凭据下拉选项，标签含类型、登录用户名与提权方式（作业模板、快速执行共用） */
 export const useCredentialSelectOptions = () => {
@@ -77,7 +86,7 @@ export const useCredentialSelectOptions = () => {
 
 /** 已登记的执行节点区域 → AutoComplete 选项 */
 export const useZoneOptions = () => {
-  const zones = useLoadOnce(loadZones);
+  const zones = useLoadOnce('zones', loadZones);
   return useMemo(() => zones.map((zone) => ({ value: zone })), [zones]);
 };
 

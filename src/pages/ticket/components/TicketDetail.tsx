@@ -31,15 +31,10 @@ import {
   SchemaFormItems,
   valuesToForm,
 } from '@/components/SchemaForm';
-import { InstanceDetail } from '@/pages/workflow/components/InstanceDetail';
-import { getTicket, rateTicket, updateTicketForm } from '@/services/ticket';
-import type {
-  TicketDetail as TicketDetailData,
-  TicketFormField,
-} from '@/services/ticket/typings';
-import { formatTime } from '@/utils/format';
-import { useT } from '@/utils/i18n';
-import { AttachmentList, useUploadingFields } from './Attachments';
+import {
+  AttachmentList,
+  useUploadingFields,
+} from '@/features/ticket/Attachments';
 import {
   fileIdsOf,
   formColSpan,
@@ -48,7 +43,15 @@ import {
   SlaTag,
   ticketFieldRenderers,
   ticketSla,
-} from './meta';
+} from '@/features/ticket/meta';
+import { InstanceDetail } from '@/features/workflow/InstanceDetail';
+import { getTicket, rateTicket, updateTicketForm } from '@/services/ticket';
+import type {
+  TicketDetail as TicketDetailData,
+  TicketFormField,
+} from '@/services/ticket/typings';
+import { formatTime } from '@/utils/format';
+import { useT } from '@/utils/i18n';
 import { TicketComments } from './TicketComments';
 
 const RATING_COMMENT_MAX = 500;

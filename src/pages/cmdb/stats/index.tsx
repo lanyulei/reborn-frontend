@@ -5,7 +5,7 @@
  * 不影响其他页面；天数范围 7 / 30 / 90。
  */
 import { PageContainer } from '@ant-design/pro-components';
-import { history } from '@umijs/max';
+import { history, useQuery } from '@umijs/max';
 import {
   Alert,
   Card,
@@ -17,9 +17,11 @@ import {
   Typography,
 } from 'antd';
 import type React from 'react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { BarList, StatCard } from '@/components/Charts';
 import { IconGlyph } from '@/components/IconPicker';
+import { CMDB_CI_STATUS_META } from '@/features/cmdb/meta';
+import { useCmdbStyles } from '@/features/cmdb/styles';
 import { getOverview, getQuality } from '@/services/cmdb/insight';
 import { listAllModels, listRelationTypes } from '@/services/cmdb/model';
 import type {
@@ -29,9 +31,8 @@ import type {
   CmdbQualityRow,
 } from '@/services/cmdb/typings';
 import { useEnumText, useT } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { TrendChart, type TrendPoint } from '../components/charts';
-import { CMDB_CI_STATUS_META } from '../components/meta';
-import { useCmdbStyles } from '../components/styles';
 
 /** 数据质量各问题列：问题类别 → 计数字段 */
 const QUALITY_ISSUES: {
@@ -45,81 +46,70 @@ const QUALITY_ISSUES: {
   { issue: 'outdated', field: 'outdated' },
 ];
 
+/**
+ * 概览数据；概览接口不可用（旧后端 / 未授权）时用模型目录与关联类型拼出基础统计
+ * （failed = true），两边都取不到则 data 为 null。
+ */
+const loadOverview = async (
+  days: number,
+): Promise<{ data: Partial<CmdbOverview> | null; failed: boolean }> => {
+  try {
+    return { data: await getOverview(days), failed: false };
+  } catch {
+    try {
+      const [modelsRes, relRes] = await Promise.all([
+        listAllModels(),
+        listRelationTypes(),
+      ]);
+      const sum = (list: (string | undefined)[]) =>
+        String(list.reduce((n, v) => n + Number(v ?? 0), 0));
+      return {
+        data: {
+          modelCount: String(modelsRes.items.length),
+          ciCount: sum(modelsRes.items.map((m) => m.ciCount)),
+          relationCount: sum(relRes.items.map((r) => r.relationCount)),
+          byModel: modelsRes.items
+            .map((m) => ({
+              key: m.code,
+              name: m.name,
+              count: m.ciCount ?? '0',
+            }))
+            .sort((a, b) => Number(b.count) - Number(a.count)),
+        },
+        failed: true,
+      };
+    } catch {
+      return { data: null, failed: true };
+    }
+  }
+};
+
 const StatsPage: React.FC = () => {
   const t = useT();
   const { styles } = useCmdbStyles();
   const statusText = useEnumText(CMDB_CI_STATUS_META);
   const [days, setDays] = useState<'7' | '30' | '90'>('30');
-  const [loading, setLoading] = useState(true);
+  // 概览：换统计区间即换一份数据，取数期间整块显示加载态。
   // failed 且有 data = 降级：只有模型数 / 资源数 / 关联数 / 按模型分布
-  const [data, setData] = useState<Partial<CmdbOverview> | null>(null);
-  const [failed, setFailed] = useState(false);
+  const { data: overview, isFetching: loading } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['cmdb', 'stats', 'overview', days],
+    queryFn: () => loadOverview(Number(days)),
+  });
+  const data = overview?.data ?? null;
+  const failed = overview?.failed ?? false;
   // 数据质量：独立加载（接口不可用 / 未授权时整块不展示）
-  const [quality, setQuality] = useState<{
-    items: CmdbQualityRow[];
-    outdatedDays: number;
-  } | null>(null);
-  useEffect(() => {
-    let cancelled = false;
-    getQuality()
-      .then((res) => {
-        if (!cancelled)
-          setQuality({
-            items: res.items ?? [],
-            outdatedDays: res.outdatedDays ?? 180,
-          });
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    setFailed(false);
-    getOverview(Number(days))
-      .then((overview) => {
-        if (!cancelled) setData(overview);
-      })
-      .catch(async () => {
-        // 概览接口不可用（旧后端 / 未授权）：用模型目录与关联类型拼出基础统计
-        try {
-          const [modelsRes, relRes] = await Promise.all([
-            listAllModels(),
-            listRelationTypes(),
-          ]);
-          if (cancelled) return;
-          const sum = (list: (string | undefined)[]) =>
-            String(list.reduce((n, v) => n + Number(v ?? 0), 0));
-          setData({
-            modelCount: String(modelsRes.items.length),
-            ciCount: sum(modelsRes.items.map((m) => m.ciCount)),
-            relationCount: sum(relRes.items.map((r) => r.relationCount)),
-            byModel: modelsRes.items
-              .map((m) => ({
-                key: m.code,
-                name: m.name,
-                count: m.ciCount ?? '0',
-              }))
-              .sort((a, b) => Number(b.count) - Number(a.count)),
-          });
-          setFailed(true);
-        } catch {
-          if (!cancelled) {
-            setData(null);
-            setFailed(true);
-          }
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [days]);
+  const { data: quality = null } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['cmdb', 'stats', 'quality'],
+    queryFn: async () => {
+      const res = await getQuality();
+      return {
+        items: res.items ?? [],
+        outdatedDays: res.outdatedDays ?? 180,
+      };
+    },
+  });
 
   // 趋势点：逐日动作计数聚合为 {date, byAction}
   const points = useMemo<TrendPoint[]>(() => {

@@ -19,6 +19,26 @@ import { useRef, useState } from 'react';
 import { SectionTitle } from '@/components/SectionTitle';
 import { NOTIFY_SEVERITY_META } from '@/constants';
 import { FULL, HALF } from '@/constants/layout';
+import { GroupTreeSelect } from '@/features/monitor/GroupTreeSelect';
+import {
+  type DatasourceOptionsState,
+  refsToKnown,
+  withRefOptions,
+} from '@/features/monitor/hooks';
+import {
+  MatchersEditor,
+  normalizeMatchers,
+  validateMatchers,
+} from '@/features/monitor/MatchersEditor';
+import {
+  MONITOR_LIMITS,
+  MUTE_MODE_META,
+  MUTE_MODE_ORDER,
+  MUTE_TIME_TYPE_META,
+  MUTE_TIME_TYPE_ORDER,
+  SEVERITY_ORDER,
+} from '@/features/monitor/meta';
+import { RuleSelect } from '@/features/monitor/RuleSelect';
 import {
   createMute,
   getMute,
@@ -41,26 +61,6 @@ import type {
 } from '@/services/monitor/typings';
 import { useFormRules, useOptions, useSubmitter, useT } from '@/utils/i18n';
 import { AlertPreviewModal, useAlertPreview } from '../components/AlertPreview';
-import { GroupTreeSelect } from '../components/GroupTreeSelect';
-import {
-  type DatasourceOptionsState,
-  refsToKnown,
-  withRefOptions,
-} from '../components/hooks';
-import {
-  MatchersEditor,
-  normalizeMatchers,
-  validateMatchers,
-} from '../components/MatchersEditor';
-import {
-  MONITOR_LIMITS,
-  MUTE_MODE_META,
-  MUTE_MODE_ORDER,
-  MUTE_TIME_TYPE_META,
-  MUTE_TIME_TYPE_ORDER,
-  SEVERITY_ORDER,
-} from '../components/meta';
-import { RuleSelect } from '../components/RuleSelect';
 import {
   localTimezone,
   TimeWindowsEditor,

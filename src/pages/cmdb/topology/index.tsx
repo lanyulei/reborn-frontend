@@ -3,49 +3,35 @@
  * 点击节点进入模型详情；滚轮缩放 / 拖拽平移 / 适应画布见右下控制。
  */
 import { PageContainer } from '@ant-design/pro-components';
-import { history } from '@umijs/max';
+import { history, useQuery } from '@umijs/max';
 import { Card, Menu, Spin } from 'antd';
 import type React from 'react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useCmdbStyles } from '@/features/cmdb/styles';
 import { listRelationTypes } from '@/services/cmdb/model';
+import type { CmdbRelationType } from '@/services/cmdb/typings';
 import { useT } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { ModelGraph } from '../components/ModelGraph';
-import { useCmdbStyles } from '../components/styles';
 import { useCatalog } from '../components/useCatalog';
+
+const NO_RELATIONS: CmdbRelationType[] = [];
 
 const TopologyPage: React.FC = () => {
   const t = useT();
   const { styles } = useCmdbStyles();
   const { loading, models, groups } = useCatalog();
-  const [relations, setRelations] = useState<
-    {
-      code: string;
-      forwardName: string;
-      srcModel: string;
-      dstModel: string;
-      cardinality: 'one_to_one' | 'one_to_many' | 'many_to_many';
-    }[]
-  >([]);
-  const [relationsLoading, setRelationsLoading] = useState(true);
+  // 关联类型取不到时按「没有关系」画图（失败提示由请求层弹出）
+  const { data: relationsRes, isFetching: relationsLoading } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['cmdb', 'topology', 'relation-types'],
+    queryFn: () => listRelationTypes(),
+  });
+  const relations = relationsRes?.items ?? NO_RELATIONS;
   // 选中的分组（undefined = 全部）
   const [activeGroup, setActiveGroup] = useState<string | undefined>();
   // 画布高度随视口（挂载时取值；容器内还有工具栏一行）
   const [height] = useState(() => Math.max(440, window.innerHeight - 248));
-
-  useEffect(() => {
-    let cancelled = false;
-    listRelationTypes()
-      .then((result) => {
-        if (!cancelled) setRelations(result.items);
-      })
-      .catch(() => undefined)
-      .finally(() => {
-        if (!cancelled) setRelationsLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   const groupNames = useMemo(
     () => Object.fromEntries(groups.map((g) => [g.code, g.name])),

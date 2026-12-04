@@ -15,7 +15,9 @@ export const OwnerSelect: React.FC<{
   placeholder?: string;
   style?: React.CSSProperties;
   size?: SelectProps['size'];
-}> = ({ value, onChange, currentName, placeholder, style, size }) => {
+  /** 不加载候选（表单预览：不发任何请求） */
+  offline?: boolean;
+}> = ({ value, onChange, currentName, placeholder, style, size, offline }) => {
   const [candidates, setCandidates] = useState<
     { label: string; value: string }[] | null
   >(null);
@@ -27,6 +29,7 @@ export const OwnerSelect: React.FC<{
   const seq = useRef(0);
 
   const search = (keyword: string) => {
+    if (offline) return;
     clearTimeout(timer.current);
     const current = ++seq.current;
     timer.current = setTimeout(async () => {

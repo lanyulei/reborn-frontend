@@ -7,9 +7,9 @@
 import { Link, useParams, useSearchParams } from '@umijs/max';
 import type React from 'react';
 import { useMemo } from 'react';
+import { DETAIL_NONE, GVRS, kindOf, sameGVR } from '@/features/k8s/meta';
 import type { GVR } from '@/services/k8s/typings';
 import { useT } from '@/utils/i18n';
-import { DETAIL_NONE, GVRS, kindOf, sameGVR } from '../components/meta';
 import { K8sPage, useK8sScope } from '../components/scope';
 import type { WorkloadKind } from '../forms/workload/types';
 import NamespaceDetail from './namespace';

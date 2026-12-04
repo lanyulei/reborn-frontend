@@ -12,7 +12,7 @@ import {
   ProFormRadio,
   ProTable,
 } from '@ant-design/pro-components';
-import { history, useAccess, useParams } from '@umijs/max';
+import { history, useAccess, useParams, useQuery } from '@umijs/max';
 import {
   Alert,
   App,
@@ -30,9 +30,20 @@ import {
   Tooltip,
 } from 'antd';
 import type React from 'react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { JsonView } from '@/components/JsonView';
 import { ConfirmLink, DeleteConfirmLink } from '@/components/TableActions';
+import { displayName, ManageLink } from '@/features/oncall/hooks';
+import {
+  ONCALL_ADD_MEMBER_MAX,
+  ONCALL_CHANGE_ACTIONS,
+  ONCALL_MEMBER_ROLE_META,
+  ONCALL_MEMBER_ROLE_ORDER,
+  ONCALL_ROTATION_UNIT_META,
+  ONCALL_SCHEDULE_STATUS_META,
+} from '@/features/oncall/meta';
+import { useOncallStyles } from '@/features/oncall/styles';
+import { formatDateTime } from '@/features/oncall/time';
 import {
   addGroupMembers,
   deleteGroup,
@@ -51,7 +62,6 @@ import {
 } from '@/services/oncall/schedule';
 import type {
   OncallChangeLog,
-  OncallGroup,
   OncallGroupMember,
   OncallMemberRole,
   OncallNotificationStatus,
@@ -66,19 +76,9 @@ import {
   useT,
   useValueEnum,
 } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { toTableResult } from '@/utils/table';
-import { displayName, ManageLink } from '../components/hooks';
-import {
-  ONCALL_ADD_MEMBER_MAX,
-  ONCALL_CHANGE_ACTIONS,
-  ONCALL_MEMBER_ROLE_META,
-  ONCALL_MEMBER_ROLE_ORDER,
-  ONCALL_ROTATION_UNIT_META,
-  ONCALL_SCHEDULE_STATUS_META,
-} from '../components/meta';
 import { ShareLinks } from '../components/ShareLinks';
-import { useOncallStyles } from '../components/styles';
-import { formatDateTime } from '../components/time';
 import { UserSelect } from '../components/UserSelect';
 import { NotifyModal } from '../schedule/NotifyModal';
 import { ScheduleDrawer } from '../schedule/ScheduleDrawer';
@@ -114,6 +114,10 @@ const ManageButton: React.FC<{
 
 const noop = () => undefined;
 
+const NO_MEMBERS: OncallGroupMember[] = [];
+const NO_SCHEDULES: OncallSchedule[] = [];
+const NO_NOTIFY_STATUS: OncallNotificationStatus[] = [];
+
 const OncallGroupDetail: React.FC = () => {
   const { id = '' } = useParams<{ id: string }>();
   const t = useT();
@@ -138,12 +142,49 @@ const OncallGroupDetail: React.FC = () => {
   const rotationUnitText = useEnumText(ONCALL_ROTATION_UNIT_META);
   const scheduleStatusEnum = useValueEnum(ONCALL_SCHEDULE_STATUS_META);
 
-  const [group, setGroup] = useState<OncallGroup | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [members, setMembers] = useState<OncallGroupMember[]>([]);
-  const [membersLoading, setMembersLoading] = useState(false);
-  const [schedules, setSchedules] = useState<OncallSchedule[]>([]);
-  const [schedulesLoading, setSchedulesLoading] = useState(false);
+  // 分组概要：换分组（路由参数变化）时整页加载态；写操作后的刷新不出加载态，
+  // 刷新失败（如分组已被删除）按「不存在」展示
+  const {
+    data: groupData,
+    isPending: loading,
+    isError: groupFailed,
+    refetch: loadGroup,
+  } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['oncall', 'group', 'detail', id],
+    queryFn: async () => (await getGroup(id, { silent: true })).group ?? null,
+  });
+  const group = groupFailed ? null : (groupData ?? null);
+  // 成员与值班表：重新加载期间上一份留在原处（表格盖着加载态）；
+  // 取不到按空列表收下（提示已由请求层给出），不让更早的数据在下次加载时重新冒出来
+  const {
+    data: members = NO_MEMBERS,
+    isFetching: membersLoading,
+    refetch: loadMembers,
+  } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['oncall', 'group', 'members', id],
+    queryFn: () =>
+      listGroupMembers(id).then(
+        ({ items }) => items ?? [],
+        () => NO_MEMBERS,
+      ),
+    placeholderData: (previous) => previous,
+  });
+  const {
+    data: schedules = NO_SCHEDULES,
+    isFetching: schedulesLoading,
+    refetch: loadSchedules,
+  } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['oncall', 'group', 'schedules', id],
+    queryFn: () =>
+      listSchedules(id).then(
+        ({ items }) => items ?? [],
+        () => NO_SCHEDULES,
+      ),
+    placeholderData: (previous) => previous,
+  });
   const [editOpen, setEditOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   /** 值班表抽屉：id 为空串表示新建；seq 每次打开递增，作为 key 让抽屉以全新表单挂载 */
@@ -161,49 +202,13 @@ const OncallGroupDetail: React.FC = () => {
   const [schedulePreview, setSchedulePreview] = useState<OncallSchedule>();
   const [notifySchedule, setNotifySchedule] = useState<OncallSchedule>();
   // 值班通知是否配通：只读检查，取不到（如无权限）就不提示
-  const [notifyStatus, setNotifyStatus] = useState<OncallNotificationStatus[]>(
-    [],
-  );
-  useEffect(() => {
-    getNotificationStatus()
-      .then(({ items }) => setNotifyStatus(items ?? []))
-      .catch(() => setNotifyStatus([]));
-  }, []);
+  const { data: notifyStatus = NO_NOTIFY_STATUS } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['oncall', 'group', 'notifyStatus'],
+    queryFn: async () => (await getNotificationStatus()).items ?? [],
+  });
   const [shareScope, setShareScope] = useState<string>(SCOPE_GROUP);
   const logRef = useRef<ActionType>(null);
-  // 只采纳最后一次加载的结果：切换值班组（路由参数变化）或连续刷新时，旧响应不覆盖新数据
-  const groupSeq = useRef(0);
-  const membersSeq = useRef(0);
-  const schedulesSeq = useRef(0);
-
-  const loadGroup = useCallback(async () => {
-    const current = ++groupSeq.current;
-    try {
-      const result = await getGroup(id, { silent: true });
-      if (current !== groupSeq.current) return;
-      setGroup(result.group ?? null);
-    } catch {
-      if (current !== groupSeq.current) return;
-      setGroup(null);
-    } finally {
-      if (current === groupSeq.current) setLoading(false);
-    }
-  }, [id]);
-
-  const loadMembers = useCallback(async () => {
-    const current = ++membersSeq.current;
-    setMembersLoading(true);
-    try {
-      const { items } = await listGroupMembers(id);
-      if (current !== membersSeq.current) return;
-      setMembers(items ?? []);
-    } catch {
-      if (current !== membersSeq.current) return;
-      setMembers([]);
-    } finally {
-      if (current === membersSeq.current) setMembersLoading(false);
-    }
-  }, [id]);
 
   // 发不出去的通知类别：个人通知只要有启用的值班表就提示；每日播报只在有值班表设了播报时间时提示
   const notifyWarnings = notifyStatus.filter(
@@ -215,28 +220,6 @@ const OncallGroupDetail: React.FC = () => {
           (item.kind === 1 || !!schedule.config.digestTime),
       ),
   );
-
-  const loadSchedules = useCallback(async () => {
-    const current = ++schedulesSeq.current;
-    setSchedulesLoading(true);
-    try {
-      const { items } = await listSchedules(id);
-      if (current !== schedulesSeq.current) return;
-      setSchedules(items ?? []);
-    } catch {
-      if (current !== schedulesSeq.current) return;
-      setSchedules([]);
-    } finally {
-      if (current === schedulesSeq.current) setSchedulesLoading(false);
-    }
-  }, [id]);
-
-  useEffect(() => {
-    setLoading(true);
-    void loadGroup();
-    void loadMembers();
-    void loadSchedules();
-  }, [loadGroup, loadMembers, loadSchedules]);
 
   /** 写操作之后：刷新概要计数与变更记录 */
   const afterChange = useCallback(() => {

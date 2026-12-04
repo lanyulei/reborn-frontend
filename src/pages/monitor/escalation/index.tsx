@@ -12,6 +12,12 @@ import { useRef, useState } from 'react';
 import { RouteTabsPage } from '@/components/RouteTabs';
 import { CreateButton, DeleteConfirmLink } from '@/components/TableActions';
 import { ENABLED_META } from '@/constants';
+import { formatTime } from '@/features/monitor/format';
+import { GroupTreeSelect } from '@/features/monitor/GroupTreeSelect';
+import { useRuleGroups } from '@/features/monitor/hooks';
+import { ESCALATION_MODE_META, MONITOR_LIMITS } from '@/features/monitor/meta';
+import { useMonitorStyles } from '@/features/monitor/styles';
+import { ManageLink, RefTags, SeverityTag } from '@/features/monitor/tags';
 import {
   deleteEscalation,
   listEscalations,
@@ -25,13 +31,7 @@ import type {
 import { usePermissions } from '@/services/system/permissions';
 import { useEnumText, useT, useValueEnum } from '@/utils/i18n';
 import { parseBoolParam, toTableResult } from '@/utils/table';
-import { formatTime } from '../components/format';
-import { GroupTreeSelect } from '../components/GroupTreeSelect';
 import { NOTICE_TABS } from '../components/groups';
-import { useRuleGroups } from '../components/hooks';
-import { ESCALATION_MODE_META, MONITOR_LIMITS } from '../components/meta';
-import { useMonitorStyles } from '../components/styles';
-import { ManageLink, RefTags, SeverityTag } from '../components/tags';
 import { EscalationDrawer } from './EscalationDrawer';
 import { ESCALATION_LIMITS } from './levels';
 import { RulesModal } from './RulesModal';

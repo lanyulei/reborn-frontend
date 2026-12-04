@@ -26,7 +26,7 @@ import {
   ProFormText,
   ProTable,
 } from '@ant-design/pro-components';
-import { history, useModel, useSearchParams } from '@umijs/max';
+import { history, useModel, useQuery, useSearchParams } from '@umijs/max';
 import type { MenuProps } from 'antd';
 import {
   Alert,
@@ -50,6 +50,11 @@ import {
   DeleteConfirmLink,
 } from '@/components/TableActions';
 import {
+  CMDB_CI_STATUS_META,
+  CMDB_CI_STATUS_ORDER,
+} from '@/features/cmdb/meta';
+import { useCmdbStyles } from '@/features/cmdb/styles';
+import {
   type BatchCIsResult,
   batchDeleteCIs,
   batchTransitionCIs,
@@ -72,50 +77,20 @@ import type {
 import { usePermissions } from '@/services/system/permissions';
 import { saveBlob } from '@/utils/download';
 import { useEnumText, useT, useValueEnum } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { toTableResult } from '@/utils/table';
 import { CIForm } from '../components/CIForm';
 import { CISelect } from '../components/CISelect';
 import { ImportModal } from '../components/ImportModal';
-import {
-  CMDB_ANY_MODEL,
-  CMDB_CI_STATUS_META,
-  CMDB_CI_STATUS_ORDER,
-} from '../components/meta';
 import { OwnerSelect } from '../components/OwnerSelect';
 import { SavedViews } from '../components/SavedViews';
 import { useAttrColumns } from '../components/schema';
-import { useCmdbStyles } from '../components/styles';
 import { useCatalog } from '../components/useCatalog';
+import { runBatch } from './runBatch';
+import { useCIFilters } from './useCIFilters';
 
-/**
- * 每次提交的条数。后端单次上限 100，但逐条执行、受请求超时约束，
- * 小批次提交可保证每个请求都在超时内返回逐条结果。
- */
-const BATCH_CHUNK = 20;
-
-/**
- * 分批顺序提交并合并结果。某一批整体失败（网络 / 超时）时不抛出：已完成批次的结果保留，
- * 该批及之后的条目标记为未处理，由调用方统一汇报。
- */
-async function runBatch(
-  ids: string[],
-  call: (chunk: string[]) => Promise<BatchCIsResult>,
-  notProcessed: string,
-): Promise<NonNullable<BatchCIsResult['results']>> {
-  const out: NonNullable<BatchCIsResult['results']> = [];
-  for (let i = 0; i < ids.length; i += BATCH_CHUNK) {
-    try {
-      const { results } = await call(ids.slice(i, i + BATCH_CHUNK));
-      out.push(...(results ?? []));
-    } catch {
-      for (const id of ids.slice(i)) {
-        out.push({ id, ok: false, message: notProcessed });
-      }
-      break;
-    }
-  }
-  return out;
-}
+const NO_FIELDS: CmdbField[] = [];
+const NO_REL_TYPES: CmdbRelationType[] = [];
 
 const QUALITY_ISSUE_KEYS: readonly CmdbQualityIssue[] = [
   'missing_required',
@@ -124,9 +99,6 @@ const QUALITY_ISSUE_KEYS: readonly CmdbQualityIssue[] = [
   'stale',
   'outdated',
 ];
-
-/** 可做等值筛选的字段类型（后端按 attrs ->> code 文本比较，均成立） */
-const FILTERABLE_TYPES = ['string', 'ip', 'enum', 'int', 'float', 'bool'];
 
 const CIListPage: React.FC = () => {
   const t = useT();
@@ -153,8 +125,16 @@ const CIListPage: React.FC = () => {
       ? (v as CmdbQualityIssue)
       : undefined;
   });
-  const [fields, setFields] = useState<CmdbField[]>([]);
-  const [relTypes, setRelTypes] = useState<CmdbRelationType[]>([]);
+  // 切换类型：拉取字段定义，表格列与筛选条件随之变化
+  // 模型编码进 queryKey：切换后新模型的字段到达前为空，旧模型的字段不会驱动新模型的列与表单
+  const { data: modelDetail } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['cmdb', 'ci-list', 'model', activeCode],
+    enabled: !!activeCode,
+    queryFn: () => getModel(activeCode ?? ''),
+  });
+  const fields = modelDetail?.fields ?? NO_FIELDS;
+  const relTypes = modelDetail?.relationTypes ?? NO_REL_TYPES;
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [batchOpen, setBatchOpen] = useState(false);
   const [batchEditOpen, setBatchEditOpen] = useState(false);
@@ -191,25 +171,6 @@ const CIListPage: React.FC = () => {
       selectModel(enabled[0].code);
     }
   }, [loading, enabled, activeCode, selectModel]);
-
-  // 切换类型：拉取字段定义，表格列与筛选条件随之变化
-  // 快速切换模型时只采纳当前模型的响应（否则旧模型的字段会驱动新模型的列与表单）
-  useEffect(() => {
-    if (!activeCode) return;
-    let cancelled = false;
-    setFields([]);
-    setRelTypes([]);
-    getModel(activeCode)
-      .then((detail) => {
-        if (cancelled) return;
-        setFields(detail.fields);
-        setRelTypes(detail.relationTypes);
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [activeCode]);
 
   // 导出当前类型（随当前筛选，与列表一致）为 CSV/JSON 并触发下载
   const onExport = async (
@@ -286,106 +247,13 @@ const CIListPage: React.FC = () => {
     return items;
   }, [favorites, groups, visibleModels, t, styles]);
 
-  // 适用于当前类型的关系方向：值 = 类型:方向，标签 = 正向/反向名称
-  const relationOptions = useMemo(
-    () =>
-      relTypes.flatMap((rt) => {
-        const out: { label: string; value: string; target: string }[] = [];
-        if (rt.srcModel === CMDB_ANY_MODEL || rt.srcModel === activeCode) {
-          out.push({
-            label: rt.forwardName,
-            value: `${rt.code}:outgoing`,
-            target: rt.dstModel,
-          });
-        }
-        if (rt.dstModel === CMDB_ANY_MODEL || rt.dstModel === activeCode) {
-          out.push({
-            label: rt.backwardName,
-            value: `${rt.code}:incoming`,
-            target: rt.srcModel,
-          });
-        }
-        return out;
-      }),
-    [relTypes, activeCode],
-  );
-  const relationValueEnum = useMemo(
-    () =>
-      Object.fromEntries(
-        relationOptions.map((o) => [o.value, { text: o.label }]),
-      ),
-    [relationOptions],
-  );
-  const splitRelation = (value?: string) => {
-    if (!value) return undefined;
-    const [relType, relDirection] = value.split(':');
-    return { relType, relDirection: relDirection as CmdbDirection };
-  };
-
-  // 搜索表单值 → 列表 / 导出共用的筛选条件（属性等值 attr_<code> → attrs.<code>；关联条件）
-  const buildFilters = (params: Record<string, unknown>) => {
-    const rel = splitRelation(params.relation as string | undefined);
-    const mode = (params.relMode as string | undefined) ?? 'any';
-    const attrs: Record<string, unknown> = {};
-    for (const f of fields) {
-      const value = params[`attr_${f.code}`];
-      if (value !== undefined && value !== null && value !== '') {
-        attrs[f.code] = value;
-      }
-    }
-    return {
-      keyword: (params.keyword as string) || undefined,
-      status: (params.status as CmdbCIStatus) || undefined,
-      env: (params.env as string) || undefined,
-      tag: (params.tag as string) || undefined,
-      owner: (params.owner as string) || undefined,
-      attrs: Object.keys(attrs).length > 0 ? attrs : undefined,
-      ...(rel
-        ? {
-            relType: rel.relType,
-            relDirection: rel.relDirection,
-            relNone: mode === 'none' || undefined,
-            relTargetId:
-              mode === 'target'
-                ? (params.relTargetId as string | undefined) || undefined
-                : undefined,
-          }
-        : {}),
-    };
-  };
-
-  // 属性等值筛选列（按字段类型选择控件；提交时收集为 attrs）
-  const attrFilterColumns = useMemo<ProColumns<CmdbCI>[]>(
-    () =>
-      fields
-        .filter((f) => !f.deprecated && FILTERABLE_TYPES.includes(f.type))
-        .map((f) => ({
-          title: f.name,
-          dataIndex: `attr_${f.code}`,
-          hideInTable: true,
-          ...(f.type === 'enum'
-            ? {
-                valueType: 'select' as const,
-                valueEnum: Object.fromEntries(
-                  (f.enumValues ?? []).map((v) => [
-                    v,
-                    { text: f.enumLabels?.[v] ?? v },
-                  ]),
-                ),
-              }
-            : {}),
-          ...(f.type === 'bool'
-            ? {
-                valueType: 'select' as const,
-                valueEnum: {
-                  true: { text: 'true' },
-                  false: { text: 'false' },
-                },
-              }
-            : {}),
-        })),
-    [fields],
-  );
+  const {
+    relationOptions,
+    relationValueEnum,
+    splitRelation,
+    buildFilters,
+    attrFilterColumns,
+  } = useCIFilters(fields, relTypes, activeCode);
 
   // 批量操作结果汇报：全部成功给提示；有失败时列出每条失败的资源与原因
   const reportBatch = (results: NonNullable<BatchCIsResult['results']>) => {

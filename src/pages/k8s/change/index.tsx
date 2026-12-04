@@ -5,7 +5,7 @@
  */
 import type { ActionType, ProColumns } from '@ant-design/pro-components';
 import { ProTable } from '@ant-design/pro-components';
-import { history, useSearchParams } from '@umijs/max';
+import { history, useQuery, useSearchParams } from '@umijs/max';
 import {
   Alert,
   App,
@@ -18,22 +18,24 @@ import {
   Table,
   Tag,
   Typography,
+  theme,
 } from 'antd';
 import type React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { RouteTabsPage } from '@/components/RouteTabs';
 import SectionTitle from '@/components/SectionTitle';
 import { ConfirmLink } from '@/components/TableActions';
+import { formatTime } from '@/features/k8s/cells';
+import { kindTextId } from '@/features/k8s/meta';
 import type { ChangeItem, K8sChange } from '@/services/k8s/change';
 import { cancelChange, getChange, listChanges } from '@/services/k8s/change';
 import { useClusterOptions } from '@/services/k8s/useClusterOptions';
 import { usePermissions } from '@/services/system/permissions';
 import type { Translate } from '@/utils/i18n';
 import { t, useT } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { toTableResult } from '@/utils/table';
-import { formatTime } from '../components/cells';
 import { SECURITY_TABS } from '../components/groups';
-import { kindTextId } from '../components/meta';
 import { useK8sStyles } from '../components/styles';
 import { YamlDiff, YamlEditor } from '../components/YamlEditor';
 
@@ -158,19 +160,15 @@ const ChangeDetail: React.FC<{ id: string; onClose: () => void }> = ({
 }) => {
   const t = useT();
   const { styles } = useK8sStyles();
-  const [change, setChange] = useState<K8sChange>();
-
+  const { data: change, isError } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['k8s', 'change', 'detail', id],
+    queryFn: async () => (await getChange(id)).change,
+  });
+  // 读取失败（请求层已提示）：直接关闭抽屉
   useEffect(() => {
-    let cancelled = false;
-    getChange(id)
-      .then((res) => {
-        if (!cancelled) setChange(res.change);
-      })
-      .catch(onClose);
-    return () => {
-      cancelled = true;
-    };
-  }, [id]);
+    if (isError) onClose();
+  }, [isError]);
 
   const params = useMemo(() => {
     if (!change?.params) return '';
@@ -346,6 +344,7 @@ const ChangeDetail: React.FC<{ id: string; onClose: () => void }> = ({
 };
 
 const ChangePage: React.FC = () => {
+  const { token } = theme.useToken();
   const t = useT();
   const { message } = App.useApp();
   const can = usePermissions();
@@ -490,7 +489,7 @@ const ChangePage: React.FC = () => {
         headerTitle={
           // ProTable 把 headerTitle 渲染在 500 字重 / 16px 的标题容器里：
           // 重置回常规字号字重，单选用默认样式（同 ScopeSelects / ResourceTable 的处理）
-          <span style={{ fontSize: 14, fontWeight: 400 }}>
+          <span style={{ fontSize: token.fontSize, fontWeight: 400 }}>
             <Segmented
               value={scope}
               onChange={(value) => setScope(value as 'mine' | 'all')}

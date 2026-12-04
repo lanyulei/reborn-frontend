@@ -8,6 +8,7 @@ import { App, Button, Space, Tag } from 'antd';
 import type React from 'react';
 import { useRef, useState } from 'react';
 import { CreateButton, DeleteConfirmLink } from '@/components/TableActions';
+import { TEMPLATE_STATUS_META } from '@/features/ticket/meta';
 import { usePermissions } from '@/services/system/permissions';
 import { deleteTemplate, listManagedCatalog } from '@/services/ticket';
 import type {
@@ -16,7 +17,6 @@ import type {
   TicketTemplate,
 } from '@/services/ticket/typings';
 import { useT, useValueEnum } from '@/utils/i18n';
-import { TEMPLATE_STATUS_META } from '../components/meta';
 import { CategoryDrawer } from './CategoryDrawer';
 import { TemplateDrawer } from './TemplateDrawer';
 

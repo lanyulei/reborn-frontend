@@ -4,13 +4,16 @@
  * - useChannelOptions：渠道选项加载（路由表单选渠道、事件链路页渠道筛选与
  *   名称映射共用），按 biz 范围取数——受限用户逐 biz 拉取后合并，不限用户一次拉取。
  */
-import { useModel } from '@umijs/max';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useModel, useQuery } from '@umijs/max';
+import { useCallback, useId, useMemo } from 'react';
 import { NOTIFY_CHANNEL_TYPE_META } from '@/constants';
 import { useEnumText, useT } from '@/utils/i18n';
 import { listChannels } from './channel';
 import type { NotifyChannel } from './typings';
 import { fetchAllPages } from '@/utils/paging';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
+
+const NO_CHANNELS: NotifyChannel[] = [];
 
 /** 后端缺省业务租户标识（请求不带 biz_id 时服务端落到此值） */
 export const DEFAULT_BIZ_ID = 'default';
@@ -52,9 +55,30 @@ export const useChannelOptions = () => {
   const { restricted, bizIds } = useBizScope();
   const t = useT();
   const channelTypeText = useEnumText(NOTIFY_CHANNEL_TYPE_META);
-  const [channels, setChannels] = useState<NotifyChannel[]>([]);
   // 依赖以稳定字符串表达，避免数组引用变化重复拉取
   const bizKey = bizIds.join(',');
+  // 每个使用方各自取数、互不共用结果（同一页面里有多处使用，共用 key 会被合并成一次请求）
+  const instanceId = useId();
+  // 范围变化时沿用上一份渠道直到新结果返回；失败降级为空（在 queryFn 里接住，
+  // 空结果即这次查询的结果，之后的加载不会把更早的渠道带回来）
+  const { data: channels = NO_CHANNELS } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['notify', 'channel-options', instanceId, restricted, bizKey],
+    queryFn: async () => {
+      // 翻页取全（渠道超过一页时不再被截断）；无权限时静默降级为空
+      const all = (bizId?: string) =>
+        fetchAllPages((page, pageSize) =>
+          listChannels({ page, pageSize, bizId }, { silent: true }),
+        );
+      const queries = restricted
+        ? bizKey.split(',').map((bizId) => all(bizId))
+        : [all()];
+      return Promise.all(queries)
+        .then((results) => results.flat())
+        .catch(() => NO_CHANNELS);
+    },
+    placeholderData: (previous) => previous,
+  });
 
   /** 渠道下拉选项（名称 + 类型，便于同名多渠道区分） */
   const toOption = useCallback(
@@ -67,28 +91,6 @@ export const useChannelOptions = () => {
     }),
     [t, channelTypeText],
   );
-
-  useEffect(() => {
-    let disposed = false;
-    // 翻页取全（渠道超过一页时不再被截断）；无权限时静默降级为空
-    const all = (bizId?: string) =>
-      fetchAllPages((page, pageSize) =>
-        listChannels({ page, pageSize, bizId }, { silent: true }),
-      );
-    const queries = restricted
-      ? bizKey.split(',').map((bizId) => all(bizId))
-      : [all()];
-    Promise.all(queries)
-      .then((results) => {
-        if (!disposed) setChannels(results.flat());
-      })
-      .catch(() => {
-        if (!disposed) setChannels([]);
-      });
-    return () => {
-      disposed = true;
-    };
-  }, [restricted, bizKey]);
 
   return useMemo(
     () => ({

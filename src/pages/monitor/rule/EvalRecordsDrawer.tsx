@@ -5,12 +5,15 @@
  */
 import type { ProColumns } from '@ant-design/pro-components';
 import { ProTable } from '@ant-design/pro-components';
-import { Link } from '@umijs/max';
+import { Link, useQuery } from '@umijs/max';
 import { Alert, Drawer, Table, Tag, Tooltip } from 'antd';
 import { createStyles } from 'antd-style';
 import type React from 'react';
-import { useEffect, useState } from 'react';
 import { SectionTitle } from '@/components/SectionTitle';
+import { formatTime } from '@/features/monitor/format';
+import { EVAL_STATUS_META, EVAL_STEP_META } from '@/features/monitor/meta';
+import { useMonitorStyles } from '@/features/monitor/styles';
+import { LabelTags, SeverityTag } from '@/features/monitor/tags';
 import {
   isIncompleteResult,
   isPartialQuery,
@@ -26,11 +29,8 @@ import type {
   RuleEvalTask,
 } from '@/services/monitor/typings';
 import { useEnumText, useT, useValueEnum } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { timeRangeColumn, toTableResult } from '@/utils/table';
-import { formatTime } from '../components/format';
-import { EVAL_STATUS_META, EVAL_STEP_META } from '../components/meta';
-import { useMonitorStyles } from '../components/styles';
-import { LabelTags, SeverityTag } from '../components/tags';
 
 /** 仅本抽屉生效的样式（不影响其他页面的 QueryFilter） */
 const useStyles = createStyles(({ css }) => ({
@@ -41,6 +41,8 @@ const useStyles = createStyles(({ css }) => ({
     }
   `,
 }));
+
+const NO_TASKS: RuleEvalTask[] = [];
 
 /** 判定记录里不会出现「未评估」 */
 const { 0: _unevaluated, ...RECORD_STATUS_META } = EVAL_STATUS_META;
@@ -54,7 +56,12 @@ export const EvalRecordsDrawer: React.FC<{
   const { styles } = useMonitorStyles();
   const recordStatusEnum = useValueEnum(RECORD_STATUS_META);
   const statusText = useEnumText(EVAL_STATUS_META);
-  const [tasks, setTasks] = useState<RuleEvalTask[]>([]);
+  // 数据源筛选的候选取自规则详情；取不到就没有候选（失败提示由请求层弹出）
+  const { data: tasks = NO_TASKS } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['monitor', 'rule', 'eval-tasks', rule.id],
+    queryFn: async () => (await getRule(rule.id)).rule.evalTasks ?? [],
+  });
   /** 「结果不完整」标记：查询成功但序列被截断 / 数据源只返回了部分结果，没返回的序列保持原状态 */
   const incompleteTag = (
     <Tooltip title={t('pages.monitor.rule.eval.incomplete.tooltip')}>
@@ -63,12 +70,6 @@ export const EvalRecordsDrawer: React.FC<{
       </Tag>
     </Tooltip>
   );
-
-  useEffect(() => {
-    getRule(rule.id)
-      .then((result) => setTasks(result.rule.evalTasks ?? []))
-      .catch(() => undefined);
-  }, [rule.id]);
 
   const columns: ProColumns<RuleEvalRecord>[] = [
     {

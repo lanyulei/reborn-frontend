@@ -5,7 +5,7 @@
 import type { ActionType, ProColumns } from '@ant-design/pro-components';
 import { ProTable } from '@ant-design/pro-components';
 import { Link, useAccess, useSearchParams } from '@umijs/max';
-import { App, Badge, Switch, Tag, Tooltip, Typography } from 'antd';
+import { App, Badge, Switch, Tag, Tooltip, Typography, theme } from 'antd';
 import type React from 'react';
 import { useMemo, useRef, useState } from 'react';
 import { RouteTabsPage } from '@/components/RouteTabs';
@@ -30,6 +30,7 @@ import { CodeText, UpdatedCell } from '../components/tags';
 import { TemplateDrawer } from './TemplateDrawer';
 
 const TemplateList: React.FC = () => {
+  const { token } = theme.useToken();
   const actionRef = useRef<ActionType>(null);
   const { message, modal } = App.useApp();
   const has = usePermissions();
@@ -154,7 +155,7 @@ const TemplateList: React.FC = () => {
           {record.spec.description && (
             <Typography.Text
               type="secondary"
-              style={{ fontSize: 12 }}
+              style={{ fontSize: token.fontSizeSM }}
               ellipsis={{ tooltip: record.spec.description }}
             >
               {record.spec.description}

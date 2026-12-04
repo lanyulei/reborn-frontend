@@ -6,11 +6,11 @@ import { ProTable } from '@ant-design/pro-components';
 import { Modal } from 'antd';
 import type React from 'react';
 import { ENABLED_META } from '@/constants';
+import { SeverityTag } from '@/features/monitor/tags';
 import { listRules } from '@/services/monitor/rule';
 import type { MonitorRule } from '@/services/monitor/typings';
 import { useEnumText, useT } from '@/utils/i18n';
 import { toTableResult } from '@/utils/table';
-import { SeverityTag } from '../components/tags';
 
 export const RulesModal: React.FC<{
   /** 为空即关闭 */

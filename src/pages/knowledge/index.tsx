@@ -8,19 +8,17 @@ import {
   SettingOutlined,
 } from '@ant-design/icons';
 import { PageContainer } from '@ant-design/pro-components';
-import { history, Link, useAccess } from '@umijs/max';
+import { history, Link, useAccess, useQuery } from '@umijs/max';
 import { Button, Card, Col, Empty, Flex, Input, Row, Space, Tag } from 'antd';
 import type React from 'react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { askAssistant } from '@/components/GlobalChat/ask';
-import { StatTile } from '@/pages/monitor/stats/StatTile';
+import { StatTile } from '@/features/monitor/stats/StatTile';
 import { getOverview } from '@/services/knowledge/document';
-import type {
-  KnowledgeDocument,
-  KnowledgeOverview,
-} from '@/services/knowledge/typings';
+import type { KnowledgeDocument } from '@/services/knowledge/typings';
 import { formatTime } from '@/utils/format';
 import { useEnumText, useT } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { DOC_STATUS_META, docPath } from './components/meta';
 import { useKnowledgeStyles } from './components/styles';
 
@@ -72,17 +70,13 @@ const KnowledgeHome: React.FC = () => {
   const t = useT();
   const access = useAccess();
   const { styles } = useKnowledgeStyles();
-  const [overview, setOverview] = useState<KnowledgeOverview>();
-  const [loading, setLoading] = useState(false);
+  // 概览取不到时各块按空数据展示（失败提示由请求层弹出）
+  const { data: overview, isFetching: loading } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['knowledge', 'home', 'overview'],
+    queryFn: () => getOverview(),
+  });
   const [query, setQuery] = useState('');
-
-  useEffect(() => {
-    setLoading(true);
-    getOverview()
-      .then(setOverview)
-      .catch(() => setOverview(undefined))
-      .finally(() => setLoading(false));
-  }, []);
 
   const goSearch = (q: string) => {
     const text = q.trim();

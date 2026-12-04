@@ -13,8 +13,9 @@ import type React from 'react';
 import { useRef, useState } from 'react';
 import { CreateButton, DeleteConfirmLink } from '@/components/TableActions';
 import { ENABLED_META } from '@/constants';
-import { SEVERITY_META } from '@/pages/incident/components/meta';
-import { useIncidentStyles } from '@/pages/incident/components/styles';
+import { num } from '@/features/agent/meta';
+import { SEVERITY_META } from '@/features/incident/meta';
+import { useIncidentStyles } from '@/features/incident/styles';
 import {
   deleteProfile,
   getProfile,
@@ -28,7 +29,6 @@ import { usePermissions } from '@/services/system/permissions';
 import { formatTime } from '@/utils/format';
 import { useEnumText, useFormRules, useT, useValueEnum } from '@/utils/i18n';
 import { parseBoolParam, toTableResult } from '@/utils/table';
-import { num } from '../components/meta';
 import { ProfileDrawer } from './ProfileDrawer';
 
 const ProfileList: React.FC = () => {

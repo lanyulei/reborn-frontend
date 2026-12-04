@@ -9,9 +9,10 @@ import {
   ProFormCheckbox,
   ProFormText,
 } from '@ant-design/pro-components';
+import { useQuery } from '@umijs/max';
 import { App, Button, Dropdown, type MenuProps, Select, Tag } from 'antd';
 import type React from 'react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
   createAlertView,
   deleteAlertView,
@@ -24,6 +25,7 @@ import type {
 } from '@/services/monitor/typings';
 import { usePermissions } from '@/services/system/permissions';
 import { useFormRules, useT } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { ALERT_LIMITS } from './meta';
 
 /** 当前的聚合方式与筛选条件；by 为空 = 没有选聚合方式（不能保存） */
@@ -31,6 +33,8 @@ export interface CurrentView {
   by?: string;
   filters: AlertViewFilter;
 }
+
+const NO_VIEWS: MonitorAlertView[] = [];
 
 export const AlertViewBar: React.FC<{
   isAdmin: boolean;
@@ -54,21 +58,19 @@ export const AlertViewBar: React.FC<{
   const has = usePermissions();
   const rules = useFormRules();
   const { message, modal } = App.useApp();
-  const [views, setViews] = useState<MonitorAlertView[]>([]);
   // create = 另存为新视图；update = 用当前条件覆盖正在套用的视图
   const [saving, setSaving] = useState<'create' | 'update'>();
 
+  const { data, isError, refetch } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['monitor', 'alert', 'views'],
+    queryFn: async () => (await listAlertViews()).items ?? [],
+  });
+  // 视图只是快捷方式：取不到就当没有，不打扰
+  const views = isError ? NO_VIEWS : (data ?? NO_VIEWS);
   const reload = useCallback(async () => {
-    try {
-      setViews((await listAlertViews()).items ?? []);
-    } catch {
-      // 视图只是快捷方式：取不到就当没有，不打扰
-      setViews([]);
-    }
-  }, []);
-  useEffect(() => {
-    void reload();
-  }, [reload]);
+    await refetch();
+  }, [refetch]);
 
   const active = views.find((view) => view.id === activeId);
   const canSave = has('monitor.alert.view');

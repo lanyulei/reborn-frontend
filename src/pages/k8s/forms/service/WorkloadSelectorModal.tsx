@@ -1,9 +1,11 @@
 import { AppstoreOutlined } from '@ant-design/icons';
+import { useQuery } from '@umijs/max';
 import { Button, Empty, Modal, Spin } from 'antd';
 import { createStyles } from 'antd-style';
 import { useEffect, useMemo, useState } from 'react';
 import { useT } from '@/utils/i18n';
-import { fetchObject, GVRS, listRows } from '../shared/kube';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
+import { fetchObject, GVRS, listRows, useActiveRound } from '../shared/kube';
 import SegmentedTabs from '../shared/SegmentedTabs';
 import { getWorkloadSelectorDetail } from './helpers';
 import type { WorkloadSelectorItem, WorkloadSelectorType } from './types';
@@ -75,6 +77,8 @@ const useStyles = createStyles(({ token }) => ({
   },
 }));
 
+const NO_ITEMS: WorkloadSelectorItem[] = [];
+
 type WorkloadSelectorModalProps = {
   clusterId: string;
   /** 确认时是否读取所选工作负载的标签、选择器与容器端口（只需要名称时关掉） */
@@ -115,9 +119,7 @@ const WorkloadSelectorModal = ({
   const [activeType, setActiveType] = useState<WorkloadSelectorType>(
     enabledTabs[0].value,
   );
-  const [loading, setLoading] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  const [items, setItems] = useState<WorkloadSelectorItem[]>([]);
   const [selected, setSelected] = useState<WorkloadSelectorItem>();
 
   useEffect(() => {
@@ -129,38 +131,40 @@ const WorkloadSelectorModal = ({
     setSelected(undefined);
   }, [enabledTabs, open]);
 
+  // 打开期间类型 / 命名空间变化：已选项作废
   useEffect(() => {
     if (!open) {
       return;
     }
 
-    let ignore = false;
-    setLoading(true);
     setSelected(undefined);
-    setItems([]);
-    listRows(clusterId, WORKLOAD_GVRS[activeType], namespace)
-      .then((rows) => {
-        if (!ignore) {
-          setItems(
-            rows.map((row) => ({
-              id: row.uid || `${row.namespace}-${row.name}`,
-              name: row.name,
-              namespace: row.namespace,
-              type: activeType,
-            })),
-          );
-        }
-      })
-      .finally(() => {
-        if (!ignore) {
-          setLoading(false);
-        }
-      });
-
-    return () => {
-      ignore = true;
-    };
   }, [activeType, clusterId, namespace, open]);
+
+  // 每次打开都重新读取（轮次进 queryKey）；切换类型 / 命名空间时列表先清空
+  const openRound = useActiveRound(open);
+  const { data: items = NO_ITEMS, isFetching: loading } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: [
+      'k8s',
+      'forms',
+      'workload-selector',
+      'items',
+      clusterId,
+      namespace,
+      activeType,
+      openRound,
+    ],
+    enabled: open,
+    queryFn: async (): Promise<WorkloadSelectorItem[]> =>
+      (await listRows(clusterId, WORKLOAD_GVRS[activeType], namespace)).map(
+        (row) => ({
+          id: row.uid || `${row.namespace}-${row.name}`,
+          name: row.name,
+          namespace: row.namespace,
+          type: activeType,
+        }),
+      ),
+  });
 
   // 列表行不含对象内容：确认时再读取所选工作负载的标签、选择器与容器端口
   const handleOk = async () => {

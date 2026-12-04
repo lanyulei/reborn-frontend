@@ -10,14 +10,14 @@ import { useRef, useState } from 'react';
 import { RouteTabsPage } from '@/components/RouteTabs';
 import { CreateButton, DeleteConfirmLink } from '@/components/TableActions';
 import { ENABLED_META } from '@/constants';
+import { CONFIG_TABS } from '@/features/incident/meta';
+import { useIncidentStyles } from '@/features/incident/styles';
+import { RefName, SeverityTag } from '@/features/incident/tags';
 import { deleteRule, getRule, listRules } from '@/services/incident/config';
 import type { IncidentRule } from '@/services/incident/typings';
 import { usePermissions } from '@/services/system/permissions';
 import { useT, useValueEnum } from '@/utils/i18n';
 import { parseBoolParam, toTableResult } from '@/utils/table';
-import { CONFIG_TABS } from '../components/meta';
-import { useIncidentStyles } from '../components/styles';
-import { RefName, SeverityTag } from '../components/tags';
 import { RuleDrawer } from './RuleDrawer';
 
 const RuleList: React.FC = () => {

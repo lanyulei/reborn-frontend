@@ -202,6 +202,12 @@ export default {
   'pages.incident.setting.agentAutoMaxRunning': 'Agent auto-exec concurrency',
   'pages.incident.setting.agentAutoMaxRunningPerBusiness':
     'Auto-exec concurrency per business',
+  'pages.incident.setting.agentAutoCooldownMHint':
+    'If the same playbook step already ran automatically on the same resource within this time, it goes to manual confirmation',
+  'pages.incident.setting.agentAutoMaxRunningHint':
+    'Suggestions auto-executing at once, globally; beyond this, new ones go to manual confirmation',
+  'pages.incident.setting.agentAutoMaxRunningPerBusinessHint':
+    'Suggestions auto-executing at once per business; beyond this, they go to manual confirmation',
 
   'pages.agent.stats.allProfiles': 'All profiles',
   'pages.agent.stats.range.days': 'Last {n} days',

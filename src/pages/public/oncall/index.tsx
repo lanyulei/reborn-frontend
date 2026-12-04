@@ -6,77 +6,71 @@
  * 匿名页面：不依赖登录态，请求不走 authRequest（不触发刷新令牌 / 跳转登录）。
  */
 import { CalendarOutlined } from '@ant-design/icons';
-import { Helmet, useParams, useSearchParams } from '@umijs/max';
+import { Helmet, useParams, useQuery, useSearchParams } from '@umijs/max';
 import { Button, Result, Select, Tag } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import type React from 'react';
 import { useEffect, useMemo, useState } from 'react';
-import { MonthCalendar } from '@/pages/oncall/components/MonthCalendar';
-import { ONCALL_SCOPE_TYPE_META } from '@/pages/oncall/components/meta';
-import { useOncallStyles } from '@/pages/oncall/components/styles';
+import { MonthCalendar } from '@/features/oncall/MonthCalendar';
+import { ONCALL_SCOPE_TYPE_META } from '@/features/oncall/meta';
+import { useOncallStyles } from '@/features/oncall/styles';
 import {
   browserTimezone,
   monthQueryRange,
-} from '@/pages/oncall/components/time';
+} from '@/features/oncall/time';
 import { getPublicCalendar } from '@/services/oncall/share';
-import type {
-  OncallPublicCalendar,
-  OncallPublicShift,
-} from '@/services/oncall/typings';
+import type { OncallPublicShift } from '@/services/oncall/typings';
 import { useT } from '@/utils/i18n';
-
-type LoadState = 'loading' | 'ok' | 'invalid' | 'error';
+import { PAGE_QUERY_OPTIONS, useLastDefined } from '@/utils/query';
 
 const PublicOncallCalendar: React.FC = () => {
   const { token = '' } = useParams<{ token: string }>();
   const t = useT();
   const { styles } = useOncallStyles();
   const [month, setMonth] = useState<Dayjs>(() => dayjs());
-  const [calendar, setCalendar] = useState<OncallPublicCalendar | null>(null);
-  const [state, setState] = useState<LoadState>('loading');
-  const [loading, setLoading] = useState(false);
-  const [retry, setRetry] = useState(0);
   const [searchParams, setSearchParams] = useSearchParams();
   // 见过的值班表名（翻到没有某张表排班的月份时，下拉里仍保留它）
   const [scheduleNames, setScheduleNames] = useState<string[]>([]);
 
   const monthKey = month.format('YYYY-MM');
+  const {
+    data,
+    error,
+    isError,
+    isFetching: loading,
+    refetch,
+  } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['public', 'oncall-calendar', token, monthKey],
+    queryFn: () => getPublicCalendar(token, monthQueryRange(month)),
+  });
+  // 页面上展示最近一次成功取到的月历：翻月期间、翻月失败时都沿用它
+  const calendar = useLastDefined(data);
   useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    getPublicCalendar(token, monthQueryRange(month))
-      .then((result) => {
-        if (cancelled) return;
-        setCalendar(result);
-        setState('ok');
-        if (result.scopeType === 1) {
-          setScheduleNames((prev) => {
-            const names = new Set(prev);
-            for (const item of result.items ?? []) {
-              if (item.scheduleName) names.add(item.scheduleName);
-            }
-            return names.size === prev.length ? prev : [...names].sort();
-          });
-        }
-      })
-      .catch((error: unknown) => {
-        if (cancelled) return;
-        const status = (error as { response?: { status?: number } })?.response
-          ?.status;
-        // 4xx：地址无效 / 过期 / 作废（后端统一 404，令牌格式不对为 400）
-        setState(
-          status !== undefined && status >= 400 && status < 500
-            ? 'invalid'
-            : 'error',
-        );
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [token, monthKey, retry]);
+    if (data?.scopeType !== 1) return;
+    setScheduleNames((prev) => {
+      const names = new Set(prev);
+      for (const item of data.items ?? []) {
+        if (item.scheduleName) names.add(item.scheduleName);
+      }
+      return names.size === prev.length ? prev : [...names].sort();
+    });
+  }, [data]);
+  const status = (error as { response?: { status?: number } } | null)?.response
+    ?.status;
+  // 4xx：地址无效 / 过期 / 作废（后端统一 404，令牌格式不对为 400）
+  // 最近一次请求的结局，加载期间不变：失败后点重试仍停在失败页，直到取到数据
+  const settled = useLastDefined(
+    isError
+      ? status !== undefined && status >= 400 && status < 500
+        ? 'invalid'
+        : 'error'
+      : data
+        ? 'ok'
+        : undefined,
+  );
+  const invalid = settled === 'invalid';
+  const failed = settled === 'error';
 
   // 分组范围：一次只展示一张值班表（只有一张时也显示选择框，标明是哪张表）
   const picking = calendar?.scopeType === 1 && scheduleNames.length > 0;
@@ -105,7 +99,7 @@ const PublicOncallCalendar: React.FC = () => {
 
   const title = calendar?.title || t('pages.oncall.public.title');
 
-  if (state === 'invalid') {
+  if (invalid) {
     return (
       <div className={styles.publicPage}>
         <Helmet>
@@ -120,7 +114,7 @@ const PublicOncallCalendar: React.FC = () => {
     );
   }
 
-  if (state === 'error' && !calendar) {
+  if (failed && !calendar) {
     return (
       <div className={styles.publicPage}>
         <Helmet>
@@ -130,7 +124,7 @@ const PublicOncallCalendar: React.FC = () => {
           status="warning"
           title={t('pages.oncall.public.error.title')}
           extra={
-            <Button type="primary" onClick={() => setRetry((n) => n + 1)}>
+            <Button type="primary" onClick={() => void refetch()}>
               {t('pages.oncall.public.error.retry')}
             </Button>
           }

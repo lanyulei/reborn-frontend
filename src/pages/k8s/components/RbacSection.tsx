@@ -3,13 +3,16 @@
  * RoleBinding / ClusterRoleBinding 的角色引用、授权主体与风险评级（会去取所引用角色的规则，取不到则只按角色名与主体判断）。
  * 风险评级在浏览器里按对象内容计算（规则见 forms/role/risk.ts），只是提示，不参与任何判定。
  */
+import { useQuery } from '@umijs/max';
 import { Table, Tag, Tooltip } from 'antd';
 import type React from 'react';
-import { useEffect, useState } from 'react';
 import SectionTitle from '@/components/SectionTitle';
+import { TextList } from '@/features/k8s/cells';
+import { GVRS, sameGVR } from '@/features/k8s/meta';
 import { getObject } from '@/services/k8s/resource';
 import type { GVR, K8sObject } from '@/services/k8s/typings';
 import { useT } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS, useLastDefined } from '@/utils/query';
 import {
   analyzeRbacBindingRisk,
   analyzeRbacRoleRisk,
@@ -21,8 +24,6 @@ import {
   type RbacSubject,
   RISK_LEVEL_TEXT_ID,
 } from '../forms/role/risk';
-import { TextList } from './cells';
-import { GVRS, sameGVR } from './meta';
 
 const RISK_COLOR: Record<RbacRiskLevel, string> = {
   Critical: 'error',
@@ -122,36 +123,37 @@ export const RbacSection: React.FC<{
     sameGVR(gvr, GVRS.roleBinding) || sameGVR(gvr, GVRS.clusterRoleBinding);
   const roleRef = (object.roleRef ?? {}) as { kind?: string; name?: string };
   const namespace = object.metadata?.namespace;
-  const [refRules, setRefRules] = useState<RbacPolicyRule[]>();
 
   // 绑定：取所引用角色的规则（无权限或角色不存在时取不到，风险只按角色名与主体判断）
-  useEffect(() => {
-    if (!binding || !roleRef.name) return;
-    let cancelled = false;
-    const clusterRole = roleRef.kind === 'ClusterRole';
-    getObject(
+  const refRulesQuery = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: [
+      'k8s',
+      'rbac-ref-rules',
       clusterId,
-      {
-        ...(clusterRole ? GVRS.clusterRole : GVRS.role),
-        namespace: clusterRole ? undefined : namespace,
-        name: roleRef.name,
-      },
-      { silent: true },
-    )
-      .then((res) => {
-        if (!cancelled) {
-          setRefRules(
-            Array.isArray(res.object.rules)
-              ? (res.object.rules as RbacPolicyRule[])
-              : [],
-          );
-        }
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [binding, clusterId, namespace, roleRef.kind, roleRef.name]);
+      namespace,
+      roleRef.kind,
+      roleRef.name,
+    ],
+    queryFn: async () => {
+      const clusterRole = roleRef.kind === 'ClusterRole';
+      const res = await getObject(
+        clusterId,
+        {
+          ...(clusterRole ? GVRS.clusterRole : GVRS.role),
+          namespace: clusterRole ? undefined : namespace,
+          name: roleRef.name,
+        },
+        { silent: true },
+      );
+      return Array.isArray(res.object.rules)
+        ? (res.object.rules as RbacPolicyRule[])
+        : [];
+    },
+    enabled: binding && !!roleRef.name,
+  });
+  // 取不到时沿用已取到的规则
+  const refRules = useLastDefined(refRulesQuery.data);
 
   if (!binding) {
     const rules = Array.isArray(object.rules)

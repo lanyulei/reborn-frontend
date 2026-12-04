@@ -8,6 +8,13 @@ import { history } from '@umijs/max';
 import { Tag } from 'antd';
 import type React from 'react';
 import { useRef } from 'react';
+import {
+  PriorityTag,
+  TICKET_PRIORITY_META,
+  TICKET_PRIORITY_ORDER,
+  TICKET_STATUS_META,
+  ticketSla,
+} from '@/features/ticket/meta';
 import { listManagedCatalog, listTickets } from '@/services/ticket';
 import type {
   Ticket,
@@ -16,13 +23,6 @@ import type {
 } from '@/services/ticket/typings';
 import { useOptions, useT, useValueEnum } from '@/utils/i18n';
 import { toTableResult } from '@/utils/table';
-import {
-  PriorityTag,
-  TICKET_PRIORITY_META,
-  TICKET_PRIORITY_ORDER,
-  TICKET_STATUS_META,
-  ticketSla,
-} from '../components/meta';
 
 const AllTickets: React.FC = () => {
   const actionRef = useRef<ActionType>(null);

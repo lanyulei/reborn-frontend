@@ -3,7 +3,7 @@
  * 只有部分命名空间授权的用户只看到这些命名空间与集群级的发现项。
  */
 import { PlayCircleOutlined } from '@ant-design/icons';
-import { Link, useSearchParams } from '@umijs/max';
+import { Link, useQuery, useQueryClient, useSearchParams } from '@umijs/max';
 import {
   Alert,
   App,
@@ -20,7 +20,9 @@ import {
 } from 'antd';
 import { createStyles } from 'antd-style';
 import type React from 'react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef } from 'react';
+import { formatTime } from '@/features/k8s/cells';
+import { kindPath, useKindName } from '@/features/k8s/meta';
 import {
   getInspectionRun,
   type InspectionFinding,
@@ -30,10 +32,9 @@ import {
 } from '@/services/k8s/governance';
 import { usePermissions } from '@/services/system/permissions';
 import { useT } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { usePageVisible } from '@/utils/usePageVisible';
-import { formatTime } from '../components/cells';
 import { OPS_TABS } from '../components/groups';
-import { kindPath, useKindName } from '../components/meta';
 import { K8sPage, ScopeSelects, useK8sScope } from '../components/scope';
 import { useK8sStyles } from '../components/styles';
 
@@ -103,6 +104,7 @@ const SEVERITY_COLOR: Record<number, string> = {
 };
 
 const RUNNING = new Set([1, 2]);
+const NO_RUNS: InspectionRun[] = [];
 
 /** 得分趋势：最近若干次巡检的得分折线（单系列，颜色取主题主色） */
 const ScoreTrend: React.FC<{ runs: InspectionRun[]; color: string }> = ({
@@ -146,54 +148,44 @@ const Inspection: React.FC = () => {
   const { styles: k8sStyles } = useK8sStyles();
   const { clusterId, cluster } = useK8sScope();
   const [params, setParams] = useSearchParams();
-  const [runs, setRuns] = useState<InspectionRun[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [detail, setDetail] = useState<{
-    run: InspectionRun;
-    findings: InspectionFinding[];
-    scoped: boolean;
-  }>();
-  const [detailLoading, setDetailLoading] = useState(false);
+  const queryClient = useQueryClient();
   const selected = params.get('run') ?? '';
 
-  /** 请求序号：只采纳最后一次请求的结果（切换集群 / 卸载后丢弃在途结果） */
-  const seq = useRef(0);
-  const loadRuns = useCallback(
-    async (silent?: boolean) => {
-      const id = ++seq.current;
-      try {
-        const res = await listInspectionRuns(
-          { clusterId, page: 1, pageSize: 30 },
-          { silent },
-        );
-        if (id !== seq.current) return;
-        setRuns(res.items ?? []);
-      } catch {
-        // 失败已由请求层提示
-      } finally {
-        if (id === seq.current) setLoading(false);
-      }
+  /** 最近一次取到的巡检记录：加载失败（含切换集群后失败）时继续显示 */
+  const lastRuns = useRef<InspectionRun[]>(NO_RUNS);
+  const runsKey = ['k8s', 'inspection', 'runs', clusterId];
+  const runsQuery = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: runsKey,
+    queryFn: async () => {
+      // 进入页面 / 切换集群后的第一次加载失败要提示；之后的轮询与操作后的刷新静默
+      const state = queryClient.getQueryState(runsKey);
+      const silent =
+        !!state && state.dataUpdateCount + state.errorUpdateCount > 0;
+      const res = await listInspectionRuns(
+        { clusterId, page: 1, pageSize: 30 },
+        { silent },
+      );
+      return res.items ?? [];
     },
-    [clusterId],
-  );
-  useEffect(() => {
-    setLoading(true);
-    void loadRuns();
-    return () => {
-      seq.current += 1;
-    };
-  }, [loadRuns]);
-
-  // 有待执行 / 执行中的巡检时轮询，直到结束；后台标签页不轮询，恢复可见时刷新一次
-  const busy = runs.some((r) => RUNNING.has(r.status ?? 0));
-  const pageVisible = usePageVisible(() => {
-    if (busy) void loadRuns(true);
+    // 页面上显示的记录里有待执行 / 执行中的巡检时轮询，直到结束；后台标签页不轮询（react-query 自带），恢复可见时刷新一次
+    refetchInterval: (query) =>
+      (query.state.data ?? lastRuns.current).some((r) =>
+        RUNNING.has(r.status ?? 0),
+      )
+        ? 4000
+        : false,
   });
-  useEffect(() => {
-    if (!busy || !pageVisible) return;
-    const timer = setInterval(() => void loadRuns(true), 4000);
-    return () => clearInterval(timer);
-  }, [busy, pageVisible, loadRuns]);
+  if (runsQuery.data) lastRuns.current = runsQuery.data;
+  const runs = lastRuns.current;
+  // 只有进入页面 / 切换集群后的第一次加载整页转圈
+  const loading = !runsQuery.isFetched;
+  const reloadRuns = runsQuery.refetch;
+
+  const busy = runs.some((r) => RUNNING.has(r.status ?? 0));
+  usePageVisible(() => {
+    if (busy) void reloadRuns();
+  });
 
   const current = useMemo(
     () =>
@@ -208,33 +200,27 @@ const Inspection: React.FC = () => {
     return done[done.findIndex((r) => r.id === current.id) + 1];
   }, [runs, current]);
 
-  const currentId = current?.id;
-  const currentStatus = current?.status;
-  useEffect(() => {
-    if (!currentId || currentStatus !== 3) {
-      setDetail(undefined);
-      return;
-    }
-    let cancelled = false;
-    setDetailLoading(true);
-    getInspectionRun(currentId)
-      .then((res) => {
-        if (!cancelled) {
-          setDetail({
-            run: res.run,
-            findings: res.findings ?? [],
-            scoped: Boolean(res.scoped),
-          });
-        }
-      })
-      .catch(() => undefined)
-      .finally(() => {
-        if (!cancelled) setDetailLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [currentId, currentStatus]);
+  // 只有已完成的巡检才有发现项
+  const doneId = current?.status === 3 ? current.id : undefined;
+  const detailQuery = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['k8s', 'inspection', 'run', doneId],
+    queryFn: async () => {
+      const res = await getInspectionRun(doneId ?? '');
+      return {
+        run: res.run,
+        findings: res.findings ?? [],
+        scoped: Boolean(res.scoped),
+      };
+    },
+    enabled: !!doneId,
+  });
+  // 读取失败时保留上一条记录的发现项；选中的记录没有发现项（未完成 / 没有记录）时清空
+  const lastDetail = useRef<typeof detailQuery.data>(undefined);
+  if (!doneId) lastDetail.current = undefined;
+  else if (detailQuery.data) lastDetail.current = detailQuery.data;
+  const detail = lastDetail.current;
+  const detailLoading = !!doneId && detailQuery.isFetching;
 
   const start = () =>
     modal.confirm({
@@ -245,7 +231,7 @@ const Inspection: React.FC = () => {
       onOk: async () => {
         await runInspection(clusterId);
         message.success(t('pages.k8s.inspection.run.started'));
-        await loadRuns(true);
+        await reloadRuns();
       },
     });
 

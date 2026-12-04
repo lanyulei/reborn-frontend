@@ -119,6 +119,13 @@ export default {
   'pages.cmdb.ci.models.title': 'Models',
   'pages.cmdb.ci.models.empty': 'Create a model first',
   'pages.cmdb.ci.create.title': 'New {model}',
+  'pages.cmdb.ci.preview.title': 'Form preview · {model}',
+  'pages.cmdb.ci.preview.validate': 'Validate',
+  'pages.cmdb.ci.preview.close': 'Close',
+  'pages.cmdb.ci.preview.passed':
+    'Validation passed. Nothing is saved in preview',
+  'pages.cmdb.ci.preview.hint':
+    'The form for creating a {model}. Try it and validate; nothing is saved, and owner and reference fields have no options.',
   'pages.cmdb.ci.edit.title': 'Edit resource: {name}',
   'pages.cmdb.ci.search.placeholder': 'Name / external ID',
   'pages.cmdb.ci.column.name': 'Name',
@@ -462,6 +469,7 @@ export default {
   'pages.cmdb.modelDetail.tab.layout': 'Detail layout',
   'pages.cmdb.modelDetail.fields.add': 'New field',
   'pages.cmdb.modelDetail.fields.addGroup': 'New group',
+  'pages.cmdb.modelDetail.fields.preview': 'Preview form',
   'pages.cmdb.modelDetail.fields.defaultGroup': 'Default group',
   'pages.cmdb.modelDetail.fields.otherGroup': 'Others',
   'pages.cmdb.modelDetail.fields.empty': 'No fields yet',

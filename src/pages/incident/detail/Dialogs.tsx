@@ -10,16 +10,30 @@ import {
   ProFormText,
   ProFormTextArea,
 } from '@ant-design/pro-components';
-import { Alert, App, Form, Select } from 'antd';
+import { Alert, App, Form } from 'antd';
 import dayjs from 'dayjs';
 import type React from 'react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { UserSelect } from '@/components/UserSelect';
+import {
+  fetchCIs,
+  fetchIncidentUsers,
+  refsToKnown,
+  useIncidentOptions,
+} from '@/features/incident/hooks';
+import { IncidentSearchSelect } from '@/features/incident/IncidentSearchSelect';
+import {
+  INCIDENT_LIMITS,
+  RELATION_META,
+  RELATION_ORDER,
+  SEVERITY_META,
+  SEVERITY_ORDER,
+} from '@/features/incident/meta';
 import {
   TICKET_PRIORITY_DEFAULT,
   TICKET_PRIORITY_META,
   TICKET_PRIORITY_ORDER,
-} from '@/pages/ticket/components/meta';
+} from '@/features/ticket/meta';
 import {
   assignCommander,
   attachAlerts,
@@ -27,7 +41,6 @@ import {
   createIncidentTicket,
   markChange,
   mergeIncident,
-  searchIncidents,
   transitionIncident,
   updateIncident,
   updateMembers,
@@ -37,24 +50,10 @@ import type {
   Incident,
   IncidentSeverity,
   MemberRole,
-  SimilarIncident,
   TransitionAction,
 } from '@/services/incident/typings';
 import { useFormRules, useOptions, useSubmitter, useT } from '@/utils/i18n';
 import { randomUUID } from '@/utils/uuid';
-import {
-  fetchCIs,
-  fetchIncidentUsers,
-  refsToKnown,
-  useIncidentOptions,
-} from '../components/hooks';
-import {
-  INCIDENT_LIMITS,
-  RELATION_META,
-  RELATION_ORDER,
-  SEVERITY_META,
-  SEVERITY_ORDER,
-} from '../components/meta';
 
 interface DialogProps {
   incident: Incident;
@@ -282,55 +281,6 @@ export const MembersModal: React.FC<DialogProps & { role: MemberRole }> = ({
         />
       </Form.Item>
     </ModalForm>
-  );
-};
-
-/** 故障检索选择器（合并目标 / 关联到故障共用） */
-export const IncidentSearchSelect: React.FC<{
-  value?: string;
-  onChange?: (v?: string) => void;
-  excludeId?: string;
-  placeholder?: string;
-}> = ({ value, onChange, excludeId, placeholder }) => {
-  const t = useT();
-  const [items, setItems] = useState<SimilarIncident[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [keyword, setKeyword] = useState('');
-  useEffect(() => {
-    let cancelled = false;
-    const timer = setTimeout(async () => {
-      setLoading(true);
-      try {
-        const { items: hits } = await searchIncidents(
-          keyword || '*',
-          excludeId,
-          20,
-        );
-        if (!cancelled) setItems(hits ?? []);
-      } catch {
-        if (!cancelled) setItems([]);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    }, 300);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [keyword, excludeId]);
-  return (
-    <Select
-      showSearch={{ filterOption: false, onSearch: setKeyword }}
-      allowClear
-      value={value}
-      loading={loading}
-      placeholder={placeholder ?? t('pages.incident.field.incidentPlaceholder')}
-      onChange={(v) => onChange?.(v)}
-      options={items.map((it) => ({
-        value: it.id,
-        label: `${it.number ?? ''} ${it.title ?? ''}`.trim(),
-      }))}
-    />
   );
 };
 

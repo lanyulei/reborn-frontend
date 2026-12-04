@@ -3,7 +3,7 @@
  * 可选值（单选类型）、填写说明。校验规则与后端一致，表单校验失败后在出错的卡片下方提示原因。
  */
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
-import { Button, Checkbox, Col, Form, Input, Row, Select } from 'antd';
+import { Button, Checkbox, Col, Form, Input, Row, Select, theme } from 'antd';
 import type React from 'react';
 import type { JobParam, JobParamType } from '@/services/job/typings';
 import { type Translate, useOptions, useT } from '@/utils/i18n';
@@ -117,6 +117,7 @@ export const ParamsEditor: React.FC<{
   value?: JobParam[];
   onChange?: (value: JobParam[]) => void;
 }> = ({ value, onChange }) => {
+  const { token } = theme.useToken();
   const t = useT();
   const { styles, cx } = useJobStyles();
   // 表单校验失败后才显示各行的出错原因（避免刚添加的空行立刻标红）
@@ -255,7 +256,11 @@ export const ParamsEditor: React.FC<{
             </Row>
             <div
               className={styles.danger}
-              style={{ minHeight: 8, marginTop: 4, fontSize: 12 }}
+              style={{
+                minHeight: 8,
+                marginTop: 4,
+                fontSize: token.fontSizeSM,
+              }}
             >
               {error}
             </div>

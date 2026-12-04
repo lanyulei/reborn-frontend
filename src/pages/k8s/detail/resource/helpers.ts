@@ -1,4 +1,4 @@
-import { statusLabel } from '../../components/statusText';
+import { statusLabel } from '@/features/k8s/statusText';
 import { getRecordValue, getStringValue } from '../../forms/shared/manifest';
 
 const getArrayValue = (value: unknown) =>

@@ -44,7 +44,7 @@ const useStyles = createStyles(({ token }) => ({
       height: 'auto',
       color: token.colorText,
       fontSize: token.fontSizeSM,
-      fontWeight: 600,
+      fontWeight: 'normal',
       lineHeight: token.lineHeight,
     },
   },

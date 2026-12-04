@@ -4,11 +4,17 @@
  */
 import type { ActionType, ProColumns } from '@ant-design/pro-components';
 import { ProTable } from '@ant-design/pro-components';
+import { useQuery } from '@umijs/max';
 import { App, Button, Checkbox, Drawer, Empty, Modal, Spin, Tag } from 'antd';
 import { createStyles } from 'antd-style';
 import type React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ConfirmLink } from '@/components/TableActions';
+import {
+  type DatasourceOptionsState,
+  useNotifyTargets,
+} from '@/features/monitor/hooks';
+import { VERSION_ACTION_META } from '@/features/monitor/meta';
 import {
   getRule,
   getRuleVersion,
@@ -18,12 +24,8 @@ import {
 import type { MonitorRule, RuleVersion } from '@/services/monitor/typings';
 import { usePermissions } from '@/services/system/permissions';
 import { useT } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { toTableResult } from '@/utils/table';
-import {
-  type DatasourceOptionsState,
-  useNotifyTargets,
-} from '../components/hooks';
-import { VERSION_ACTION_META } from '../components/meta';
 import { useWindowText } from '../components/TimeWindowsEditor';
 import { type SpecField, specFields } from './specFields';
 
@@ -165,11 +167,14 @@ export const VersionsDrawer: React.FC<{
   const [onlyChanged, setOnlyChanged] = useState(true);
 
   // 列表行不带通知对象的显示名：取一次详情补全 ID → 名称
+  const { data: fetched } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['monitor', 'rule', 'versions-current', rule.id],
+    queryFn: async () => (await getRule(rule.id)).rule,
+  });
   useEffect(() => {
-    getRule(rule.id)
-      .then((result) => setCurrent(result.rule))
-      .catch(() => undefined);
-  }, [rule.id]);
+    if (fetched) setCurrent(fetched);
+  }, [fetched]);
 
   const names = useMemo(() => {
     const map = new Map<string, string>();

@@ -1,9 +1,10 @@
 import { PageContainer } from '@ant-design/pro-components';
 import { FormattedMessage, useModel } from '@umijs/max';
-import { Typography } from 'antd';
+import { Typography, theme } from 'antd';
 import React from 'react';
 
 const Home: React.FC = () => {
+  const { token } = theme.useToken();
   const { initialState } = useModel('@@initialState');
   const { currentUser } = initialState ?? {};
 
@@ -16,7 +17,10 @@ const Home: React.FC = () => {
             defaultMessage="欢迎登录 LanYuLei"
           />
         </Typography.Title>
-        <Typography.Text type="secondary" style={{ fontSize: 16 }}>
+        <Typography.Text
+          type="secondary"
+          style={{ fontSize: token.fontSizeLG }}
+        >
           <FormattedMessage
             id="pages.home.welcomeDesc"
             defaultMessage="{name}，您已成功登录，祝您使用愉快！"

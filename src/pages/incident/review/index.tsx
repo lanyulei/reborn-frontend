@@ -8,6 +8,15 @@ import { Badge, Form, Tag } from 'antd';
 import type React from 'react';
 import { useRef } from 'react';
 import { UserSelect } from '@/components/UserSelect';
+import { fetchIncidentUsers } from '@/features/incident/hooks';
+import {
+  ITEM_KIND_META,
+  ITEM_STATUS_META,
+  incidentPath,
+  REVIEW_META,
+} from '@/features/incident/meta';
+import { useIncidentStyles } from '@/features/incident/styles';
+import { RefName, ReviewBadge, SeverityTag } from '@/features/incident/tags';
 import { listIncidents } from '@/services/incident/incident';
 import { listActionItems } from '@/services/incident/postmortem';
 import type {
@@ -19,15 +28,6 @@ import type {
 import { formatTime } from '@/utils/format';
 import { useT, useValueEnum } from '@/utils/i18n';
 import { parseBoolParam, toTableResult } from '@/utils/table';
-import { fetchIncidentUsers } from '../components/hooks';
-import {
-  ITEM_KIND_META,
-  ITEM_STATUS_META,
-  incidentPath,
-  REVIEW_META,
-} from '../components/meta';
-import { useIncidentStyles } from '../components/styles';
-import { RefName, ReviewBadge, SeverityTag } from '../components/tags';
 
 type TabKey = 'incidents' | 'items';
 

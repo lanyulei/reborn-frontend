@@ -15,6 +15,13 @@ import {
   DeleteConfirmLink,
 } from '@/components/TableActions';
 import { ENABLED_META } from '@/constants';
+import { formatTime } from '@/features/monitor/format';
+import { GroupTreeSelect } from '@/features/monitor/GroupTreeSelect';
+import { useDatasourceOptions, useRuleGroups } from '@/features/monitor/hooks';
+import { MatcherTags } from '@/features/monitor/MatchersEditor';
+import { MONITOR_LIMITS } from '@/features/monitor/meta';
+import { useMonitorStyles } from '@/features/monitor/styles';
+import { ManageLink, RefTags, SeverityTag } from '@/features/monitor/tags';
 import {
   deleteAlertSubscription,
   listAlertSubscriptions,
@@ -24,14 +31,7 @@ import type { MonitorAlertSubscription } from '@/services/monitor/typings';
 import { usePermissions } from '@/services/system/permissions';
 import { useT, useValueEnum } from '@/utils/i18n';
 import { parseBoolParam, toTableResult } from '@/utils/table';
-import { formatTime } from '../components/format';
-import { GroupTreeSelect } from '../components/GroupTreeSelect';
 import { NOTICE_TABS } from '../components/groups';
-import { useDatasourceOptions, useRuleGroups } from '../components/hooks';
-import { MatcherTags } from '../components/MatchersEditor';
-import { MONITOR_LIMITS } from '../components/meta';
-import { useMonitorStyles } from '../components/styles';
-import { ManageLink, RefTags, SeverityTag } from '../components/tags';
 import { SubscriptionDrawer } from './SubscriptionDrawer';
 
 type Scope = 'mine' | 'all';

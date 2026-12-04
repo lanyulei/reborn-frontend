@@ -5,10 +5,13 @@
  * 发出的就是正式通知（与自动通知同一套规则、模板、渠道），所以发送前二次确认；
  * 发送后留在弹窗里轮询投递结果，没发出去时给出原因。
  */
+import { useQuery } from '@umijs/max';
 import { Alert, App, Button, Modal, Radio, Spin, Tag, Typography } from 'antd';
 import dayjs from 'dayjs';
 import type React from 'react';
 import { useEffect, useMemo, useState } from 'react';
+import { useOncallStyles } from '@/features/oncall/styles';
+import { formatRange } from '@/features/oncall/time';
 import {
   listScheduleNotificationResults,
   listShifts,
@@ -24,8 +27,7 @@ import type {
   OncallShiftRole,
 } from '@/services/oncall/typings';
 import { useT } from '@/utils/i18n';
-import { useOncallStyles } from '../components/styles';
-import { formatRange } from '../components/time';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 
 /** 预览收件人时向后查找下一个班次的范围（天；班次查询上限 100 天） */
 const LOOKAHEAD_DAYS = 90;
@@ -33,6 +35,7 @@ const LOOKAHEAD_DAYS = 90;
 const POLL_INTERVAL_MS = 2000;
 const POLL_TIMEOUT_MS = 30000;
 const ROLES: OncallShiftRole[] = [1, 2];
+const NO_SHIFTS: OncallShift[] = [];
 
 /** 某角色的当前班次（已开始）或下一个班次（最早的未开始班次）；与后端同一口径 */
 const pickShift = (
@@ -74,41 +77,47 @@ export const NotifyModal: React.FC<{
   const { styles } = useOncallStyles();
   const [kind, setKind] = useState<OncallNotifyKind>(1);
   const [target, setTarget] = useState<OncallNotifyTarget>(1);
-  const [shifts, setShifts] = useState<OncallShift[] | null>(null);
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState<Sent | null>(null);
   const [results, setResults] = useState<OncallNotifyResult[]>([]);
   const [polling, setPolling] = useState(false);
 
   const scheduleId = schedule?.id;
-  // 打开时重置，并取未来的班次用于预览收件人
+  // 打开时重置
   useEffect(() => {
     if (!scheduleId) return;
     setKind(1);
     setSent(null);
     setResults([]);
-    setShifts(null);
-    let cancelled = false;
-    const now = dayjs();
-    listShifts({
-      scheduleId,
-      startTime: now.toISOString(),
-      endTime: now.add(LOOKAHEAD_DAYS, 'day').toISOString(),
-    })
-      .then(({ items }) => {
-        if (cancelled) return;
-        const list = items ?? [];
-        setShifts(list);
-        // 当前没有人值班时默认选下一个班次
-        setTarget(ROLES.some((role) => pickShift(list, role, 1, now)) ? 1 : 2);
-      })
-      .catch(() => {
-        if (!cancelled) setShifts([]);
-      });
-    return () => {
-      cancelled = true;
-    };
   }, [scheduleId]);
+
+  // 打开时取未来的班次用于预览收件人：加载中为 null，取不到按没有班次处理
+  const { data: upcoming, isError } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['oncall', 'schedule', 'notify', 'shifts', scheduleId],
+    queryFn: async () => {
+      const now = dayjs();
+      const { items } = await listShifts({
+        scheduleId,
+        startTime: now.toISOString(),
+        endTime: now.add(LOOKAHEAD_DAYS, 'day').toISOString(),
+      });
+      const list = items ?? [];
+      // 当前没有人值班时默认选下一个班次
+      const target: OncallNotifyTarget = ROLES.some((role) =>
+        pickShift(list, role, 1, now),
+      )
+        ? 1
+        : 2;
+      return { shifts: list, target };
+    },
+    enabled: !!scheduleId,
+  });
+  const shifts = isError ? NO_SHIFTS : (upcoming?.shifts ?? null);
+  // 每次取到班次后落一次默认选择（之后用户可以改）
+  useEffect(() => {
+    if (upcoming) setTarget(upcoming.target);
+  }, [upcoming]);
 
   const preview = useMemo(() => {
     const now = dayjs();

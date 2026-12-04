@@ -8,13 +8,17 @@
  * 视口支持滚轮缩放（以指针为中心）/ 拖拽平移 / 适应画布（右下控制），层深 1-3 可切换。
  */
 
-import { history } from '@umijs/max';
+import { history, useQuery } from '@umijs/max';
 import { Alert, Card, Empty, Segmented, Spin, Tooltip, Typography } from 'antd';
-import { createStyles, useTheme } from 'antd-style';
+import { useTheme } from 'antd-style';
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSize } from '@/components/Charts';
 import { IconGlyph } from '@/components/IconPicker';
+import {
+  CMDB_CI_STATUS_META,
+  CMDB_CI_STATUS_ORDER,
+} from '@/features/cmdb/meta';
 import {
   getNeighbors,
   type TopologyNode,
@@ -22,253 +26,30 @@ import {
 } from '@/services/cmdb/relation';
 import type { CmdbCIStatus, CmdbModel } from '@/services/cmdb/typings';
 import { useEnumText, useT } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { UiIcon } from './icons';
-import { CMDB_CI_STATUS_META, CMDB_CI_STATUS_ORDER } from './meta';
-
-/** 画布最小高度（px）；实际高度随视口（挂载时取值） */
-const MIN_HEIGHT = 520;
-/** 卡片节点 / 中心节点尺寸，列间距（容纳关系标签）与行间距 */
-const CARD_W = 212;
-const CARD_H = 46;
-const CENTER_W = 236;
-const CENTER_H = 60;
-const GAP_X = 112;
-const GAP_Y = 10;
-/** 内容边界外的留白 */
-const PADDING = 36;
-/** 缩放范围（px / 单位）；适应画布时不放大超过 1 */
-const K_MIN = 0.25;
-const K_MAX = 2;
-/** 关系数不超过该值时边标签常显，否则仅悬停高亮时显示 */
-const LABEL_ALWAYS_MAX = 8;
-
-/** 估宽（CJK 全宽 / 其余近似 0.58em），用于 SVG 文本截断 */
-const textWidth = (s: string, fs: number) => {
-  let w = 0;
-  for (const ch of s) w += ch.charCodeAt(0) > 0x2e7f ? fs : fs * 0.58;
-  return w;
-};
-/** 按估宽截断：超出 maxW 时保留前缀 + 省略号 */
-const fitLabel = (s: string, maxW: number, fs: number) => {
-  if (textWidth(s, fs) <= maxW) return s;
-  let out = '';
-  let w = 0;
-  for (const ch of s) {
-    const cw = ch.charCodeAt(0) > 0x2e7f ? fs : fs * 0.58;
-    if (w + cw + fs > maxW) break;
-    out += ch;
-    w += cw;
-  }
-  return `${out}…`;
-};
-
-const clamp = (v: number, lo: number, hi: number) =>
-  Math.max(lo, Math.min(hi, v));
-
-/** 三次贝塞尔在 t 处的分量值 */
-const bezierAt = (
-  p0: number,
-  p1: number,
-  p2: number,
-  p3: number,
-  t: number,
-) => {
-  const u = 1 - t;
-  return (
-    u * u * u * p0 + 3 * u * u * t * p1 + 3 * u * t * t * p2 + t * t * t * p3
-  );
-};
-
-const useStyles = createStyles(({ token, css }) => ({
-  toolbar: css`
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px 12px;
-    align-items: center;
-    padding: 12px 16px;
-    border-bottom: 1px solid ${token.colorBorderSecondary};
-  `,
-  summary: css`
-    padding-left: 12px;
-    color: ${token.colorTextTertiary};
-    font-size: ${token.fontSizeSM}px;
-    border-left: 1px solid ${token.colorSplit};
-  `,
-  spacer: css`
-    flex: 1;
-  `,
-  legend: css`
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 14px;
-    align-items: center;
-  `,
-  legendItem: css`
-    display: inline-flex;
-    gap: 6px;
-    align-items: center;
-    color: ${token.colorTextTertiary};
-    font-size: ${token.fontSizeSM}px;
-  `,
-  legendDot: css`
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-  `,
-  alert: css`
-    border-radius: 0;
-    border-width: 0 0 1px;
-  `,
-  canvas: css`
-    position: relative;
-    overflow: hidden;
-    background: ${token.colorBgLayout};
-    border-radius: 0 0 ${token.borderRadiusLG}px ${token.borderRadiusLG}px;
-  `,
-  /** 加载 / 空态：铺满画布居中；已有图时半透明遮罩在图上 */
-  overlay: css`
-    position: absolute;
-    inset: 0;
-    z-index: 5;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  `,
-  overlayMask: css`
-    background: ${token.colorBgMask};
-    background: color-mix(in srgb, ${token.colorBgLayout} 60%, transparent);
-  `,
-  svg: css`
-    display: block;
-    width: 100%;
-    height: 100%;
-    touch-action: none;
-    user-select: none;
-  `,
-  edge: css`
-    fill: none;
-    transition:
-      opacity ${token.motionDurationMid},
-      stroke ${token.motionDurationMid};
-  `,
-  /** 关系边命中区：透明宽描边，便于悬停 */
-  hit: css`
-    fill: none;
-    stroke: transparent;
-    stroke-width: 12;
-    cursor: pointer;
-  `,
-  node: css`
-    transition: opacity ${token.motionDurationMid};
-    &:focus {
-      outline: none;
-    }
-    &:focus-visible > rect:first-of-type {
-      stroke: ${token.colorPrimary};
-      stroke-width: 2;
-    }
-  `,
-  nodeBox: css`
-    transition:
-      stroke ${token.motionDurationMid},
-      stroke-width ${token.motionDurationMid};
-  `,
-  controls: css`
-    position: absolute;
-    right: 12px;
-    bottom: 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    padding: 3px;
-    background: ${token.colorBgContainer};
-    border: 1px solid ${token.colorBorderSecondary};
-    border-radius: ${token.borderRadius}px;
-    box-shadow: ${token.boxShadowTertiary};
-  `,
-  controlBtn: css`
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    width: 26px;
-    height: 26px;
-    color: ${token.colorTextTertiary};
-    background: transparent;
-    border: none;
-    border-radius: ${token.borderRadiusSM}px;
-    cursor: pointer;
-    transition: all ${token.motionDurationMid};
-    &:hover {
-      color: ${token.colorPrimary};
-      background: ${token.colorFillQuaternary};
-    }
-  `,
-  hint: css`
-    position: absolute;
-    bottom: 14px;
-    left: 16px;
-    color: ${token.colorTextQuaternary};
-    font-size: ${token.fontSizeSM}px;
-    pointer-events: none;
-  `,
-  tooltip: css`
-    position: absolute;
-    z-index: 10;
-    min-width: 156px;
-    max-width: 264px;
-    padding: 8px 12px;
-    pointer-events: none;
-    background: ${token.colorBgElevated};
-    border: 1px solid ${token.colorBorderSecondary};
-    border-radius: ${token.borderRadius}px;
-    box-shadow: ${token.boxShadowSecondary};
-  `,
-  tooltipTitle: css`
-    margin-bottom: 4px;
-    color: ${token.colorText};
-    font-weight: 600;
-    font-size: ${token.fontSizeSM}px;
-    word-break: break-all;
-  `,
-  tooltipRow: css`
-    display: flex;
-    justify-content: space-between;
-    gap: 16px;
-    color: ${token.colorTextTertiary};
-    font-size: ${token.fontSizeSM}px;
-    line-height: 20px;
-  `,
-  tooltipVal: css`
-    display: inline-flex;
-    gap: 6px;
-    align-items: center;
-    color: ${token.colorText};
-  `,
-  tipDot: css`
-    width: 8px;
-    height: 8px;
-    flex: none;
-    border-radius: 50%;
-  `,
-  tooltipHint: css`
-    margin-top: 4px;
-    padding-top: 4px;
-    color: ${token.colorTextQuaternary};
-    font-size: ${token.fontSizeSM}px;
-    border-top: 1px solid ${token.colorSplit};
-  `,
-}));
-
-type HoverTarget = { kind: 'node' | 'edge'; id: string };
-type Point = { x: number; y: number };
-/** 视口：中心点（图坐标）+ 缩放（px / 单位） */
-type View = { cx: number; cy: number; k: number };
-
-const halfSize = (depth: number) =>
-  depth === 0
-    ? { w: CENTER_W / 2, h: CENTER_H / 2 }
-    : { w: CARD_W / 2, h: CARD_H / 2 };
+import {
+  bezierAt,
+  CARD_H,
+  CARD_W,
+  CENTER_H,
+  CENTER_W,
+  clamp,
+  fitLabel,
+  GAP_X,
+  GAP_Y,
+  type HoverTarget,
+  halfSize,
+  K_MAX,
+  K_MIN,
+  LABEL_ALWAYS_MAX,
+  MIN_HEIGHT,
+  PADDING,
+  type Point,
+  textWidth,
+  type View,
+} from './topologyGeometry';
+import { useStyles } from './topologyStyles';
 
 export const TopologyPanel: React.FC<{
   ciId: string;
@@ -282,8 +63,20 @@ export const TopologyPanel: React.FC<{
   const [depth, setDepth] = useState<number>(2);
   // 展开方向：全部 / 上游（本资源依赖谁）/ 下游（本资源影响谁）
   const [flow, setFlow] = useState<'all' | 'upstream' | 'downstream'>('all');
-  const [loading, setLoading] = useState(true);
-  const [data, setData] = useState<TopologyResult | null>(null);
+  // 切换层深 / 方向期间保留上一张图（盖一层加载遮罩），新图到达后整体替换；失败按空图处理
+  const { data: neighbors, isFetching: loading } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['cmdb', 'ci-topology', ciId, depth, flow],
+    // 失败作为「空图」留存为本次结果：下一次加载期间展示的是它，而不是更早一次成功的图
+    queryFn: (): Promise<TopologyResult | null> =>
+      getNeighbors(ciId, {
+        depth,
+        maxNodes: 200,
+        flow: flow === 'all' ? undefined : flow,
+      }).catch(() => null),
+    placeholderData: (previous) => previous,
+  });
+  const data: TopologyResult | null = neighbors ?? null;
   const [hover, setHover] = useState<HoverTarget | null>(null);
   // 画布高度随视口（挂载时取值）
   const [height] = useState(() =>
@@ -322,28 +115,6 @@ export const TopologyPanel: React.FC<{
   );
   // 容器宽度未测得前用兜底值，避免 viewBox 出现 0 宽
   const canvasW = width > 0 ? width : 960;
-
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    getNeighbors(ciId, {
-      depth,
-      maxNodes: 200,
-      flow: flow === 'all' ? undefined : flow,
-    })
-      .then((result) => {
-        if (!cancelled) setData(result);
-      })
-      .catch(() => {
-        if (!cancelled) setData(null);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [ciId, depth, flow]);
 
   /**
    * 布局：以后端给出的层深建 BFS 树（父 = 任一上一层邻居），第一层按与中心的关系方向

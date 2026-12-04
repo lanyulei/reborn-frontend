@@ -31,6 +31,7 @@ import type React from 'react';
 import { useState } from 'react';
 import SectionTitle from '@/components/SectionTitle';
 import { FULL, HALF } from '@/constants/layout';
+import { NAME_REGEX } from '@/features/k8s/meta';
 import {
   createCluster,
   parseKubeconfig,
@@ -47,7 +48,6 @@ import type {
 } from '@/services/k8s/typings';
 import { useFormRules, useSubmitter, useT } from '@/utils/i18n';
 import { ApprovalTemplateField } from '../change/requests';
-import { NAME_REGEX } from '../components/meta';
 import { ClusterInsightFields } from './InsightFields';
 
 interface FormValues {

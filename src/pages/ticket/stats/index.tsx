@@ -12,25 +12,26 @@ import {
   SyncOutlined,
 } from '@ant-design/icons';
 import { PageContainer } from '@ant-design/pro-components';
+import { useQuery } from '@umijs/max';
 import { Card, Col, Empty, Row, Segmented, Spin } from 'antd';
 import { createStyles } from 'antd-style';
 import dayjs from 'dayjs';
 import type React from 'react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { BarList, StatCard } from '@/components/Charts';
-import { getTicketStats } from '@/services/ticket';
-import type {
-  TicketPriority,
-  TicketStats,
-  TicketStatus,
-  TicketTrendPoint,
-} from '@/services/ticket/typings';
-import { useEnumText, useT } from '@/utils/i18n';
 import {
   formatSpan,
   TICKET_PRIORITY_META,
   TICKET_STATUS_META,
-} from '../components/meta';
+} from '@/features/ticket/meta';
+import { getTicketStats } from '@/services/ticket';
+import type {
+  TicketPriority,
+  TicketStatus,
+  TicketTrendPoint,
+} from '@/services/ticket/typings';
+import { useEnumText, useT } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { TrendChart } from './TrendChart';
 
 type Days = '7' | '30' | '90';
@@ -91,27 +92,12 @@ const TicketStatsPage: React.FC = () => {
   const statusText = useEnumText(TICKET_STATUS_META);
   const priorityText = useEnumText(TICKET_PRIORITY_META);
   const [days, setDays] = useState<Days>('30');
-  const [loading, setLoading] = useState(true);
-  const [data, setData] = useState<TicketStats>();
-
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    getTicketStats(Number(days))
-      .then((result) => {
-        if (!cancelled) setData(result);
-      })
-      .catch(() => {
-        // 失败提示由请求层统一弹出
-        if (!cancelled) setData(undefined);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [days]);
+  // 换统计区间即换一份数据：取数期间整块显示加载态；失败提示由请求层统一弹出，页面显示空态
+  const { data, isFetching: loading } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['ticket', 'stats', days],
+    queryFn: () => getTicketStats(Number(days)),
+  });
 
   const trend = useMemo(
     () => fillTrend(data?.trend ?? [], Number(days)),

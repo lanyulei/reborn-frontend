@@ -9,14 +9,14 @@ import { Button, Rate, Space, Tag } from 'antd';
 import type React from 'react';
 import { useRef, useState } from 'react';
 import { CreateButton } from '@/components/TableActions';
-import { Delegations } from '@/pages/workflow/components/Delegations';
-import { ASSIGNEE_STATUS_META } from '@/pages/workflow/components/meta';
+import { PriorityTag, TICKET_STATUS_META } from '@/features/ticket/meta';
+import { Delegations } from '@/features/workflow/Delegations';
+import { ASSIGNEE_STATUS_META } from '@/features/workflow/meta';
 import { usePermissions } from '@/services/system/permissions';
 import { listMyTickets, listTicketTasks } from '@/services/ticket';
 import type { TicketPriority, TicketStatus } from '@/services/ticket/typings';
 import { useT, useValueEnum } from '@/utils/i18n';
 import { toTableResult } from '@/utils/table';
-import { PriorityTag, TICKET_STATUS_META } from '../components/meta';
 
 type View = 'todo' | 'done' | 'cc' | 'mine';
 const VIEWS: readonly View[] = ['todo', 'done', 'cc', 'mine'];

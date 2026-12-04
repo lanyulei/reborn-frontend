@@ -1,7 +1,7 @@
 /** 配置字典：ConfigMap */
 import type React from 'react';
+import { GVRS } from '@/features/k8s/meta';
 import { type KindDef, KindPage } from '../../components/KindPage';
-import { GVRS } from '../../components/meta';
 
 const KINDS: KindDef[] = [{ key: 'configmap', gvr: GVRS.configMap }];
 

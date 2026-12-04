@@ -10,6 +10,22 @@ import { App, Badge, Select, Space, Tag, Tooltip, theme } from 'antd';
 import type React from 'react';
 import { useRef, useState } from 'react';
 import { ConfirmLink, CreateButton } from '@/components/TableActions';
+import { CreateIncidentModal } from '@/features/incident/CreateIncidentModal';
+import { useIncidentOptions } from '@/features/incident/hooks';
+import {
+  CANDIDATE_STATUS_META,
+  INCIDENT_LIMITS,
+  incidentPath,
+  SEVERITY_META,
+  STATUS_META,
+} from '@/features/incident/meta';
+import { useIncidentStyles } from '@/features/incident/styles';
+import {
+  RefName,
+  ReviewBadge,
+  SeverityTag,
+  StatusBadge,
+} from '@/features/incident/tags';
 import {
   dismissCandidate,
   listCandidates,
@@ -28,22 +44,6 @@ import { usePermissions } from '@/services/system/permissions';
 import { formatTime } from '@/utils/format';
 import { useEnumText, useT, useValueEnum } from '@/utils/i18n';
 import { parseBoolParam, timeRangeColumn, toTableResult } from '@/utils/table';
-import { CreateIncidentModal } from '../components/CreateIncidentModal';
-import { useIncidentOptions } from '../components/hooks';
-import {
-  CANDIDATE_STATUS_META,
-  INCIDENT_LIMITS,
-  incidentPath,
-  SEVERITY_META,
-  STATUS_META,
-} from '../components/meta';
-import { useIncidentStyles } from '../components/styles';
-import {
-  RefName,
-  ReviewBadge,
-  SeverityTag,
-  StatusBadge,
-} from '../components/tags';
 
 type TabKey = 'active' | 'mine' | 'all' | 'candidate';
 const TABS: readonly TabKey[] = ['active', 'mine', 'all', 'candidate'];

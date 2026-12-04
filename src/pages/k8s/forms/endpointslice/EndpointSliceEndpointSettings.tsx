@@ -45,7 +45,7 @@ const useStyles = createStyles(({ token }) => ({
   endpointTitle: {
     color: token.colorText,
     fontSize: token.fontSize,
-    fontWeight: 600,
+    fontWeight: 500,
     lineHeight: token.lineHeight,
   },
   deleteButton: {

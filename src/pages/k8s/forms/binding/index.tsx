@@ -6,17 +6,21 @@ import {
   SlidersOutlined,
   TeamOutlined,
 } from '@ant-design/icons';
+import { useQuery } from '@umijs/max';
 import { App, AutoComplete, Button, Col, Form, Input, Row, Select } from 'antd';
 import { createStyles } from 'antd-style';
 import { useEffect, useMemo, useState } from 'react';
 import { type Translate, useT } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import CollapsibleField from '../shared/CollapsibleField';
 import KeyValueEditor from '../shared/KeyValueEditor';
 import {
   GVRS,
   listNames,
+  NO_NAMES,
   parseObject,
   toYaml,
+  useActiveRound,
   useNamespaceOptions,
 } from '../shared/kube';
 import ResourceCreateWizardDrawer from '../shared/ResourceCreateWizardDrawer';
@@ -235,7 +239,6 @@ const CreateBindingDrawer = ({
   const [current, setCurrent] = useState(0);
   const [yamlMode, setYamlMode] = useState(false);
   const [yamlValue, setYamlValue] = useState(() => buildYaml(initialValues));
-  const [roleNames, setRoleNames] = useState<string[]>([]);
   const [serviceAccountNames, setServiceAccountNames] = useState<
     Record<string, string[]>
   >({});
@@ -274,7 +277,6 @@ const CreateBindingDrawer = ({
     [t],
   );
   const namespaceOptions = useMemo(() => toOptions(namespaces), [namespaces]);
-  const roleOptions = useMemo(() => toOptions(roleNames), [roleNames]);
   // 需要加载 ServiceAccount 候选项的命名空间（去重排序后拼成稳定的依赖键）
   const serviceAccountNamespaceKey = Array.from(
     new Set(
@@ -287,27 +289,34 @@ const CreateBindingDrawer = ({
     .sort()
     .join('\n');
 
-  useEffect(() => {
-    if (roleKind === 'Role' && !bindingNamespace) {
-      setRoleNames([]);
-      return;
-    }
-
-    let active = true;
-    listNames(
+  // 角色候选项：Role 取绑定所在命名空间的，未选命名空间时不读取
+  const rolesActive = roleKind !== 'Role' || !!bindingNamespace;
+  const rolesRound = useActiveRound(rolesActive);
+  const { data: loadedRoleNames } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: [
+      'k8s',
+      'forms',
+      'binding',
+      'roles',
       clusterId,
-      roleKind === 'Role' ? GVRS.role : GVRS.clusterRole,
-      roleKind === 'Role' ? bindingNamespace : undefined,
-    ).then((names) => {
-      if (active) {
-        setRoleNames(names);
-      }
-    });
-
-    return () => {
-      active = false;
-    };
-  }, [bindingNamespace, clusterId, roleKind]);
+      roleKind,
+      bindingNamespace,
+      rolesRound,
+    ],
+    enabled: rolesActive,
+    queryFn: () =>
+      listNames(
+        clusterId,
+        roleKind === 'Role' ? GVRS.role : GVRS.clusterRole,
+        roleKind === 'Role' ? bindingNamespace : undefined,
+      ),
+    // 连续切换角色类型 / 命名空间时先保留原有候选项；从「不读取」恢复时从空开始
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey.at(-1) === rolesRound ? previous : undefined,
+  });
+  const roleNames = (rolesActive && loadedRoleNames) || NO_NAMES;
+  const roleOptions = useMemo(() => toOptions(roleNames), [roleNames]);
 
   useEffect(() => {
     const pending = serviceAccountNamespaceKey

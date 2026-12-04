@@ -6,10 +6,16 @@
  */
 import type { ProColumns } from '@ant-design/pro-components';
 import { PageContainer, ProTable } from '@ant-design/pro-components';
-import { history } from '@umijs/max';
+import { history, useQuery } from '@umijs/max';
 import dayjs from 'dayjs';
 import type React from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
+import {
+  CMDB_ACTION_META,
+  CMDB_SCHEMA_ACTION_META,
+  CMDB_SCHEMA_TARGET_META,
+  CMDB_SCHEMA_TARGET_ORDER,
+} from '@/features/cmdb/meta';
 import { listHistory } from '@/services/cmdb/ci';
 import { listSchemaAudit } from '@/services/cmdb/insight';
 import { getModel, listAllModels } from '@/services/cmdb/model';
@@ -20,38 +26,29 @@ import type {
   CmdbSchemaTargetType,
 } from '@/services/cmdb/typings';
 import { useEnumText, useOptions, useT, useValueEnum } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { toTableResult } from '@/utils/table';
 import { DiffSummary, DiffView } from '../components/DiffView';
 import { HistoryDiff, isRelationAction } from '../components/HistoryDiff';
-import {
-  CMDB_ACTION_META,
-  CMDB_SCHEMA_ACTION_META,
-  CMDB_SCHEMA_TARGET_META,
-  CMDB_SCHEMA_TARGET_ORDER,
-} from '../components/meta';
 import { useSourceText } from '../components/useSourceText';
 import { useUserNames } from '../components/useUserNames';
 
+const NO_NAMES: Record<string, string> = {};
+
 /** 模型 code → 名称 / 字段定义的页内缓存（实例 diff 渲染用） */
 const useModelMeta = () => {
-  const [names, setNames] = useState<Record<string, string>>({});
+  // 两个页签各取各的（键里带实例 id），互不共用结果
+  const instanceId = useId();
+  const { data: names = NO_NAMES } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['cmdb', 'audit', 'model-names', instanceId],
+    queryFn: async () => {
+      const result = await listAllModels();
+      return Object.fromEntries(result.items.map((m) => [m.code, m.name]));
+    },
+  });
   const fieldsRef = useRef<Map<string, CmdbField[] | null>>(new Map());
   const [fieldsVersion, setFieldsVersion] = useState(0);
-
-  useEffect(() => {
-    let cancelled = false;
-    listAllModels()
-      .then((result) => {
-        if (!cancelled)
-          setNames(
-            Object.fromEntries(result.items.map((m) => [m.code, m.name])),
-          );
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   /** 确保给定模型的字段定义已缓存（ProTable request 内调用；失败置 null 防反复重试） */
   const ensureFields = async (codes: string[]) => {

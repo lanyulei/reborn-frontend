@@ -2,16 +2,15 @@ import { ProDescriptions } from '@ant-design/pro-components';
 import { Alert, App, Empty, Spin } from 'antd';
 import { createStyles } from 'antd-style';
 import type React from 'react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import SectionTitle from '@/components/SectionTitle';
-import { getK8sErrorMessage } from '@/services/k8s/request';
-import { getObject, scaleWorkload } from '@/services/k8s/resource';
-import type { GVR, ObjectResult, ResourceRef } from '@/services/k8s/typings';
+import { formatTime } from '@/features/k8s/cells';
+import { useKindName } from '@/features/k8s/meta';
+import { scaleWorkload } from '@/services/k8s/resource';
+import type { GVR, ResourceRef } from '@/services/k8s/typings';
 import { usePermissions } from '@/services/system/permissions';
 import { useT } from '@/utils/i18n';
-import { formatTime } from '../../components/cells';
 import { useDangerConfirm } from '../../components/confirm';
-import { useKindName } from '../../components/meta';
 import { RevisionsTab } from '../../components/ResourceDetail';
 import CollapsibleField from '../../forms/shared/CollapsibleField';
 import type { WorkloadKind } from '../../forms/workload/types';
@@ -19,6 +18,7 @@ import EventTable from '../shared/EventTable';
 import Metadata from '../shared/Metadata';
 import ReplicaSummary from '../shared/ReplicaSummary';
 import StatusText from '../shared/StatusDot';
+import useObject from '../shared/useObject';
 import ContainerStatusManagement from './ContainerStatusManagement';
 import {
   templateContainers,
@@ -79,9 +79,12 @@ const WorkloadDetail: React.FC<WorkloadDetailProps> = ({
     () => ({ ...gvr, namespace, name }),
     [gvr, namespace, name],
   );
-  const [data, setData] = useState<ObjectResult>();
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string>();
+  const {
+    data,
+    loading,
+    error,
+    reload: fetchWorkload,
+  } = useObject(clusterId, ref);
   const [scaling, setScaling] = useState(false);
   const object = data?.object;
   const {
@@ -102,22 +105,6 @@ const WorkloadDetail: React.FC<WorkloadDetailProps> = ({
     () => containers.map((container) => container.name),
     [containers],
   );
-  const fetchWorkload = useCallback(async () => {
-    setLoading(true);
-    try {
-      setData(await getObject(clusterId, ref, { silent: true }));
-      setError(undefined);
-    } catch (err) {
-      setError(getK8sErrorMessage(err));
-    } finally {
-      setLoading(false);
-    }
-  }, [clusterId, ref]);
-
-  useEffect(() => {
-    void fetchWorkload();
-  }, [fetchWorkload]);
-
   const refreshDetail = useCallback(async () => {
     await fetchWorkload();
     await reloadPods();

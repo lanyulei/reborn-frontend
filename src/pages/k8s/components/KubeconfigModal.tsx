@@ -6,6 +6,7 @@ import { CopyOutlined, DownloadOutlined } from '@ant-design/icons';
 import { Alert, App, Button, Form, Input, Modal, Select, Space } from 'antd';
 import type React from 'react';
 import { useState } from 'react';
+import { formatTime } from '@/features/k8s/cells';
 import {
   type IssuedKubeconfig,
   issueKubeconfig,
@@ -13,7 +14,6 @@ import {
 import { useClusterOptions } from '@/services/k8s/useClusterOptions';
 import { saveBlob } from '@/utils/download';
 import { useT } from '@/utils/i18n';
-import { formatTime } from './cells';
 import { YamlEditor } from './YamlEditor';
 
 const HOUR = 3600;

@@ -15,6 +15,8 @@ import type { MenuProps } from 'antd';
 import { App, Button, Dropdown, Empty, Spin, Tooltip, Tree, theme } from 'antd';
 import type React from 'react';
 import { useMemo, useRef, useState } from 'react';
+import { MONITOR_LIMITS } from '@/features/monitor/meta';
+import { useMonitorStyles } from '@/features/monitor/styles';
 import {
   createRuleGroup,
   deleteRuleGroup,
@@ -24,8 +26,6 @@ import type { RuleGroup } from '@/services/monitor/typings';
 import { usePermissions } from '@/services/system/permissions';
 import { useFormRules, useSubmitter, useT } from '@/utils/i18n';
 import { buildTree, type TreeNode } from '@/utils/tree';
-import { MONITOR_LIMITS } from '../components/meta';
-import { useMonitorStyles } from '../components/styles';
 import { GroupScopeModal } from './GroupScopeModal';
 
 /** 分组至多 5 层 */

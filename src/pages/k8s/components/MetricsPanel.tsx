@@ -4,11 +4,12 @@
  * 悬停显示十字线与各系列取值。集群未关联数据源时显示占位说明。
  */
 import { ReloadOutlined } from '@ant-design/icons';
+import { useQuery } from '@umijs/max';
 import { Alert, Button, Empty, Flex, Segmented, Spin } from 'antd';
 import { createStyles, useThemeMode } from 'antd-style';
 import dayjs from 'dayjs';
 import type React from 'react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   type MetricPanel,
   type MetricsResult,
@@ -16,8 +17,9 @@ import {
   type MetricUnit,
   queryMetrics,
 } from '@/services/k8s/insight';
-import { getK8sErrorMessage } from '@/services/k8s/request';
 import { useT } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS, useLastDefined } from '@/utils/query';
+import { useLoadError } from './useLoadError';
 
 /** 分类色：固定次序，浅色 / 深色各一组（已用 dataviz 校验脚本验证色觉障碍下的区分度与对比度） */
 const SERIES_LIGHT = ['#1677ff', '#d46b08', '#08979c'];
@@ -332,20 +334,18 @@ export const MetricsPanel: React.FC<{
   const t = useT();
   const { styles } = useStyles();
   const [range, setRange] = useState(3600);
-  const [data, setData] = useState<MetricsResult>();
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string>();
   const targetKey = JSON.stringify(target);
   const panelKey = (panels ?? []).join(',');
 
-  /** 请求序号：切换时间范围时只采纳最后一次请求的结果 */
-  const seq = useRef(0);
-  const load = useCallback(async () => {
-    const id = ++seq.current;
-    setLoading(true);
-    const end = dayjs();
-    try {
-      const res = await queryMetrics(
+  // queryKey 带时间范围：切换范围时旧响应只会写进旧 key，只采纳最后一次请求的结果；
+  // 新结果返回前沿用上一份图表（整体转圈）
+  const query = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['k8s', 'metrics', clusterId, targetKey, panelKey, range],
+    queryFn: (): Promise<MetricsResult> => {
+      // 时间窗口以发起请求的时刻为终点（手动刷新时随之前移）
+      const end = dayjs();
+      return queryMetrics(
         clusterId,
         JSON.parse(targetKey) as MetricsTarget,
         {
@@ -354,23 +354,11 @@ export const MetricsPanel: React.FC<{
         },
         panelKey ? panelKey.split(',') : undefined,
       );
-      if (id !== seq.current) return;
-      setData(res);
-      setError(undefined);
-    } catch (err) {
-      if (id !== seq.current) return;
-      setError(getK8sErrorMessage(err));
-    } finally {
-      if (id === seq.current) setLoading(false);
-    }
-  }, [clusterId, targetKey, panelKey, range]);
-
-  useEffect(() => {
-    void load();
-    return () => {
-      seq.current += 1;
-    };
-  }, [load]);
+    },
+  });
+  const { isFetching: loading, refetch: load } = query;
+  const data = useLastDefined(query.data);
+  const error = useLoadError(query);
 
   if (error) return <Alert type="error" showIcon title={error} />;
   if (!data) return <Spin style={{ display: 'block', margin: '48px auto' }} />;

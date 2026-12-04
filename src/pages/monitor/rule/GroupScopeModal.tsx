@@ -4,10 +4,17 @@
  * 授权只读展示，须到来源分组上修改。仅超级管理员可设置。
  */
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
+import { useQuery } from '@umijs/max';
 import { Alert, App, Button, Modal, Select, Spin, Table, Tag } from 'antd';
 import type React from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { SectionTitle } from '@/components/SectionTitle';
+import {
+  GRANT_LEVEL_ORDER,
+  MONITOR_LIMITS,
+  SCOPE_LEVEL_META,
+} from '@/features/monitor/meta';
+import { useMonitorStyles } from '@/features/monitor/styles';
 import {
   listGroupRoleScopes,
   setGroupRoleScopes,
@@ -19,12 +26,9 @@ import type {
 import { listRoles } from '@/services/system/role';
 import { useOptions, useT } from '@/utils/i18n';
 import { fetchAllPages } from '@/utils/paging';
-import {
-  GRANT_LEVEL_ORDER,
-  MONITOR_LIMITS,
-  SCOPE_LEVEL_META,
-} from '../components/meta';
-import { useMonitorStyles } from '../components/styles';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
+
+const NO_INHERITED: InheritedGroupRoleScope[] = [];
 
 interface ScopeRow {
   roleId?: string;
@@ -39,63 +43,60 @@ export const GroupScopeModal: React.FC<{
   const { message } = App.useApp();
   const { styles } = useMonitorStyles();
   const levelOptions = useOptions(SCOPE_LEVEL_META, GRANT_LEVEL_ORDER);
-  const [loading, setLoading] = useState(true);
-  // 加载失败时不能保存：保存是整组替换，会用空列表清掉已有授权
-  const [failed, setFailed] = useState(false);
-  // 递增即重新加载（「重试」）
-  const [attempt, setAttempt] = useState(0);
   const [saving, setSaving] = useState(false);
   const [rows, setRows] = useState<ScopeRow[]>([]);
-  const [inherited, setInherited] = useState<InheritedGroupRoleScope[]>([]);
-  const [roleOptions, setRoleOptions] = useState<
-    { value: string; label: string }[]
-  >([]);
 
-  // attempt 递增即重新加载
+  // 失败原因已由请求层提示
+  const { data, isError, isFetching, refetch } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['monitor', 'rule-group', 'role-scopes', group.id],
+    // 取到的数据用来回填可编辑的草稿：每次加载都交出新对象，内容相同也重新回填（与原先每次加载都回填一致）
+    structuralSharing: false,
+    queryFn: async () => {
+      const [scopes, roles] = await Promise.all([
+        listGroupRoleScopes(group.id),
+        // 角色候选：无角色管理权限时静默为空，已授权的角色仍按接口返回的名称回显
+        fetchAllPages((page, pageSize) =>
+          listRoles({ page, pageSize }, { silent: true }),
+        ).catch(() => []),
+      ]);
+      return { scopes, roles };
+    },
+  });
+  // 加载失败时不能保存：保存是整组替换，会用空列表清掉已有授权。重试期间先收起失败提示
+  const failed = isError && !isFetching;
+  // 取到的授权只是编辑的起点：每次加载成功后填进可编辑的行
+  const [seeded, setSeeded] = useState<typeof data>();
   useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    setFailed(false);
-    Promise.all([
-      listGroupRoleScopes(group.id),
-      // 角色候选：无角色管理权限时静默为空，已授权的角色仍按接口返回的名称回显
-      fetchAllPages((page, pageSize) =>
-        listRoles({ page, pageSize }, { silent: true }),
-      ).catch(() => []),
-    ])
-      .then(([scopes, roles]) => {
-        if (cancelled) return;
-        const items = scopes.items ?? [];
-        setRows(
-          items.map((item) => ({ roleId: item.roleId, level: item.level })),
-        );
-        setInherited(scopes.inherited ?? []);
-        const known = new Map(
-          roles.map((role) => [
-            role.id,
-            role.status === 1
-              ? role.name
-              : t('pages.monitor.scope.roleDisabled', { name: role.name }),
-          ]),
-        );
-        for (const item of items) {
-          if (!known.has(item.roleId)) {
-            known.set(item.roleId, item.roleName || item.roleId);
-          }
-        }
-        setRoleOptions([...known].map(([value, label]) => ({ value, label })));
-      })
-      // 失败原因已由请求层提示
-      .catch(() => {
-        if (!cancelled) setFailed(true);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [group.id, t, attempt]);
+    if (!data) return;
+    setRows(
+      (data.scopes.items ?? []).map((item) => ({
+        roleId: item.roleId,
+        level: item.level,
+      })),
+    );
+    setSeeded(data);
+  }, [data]);
+  // 数据已到但行还没填进去的那一帧仍算加载中：此时行是空的，不能让「保存」可点
+  const loading = isFetching || (data !== undefined && seeded !== data);
+  const inherited = data?.scopes.inherited ?? NO_INHERITED;
+  const roleOptions = useMemo(() => {
+    if (!data) return [];
+    const known = new Map(
+      data.roles.map((role) => [
+        role.id,
+        role.status === 1
+          ? role.name
+          : t('pages.monitor.scope.roleDisabled', { name: role.name }),
+      ]),
+    );
+    for (const item of data.scopes.items ?? []) {
+      if (!known.has(item.roleId)) {
+        known.set(item.roleId, item.roleName || item.roleId);
+      }
+    }
+    return [...known].map(([value, label]) => ({ value, label }));
+  }, [data, t]);
 
   const update = (index: number, patch: Partial<ScopeRow>) =>
     setRows(rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
@@ -148,7 +149,7 @@ export const GroupScopeModal: React.FC<{
           showIcon
           title={t('pages.monitor.scope.loadFailed')}
           action={
-            <Button size="small" onClick={() => setAttempt((n) => n + 1)}>
+            <Button size="small" onClick={() => void refetch()}>
               {t('pages.monitor.retry')}
             </Button>
           }

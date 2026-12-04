@@ -10,15 +10,26 @@ import {
   ProFormText,
   ProFormTextArea,
 } from '@ant-design/pro-components';
+import { useQuery } from '@umijs/max';
 import { Alert, App, Card, Modal, Space, Table, Tag, Typography } from 'antd';
 import type React from 'react';
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { RouteTabsPage } from '@/components/RouteTabs';
 import {
   ConfirmLink,
   CreateButton,
   DeleteConfirmLink,
 } from '@/components/TableActions';
+import { refOptions, useIncidentOptions } from '@/features/incident/hooks';
+import {
+  CONFIG_TABS,
+  INCIDENT_LIMITS,
+  SEVERITY_META,
+  SEVERITY_ORDER,
+  WEBHOOK_EVENTS,
+} from '@/features/incident/meta';
+import { useIncidentStyles } from '@/features/incident/styles';
+import { RefName } from '@/features/incident/tags';
 import {
   createSource,
   createWebhook,
@@ -39,18 +50,12 @@ import type {
 import { usePermissions } from '@/services/system/permissions';
 import { formatTime } from '@/utils/format';
 import { useFormRules, useSubmitter, useT } from '@/utils/i18n';
-import { refOptions, useIncidentOptions } from '../components/hooks';
-import {
-  CONFIG_TABS,
-  INCIDENT_LIMITS,
-  SEVERITY_META,
-  SEVERITY_ORDER,
-  WEBHOOK_EVENTS,
-} from '../components/meta';
-import { useIncidentStyles } from '../components/styles';
-import { RefName } from '../components/tags';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 
 const CIDR = /^(\d{1,3}\.){3}\d{1,3}(\/\d{1,2})?$|^[0-9a-fA-F:]+(\/\d{1,3})?$/;
+
+const NO_SOURCES: IncidentSourceClient[] = [];
+const NO_WEBHOOKS: IncidentWebhook[] = [];
 
 const SourcePage: React.FC = () => {
   const t = useT();
@@ -59,9 +64,6 @@ const SourcePage: React.FC = () => {
   const submitter = useSubmitter();
   const { message } = App.useApp();
   const { styles } = useIncidentStyles();
-  const [sources, setSources] = useState<IncidentSourceClient[]>([]);
-  const [webhooks, setWebhooks] = useState<IncidentWebhook[]>([]);
-  const [loading, setLoading] = useState(true);
   const [sourceForm, setSourceForm] = useState<
     IncidentSourceClient | null | undefined
   >(undefined);
@@ -76,21 +78,21 @@ const SourcePage: React.FC = () => {
     sourceForm !== undefined,
   );
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
+  // 两张表一起取：任一失败都保留页面上已有的数据（域级 request 已提示）；增删改之后由 load 重取
+  const {
+    data,
+    isFetching: loading,
+    refetch: load,
+  } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['incident', 'source', 'list'],
+    queryFn: async () => {
       const [s, w] = await Promise.all([listSources(), listWebhooks()]);
-      setSources(s.items ?? []);
-      setWebhooks(w.items ?? []);
-    } catch {
-      // 域级 request 已提示
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-  useEffect(() => {
-    void load();
-  }, [load]);
+      return { sources: s.items ?? [], webhooks: w.items ?? [] };
+    },
+  });
+  const sources = data?.sources ?? NO_SOURCES;
+  const webhooks = data?.webhooks ?? NO_WEBHOOKS;
 
   const canManage = has('incident.source.manage');
   const canWebhook = has('incident.source.webhook');

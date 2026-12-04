@@ -257,7 +257,7 @@ const useStyles = createStyles(({ token }) => ({
   mountTitle: {
     color: token.colorText,
     fontSize: token.fontSize,
-    fontWeight: 600,
+    fontWeight: 500,
     lineHeight: 1.5,
   },
   mountDescription: {

@@ -6,7 +6,9 @@
  * - 收藏失败：favorites = null，调用方隐藏收藏入口
  * - 范围失败：视为不受限（数据接口由后端守卫兜底）
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@umijs/max';
+import { useCallback, useId, useMemo, useRef } from 'react';
+import { CMDB_CATEGORY_META, CMDB_CATEGORY_ORDER } from '@/features/cmdb/meta';
 import { listFavorites, listModelGroups } from '@/services/cmdb/insight';
 import { listAllModels } from '@/services/cmdb/model';
 import { getMyScope, type MyScope } from '@/services/cmdb/scope';
@@ -16,7 +18,7 @@ import type {
   CmdbModelGroup,
 } from '@/services/cmdb/typings';
 import { useEnumText } from '@/utils/i18n';
-import { CMDB_CATEGORY_META, CMDB_CATEGORY_ORDER } from './meta';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 
 /** 分组（name 已解析：内置分组优先 i18n，其余用服务端名；modelCount 为前端统计） */
 export type CatalogGroup = Omit<CmdbModelGroup, 'modelCount'> & {
@@ -39,46 +41,65 @@ export interface UseCatalogResult {
   refreshCounts: () => void;
 }
 
+/** 一次目录加载的结果（四个接口合为一份，reload 时整份替换） */
+interface CatalogData {
+  allModels: CmdbModel[];
+  scope: MyScope;
+  serverGroups: CmdbModelGroup[] | null;
+  favorites: string[] | null;
+}
+
+const NO_MODELS: CmdbModel[] = [];
+const UNRESTRICTED_SCOPE: MyScope = {
+  unrestricted: true,
+  modelCodes: [],
+  envs: [],
+};
+
 export function useCatalog(): UseCatalogResult {
   const categoryText = useEnumText(CMDB_CATEGORY_META);
-  const [loading, setLoading] = useState(true);
-  const [allModels, setAllModels] = useState<CmdbModel[]>([]);
-  const [scope, setScope] = useState<MyScope>({
-    unrestricted: true,
-    modelCodes: [],
-    envs: [],
-  });
-  const [serverGroups, setServerGroups] = useState<CmdbModelGroup[] | null>(
-    null,
+  const queryClient = useQueryClient();
+  // 每个调用方各自一份（键里带实例 id）：各页面各请求各的，切换页面时不会先闪出上一个页面的目录
+  const instanceId = useId();
+  const queryKey = useMemo(
+    () => ['cmdb', 'catalog', instanceId] as const,
+    [instanceId],
   );
-  const [favorites, setFavorites] = useState<string[] | null>(null);
-  const [tick, setTick] = useState(0);
+  // 显式 reload 过之后，模型清单一律跳过服务层的短缓存拿最新数据
+  const reloadedRef = useRef(false);
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      setLoading(true);
-      try {
-        // 模型翻页取全；显式 reload（tick > 0）时跳过短缓存拿最新数据
-        const [modelsRes, scopeRes, groupsRes, favRes] = await Promise.all([
-          listAllModels({ fresh: tick > 0 }),
-          getMyScope().catch(() => null),
-          listModelGroups().catch(() => null),
-          listFavorites().catch(() => null),
-        ]);
-        if (cancelled) return;
-        setAllModels(modelsRes.items);
-        if (scopeRes) setScope(scopeRes);
-        setServerGroups(groupsRes?.items ?? null);
-        setFavorites(favRes ? favRes.modelCodes : null);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [tick]);
+  // reload 期间继续展示上一份目录（同一个键上重新请求，旧数据保留到新数据到达）
+  const {
+    data,
+    isFetching: loading,
+    refetch,
+  } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey,
+    queryFn: async (): Promise<CatalogData> => {
+      const [modelsRes, scopeRes, groupsRes, favRes] = await Promise.all([
+        // 模型翻页取全
+        listAllModels({ fresh: reloadedRef.current }),
+        getMyScope().catch(() => null),
+        listModelGroups().catch(() => null),
+        listFavorites().catch(() => null),
+      ]);
+      return {
+        allModels: modelsRes.items,
+        // 范围取不到：沿用上一次取到的范围（首次即失败则视为不受限）
+        scope:
+          scopeRes ??
+          queryClient.getQueryData<CatalogData>(queryKey)?.scope ??
+          UNRESTRICTED_SCOPE,
+        serverGroups: groupsRes?.items ?? null,
+        favorites: favRes ? favRes.modelCodes : null,
+      };
+    },
+  });
+  const allModels = data?.allModels ?? NO_MODELS;
+  const scope = data?.scope ?? UNRESTRICTED_SCOPE;
+  const serverGroups = data?.serverGroups ?? null;
+  const favorites = data?.favorites ?? null;
 
   const groups = useMemo<Omit<CmdbModelGroup, 'modelCount'>[]>(() => {
     const categoryMeta = CMDB_CATEGORY_META as Record<
@@ -140,14 +161,25 @@ export function useCatalog(): UseCatalogResult {
     [allModels, scope],
   );
 
-  const reload = useCallback(() => setTick((n) => n + 1), []);
+  const reload = useCallback(() => {
+    reloadedRef.current = true;
+    void refetch();
+  }, [refetch]);
 
   // 只刷新模型（实例数）：行操作后用它，不必连同范围 / 分组 / 收藏一起重拉
   const refreshCounts = useCallback(() => {
     listAllModels({ fresh: true })
-      .then((res) => setAllModels(res.items))
+      .then((res) =>
+        queryClient.setQueryData<CatalogData>(queryKey, (prev) => ({
+          scope: UNRESTRICTED_SCOPE,
+          serverGroups: null,
+          favorites: null,
+          ...prev,
+          allModels: res.items,
+        })),
+      )
       .catch(() => undefined);
-  }, []);
+  }, [queryClient, queryKey]);
 
   return {
     loading,

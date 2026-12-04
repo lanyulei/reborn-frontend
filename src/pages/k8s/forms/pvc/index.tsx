@@ -3,10 +3,12 @@ import {
   HddOutlined,
   SlidersOutlined,
 } from '@ant-design/icons';
+import { useQuery } from '@umijs/max';
 import { App, AutoComplete, Col, Form, Input, Row } from 'antd';
 import { createStyles } from 'antd-style';
 import { useEffect, useMemo, useState } from 'react';
 import { type Translate, useT } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import {
   GVRS,
   listRows,
@@ -83,6 +85,9 @@ const buildYaml = (values: CreatePersistentVolumeClaimFormValues) =>
 
 const cellText = (value: unknown) => (typeof value === 'string' ? value : '');
 
+const NO_STORAGE_CLASSES: StorageClassOption[] = [];
+const NO_PERSISTENT_VOLUMES: PersistentVolumeOption[] = [];
+
 const CreatePersistentVolumeClaimDrawer = ({
   clusterId,
   namespace: defaultNamespace,
@@ -99,13 +104,42 @@ const CreatePersistentVolumeClaimDrawer = ({
   const [current, setCurrent] = useState(0);
   const [yamlMode, setYamlMode] = useState(false);
   const [yamlValue, setYamlValue] = useState(() => buildYaml(initialValues));
-  const [storageClasses, setStorageClasses] = useState<StorageClassOption[]>(
-    [],
-  );
-  const [persistentVolumes, setPersistentVolumes] = useState<
-    PersistentVolumeOption[]
-  >([]);
-  const [optionsLoading, setOptionsLoading] = useState(true);
+  // 存储类与持久卷的候选项
+  const { data: candidates, isFetching: optionsLoading } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['k8s', 'forms', 'pvc', 'candidates', clusterId],
+    queryFn: async (): Promise<{
+      storageClasses: StorageClassOption[];
+      persistentVolumes: PersistentVolumeOption[];
+    }> => {
+      const [storageClassRows, persistentVolumeRows] = await Promise.all([
+        listRows(clusterId, GVRS.storageClass),
+        listRows(clusterId, GVRS.pv),
+      ]);
+      return {
+        storageClasses: storageClassRows.map((row) => ({
+          isDefault: row.cells?.default === '是',
+          name: row.name,
+          provisioner: cellText(row.cells?.provisioner) || undefined,
+        })),
+        persistentVolumes: persistentVolumeRows.map((row) => ({
+          accessModes: Array.isArray(row.cells?.accessModes)
+            ? row.cells.accessModes.filter(
+                (mode): mode is string => typeof mode === 'string',
+              )
+            : undefined,
+          capacity: cellText(row.cells?.capacity) || undefined,
+          claim: cellText(row.cells?.claim) || undefined,
+          name: row.name,
+          storageClass: cellText(row.cells?.storageClass),
+        })),
+      };
+    },
+    placeholderData: (previous) => previous,
+  });
+  const storageClasses = candidates?.storageClasses ?? NO_STORAGE_CLASSES;
+  const persistentVolumes =
+    candidates?.persistentVolumes ?? NO_PERSISTENT_VOLUMES;
   const [submission, setSubmission] = useState<{
     namespace?: string;
     yaml: string;
@@ -130,54 +164,23 @@ const CreatePersistentVolumeClaimDrawer = ({
     [t],
   );
 
+  // 候选项每次加载完成后：预选默认存储类（没有默认存储类时取第一个）
   useEffect(() => {
-    let active = true;
-    setOptionsLoading(true);
-    Promise.all([
-      listRows(clusterId, GVRS.storageClass),
-      listRows(clusterId, GVRS.pv),
-    ]).then(([storageClassRows, persistentVolumeRows]) => {
-      if (!active) {
-        return;
-      }
-      const nextStorageClasses = storageClassRows.map((row) => ({
-        isDefault: row.cells?.default === '是',
-        name: row.name,
-        provisioner: cellText(row.cells?.provisioner) || undefined,
-      }));
-      setStorageClasses(nextStorageClasses);
-      setPersistentVolumes(
-        persistentVolumeRows.map((row) => ({
-          accessModes: Array.isArray(row.cells?.accessModes)
-            ? row.cells.accessModes.filter(
-                (mode): mode is string => typeof mode === 'string',
-              )
-            : undefined,
-          capacity: cellText(row.cells?.capacity) || undefined,
-          claim: cellText(row.cells?.claim) || undefined,
-          name: row.name,
-          storageClass: cellText(row.cells?.storageClass),
-        })),
-      );
-      setOptionsLoading(false);
-
-      // 预选默认存储类（没有默认存储类时取第一个）
-      const preferred =
-        nextStorageClasses.find((item) => item.isDefault) ||
-        nextStorageClasses[0];
-      if (
-        preferred &&
-        form.getFieldValue('createMode') !== 'persistentVolume' &&
-        !form.getFieldValue('storageClassName')
-      ) {
-        form.setFieldValue('storageClassName', preferred.name);
-        setYamlValue(buildYaml(form.getFieldsValue(true)));
-      }
-    });
-    return () => {
-      active = false;
-    };
-  }, [clusterId, form]);
+    if (!candidates) {
+      return;
+    }
+    const preferred =
+      candidates.storageClasses.find((item) => item.isDefault) ||
+      candidates.storageClasses[0];
+    if (
+      preferred &&
+      form.getFieldValue('createMode') !== 'persistentVolume' &&
+      !form.getFieldValue('storageClassName')
+    ) {
+      form.setFieldValue('storageClassName', preferred.name);
+      setYamlValue(buildYaml(form.getFieldsValue(true)));
+    }
+  }, [candidates, form]);
 
   const handleYamlModeChange = (checked: boolean) => {
     if (checked) {

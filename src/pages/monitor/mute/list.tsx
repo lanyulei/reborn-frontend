@@ -10,6 +10,17 @@ import type React from 'react';
 import { useRef, useState } from 'react';
 import { CreateButton, DeleteConfirmLink } from '@/components/TableActions';
 import { ENABLED_META } from '@/constants';
+import { formatTime } from '@/features/monitor/format';
+import { GroupTreeSelect } from '@/features/monitor/GroupTreeSelect';
+import { useDatasourceOptions, useRuleGroups } from '@/features/monitor/hooks';
+import { MatcherTags } from '@/features/monitor/MatchersEditor';
+import {
+  MONITOR_LIMITS,
+  MUTE_MODE_META,
+  MUTE_STATE_META,
+} from '@/features/monitor/meta';
+import { useMonitorStyles } from '@/features/monitor/styles';
+import { ManageLink, RefTags, SeverityTag } from '@/features/monitor/tags';
 import { deleteMute, listMutes } from '@/services/monitor/mute';
 import type {
   MonitorMute,
@@ -19,18 +30,7 @@ import type {
 import { usePermissions } from '@/services/system/permissions';
 import { useEnumText, useT, useValueEnum } from '@/utils/i18n';
 import { parseBoolParam, toTableResult } from '@/utils/table';
-import { formatTime } from '../components/format';
-import { GroupTreeSelect } from '../components/GroupTreeSelect';
-import { useDatasourceOptions, useRuleGroups } from '../components/hooks';
-import { MatcherTags } from '../components/MatchersEditor';
-import {
-  MONITOR_LIMITS,
-  MUTE_MODE_META,
-  MUTE_STATE_META,
-} from '../components/meta';
-import { useMonitorStyles } from '../components/styles';
 import { useWindowText } from '../components/TimeWindowsEditor';
-import { ManageLink, RefTags, SeverityTag } from '../components/tags';
 import { MuteDrawer } from './MuteDrawer';
 
 const MuteList: React.FC = () => {

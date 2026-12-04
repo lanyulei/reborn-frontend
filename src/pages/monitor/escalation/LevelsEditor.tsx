@@ -9,14 +9,14 @@ import type React from 'react';
 import { DeptSelect } from '@/components/DeptSelect';
 import { type UserOption, UserSelect } from '@/components/UserSelect';
 import { fetchMonitorUsers } from '@/components/UserSelect/sources';
-import type { MonitorEscalationTrigger } from '@/services/monitor/typings';
-import type { SystemDept } from '@/services/system/typings';
-import { useOptions, useT } from '@/utils/i18n';
 import {
   ESCALATION_TRIGGER_META,
   ESCALATION_TRIGGER_ORDER,
-} from '../components/meta';
-import { useMonitorStyles } from '../components/styles';
+} from '@/features/monitor/meta';
+import { useMonitorStyles } from '@/features/monitor/styles';
+import type { MonitorEscalationTrigger } from '@/services/monitor/typings';
+import type { SystemDept } from '@/services/system/typings';
+import { useOptions, useT } from '@/utils/i18n';
 import { ESCALATION_LIMITS, type LevelValue, nextLevel } from './levels';
 import { useEscalationStyles } from './styles';
 

@@ -8,6 +8,7 @@ import { Button, Empty, Flex, Spin } from 'antd';
 import type React from 'react';
 import { Suspense, useCallback, useRef, useState } from 'react';
 import { CreateButton } from '@/components/TableActions';
+import { detailPath, elementCode, GVRS, sameGVR } from '@/features/k8s/meta';
 import type { GVR, ListRow } from '@/services/k8s/typings';
 import { usePermissions } from '@/services/system/permissions';
 import { useT } from '@/utils/i18n';
@@ -18,7 +19,6 @@ import {
   useResourceActions,
 } from './actions';
 import { ManifestModal } from './ChangePreview';
-import { detailPath, elementCode, GVRS, sameGVR } from './meta';
 import {
   type ExtraColumn,
   ResourceTable,

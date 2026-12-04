@@ -4,12 +4,12 @@
  */
 import { ProDescriptions } from '@ant-design/pro-components';
 import { useMemo, useState } from 'react';
+import { formatTime } from '@/features/k8s/cells';
+import { GVRS } from '@/features/k8s/meta';
 import type { K8sObject, ResourceRef } from '@/services/k8s/typings';
 import { type Translate, useT } from '@/utils/i18n';
-import { formatTime } from '../../components/cells';
 import { NodeHost } from '../../components/Insight';
 import { MetricsPanel } from '../../components/MetricsPanel';
-import { GVRS } from '../../components/meta';
 import DetailShell from '../shared/DetailShell';
 import EventTable from '../shared/EventTable';
 import Metadata from '../shared/Metadata';

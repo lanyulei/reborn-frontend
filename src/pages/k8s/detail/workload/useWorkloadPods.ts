@@ -1,32 +1,33 @@
 /** 工作负载的容器组：按选择器列出 Pod，并补上所在节点的内网 IP。 */
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { ResourceRef } from '@/services/k8s/typings';
+import { useQuery } from '@umijs/max';
+import { useCallback, useMemo } from 'react';
+import type { ListRow, ResourceRef } from '@/services/k8s/typings';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { usePodSelector } from '../../components/Insight';
 import { GVRS, listRows } from '../../forms/shared/kube';
 import type { WorkloadKind } from '../../forms/workload/types';
 import { matchWorkloadPod, toWorkloadPod, type WorkloadPod } from './helpers';
 
+const NO_NODE_IPS: Record<string, string> = {};
+const NO_ROWS: ListRow[] = [];
+
 /** 节点名 → 内网 IP（无权查看节点时为空表，节点 IP 一列留空） */
 const useNodeIPs = (clusterId: string): Record<string, string> => {
-  const [ips, setIPs] = useState<Record<string, string>>({});
-  useEffect(() => {
-    let cancelled = false;
-    listRows(clusterId, GVRS.node).then((rows) => {
-      if (cancelled) return;
-      setIPs(
-        Object.fromEntries(
-          rows.flatMap((row) => {
-            const ip = row.cells?.internalIP;
-            return typeof ip === 'string' && ip ? [[row.name, ip]] : [];
-          }),
-        ),
-      );
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [clusterId]);
-  return ips;
+  const { data } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['k8s', 'detail', 'workload', 'nodeIPs', clusterId],
+    queryFn: async () => {
+      const rows = await listRows(clusterId, GVRS.node);
+      return Object.fromEntries(
+        rows.flatMap((row) => {
+          const ip = row.cells?.internalIP;
+          return typeof ip === 'string' && ip ? [[row.name, ip]] : [];
+        }),
+      ) as Record<string, string>;
+    },
+    placeholderData: (previous) => previous,
+  });
+  return data ?? NO_NODE_IPS;
 };
 
 const useWorkloadPods = (
@@ -39,8 +40,6 @@ const useWorkloadPods = (
   // 选择器由服务端解析（含 matchExpressions）
   const selector = usePodSelector(clusterId, ref, true);
   const nodeIPs = useNodeIPs(clusterId);
-  const [loading, setLoading] = useState(true);
-  const [rows, setRows] = useState<Awaited<ReturnType<typeof listRows>>>([]);
   const labelSelector = selector
     ? selector.empty
       ? ''
@@ -48,28 +47,34 @@ const useWorkloadPods = (
     : fallbackSelector;
   const namespace = ref.namespace;
   const name = ref.name ?? '';
+  // 选择器为空（或没有命名空间）时不请求，直接按没有容器组处理
+  const listable = !!labelSelector && !!namespace;
+
+  const query = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: [
+      'k8s',
+      'detail',
+      'workload',
+      'pods',
+      clusterId,
+      namespace,
+      labelSelector,
+    ],
+    queryFn: () => listRows(clusterId, GVRS.pod, namespace, { labelSelector }),
+    enabled: listable,
+    // 选择器由对象自带的换成服务端解析的那一刻，继续显示已列出的容器组
+    placeholderData: (previous) => previous,
+  });
+  const { refetch } = query;
+  const rows = listable ? (query.data ?? NO_ROWS) : NO_ROWS;
+  // 选择器还不知道：保持加载中
+  const loading =
+    labelSelector === undefined ? true : listable && query.isFetching;
 
   const reload = useCallback(async () => {
-    // 选择器还不知道：保持加载中
-    if (labelSelector === undefined) return;
-    if (!labelSelector || !namespace) {
-      setRows([]);
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    try {
-      setRows(
-        await listRows(clusterId, GVRS.pod, namespace, { labelSelector }),
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [clusterId, labelSelector, namespace]);
-
-  useEffect(() => {
-    void reload();
-  }, [reload]);
+    if (listable) await refetch();
+  }, [listable, refetch]);
 
   const pods = useMemo<WorkloadPod[]>(
     () =>

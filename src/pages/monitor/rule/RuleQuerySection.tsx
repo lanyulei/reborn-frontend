@@ -13,17 +13,17 @@ import { Alert, Col, Form } from 'antd';
 import type React from 'react';
 import { SectionTitle } from '@/components/SectionTitle';
 import { FULL } from '@/constants/layout';
-import type { NamedRef, RuleQuery } from '@/services/monitor/typings';
-import { useFormRules, useOptions, useT } from '@/utils/i18n';
 import {
   type DatasourceOptionsState,
   withRefOptions,
-} from '../components/hooks';
+} from '@/features/monitor/hooks';
 import {
   DATASOURCE_SCOPE_META,
   DATASOURCE_SCOPE_ORDER,
   MONITOR_LIMITS,
-} from '../components/meta';
+} from '@/features/monitor/meta';
+import type { NamedRef, RuleQuery } from '@/services/monitor/typings';
+import { useFormRules, useOptions, useT } from '@/utils/i18n';
 import { QueriesEditor, validateQueries } from './QueriesEditor';
 
 const THIRD = { span: 8 } as const;

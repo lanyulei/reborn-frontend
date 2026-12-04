@@ -12,11 +12,19 @@ import {
 } from '@ant-design/icons';
 import type { ActionType, ProFormInstance } from '@ant-design/pro-components';
 import { PageContainer, ProTable } from '@ant-design/pro-components';
-import { useSearchParams } from '@umijs/max';
+import { useQuery, useSearchParams } from '@umijs/max';
 import { App, Button, Dropdown, type MenuProps, Space } from 'antd';
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { CreateButton } from '@/components/TableActions';
+import { parseLabelFilters } from '@/features/monitor/format';
+import { useDatasourceOptions, useRuleGroups } from '@/features/monitor/hooks';
+import {
+  BATCH_ACTION_META,
+  BATCH_ACTION_ORDER,
+  MONITOR_LIMITS,
+} from '@/features/monitor/meta';
+import { useMonitorStyles } from '@/features/monitor/styles';
 import {
   deleteRule,
   type ExportRulesFormat,
@@ -34,15 +42,8 @@ import type {
 import { usePermissions } from '@/services/system/permissions';
 import { saveBlob } from '@/utils/download';
 import { useT } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { parseBoolParam, toTableResult } from '@/utils/table';
-import { parseLabelFilters } from '../components/format';
-import { useDatasourceOptions, useRuleGroups } from '../components/hooks';
-import {
-  BATCH_ACTION_META,
-  BATCH_ACTION_ORDER,
-  MONITOR_LIMITS,
-} from '../components/meta';
-import { useMonitorStyles } from '../components/styles';
 import { BatchModal } from './BatchModal';
 import { CloneModal } from './CloneModal';
 import { useRuleColumns } from './columns';
@@ -120,18 +121,15 @@ const RuleList: React.FC = () => {
 
   // 告警详情按规则 ID 跳转过来（?ruleId=）：直接打开该规则；不存在或无权时由请求层提示
   const linkedRuleId = searchParams.get('ruleId');
+  const { data: linkedRule } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['monitor', 'rule', 'linked', linkedRuleId],
+    enabled: !!linkedRuleId,
+    queryFn: async () => (await getRule(linkedRuleId as string)).rule,
+  });
   useEffect(() => {
-    if (!linkedRuleId) return;
-    let cancelled = false;
-    getRule(linkedRuleId)
-      .then((result) => {
-        if (!cancelled) setFormRow(result.rule);
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [linkedRuleId]);
+    if (linkedRule) setFormRow(linkedRule);
+  }, [linkedRule]);
 
   /** 关闭规则抽屉：从告警详情带 ?ruleId= 跳转过来的，把该参数从地址栏去掉（否则刷新又会打开） */
   const closeForm = () => {

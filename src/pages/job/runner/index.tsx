@@ -21,6 +21,7 @@ import {
   Tag,
   Tooltip,
   Typography,
+  theme,
 } from 'antd';
 import type React from 'react';
 import { useRef, useState } from 'react';
@@ -231,6 +232,7 @@ const RunnerDrawer: React.FC<{
 };
 
 const RunnerList: React.FC = () => {
+  const { token: themeToken } = theme.useToken();
   const actionRef = useRef<ActionType>(null);
   const { message, modal } = App.useApp();
   const has = usePermissions();
@@ -321,7 +323,10 @@ const RunnerList: React.FC = () => {
         <div>
           <div>{record.spec.name}</div>
           {record.spec.description && (
-            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            <Typography.Text
+              type="secondary"
+              style={{ fontSize: themeToken.fontSizeSM }}
+            >
               {record.spec.description}
             </Typography.Text>
           )}

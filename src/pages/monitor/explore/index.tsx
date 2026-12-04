@@ -8,10 +8,10 @@ import { Card, Flex, Segmented, Select } from 'antd';
 import type React from 'react';
 import { useEffect, useState } from 'react';
 import { RouteTabsPage } from '@/components/RouteTabs';
+import { useDatasourceOptions } from '@/features/monitor/hooks';
+import { MONITOR_LIMITS } from '@/features/monitor/meta';
 import { useT } from '@/utils/i18n';
 import { METRIC_TABS } from '../components/groups';
-import { useDatasourceOptions } from '../components/hooks';
-import { MONITOR_LIMITS } from '../components/meta';
 import { PromqlEditor } from '../components/PromqlEditor';
 import { type QueryMode, QueryRunner } from '../components/QueryRunner';
 

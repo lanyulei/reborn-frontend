@@ -14,17 +14,16 @@ import {
   ProFormText,
   ProFormTextArea,
 } from '@ant-design/pro-components';
+import { useQuery } from '@umijs/max';
 import { Alert, Col } from 'antd';
 import type React from 'react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { SectionTitle } from '@/components/SectionTitle';
 import { FULL, HALF } from '@/constants/layout';
-import { useIncidentOptions } from '@/pages/incident/components/hooks';
-import {
-  SEVERITY_META,
-  SEVERITY_ORDER,
-} from '@/pages/incident/components/meta';
-import { useIncidentStyles } from '@/pages/incident/components/styles';
+import { STAGE_META } from '@/features/agent/meta';
+import { useIncidentOptions } from '@/features/incident/hooks';
+import { SEVERITY_META, SEVERITY_ORDER } from '@/features/incident/meta';
+import { useIncidentStyles } from '@/features/incident/styles';
 import {
   createProfile,
   listProfileTools,
@@ -41,7 +40,7 @@ import { STAGE_KEYS_BY_KIND } from '@/services/agent/typings';
 import { listSpaces } from '@/services/knowledge/space';
 import { getUser, listUsers } from '@/services/system/user';
 import { useEnumText, useFormRules, useSubmitter, useT } from '@/utils/i18n';
-import { STAGE_META } from '../components/meta';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 
 type StageForm = { maxSteps: number; tools?: string[] };
 
@@ -217,6 +216,8 @@ const toSpec = (v: FormValues): ProfileSpec => ({
     v.kind === 'diagnose' ? v.auto : { ...v.auto, enabled: false, envs: [] },
 });
 
+const NO_TOOLS: ToolOption[] = [];
+
 export const ProfileDrawer: React.FC<{
   /** null = 新建；对象 = 编辑 */
   profile: AgentProfile | null;
@@ -231,13 +232,13 @@ export const ProfileDrawer: React.FC<{
   const severityText = useEnumText(SEVERITY_META);
   const { options } = useIncidentOptions(['businesses']);
   const [form] = ProForm.useForm<FormValues>();
-  const [tools, setTools] = useState<ToolOption[]>([]);
-
-  useEffect(() => {
-    listProfileTools()
-      .then(setTools)
-      .catch(() => setTools([]));
-  }, []);
+  // 抽屉打开时才挂载：每次打开取一次可选工具
+  const toolsQuery = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['agent', 'profile', 'tools'],
+    queryFn: () => listProfileTools(),
+  });
+  const tools = toolsQuery.isError ? NO_TOOLS : (toolsQuery.data ?? NO_TOOLS);
 
   const toolOptions = useMemo(() => {
     const byKind = {} as Record<

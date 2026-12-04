@@ -1,5 +1,5 @@
+import { DETAIL_NONE, isNamespaced, KIND_GVR } from '@/features/k8s/meta';
 import { t } from '@/utils/i18n';
-import { DETAIL_NONE, isNamespaced, KIND_GVR } from '../../components/meta';
 import {
   formatValue,
   getArrayValue,

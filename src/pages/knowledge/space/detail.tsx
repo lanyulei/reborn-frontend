@@ -3,7 +3,7 @@
  */
 import type { ActionType, ProColumns } from '@ant-design/pro-components';
 import { PageContainer, ProTable } from '@ant-design/pro-components';
-import { history, Link, useParams } from '@umijs/max';
+import { history, Link, useParams, useQuery } from '@umijs/max';
 import {
   Button,
   Card,
@@ -27,6 +27,7 @@ import type {
 import { usePermissions } from '@/services/system/permissions';
 import { formatTime } from '@/utils/format';
 import { useEnumText, useT, useValueEnum } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { toTableResult } from '@/utils/table';
 import { IngestModal } from '../components/IngestModal';
 import {
@@ -48,7 +49,20 @@ const SpaceDocuments: React.FC = () => {
   const { styles } = useKnowledgeStyles();
   const { token } = theme.useToken();
   const actionRef = useRef<ActionType>(null);
-  const [space, setSpace] = useState<KnowledgeSpace>();
+  // 换空间期间继续展示上一个空间的信息；取不到时页头按缺省展示
+  // 失败作为「无数据」留存为本次结果：下一次加载期间不会把更早一个空间的信息带回来
+  const { data: spaceRes } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['knowledge', 'space-detail', id],
+    enabled: !!id,
+    queryFn: (): Promise<KnowledgeSpace | null> =>
+      getSpace(id).then(
+        (res) => res.space,
+        () => null,
+      ),
+    placeholderData: (previous) => previous,
+  });
+  const space: KnowledgeSpace | undefined = spaceRes ?? undefined;
   const [quick, setQuick] = useState<QuickFilter>('all');
   const [ingestOpen, setIngestOpen] = useState(false);
   const statusEnum = useValueEnum(DOC_STATUS_META);
@@ -56,13 +70,6 @@ const SpaceDocuments: React.FC = () => {
   const typeText = useEnumText(SPACE_TYPE_META);
   const visibilityText = useEnumText(VISIBILITY_META);
   const levelText = useEnumText(LEVEL_META);
-
-  useEffect(() => {
-    if (!id) return;
-    getSpace(id)
-      .then((res) => setSpace(res.space))
-      .catch(() => setSpace(undefined));
-  }, [id]);
 
   useEffect(() => {
     actionRef.current?.reload();

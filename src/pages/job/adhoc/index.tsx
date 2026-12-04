@@ -14,7 +14,7 @@ import {
   ProFormText,
   ProFormTextArea,
 } from '@ant-design/pro-components';
-import { history, useSearchParams } from '@umijs/max';
+import { history, useQuery, useSearchParams } from '@umijs/max';
 import {
   Alert,
   App,
@@ -35,23 +35,16 @@ import { FULL, HALF } from '@/constants/layout';
 import {
   checkJobAdhoc,
   getJobExecution,
-  type JobAdhocBody,
   submitJobAdhoc,
 } from '@/services/job/execution';
 import { getJobErrorMessage } from '@/services/job/request';
 import { getJobScript } from '@/services/job/script';
-import type {
-  JobAdhoc,
-  JobAdhocCheck,
-  JobAdhocKind,
-  JobInterpreter,
-  JobScript,
-} from '@/services/job/typings';
+import type { JobAdhocCheck, JobScript } from '@/services/job/typings';
 import { usePermissions } from '@/services/system/permissions';
 import { useFormRules, useOptions, useT } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { randomUUID } from '@/utils/uuid';
-import { byteLength } from '../components/format';
-import { HostTable, summarizeHosts } from '../components/HostTable';
+import { summarizeHosts } from '../components/HostTable';
 import { useCredentialSelectOptions } from '../components/hooks';
 import { DurationInput, ZoneInput } from '../components/inputs';
 import {
@@ -64,224 +57,23 @@ import {
   KIND_META,
   ZONE_REGEX,
 } from '../components/meta';
-import { RiskHits } from '../components/RiskHits';
 import { useJobStyles } from '../components/styles';
 import {
-  buildTarget,
   resetTargetOnModelChange,
-  TARGET_INITIAL,
   TargetFields,
-  type TargetFormValues,
   targetToValues,
 } from '../components/TargetFields';
-import { FileField, type UploadedFile } from './FileField';
+import { CheckResult } from './CheckResult';
+import { FileField } from './FileField';
+import {
+  type AdhocFormValues,
+  buildBody,
+  DEFAULTS,
+  isSubmittable,
+  maxBytes,
+  PREVIEW_LINES,
+} from './helpers';
 import { ScriptPicker } from './ScriptPicker';
-
-type ScriptSource = 'inline' | 'library';
-
-interface AdhocFormValues extends TargetFormValues {
-  kind: JobAdhocKind;
-  credentialId?: string;
-  command?: string;
-  scriptSource: ScriptSource;
-  scriptId?: string;
-  interpreter: JobInterpreter;
-  script?: string;
-  scriptArgs?: string;
-  file?: UploadedFile;
-  fileName?: string;
-  dest?: string;
-  /** 文件权限（与目标主机的选择方式 mode 区分） */
-  fileMode?: string;
-  forks: number;
-  timeoutS: number;
-  port: number;
-  become?: boolean;
-  batchSize?: number;
-  maxFailPercent?: number;
-  runnerZone?: string;
-}
-
-const DEFAULTS: AdhocFormValues = {
-  ...TARGET_INITIAL,
-  kind: 2,
-  scriptSource: 'inline',
-  interpreter: 'bash',
-  fileMode: '0644',
-  forks: JOB_LIMITS.forks.default,
-  timeoutS: JOB_LIMITS.timeoutS.default,
-  port: JOB_LIMITS.port.default,
-  become: false,
-  batchSize: 0,
-  maxFailPercent: 0,
-};
-
-/** 确认弹窗里预览的行数 */
-const PREVIEW_LINES = 5;
-
-const buildAdhoc = (values: AdhocFormValues): JobAdhoc => {
-  switch (values.kind) {
-    case 2:
-      return { command: values.command ?? '' };
-    case 3:
-      return values.scriptSource === 'library'
-        ? {
-            scriptId: values.scriptId ?? '',
-            scriptArgs: values.scriptArgs?.trim() ?? '',
-          }
-        : {
-            script: values.script ?? '',
-            interpreter: values.interpreter,
-            scriptArgs: values.scriptArgs?.trim() ?? '',
-          };
-    default:
-      return {
-        // 检查时可不带文件
-        fileId: values.file?.id ?? '',
-        fileName: values.fileName?.trim() ?? '',
-        dest: values.dest?.trim() ?? '',
-        mode: values.fileMode?.trim() || '0644',
-      };
-  }
-};
-
-const buildBody = (
-  values: AdhocFormValues,
-): Omit<JobAdhocBody, 'requestId'> => ({
-  kind: values.kind,
-  adhoc: buildAdhoc(values),
-  target: buildTarget(values),
-  credentialId: values.credentialId ?? '',
-  options: {
-    forks: values.forks,
-    timeoutS: values.timeoutS,
-    port: values.port,
-    become: values.become ?? false,
-    batchSize: values.batchSize ?? 0,
-    maxFailPercent: values.batchSize ? (values.maxFailPercent ?? 0) : 0,
-  },
-  runnerZone: values.runnerZone?.trim() ?? '',
-});
-
-/** 字节数上限校验（后端按 UTF-8 字节限长） */
-const maxBytes = (max: number, message: string) => ({
-  validator: (_: unknown, value?: string) =>
-    byteLength(value) <= max
-      ? Promise.resolve()
-      : Promise.reject(new Error(message)),
-});
-
-/** 检查结果能否提交 */
-const isSubmittable = (check: JobAdhocCheck): boolean => {
-  const summary = summarizeHosts(check.hosts ?? []);
-  const maxHosts = check.maxHosts || JOB_LIMITS.targetCiMax;
-  return !(
-    check.blocked ||
-    check.truncated ||
-    summary.total > maxHosts ||
-    summary.problems > 0 ||
-    summary.runnable === 0 ||
-    ((check.approvalReasons?.length ?? 0) > 0 && !check.approvalReady)
-  );
-};
-
-/** 检查结果：主机数与清单、高危命令规则命中、审批提示 */
-const CheckResult: React.FC<{ check: JobAdhocCheck }> = ({ check }) => {
-  const t = useT();
-  const { styles } = useJobStyles();
-  const hosts = check.hosts ?? [];
-  const summary = summarizeHosts(hosts);
-  const maxHosts = check.maxHosts || JOB_LIMITS.targetCiMax;
-  const reasons = check.approvalReasons ?? [];
-  const hits = check.riskHits ?? [];
-  return (
-    <div>
-      <div className={styles.hostCount}>
-        {t('pages.job.run.hostCount', { n: summary.runnable })}
-      </div>
-      {(check.truncated || summary.total > maxHosts) && (
-        <Alert
-          type="error"
-          showIcon
-          title={t('pages.job.hosts.truncated', { max: maxHosts })}
-          style={{ marginTop: 8 }}
-        />
-      )}
-      {summary.problems > 0 && (
-        <Alert
-          type="error"
-          showIcon
-          title={t('pages.job.run.problems', { n: summary.problems })}
-          style={{ marginTop: 8 }}
-        />
-      )}
-      {summary.total === 0 && (
-        <Alert
-          type="error"
-          showIcon
-          title={t('pages.job.run.noHosts')}
-          style={{ marginTop: 8 }}
-        />
-      )}
-      {summary.total > 0 && (
-        <Collapse
-          ghost
-          size="small"
-          style={{ marginTop: 4 }}
-          // 有不能执行的主机时直接展开，便于定位
-          defaultActiveKey={summary.problems > 0 ? ['hosts'] : []}
-          items={[
-            {
-              key: 'hosts',
-              label: t('pages.job.run.hostList', { n: summary.total }),
-              children: <HostTable hosts={hosts} pageSize={8} />,
-            },
-          ]}
-        />
-      )}
-      {hits.length > 0 && (
-        <Alert
-          type={check.blocked ? 'error' : 'warning'}
-          showIcon
-          title={t(
-            check.blocked
-              ? 'pages.job.adhoc.check.blocked'
-              : 'pages.job.adhoc.check.riskHits',
-          )}
-          description={<RiskHits hits={hits} />}
-          style={{ marginTop: 8 }}
-        />
-      )}
-      {reasons.length > 0 &&
-        (check.approvalReady ? (
-          <Alert
-            type="info"
-            showIcon
-            title={t('pages.job.approval.notice', {
-              reasons: reasons.join(t('pages.job.common.separator')),
-            })}
-            style={{ marginTop: 8 }}
-          />
-        ) : (
-          <Alert
-            type="error"
-            showIcon
-            title={t('pages.job.approval.unavailable')}
-            description={reasons.join(t('pages.job.common.separator'))}
-            style={{ marginTop: 8 }}
-          />
-        ))}
-      {isSubmittable(check) && hits.length === 0 && reasons.length === 0 && (
-        <Alert
-          type="success"
-          showIcon
-          title={t('pages.job.adhoc.check.ok')}
-          style={{ marginTop: 8 }}
-        />
-      )}
-    </div>
-  );
-};
 
 const AdhocPage: React.FC = () => {
   const t = useT();
@@ -328,69 +120,69 @@ const AdhocPage: React.FC = () => {
   // 提交流程在途（同步判定，挡住连点打开两个确认框）
   const submitGuard = useRef(false);
 
+  // 「再次执行」：取上次执行的详情
+  const { data: rerunExecution, error: rerunError } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['job', 'adhoc', 'rerun', rerunId],
+    enabled: !!rerunId,
+    queryFn: async () => (await getJobExecution(rerunId ?? '')).execution,
+  });
+
+  // 详情到了（或加载失败）：定下表单初值与提示。表单此后才挂载，初值只在这里给一次
   useEffect(() => {
-    if (!rerunId) return;
-    let cancelled = false;
-    getJobExecution(rerunId)
-      .then(({ execution }) => {
-        if (cancelled) return;
-        const { detail } = execution;
-        const adhoc = detail?.adhoc;
-        const kind = execution.kind;
-        if (kind !== 2 && kind !== 3 && kind !== 4) {
-          setRerunNotice({
-            type: 'warning',
-            text: t('pages.job.adhoc.rerun.notAdhoc'),
-          });
-          setInitial(DEFAULTS);
-          return;
-        }
-        setInitial({
-          ...DEFAULTS,
-          ...targetToValues(detail?.target),
-          kind,
-          credentialId: detail?.credentialId || undefined,
-          command: adhoc?.command,
-          // 脚本按上次固化的内容回填（与上次完全一致），不随脚本库的后续修改变化
-          scriptSource: 'inline',
-          interpreter: adhoc?.interpreter || 'bash',
-          script: adhoc?.script,
-          scriptArgs: adhoc?.scriptArgs,
-          fileName: adhoc?.fileName,
-          dest: adhoc?.dest,
-          fileMode: adhoc?.mode || '0644',
-          forks: detail?.options?.forks || JOB_LIMITS.forks.default,
-          timeoutS: detail?.options?.timeoutS || JOB_LIMITS.timeoutS.default,
-          port: detail?.options?.port || JOB_LIMITS.port.default,
-          become: detail?.options?.become ?? false,
-          batchSize: detail?.options?.batchSize ?? 0,
-          maxFailPercent: detail?.options?.maxFailPercent ?? 0,
-          runnerZone: detail?.runnerZone,
-        });
-        setRerunNotice({
-          type: 'info',
-          text: t(
-            kind === 4
-              ? 'pages.job.adhoc.rerun.file'
-              : 'pages.job.adhoc.rerun.loaded',
-            { name: execution.templateName ?? '' },
-          ),
-        });
-      })
-      .catch((error) => {
-        if (cancelled) return;
-        setRerunNotice({
-          type: 'warning',
-          text: t('pages.job.adhoc.rerun.failed', {
-            reason: getJobErrorMessage(error),
-          }),
-        });
-        setInitial(DEFAULTS);
+    if (rerunError) {
+      setRerunNotice({
+        type: 'warning',
+        text: t('pages.job.adhoc.rerun.failed', {
+          reason: getJobErrorMessage(rerunError),
+        }),
       });
-    return () => {
-      cancelled = true;
-    };
-  }, [rerunId, t]);
+      setInitial(DEFAULTS);
+      return;
+    }
+    if (!rerunExecution) return;
+    const { detail, kind } = rerunExecution;
+    const adhoc = detail?.adhoc;
+    if (kind !== 2 && kind !== 3 && kind !== 4) {
+      setRerunNotice({
+        type: 'warning',
+        text: t('pages.job.adhoc.rerun.notAdhoc'),
+      });
+      setInitial(DEFAULTS);
+      return;
+    }
+    setInitial({
+      ...DEFAULTS,
+      ...targetToValues(detail?.target),
+      kind,
+      credentialId: detail?.credentialId || undefined,
+      command: adhoc?.command,
+      // 脚本按上次固化的内容回填（与上次完全一致），不随脚本库的后续修改变化
+      scriptSource: 'inline',
+      interpreter: adhoc?.interpreter || 'bash',
+      script: adhoc?.script,
+      scriptArgs: adhoc?.scriptArgs,
+      fileName: adhoc?.fileName,
+      dest: adhoc?.dest,
+      fileMode: adhoc?.mode || '0644',
+      forks: detail?.options?.forks || JOB_LIMITS.forks.default,
+      timeoutS: detail?.options?.timeoutS || JOB_LIMITS.timeoutS.default,
+      port: detail?.options?.port || JOB_LIMITS.port.default,
+      become: detail?.options?.become ?? false,
+      batchSize: detail?.options?.batchSize ?? 0,
+      maxFailPercent: detail?.options?.maxFailPercent ?? 0,
+      runnerZone: detail?.runnerZone,
+    });
+    setRerunNotice({
+      type: 'info',
+      text: t(
+        kind === 4
+          ? 'pages.job.adhoc.rerun.file'
+          : 'pages.job.adhoc.rerun.loaded',
+        { name: rerunExecution.templateName ?? '' },
+      ),
+    });
+  }, [rerunExecution, rerunError, t]);
 
   const credentialName = useMemo(
     () => (id?: string) =>

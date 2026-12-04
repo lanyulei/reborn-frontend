@@ -4,11 +4,13 @@ import {
   HddOutlined,
   SlidersOutlined,
 } from '@ant-design/icons';
+import { useQuery } from '@umijs/max';
 import { App, Col, Form, Input, Row } from 'antd';
 import { createStyles } from 'antd-style';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { type Translate, useT } from '@/utils/i18n';
-import { GVRS, listNames, parseObject, toYaml } from '../shared/kube';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
+import { GVRS, listNames, NO_NAMES, parseObject, toYaml } from '../shared/kube';
 import ResourceCreateWizardDrawer from '../shared/ResourceCreateWizardDrawer';
 import { SubmitManifest } from '../shared/SubmitManifest';
 import type { CreateFormProps } from '../types';
@@ -110,8 +112,21 @@ const CreatePersistentVolumeDrawer = ({
   const [current, setCurrent] = useState(0);
   const [yamlMode, setYamlMode] = useState(false);
   const [yamlValue, setYamlValue] = useState(() => buildYaml(initialValues));
-  const [storageClassNames, setStorageClassNames] = useState<string[]>([]);
-  const [nodeNames, setNodeNames] = useState<string[]>([]);
+  // 存储类与节点的候选项（取不到时为空，表单仍可手输）
+  const { data: candidates } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['k8s', 'forms', 'pv', 'candidates', clusterId],
+    queryFn: async () => {
+      const [storageClasses, nodes] = await Promise.all([
+        listNames(clusterId, GVRS.storageClass),
+        listNames(clusterId, GVRS.node),
+      ]);
+      return { storageClasses, nodes };
+    },
+    placeholderData: (previous) => previous,
+  });
+  const storageClassNames = candidates?.storageClasses ?? NO_NAMES;
+  const nodeNames = candidates?.nodes ?? NO_NAMES;
   const [submissionYaml, setSubmissionYaml] = useState<string>();
   const values = Form.useWatch([], { form, preserve: true }) || {};
   const steps = useMemo(
@@ -135,22 +150,6 @@ const CreatePersistentVolumeDrawer = ({
     ],
     [t],
   );
-
-  useEffect(() => {
-    let active = true;
-    Promise.all([
-      listNames(clusterId, GVRS.storageClass),
-      listNames(clusterId, GVRS.node),
-    ]).then(([nextStorageClassNames, nextNodeNames]) => {
-      if (active) {
-        setStorageClassNames(nextStorageClassNames);
-        setNodeNames(nextNodeNames);
-      }
-    });
-    return () => {
-      active = false;
-    };
-  }, [clusterId]);
 
   const syncYamlFromForm = () => {
     setYamlValue(buildYaml(form.getFieldsValue(true)));

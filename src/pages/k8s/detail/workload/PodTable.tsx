@@ -18,11 +18,11 @@ import {
   theme,
 } from 'antd';
 import { type ReactNode, useMemo, useState } from 'react';
+import { formatTime } from '@/features/k8s/cells';
+import { detailPath, GVRS } from '@/features/k8s/meta';
 import { usePermissions } from '@/services/system/permissions';
 import { useT } from '@/utils/i18n';
-import { formatTime } from '../../components/cells';
 import { LogViewer } from '../../components/LogViewer';
-import { detailPath, GVRS } from '../../components/meta';
 import { useTerminal } from '../../components/Terminal';
 import StatusText from '../shared/StatusDot';
 import { podStatusLabel, podStatusType, type WorkloadPod } from './helpers';

@@ -2,6 +2,7 @@
  * 空间权限抽屉：整组编辑 ACL（主体类型 角色 / 用户，级别 读 / 写 / 管理），保存即整组替换。
  */
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
+import { useQuery } from '@umijs/max';
 import {
   Alert,
   App,
@@ -24,6 +25,7 @@ import type {
 } from '@/services/knowledge/typings';
 import { listRoles } from '@/services/system/role';
 import { useOptions, useT } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { ACL_LEVEL_ORDER, LEVEL_META } from '../components/meta';
 import { OwnerSelect } from '../components/selectors';
 
@@ -34,6 +36,8 @@ interface AclRow {
   level: KnowledgeLevel;
 }
 
+const NO_ROLES: { value: string; label: string }[] = [];
+
 export const AclDrawer: React.FC<{
   space: KnowledgeSpace | null;
   onClose: () => void;
@@ -41,47 +45,49 @@ export const AclDrawer: React.FC<{
   const t = useT();
   const { message } = App.useApp();
   const [form] = Form.useForm<{ items: AclRow[] }>();
-  const [loading, setLoading] = useState(false);
   // 只有本次 ACL 成功加载后才允许保存，避免把空表单整组覆盖到后端
   const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [roles, setRoles] = useState<{ value: string; label: string }[]>([]);
+  const spaceId = space?.id;
+  // 每次打开（空间 id 从无到有）都重新取一次；角色候选取不到时按空列表处理
+  const { data: acl, isFetching: loading } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['knowledge', 'space-acl', spaceId],
+    enabled: !!spaceId,
+    queryFn: async () => {
+      const [aclRes, roleRes] = await Promise.all([
+        getSpaceAcl(spaceId ?? ''),
+        listRoles({ page: 1, pageSize: 100 }, { silent: true }).catch(() => ({
+          items: [],
+        })),
+      ]);
+      return {
+        items: (aclRes.items ?? []) as AclRow[],
+        roles: (roleRes.items ?? []).map((r) => ({
+          value: r.id,
+          label: r.name,
+        })),
+      };
+    },
+  });
+  const roles = acl?.roles ?? NO_ROLES;
   const levelOptions = useOptions(LEVEL_META, ACL_LEVEL_ORDER);
   const subjectOptions = [
     { value: 'role', label: t('pages.knowledge.acl.subject.role') },
     { value: 'user', label: t('pages.knowledge.acl.subject.user') },
   ];
 
+  // 打开 / 关闭 / 换空间：先清空表单并禁止保存，等本次 ACL 到达再灌入
   useEffect(() => {
     form.resetFields();
     setLoaded(false);
-    if (!space) return;
-    let cancelled = false;
-    setLoading(true);
-    Promise.all([
-      getSpaceAcl(space.id),
-      listRoles({ page: 1, pageSize: 100 }, { silent: true }).catch(() => ({
-        items: [],
-      })),
-    ])
-      .then(([acl, roleRes]) => {
-        if (cancelled) return;
-        form.setFieldsValue({ items: (acl.items ?? []) as AclRow[] });
-        setRoles(
-          (roleRes.items ?? []).map((r) => ({ value: r.id, label: r.name })),
-        );
-        setLoaded(true);
-      })
-      .catch(() => {
-        // 域级 request 已提示；保持 loaded=false，保存按钮不可用
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [space, form]);
+  }, [spaceId, form]);
+  // 取数失败时域级 request 已提示；保持 loaded=false，保存按钮不可用
+  useEffect(() => {
+    if (!acl) return;
+    form.setFieldsValue({ items: acl.items });
+    setLoaded(true);
+  }, [acl, form]);
 
   const save = async () => {
     if (!space) return;

@@ -4,8 +4,8 @@
  */
 import { Alert, Col, Form, Input, Radio, Select, Switch } from 'antd';
 import type React from 'react';
+import { LABEL_NAME_REGEX } from '@/features/monitor/meta';
 import { useFormRules, useT } from '@/utils/i18n';
-import { LABEL_NAME_REGEX } from '../components/meta';
 import type { CiMatchMode, RuleFormValues } from './ruleForm';
 import {
   byteLength,

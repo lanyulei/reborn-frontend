@@ -8,11 +8,14 @@ import {
   ReloadOutlined,
   SyncOutlined,
 } from '@ant-design/icons';
-import { Link, useAccess } from '@umijs/max';
+import { Link, useAccess, useQuery } from '@umijs/max';
 import { Alert, Button, Card, Flex, Select, Spin, Table, Tag } from 'antd';
 import type React from 'react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { RouteTabsPage } from '@/components/RouteTabs';
+import { formatDuration, formatTime } from '@/features/monitor/format';
+import { StatTile } from '@/features/monitor/stats/StatTile';
+import { useStatsStyles } from '@/features/monitor/stats/styles';
 import { getEngineStatus } from '@/services/monitor/engine';
 import { upstreamErrorText } from '@/services/monitor/errorText';
 import { getMonitorErrorMessage } from '@/services/monitor/request';
@@ -20,14 +23,11 @@ import type {
   EngineDatasourceIssue,
   EngineInstance,
   EngineRuleIssue,
-  EngineStatus,
 } from '@/services/monitor/typings';
 import { type Translate, useT } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { usePageVisible } from '@/utils/usePageVisible';
-import { formatDuration, formatTime } from '../components/format';
 import { INSIGHT_TABS } from '../components/groups';
-import { StatTile } from '../stats/StatTile';
-import { useStatsStyles } from '../stats/styles';
 
 const REFRESH_OPTIONS = [0, 10, 30, 60] as const;
 /** 引擎已知的角色（有对应文案）；其余原样显示 */
@@ -49,45 +49,30 @@ const EngineStatusPage: React.FC = () => {
   const t = useT();
   const access = useAccess();
   const { styles } = useStatsStyles();
-  const [status, setStatus] = useState<EngineStatus>();
-  const [error, setError] = useState<string>();
-  const [loading, setLoading] = useState(true);
-  const [loadedAt, setLoadedAt] = useState<number>();
   const [refreshS, setRefreshS] = useState<number>(0);
-  // 只采纳最后一次请求的结果
-  const seq = useRef(0);
-
-  const load = useCallback(async () => {
-    const current = ++seq.current;
-    setLoading(true);
-    try {
-      const result = await getEngineStatus();
-      if (current !== seq.current) return;
-      setStatus(result);
-      setError(undefined);
-      setLoadedAt(Date.now());
-    } catch (e) {
-      if (current === seq.current) setError(getMonitorErrorMessage(e));
-    } finally {
-      if (current === seq.current) setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
   // 后台标签页不轮询，回到前台时（开着自动刷新）补一次
   const refreshRef = useRef(refreshS);
   refreshRef.current = refreshS;
   const visible = usePageVisible(() => {
     if (refreshRef.current) void load();
   });
-  useEffect(() => {
-    if (!refreshS || !visible) return;
-    const timer = window.setInterval(() => void load(), refreshS * 1000);
-    return () => window.clearInterval(timer);
-  }, [refreshS, load, visible]);
+  // 刷新失败时保留上一次的状态（只在上方给出失败提示），失败提示到下一次成功才消失
+  const {
+    data: status,
+    error: failure,
+    isError,
+    isFetching: loading,
+    dataUpdatedAt,
+    refetch: load,
+  } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['monitor', 'engine', 'status'],
+    queryFn: () => getEngineStatus(),
+    refetchInterval: refreshS && visible ? refreshS * 1000 : false,
+  });
+  const error = isError ? getMonitorErrorMessage(failure) : undefined;
+  // 最近一次成功加载的时刻
+  const loadedAt = dataUpdatedAt || undefined;
 
   /** 「自何时起」+ 已持续多久（以最近一次加载的时刻为准） */
   const sinceText = (since?: string) => {

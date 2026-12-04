@@ -3,12 +3,14 @@
  * 「操作」：配额与默认容器配额、编辑 YAML、删除。
  */
 import { ProDescriptions } from '@ant-design/pro-components';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useQuery } from '@umijs/max';
+import { useMemo, useState } from 'react';
+import { formatTime } from '@/features/k8s/cells';
+import { GVRS } from '@/features/k8s/meta';
 import { listResources } from '@/services/k8s/resource';
 import type { GVR, ResourceRef } from '@/services/k8s/typings';
 import { useT } from '@/utils/i18n';
-import { formatTime } from '../../components/cells';
-import { GVRS } from '../../components/meta';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { fetchObject, listRows } from '../../forms/shared/kube';
 import DetailShell from '../shared/DetailShell';
 import EventTable from '../shared/EventTable';
@@ -21,7 +23,6 @@ import {
   EMPTY_QUOTA_SUMMARY,
   getNamespaceStatusLabel,
   getNamespaceStatusType,
-  type NamespaceQuotaSummary,
   type NamespaceResourceStatus,
 } from './helpers';
 import QuotaOverview from './QuotaOverview';
@@ -62,6 +63,37 @@ const countOf = async (clusterId: string, gvr: GVR, namespace: string) => {
   }
 };
 
+const NO_RESOURCE_STATUS: NamespaceResourceStatus = {};
+
+/** 概览页签：命名空间里各类资源的数量 */
+const fetchResourceStatus = async (
+  clusterId: string,
+  name: string,
+): Promise<NamespaceResourceStatus> => {
+  const counts = await Promise.all(
+    COUNTED.map(([, gvr]) => countOf(clusterId, gvr, name)),
+  );
+  return Object.fromEntries(
+    COUNTED.map(([key], index) => [key, counts[index]]),
+  );
+};
+
+/** 配额页签：命名空间的资源配额与默认容器配额 */
+const fetchQuotaSummary = async (clusterId: string, name: string) => {
+  const objectsOf = async (gvr: GVR) => {
+    const rows = await listRows(clusterId, gvr, name);
+    const objects = await Promise.all(
+      rows.map((row) => fetchObject(clusterId, gvr, row.name, name)),
+    );
+    return objects.filter((item) => item !== undefined);
+  };
+  const [quotas, limitRanges] = await Promise.all([
+    objectsOf(QUOTA),
+    objectsOf(LIMIT_RANGE),
+  ]);
+  return buildQuotaSummary(quotas, limitRanges);
+};
+
 const NamespaceDetail = ({
   clusterId,
   name,
@@ -71,47 +103,24 @@ const NamespaceDetail = ({
   const ref = useMemo<ResourceRef>(() => ({ ...GVRS.namespace, name }), [name]);
   const { data, loading, error } = useObject(clusterId, ref);
   const [tab, setTab] = useState(initialTab ?? 'overview');
-  const [statusLoading, setStatusLoading] = useState(true);
-  const [resourceStatus, setResourceStatus] = useState<NamespaceResourceStatus>(
-    {},
-  );
-  const [quotaLoading, setQuotaLoading] = useState(true);
-  const [quotaSummary, setQuotaSummary] =
-    useState<NamespaceQuotaSummary>(EMPTY_QUOTA_SUMMARY);
+  // 两个页签的数据随页面一起取；换集群重新取数期间保留已有内容
+  const {
+    data: resourceStatus = NO_RESOURCE_STATUS,
+    isFetching: statusLoading,
+  } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['k8s', 'detail', 'namespace', 'resourceStatus', clusterId, name],
+    queryFn: () => fetchResourceStatus(clusterId, name),
+    placeholderData: (previous) => previous,
+  });
+  const { data: quotaSummary = EMPTY_QUOTA_SUMMARY, isFetching: quotaLoading } =
+    useQuery({
+      ...PAGE_QUERY_OPTIONS,
+      queryKey: ['k8s', 'detail', 'namespace', 'quotaSummary', clusterId, name],
+      queryFn: () => fetchQuotaSummary(clusterId, name),
+      placeholderData: (previous) => previous,
+    });
   const object = data?.object;
-
-  const fetchResourceStatus = useCallback(async () => {
-    setStatusLoading(true);
-    const counts = await Promise.all(
-      COUNTED.map(([, gvr]) => countOf(clusterId, gvr, name)),
-    );
-    setResourceStatus(
-      Object.fromEntries(COUNTED.map(([key], index) => [key, counts[index]])),
-    );
-    setStatusLoading(false);
-  }, [clusterId, name]);
-
-  const fetchQuotaSummary = useCallback(async () => {
-    setQuotaLoading(true);
-    const objectsOf = async (gvr: GVR) => {
-      const rows = await listRows(clusterId, gvr, name);
-      const objects = await Promise.all(
-        rows.map((row) => fetchObject(clusterId, gvr, row.name, name)),
-      );
-      return objects.filter((item) => item !== undefined);
-    };
-    const [quotas, limitRanges] = await Promise.all([
-      objectsOf(QUOTA),
-      objectsOf(LIMIT_RANGE),
-    ]);
-    setQuotaSummary(buildQuotaSummary(quotas, limitRanges));
-    setQuotaLoading(false);
-  }, [clusterId, name]);
-
-  useEffect(() => {
-    void fetchResourceStatus();
-    void fetchQuotaSummary();
-  }, [fetchResourceStatus, fetchQuotaSummary]);
 
   const phase = object?.metadata?.deletionTimestamp
     ? 'Terminating'

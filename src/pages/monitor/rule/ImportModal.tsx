@@ -31,7 +31,24 @@ import { DeptSelect } from '@/components/DeptSelect';
 import { UserSelect } from '@/components/UserSelect';
 import { fetchMonitorUsers } from '@/components/UserSelect/sources';
 import { NOTIFY_SEVERITY_META } from '@/constants';
-import { K8sRuleTemplateButton } from '@/pages/k8s/components/monitorLink';
+import { K8sRuleTemplateButton } from '@/features/k8s/monitorLink';
+import { GroupTreeSelect } from '@/features/monitor/GroupTreeSelect';
+import {
+  type DatasourceOptionsState,
+  useNotifyTargets,
+} from '@/features/monitor/hooks';
+import {
+  DATASOURCE_SCOPE_META,
+  DATASOURCE_SCOPE_ORDER,
+  IMPORT_CONFLICT_META,
+  IMPORT_CONFLICT_ORDER,
+  IMPORT_RESULT_META,
+  IMPORT_STATUS_META,
+  MONITOR_LIMITS,
+  SEVERITY_ORDER,
+} from '@/features/monitor/meta';
+import { useMonitorStyles } from '@/features/monitor/styles';
+import { SeverityTag, TargetsFailedAlert } from '@/features/monitor/tags';
 import { importRules, previewImportRules } from '@/services/monitor/rule';
 import type {
   ImportConflictPolicy,
@@ -45,23 +62,6 @@ import type {
   RuleGroup,
 } from '@/services/monitor/typings';
 import { useFormRules, useOptions, useT } from '@/utils/i18n';
-import { GroupTreeSelect } from '../components/GroupTreeSelect';
-import {
-  type DatasourceOptionsState,
-  useNotifyTargets,
-} from '../components/hooks';
-import {
-  DATASOURCE_SCOPE_META,
-  DATASOURCE_SCOPE_ORDER,
-  IMPORT_CONFLICT_META,
-  IMPORT_CONFLICT_ORDER,
-  IMPORT_RESULT_META,
-  IMPORT_STATUS_META,
-  MONITOR_LIMITS,
-  SEVERITY_ORDER,
-} from '../components/meta';
-import { useMonitorStyles } from '../components/styles';
-import { SeverityTag, TargetsFailedAlert } from '../components/tags';
 
 interface ImportFormValues {
   content: string;

@@ -6,14 +6,14 @@ import type { ProFormInstance } from '@ant-design/pro-components';
 import { Button, Modal, Table } from 'antd';
 import type React from 'react';
 import { useState } from 'react';
+import { formatTime, formatValue } from '@/features/monitor/format';
+import { ALERT_STATUS_META } from '@/features/monitor/meta';
+import { LabelTags, SeverityTag } from '@/features/monitor/tags';
 import type {
   AlertPreviewResult,
   MonitorAlert,
 } from '@/services/monitor/typings';
 import { useEnumText, useT } from '@/utils/i18n';
-import { formatTime, formatValue } from './format';
-import { ALERT_STATUS_META } from './meta';
-import { LabelTags, SeverityTag } from './tags';
 
 /**
  * 表单的「预览命中」：校验表单 → 用当前表单值组装 spec → 请求预览。返回值里的

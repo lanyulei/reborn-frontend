@@ -12,22 +12,23 @@ import {
   SyncOutlined,
 } from '@ant-design/icons';
 import { PageContainer } from '@ant-design/pro-components';
+import { useQuery } from '@umijs/max';
 import { Card, Col, Empty, Row, Segmented, Spin, Table } from 'antd';
 import { createStyles } from 'antd-style';
 import dayjs from 'dayjs';
 import type React from 'react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { BarList, StatCard } from '@/components/Charts';
 import { getJobStats } from '@/services/job/execution';
 import type {
   JobExecutionStatus,
   JobKind,
   JobStatCount,
-  JobStats,
   JobStatTrendPoint,
   JobTriggerSource,
 } from '@/services/job/typings';
 import { useT } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { formatDuration } from '../components/format';
 import {
   EXECUTION_STATUS_META,
@@ -100,31 +101,17 @@ const JobStatsPage: React.FC = () => {
   const { styles } = useStyles();
   const t = useT();
   const [days, setDays] = useState<Days>('30');
-  const [loading, setLoading] = useState(true);
-  const [data, setData] = useState<JobStats>();
-
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    // 按浏览器时区分天，与趋势补齐用的本地日期一致
-    getJobStats({
-      days: Number(days),
-      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-    })
-      .then((result) => {
-        if (!cancelled) setData(result);
-      })
-      .catch(() => {
-        // 失败提示由请求层统一弹出
-        if (!cancelled) setData(undefined);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [days]);
+  // 换统计区间即换一份数据：取数期间整块显示加载态；失败提示由请求层统一弹出，页面显示空态
+  const { data, isFetching: loading } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['job', 'stats', days],
+    queryFn: () =>
+      // 按浏览器时区分天，与趋势补齐用的本地日期一致
+      getJobStats({
+        days: Number(days),
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      }),
+  });
 
   const trend = useMemo(
     () => fillTrend(data?.trend ?? [], Number(days)),

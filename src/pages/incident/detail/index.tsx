@@ -10,6 +10,7 @@ import {
   Link,
   useAccess,
   useParams,
+  useQuery,
   useSearchParams,
 } from '@umijs/max';
 import {
@@ -33,6 +34,17 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { askAssistant } from '@/components/GlobalChat/ask';
 import { KnowledgeSidebar } from '@/components/KnowledgeSidebar';
 import { SectionTitle } from '@/components/SectionTitle';
+import { incidentPath, SOURCE_META } from '@/features/incident/meta';
+import { useIncidentStyles } from '@/features/incident/styles';
+import {
+  CiLink,
+  formatSeconds,
+  RefName,
+  RefNames,
+  ReviewBadge,
+  SeverityTag,
+  StatusBadge,
+} from '@/features/incident/tags';
 import {
   getIncident,
   getIncidentContext,
@@ -47,17 +59,7 @@ import type {
 import { usePermissions } from '@/services/system/permissions';
 import { formatTime } from '@/utils/format';
 import { useT } from '@/utils/i18n';
-import { incidentPath, SOURCE_META } from '../components/meta';
-import { useIncidentStyles } from '../components/styles';
-import {
-  CiLink,
-  formatSeconds,
-  RefName,
-  RefNames,
-  ReviewBadge,
-  SeverityTag,
-  StatusBadge,
-} from '../components/tags';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { AgentPanel } from './Agent';
 import { AlertsPanel } from './Alerts';
 import {
@@ -380,13 +382,11 @@ const IncidentDetail: React.FC = () => {
   const tab: TabKey =
     tabParam && TAB_KEYS.includes(tabParam) ? tabParam : 'overview';
   const [incident, setIncident] = useState<Incident | null>(null);
-  const [context, setContext] = useState<IncidentContext | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>();
   const [dialog, setDialog] = useState<Dialog>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const seq = useRef(0);
-  const contextSeq = useRef(0);
   /** 页面上正在展示的故障的路由 id：刷新失败时据此判断能否保留页面 */
   const shownIdRef = useRef<string | null>(null);
 
@@ -425,23 +425,19 @@ const IncidentDetail: React.FC = () => {
     [id, message, t],
   );
 
-  const loadContext = useCallback(async () => {
-    // 只采纳最后一次加载的结果：切换故障、手动刷新与自动刷新交错时旧响应不覆盖新数据
-    const current = ++contextSeq.current;
-    try {
-      const result = await getIncidentContext(id);
-      if (current !== contextSeq.current) return;
-      setContext(result);
-    } catch {
-      if (current !== contextSeq.current) return;
-      setContext(null);
-    }
-  }, [id]);
+  // 概览用的上下文（推荐预案 / 相似故障）：换故障时先沿用上一份，取到后再替换；失败按没有处理
+  const contextQuery = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['incident', 'detail', 'context', id],
+    queryFn: () => getIncidentContext(id).catch(() => null),
+    placeholderData: (previous) => previous,
+  });
+  const context = contextQuery.data ?? null;
+  const loadContext = contextQuery.refetch;
 
   useEffect(() => {
     void load();
-    void loadContext();
-  }, [load, loadContext]);
+  }, [load]);
 
   // 自动刷新头部（页面不可见时不刷）
   useEffect(() => {

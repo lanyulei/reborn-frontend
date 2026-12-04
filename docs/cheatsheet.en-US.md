@@ -1,5 +1,10 @@
 # Ant Design Pro Cheatsheet
 
+> ⚠️ This is the cheat sheet shipped with the upstream Ant Design Pro template; parts of it no longer apply to this project. `CLAUDE.md` at the repo root is authoritative:
+> - The package manager is **pnpm** (read `npm run xxx` as `pnpm xxx`, install with `pnpm install`); the lockfile is `pnpm-lock.yaml`.
+> - The `deploy`, `record`, `openapi` and `simple` scripts are gone; `config/oneapi.json` and `src/services/ant-design-pro/` were removed — the API layer is hand-written services under `src/services/<domain>/`.
+> - There are no demo pages and no mock layer; layering, data-fetching and styling rules are in `CLAUDE.md`.
+
 [![GitHub](https://img.shields.io/badge/GitHub-ant--design%2Fant--design--pro-181717?logo=github)](https://github.com/ant-design/ant-design-pro) [![Stars](https://img.shields.io/github/stars/ant-design/ant-design-pro?style=social)](https://github.com/ant-design/ant-design-pro) [![Version](https://img.shields.io/github/package-json/v/ant-design/ant-design-pro)](https://github.com/ant-design/ant-design-pro/releases) [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-339933?logo=node.js&logoColor=white)](https://nodejs.org/) [![React Review](https://react.review/api/badge/ant-design/ant-design-pro)](https://react.review/repo/ant-design/ant-design-pro)
 
 ![Ant Design Pro](https://mdn.alipayobjects.com/huamei_fkc4p0/afts/img/A*EX3ISYC2ghEAAAAAddAAAAgAeobDAQ/original)

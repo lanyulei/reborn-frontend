@@ -3,13 +3,16 @@ import {
   GlobalOutlined,
   SlidersOutlined,
 } from '@ant-design/icons';
+import { useQuery } from '@umijs/max';
 import { App, AutoComplete, Col, Form, Input, Row } from 'antd';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { type Translate, useT } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import {
   fetchObject,
   GVRS,
   listNames,
+  NO_NAMES,
   parseObject,
   toYaml,
   useNamespaceOptions,
@@ -96,8 +99,6 @@ const CreateIngressForm = ({
   const [serviceOptions, setServiceOptions] = useState<IngressServiceOption[]>(
     [],
   );
-  const [ingressClassNames, setIngressClassNames] = useState<string[]>([]);
-  const [tlsSecretNames, setTlsSecretNames] = useState<string[]>([]);
   const { namespaces } = useNamespaceOptions(clusterId);
   const values: CreateIngressFormValues =
     Form.useWatch([], { form, preserve: true }) || initialValues;
@@ -124,50 +125,58 @@ const CreateIngressForm = ({
     [t],
   );
 
-  useEffect(() => {
-    let active = true;
-    listNames(clusterId, GVRS.ingressClass).then((names) => {
-      if (active) {
-        setIngressClassNames(names);
-      }
-    });
-    return () => {
-      active = false;
-    };
-  }, [clusterId]);
+  const { data: ingressClassNames = NO_NAMES } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['k8s', 'forms', 'ingress', 'ingress-classes', clusterId],
+    queryFn: () => listNames(clusterId, GVRS.ingressClass),
+    placeholderData: (previous) => previous,
+  });
 
-  // 服务与 TLS Secret 的候选随命名空间变化
+  // 服务与 TLS Secret 的候选随命名空间变化（切换时先清空）
+  const { data: namespaced } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: [
+      'k8s',
+      'forms',
+      'ingress',
+      'namespaced-candidates',
+      clusterId,
+      selectedNamespace,
+    ],
+    enabled: !!selectedNamespace,
+    queryFn: async () => {
+      const [services, secrets] = await Promise.all([
+        listNames(clusterId, GVRS.service, selectedNamespace),
+        listNames(clusterId, GVRS.secret, selectedNamespace),
+      ]);
+      return { services, secrets };
+    },
+  });
+  const tlsSecretNames = namespaced?.secrets ?? NO_NAMES;
+
+  // 命名空间变化：已读到的服务与端口作废
   useEffect(() => {
-    let active = true;
     namespaceRef.current = selectedNamespace;
     loadedServicePorts.current = new Set();
     setServiceOptions([]);
-    setTlsSecretNames([]);
-    if (!selectedNamespace) {
+  }, [clusterId, selectedNamespace]);
+
+  // 服务名到达后并入服务候选项（须排在上面的清空之后）
+  useEffect(() => {
+    if (!namespaced) {
       return;
     }
-
-    Promise.all([
-      listNames(clusterId, GVRS.service, selectedNamespace),
-      listNames(clusterId, GVRS.secret, selectedNamespace),
-    ]).then(([services, secrets]) => {
-      if (!active) {
-        return;
-      }
-      // 端口可能已先一步读到（手输服务名）：合并而不是覆盖
-      setServiceOptions((previous) => {
-        const known = new Map(previous.map((item) => [item.value, item]));
-        const names = Array.from(new Set([...services, ...known.keys()]));
-        return names.map(
-          (name) => known.get(name) || { label: name, value: name },
-        );
-      });
-      setTlsSecretNames(secrets);
+    // 端口可能已先一步读到（手输服务名）：合并而不是覆盖
+    setServiceOptions((previous) => {
+      const known = new Map(previous.map((item) => [item.value, item]));
+      const names = Array.from(
+        new Set([...namespaced.services, ...known.keys()]),
+      );
+      return names.map(
+        (name) => known.get(name) || { label: name, value: name },
+      );
     });
-    return () => {
-      active = false;
-    };
-  }, [clusterId, selectedNamespace]);
+  }, [namespaced]);
 
   // 列表行不含对象内容：选中服务后再读取它的端口
   const loadServicePorts = useCallback(

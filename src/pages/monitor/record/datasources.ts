@@ -4,8 +4,9 @@
  * - 同时有数据源管理菜单的用户：取数据源列表，只提供配置了 Remote Write 地址的（filtered = true）；
  * - 其余用户：提供全部已启用的候选，选中后由抽屉立即调校验接口确认可写。
  */
-import { useAccess } from '@umijs/max';
-import { useEffect, useMemo, useState } from 'react';
+import { useAccess, useQuery } from '@umijs/max';
+import { useMemo } from 'react';
+import type { DatasourceOptionsState } from '@/features/monitor/hooks';
 import { listDatasources } from '@/services/monitor/datasource';
 import { monitorRequest } from '@/services/monitor/request';
 import type {
@@ -15,7 +16,7 @@ import type {
 } from '@/services/monitor/typings';
 import { useT } from '@/utils/i18n';
 import { fetchAllPages } from '@/utils/paging';
-import type { DatasourceOptionsState } from '../components/hooks';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { NO_WRITE_URL } from './meta';
 
 const loadAllDatasources = (): Promise<MonitorDatasource[]> =>
@@ -25,24 +26,13 @@ export const useWritableDatasources = (datasources: DatasourceOptionsState) => {
   const t = useT();
   const access = useAccess();
   const canList = access.canMonitorDatasource === true;
-  const [list, setList] = useState<MonitorDatasource[]>();
   // 列表取不到（失败提示由请求层弹出）时退回候选接口的做法
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    if (!canList) return;
-    let cancelled = false;
-    loadAllDatasources()
-      .then((items) => {
-        if (!cancelled) setList(items);
-      })
-      .catch(() => {
-        if (!cancelled) setFailed(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [canList]);
+  const { data: list, isError: failed } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['monitor', 'record', 'writable-datasources'],
+    enabled: canList,
+    queryFn: loadAllDatasources,
+  });
 
   return useMemo(() => {
     const filtered = canList && !failed;

@@ -3,35 +3,32 @@
  * 无结果高频检索词即「知识缺口」。数据与知识库管理共用 admin 接口。
  */
 import { PageContainer } from '@ant-design/pro-components';
+import { useQuery } from '@umijs/max';
 import { Card, Flex, Segmented } from 'antd';
 import type React from 'react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { BarList } from '@/components/Charts';
-import { StatTile } from '@/pages/monitor/stats/StatTile';
+import { StatTile } from '@/features/monitor/stats/StatTile';
 import { getStats } from '@/services/knowledge/admin';
 import type { KnowledgeStats } from '@/services/knowledge/typings';
 import { useT } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { useKnowledgeStyles } from '../components/styles';
 
 const KnowledgeStatsPage: React.FC = () => {
   const t = useT();
   const { styles } = useKnowledgeStyles();
-  const [stats, setStats] = useState<KnowledgeStats>();
   const [days, setDays] = useState(30);
-
-  useEffect(() => {
-    let cancelled = false;
-    getStats(days)
-      .then((res) => {
-        if (!cancelled) setStats(res);
-      })
-      .catch(() => {
-        if (!cancelled) setStats(undefined);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [days]);
+  // 换时间范围期间继续展示上一份统计；取不到时各项按空展示
+  // 失败作为「无数据」留存为本次结果：下一次加载期间展示的是它，而不是更早一次成功的统计
+  const { data } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['knowledge', 'stats', days],
+    queryFn: (): Promise<KnowledgeStats | null> =>
+      getStats(days).catch(() => null),
+    placeholderData: (previous) => previous,
+  });
+  const stats: KnowledgeStats | undefined = data ?? undefined;
 
   const tiles: {
     key: string;

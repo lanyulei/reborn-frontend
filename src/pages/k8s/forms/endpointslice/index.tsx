@@ -4,13 +4,16 @@ import {
   ClusterOutlined,
   SlidersOutlined,
 } from '@ant-design/icons';
+import { useQuery } from '@umijs/max';
 import { App, Col, Form, Input, Row, Select } from 'antd';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { Translate } from '@/utils/i18n';
 import { useT } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import {
   GVRS,
   listNames,
+  NO_NAMES,
   parseObject,
   toYaml,
   useNamespaceOptions,
@@ -134,8 +137,6 @@ const CreateEndpointSliceForm = ({
     namespace?: string;
     yaml: string;
   }>();
-  const [serviceNames, setServiceNames] = useState<string[]>([]);
-  const [nodeNames, setNodeNames] = useState<string[]>([]);
   const values: CreateEndpointSliceFormValues =
     Form.useWatch([], { form, preserve: true }) || {};
   const selectedNamespace = values.namespace;
@@ -146,30 +147,26 @@ const CreateEndpointSliceForm = ({
     [namespaces],
   );
 
-  // 关联服务的候选项：所选命名空间里的 Service
-  useEffect(() => {
-    let cancelled = false;
-    setServiceNames([]);
-    if (!selectedNamespace) {
-      return;
-    }
-    listNames(clusterId, GVRS.service, selectedNamespace).then((names) => {
-      if (!cancelled) setServiceNames(names);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [clusterId, selectedNamespace]);
-
-  useEffect(() => {
-    let cancelled = false;
-    listNames(clusterId, GVRS.node).then((names) => {
-      if (!cancelled) setNodeNames(names);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [clusterId]);
+  // 关联服务的候选项：所选命名空间里的 Service（切换命名空间时先清空）
+  const { data: serviceNames = NO_NAMES } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: [
+      'k8s',
+      'forms',
+      'endpointslice',
+      'services',
+      clusterId,
+      selectedNamespace,
+    ],
+    enabled: !!selectedNamespace,
+    queryFn: () => listNames(clusterId, GVRS.service, selectedNamespace),
+  });
+  const { data: nodeNames = NO_NAMES } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['k8s', 'forms', 'endpointslice', 'nodes', clusterId],
+    queryFn: () => listNames(clusterId, GVRS.node),
+    placeholderData: (previous) => previous,
+  });
 
   const handleYamlModeChange = (checked: boolean) => {
     if (checked) {

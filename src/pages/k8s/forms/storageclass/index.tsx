@@ -1,9 +1,11 @@
 import { AppstoreOutlined, DatabaseOutlined } from '@ant-design/icons';
+import { useQuery } from '@umijs/max';
 import { App, Col, Form, Input, Row, Select } from 'antd';
 import { createStyles } from 'antd-style';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { type Translate, useT } from '@/utils/i18n';
-import { GVRS, listRows, parseObject, toYaml } from '../shared/kube';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
+import { GVRS, listRows, NO_NAMES, parseObject, toYaml } from '../shared/kube';
 import ResourceCreateWizardDrawer from '../shared/ResourceCreateWizardDrawer';
 import { SubmitManifest } from '../shared/SubmitManifest';
 import type { CreateFormProps } from '../types';
@@ -71,8 +73,31 @@ const CreateStorageClassDrawer = ({
   const [current, setCurrent] = useState(0);
   const [yamlMode, setYamlMode] = useState(false);
   const [yamlValue, setYamlValue] = useState(() => buildYaml(initialValues));
-  const [provisioners, setProvisioners] = useState<string[]>([]);
-  const [defaultClassNames, setDefaultClassNames] = useState<string[]>([]);
+  // 已有存储类里出现过的供应者（候选项）与已是默认的存储类（提示用）
+  const { data: existing } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['k8s', 'forms', 'storageclass', 'existing', clusterId],
+    queryFn: async () => {
+      const rows = await listRows(clusterId, GVRS.storageClass);
+      return {
+        provisioners: Array.from(
+          new Set(
+            rows
+              .map((row) => row.cells?.provisioner)
+              .filter(
+                (item): item is string => typeof item === 'string' && !!item,
+              ),
+          ),
+        ),
+        defaultClassNames: rows
+          .filter((row) => row.cells?.default === '是')
+          .map((row) => row.name),
+      };
+    },
+    placeholderData: (previous) => previous,
+  });
+  const provisioners = existing?.provisioners ?? NO_NAMES;
+  const defaultClassNames = existing?.defaultClassNames ?? NO_NAMES;
   const [submissionYaml, setSubmissionYaml] = useState<string>();
   const values = Form.useWatch([], { form, preserve: true }) || {};
   const steps = useMemo(
@@ -88,34 +113,6 @@ const CreateStorageClassDrawer = ({
     ],
     [t],
   );
-
-  useEffect(() => {
-    let active = true;
-    listRows(clusterId, GVRS.storageClass).then((rows) => {
-      if (!active) {
-        return;
-      }
-      setProvisioners(
-        Array.from(
-          new Set(
-            rows
-              .map((row) => row.cells?.provisioner)
-              .filter(
-                (item): item is string => typeof item === 'string' && !!item,
-              ),
-          ),
-        ),
-      );
-      setDefaultClassNames(
-        rows
-          .filter((row) => row.cells?.default === '是')
-          .map((row) => row.name),
-      );
-    });
-    return () => {
-      active = false;
-    };
-  }, [clusterId]);
 
   const handleYamlModeChange = (checked: boolean) => {
     if (checked) {

@@ -24,6 +24,9 @@ import {
 } from '@/components/KeyValueEditor';
 import { SectionTitle } from '@/components/SectionTitle';
 import { FULL, HALF } from '@/constants/layout';
+import { GroupTreeSelect } from '@/features/monitor/GroupTreeSelect';
+import type { DatasourceOptionsState } from '@/features/monitor/hooks';
+import { LABEL_NAME_REGEX, MONITOR_LIMITS } from '@/features/monitor/meta';
 import {
   type NormalizedRuleSpec,
   normalizeRuleSpec,
@@ -36,9 +39,6 @@ import type {
 } from '@/services/monitor/typings';
 import { usePermissions } from '@/services/system/permissions';
 import { useFormRules, useSubmitter, useT } from '@/utils/i18n';
-import { GroupTreeSelect } from '../components/GroupTreeSelect';
-import type { DatasourceOptionsState } from '../components/hooks';
-import { LABEL_NAME_REGEX, MONITOR_LIMITS } from '../components/meta';
 import { PromqlEditor } from '../components/PromqlEditor';
 import { RuleActionsSection } from './RuleActionsSection';
 import { RuleCmdbSection } from './RuleCmdbSection';

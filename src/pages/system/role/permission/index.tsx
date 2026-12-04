@@ -1,6 +1,6 @@
 import { QuestionCircleOutlined } from '@ant-design/icons';
 import { PageContainer, ProCard } from '@ant-design/pro-components';
-import { Link, useAccess, useIntl, useParams } from '@umijs/max';
+import { Link, useAccess, useIntl, useParams, useQuery } from '@umijs/max';
 import type { TabsProps } from 'antd';
 import {
   Alert,
@@ -15,7 +15,7 @@ import {
   theme,
 } from 'antd';
 import React, { useEffect, useMemo, useState } from 'react';
-import { K8sRoleScope } from '@/pages/k8s/components/RoleScope';
+import { K8sRoleScope } from '@/features/k8s/RoleScope';
 import type { MenuPermissionCode } from '@/services/system/permissions';
 import {
   ELEMENT_PERMISSION_CODES,
@@ -30,12 +30,11 @@ import {
   listPermissionCatalog,
   setRolePermissions,
 } from '@/services/system/role';
-import type {
-  CatalogMenu,
-  Operation,
-  SystemRole,
-} from '@/services/system/typings';
+import type { CatalogMenu, Operation } from '@/services/system/typings';
 import { useT } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
+
+const NO_CATALOG: CatalogMenu[] = [];
 
 /**
  * 角色权限管理页：无标题块，面包屑 + 左右分栏（间隔 16px）。
@@ -58,17 +57,36 @@ const RolePermission: React.FC = () => {
   const { canAdmin: isAdmin } = useAccess();
   const has = usePermissions();
 
-  const [role, setRole] = useState<SystemRole | null>(null);
+  // 角色、已有授权、权限目录一起取：任一失败即整体失败（提示已由请求层给出），可「重试」
+  const { data, isFetching, isError, refetch } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['system', 'role', 'permission', roleId],
+    // 取到的数据用来回填可编辑的草稿：每次加载都交出新对象，内容相同也重新回填（与原先每次加载都回填一致）
+    structuralSharing: false,
+    queryFn: async () => {
+      const [{ role: detail }, grants, catRes] = await Promise.all([
+        getRole(roleId),
+        getRolePermissions(roleId),
+        listPermissionCatalog(),
+      ]);
+      return { role: detail, grants, catalog: catRes.menus };
+    },
+  });
+  // 已按哪一份加载结果初始化过下面的勾选状态
+  const [seeded, setSeeded] = useState<typeof data>();
+  const seeding = data !== undefined && seeded !== data;
+  const role = data?.role ?? null;
+  const catalog = data?.catalog ?? NO_CATALOG;
   // 内置角色的授权仅超管可改：非超管只读浏览（无保存、控件禁用、顶部提示）
   const readOnly = role?.builtin === true && !isAdmin;
   // 保存入口与列表页的「权限」入口同一口径：没有授权元素码的用户只能浏览（直接输入地址进来的情况）
   const canSave = has('system.role.grant');
-  const [loading, setLoading] = useState(true);
+  // 勾选状态初始化完成之前都算加载中，不露出未初始化的空勾选
+  const loading = isFetching || seeding;
   // 仅当授权成功加载后才允许保存：全量覆盖语义下，加载中 / 失败时保存会清空权限
-  const [loaded, setLoaded] = useState(false);
-  const [loadError, setLoadError] = useState(false);
-  // 失败后「重试」递增触发重新加载
-  const [reloadTick, setReloadTick] = useState(0);
+  const loaded = data !== undefined && !loading;
+  // 重试期间先收起失败提示
+  const loadError = isError && !isFetching;
   const [menuChecked, setMenuChecked] = useState<string[]>([]);
   const [elemChecked, setElemChecked] = useState<string[]>([]);
   /**
@@ -90,64 +108,44 @@ const RolePermission: React.FC = () => {
   const [selectedMenu, setSelectedMenu] = useState<MenuPermissionCode>(
     MENU_PERMISSIONS[0].code,
   );
-  const [catalog, setCatalog] = useState<CatalogMenu[]>([]);
 
+  // 加载结果 → 可编辑的勾选状态（此后由用户修改，保存时全量提交）
   useEffect(() => {
-    const load = async () => {
-      setLoading(true);
-      setLoaded(false);
-      setLoadError(false);
-      try {
-        const [{ role: detail }, grants, catRes] = await Promise.all([
-          getRole(roleId),
-          getRolePermissions(roleId),
-          listPermissionCatalog(),
-        ]);
-        setRole(detail);
-        const menuCodes = grants.menus.filter((code) =>
-          MENU_PERMISSION_CODES.has(code),
-        );
-        const elemCodes = grants.elements.filter((code) =>
-          ELEMENT_PERMISSION_CODES.has(code),
-        );
-        setMenuChecked(menuCodes);
-        setElemChecked(elemCodes);
-        setExtraGrants({
-          menus: grants.menus.filter(
-            (code) => !MENU_PERMISSION_CODES.has(code),
-          ),
-          elements: grants.elements.filter(
-            (code) => !ELEMENT_PERMISSION_CODES.has(code),
-          ),
-        });
-        setCatalog(catRes.menus);
-        // 剔除后端目录已下线的陈旧操作码（全量覆盖语义下保存即清理）
-        const validCodes = new Set<string>();
-        for (const menu of catRes.menus) {
-          for (const op of menu.defaultOperations) validCodes.add(op.code);
-          for (const elem of menu.elements) {
-            for (const op of elem.operations) validCodes.add(op.code);
-          }
-        }
-        const validApis = grants.apis.filter((code) => validCodes.has(code));
-        setApiChecked(validApis);
-        // 按加载结构恢复联动锁定集（结构引用且已勾选 → 勾选+禁用），
-        // 否则刷新/重进后锁定丢失，取消菜单/标签无法自动取消勾选解锁
-        const structSet = structApisOf(catRes.menus, menuCodes, elemCodes);
-        setAutoApis([...structSet].filter((code) => validApis.includes(code)));
-        // 默认选中第一个已授权菜单，无授权时取目录首项
-        const firstMenu = menuCodes[0] as MenuPermissionCode | undefined;
-        if (firstMenu) setSelectedMenu(firstMenu);
-        setLoaded(true);
-      } catch {
-        // 错误提示已由请求层给出；这里切换到失败态并提供重试
-        setLoadError(true);
-      } finally {
-        setLoading(false);
+    if (!data) return;
+    const { grants, catalog: menus } = data;
+    const menuCodes = grants.menus.filter((code) =>
+      MENU_PERMISSION_CODES.has(code),
+    );
+    const elemCodes = grants.elements.filter((code) =>
+      ELEMENT_PERMISSION_CODES.has(code),
+    );
+    setMenuChecked(menuCodes);
+    setElemChecked(elemCodes);
+    setExtraGrants({
+      menus: grants.menus.filter((code) => !MENU_PERMISSION_CODES.has(code)),
+      elements: grants.elements.filter(
+        (code) => !ELEMENT_PERMISSION_CODES.has(code),
+      ),
+    });
+    // 剔除后端目录已下线的陈旧操作码（全量覆盖语义下保存即清理）
+    const validCodes = new Set<string>();
+    for (const menu of menus) {
+      for (const op of menu.defaultOperations) validCodes.add(op.code);
+      for (const elem of menu.elements) {
+        for (const op of elem.operations) validCodes.add(op.code);
       }
-    };
-    load();
-  }, [roleId, reloadTick]);
+    }
+    const validApis = grants.apis.filter((code) => validCodes.has(code));
+    setApiChecked(validApis);
+    // 按加载结构恢复联动锁定集（结构引用且已勾选 → 勾选+禁用），
+    // 否则刷新/重进后锁定丢失，取消菜单/标签无法自动取消勾选解锁
+    const structSet = structApisOf(menus, menuCodes, elemCodes);
+    setAutoApis([...structSet].filter((code) => validApis.includes(code)));
+    // 默认选中第一个已授权菜单，无授权时取目录首项
+    const firstMenu = menuCodes[0] as MenuPermissionCode | undefined;
+    if (firstMenu) setSelectedMenu(firstMenu);
+    setSeeded(data);
+  }, [data]);
 
   // 左侧菜单树：父级分组 › 菜单两级，标题复用侧边栏 menu.* 词条随语言切换；
   // 只读态禁用勾选框但保留节点点选（仍可切换右侧详情浏览）
@@ -532,10 +530,7 @@ const RolePermission: React.FC = () => {
           style={{ marginBottom: 16 }}
           title={t('pages.system.permission.loadFailed')}
           action={
-            <Button
-              size="small"
-              onClick={() => setReloadTick((tick) => tick + 1)}
-            >
+            <Button size="small" onClick={() => void refetch()}>
               {t('pages.system.permission.retry')}
             </Button>
           }

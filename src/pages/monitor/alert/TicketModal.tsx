@@ -3,27 +3,24 @@
  * 监控告警域的候选接口不返回模板的表单字段定义，这里无法渲染模板表单，因此不提交表单数据（data）。
  * 幂等键在弹窗打开时生成一次：同一弹窗内重试（网络超时后再点）不会建出两张工单。
  */
-import { Link, useAccess } from '@umijs/max';
+import { Link, useAccess, useQuery } from '@umijs/max';
 import { Alert, Button, Form, Input, Modal, Select } from 'antd';
 import type React from 'react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { NOTIFY_SEVERITY_META } from '@/constants';
 import {
   TICKET_PRIORITY_META,
   TICKET_PRIORITY_ORDER,
-} from '@/pages/ticket/components/meta';
+} from '@/features/ticket/meta';
 import { createAlertTicket } from '@/services/monitor/alert';
 import {
   getErrorReason,
   getMonitorErrorMessage,
 } from '@/services/monitor/request';
 import { listRuleOptions } from '@/services/monitor/rule';
-import type {
-  AlertTicket,
-  MonitorAlert,
-  MonitorRuleOptions,
-} from '@/services/monitor/typings';
+import type { AlertTicket, MonitorAlert } from '@/services/monitor/typings';
 import { useFormRules, useOptions, useT } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { randomUUID } from '@/utils/uuid';
 import { ALERT_LIMITS, alertTitle } from './meta';
 
@@ -60,29 +57,22 @@ export const TicketModal: React.FC<{
     TICKET_PRIORITY_ORDER,
   );
   const requestId = useRef(randomUUID());
-  const [options, setOptions] = useState<MonitorRuleOptions>();
-  const [optionsFailed, setOptionsFailed] = useState(false);
-  const [loading, setLoading] = useState(true);
+  // 键与规则表单的候选（useRuleOptions）分开：两处各取各的，互不复用
+  const {
+    data: options,
+    isError: optionsFailed,
+    isFetching: loading,
+    refetch: loadOptions,
+  } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['monitor', 'alert', 'ticket-options'],
+    queryFn: () => listRuleOptions(),
+  });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string>();
   // 事件已有工单：不能再提交
   const [exists, setExists] = useState(false);
   const [ticket, setTicket] = useState<AlertTicket>();
-
-  const loadOptions = useCallback(async () => {
-    setLoading(true);
-    try {
-      setOptions(await listRuleOptions());
-      setOptionsFailed(false);
-    } catch {
-      setOptionsFailed(true);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-  useEffect(() => {
-    void loadOptions();
-  }, [loadOptions]);
 
   const severity = alert.severity && NOTIFY_SEVERITY_META[alert.severity];
   const submit = async () => {

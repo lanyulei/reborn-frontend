@@ -28,6 +28,15 @@ import {
   validateKeyValues,
 } from '@/components/KeyValueEditor';
 import { SectionTitle } from '@/components/SectionTitle';
+import { formatValue, labelEntries } from '@/features/monitor/format';
+import type { DatasourceOptionsState } from '@/features/monitor/hooks';
+import {
+  ESCALATION_TRIGGER_META,
+  LABEL_NAME_REGEX,
+  MONITOR_LIMITS,
+} from '@/features/monitor/meta';
+import { useMonitorStyles } from '@/features/monitor/styles';
+import { SeverityTag } from '@/features/monitor/tags';
 import { getMonitorErrorMessage } from '@/services/monitor/request';
 import { simulateRule } from '@/services/monitor/rule';
 import type {
@@ -38,15 +47,6 @@ import type {
   SimulateRuleResult,
 } from '@/services/monitor/typings';
 import { useFormRules, useT } from '@/utils/i18n';
-import { formatValue, labelEntries } from '../components/format';
-import type { DatasourceOptionsState } from '../components/hooks';
-import {
-  ESCALATION_TRIGGER_META,
-  LABEL_NAME_REGEX,
-  MONITOR_LIMITS,
-} from '../components/meta';
-import { useMonitorStyles } from '../components/styles';
-import { SeverityTag } from '../components/tags';
 
 export interface SimulateModalProps {
   /** 表单当前内容组装出的规则（不要求已保存） */

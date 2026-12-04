@@ -22,6 +22,7 @@ import {
 import type React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import SectionTitle from '@/components/SectionTitle';
+import { GVRS } from '@/features/k8s/meta';
 import {
   getApprovalCluster,
   getEmergencyCluster,
@@ -44,7 +45,6 @@ import type { GVR, ManifestItem, PreviewResult } from '@/services/k8s/typings';
 import { useT } from '@/utils/i18n';
 import { useKeyValueEditorStyles } from '../forms/shared/KeyValueEditor';
 import { ApprovalNotice } from './approval';
-import { GVRS } from './meta';
 import {
   applyNodeMeta,
   applyQuota,

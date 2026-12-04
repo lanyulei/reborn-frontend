@@ -2,22 +2,24 @@
  * 故障详情「关联告警」：分页列表（规则名 / 等级 / 状态 / 资源 / 触发与恢复时间 / 关联方式），处理人可解除关联、
  * 粘贴告警 ID 关联；有告警事件菜单且后端说可看时链接到告警详情。
  */
-import { Link, useAccess } from '@umijs/max';
+import { Link, useAccess, useQuery } from '@umijs/max';
 import { App, Badge, Button, Space, Table, Tag } from 'antd';
 import type React from 'react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { ConfirmLink } from '@/components/TableActions';
 import { NOTIFY_SEVERITY_META } from '@/constants';
+import { ATTACH_METHOD_META } from '@/features/incident/meta';
+import { CiLink, RefName } from '@/features/incident/tags';
 import { detachAlert, listIncidentAlerts } from '@/services/incident/incident';
 import type { Incident, IncidentAlert } from '@/services/incident/typings';
 import { usePermissions } from '@/services/system/permissions';
 import { formatTime } from '@/utils/format';
 import { useT } from '@/utils/i18n';
-import { ATTACH_METHOD_META } from '../components/meta';
-import { CiLink, RefName } from '../components/tags';
+import { PAGE_QUERY_OPTIONS, useLastDefined } from '@/utils/query';
 import { AttachAlertsModal } from './Dialogs';
 
 const PAGE_SIZE = 20;
+const NO_ALERTS: IncidentAlert[] = [];
 const ALERT_BADGE = { 1: 'error', 2: 'success', 3: 'default' } as const;
 
 export const AlertsPanel: React.FC<{
@@ -29,34 +31,29 @@ export const AlertsPanel: React.FC<{
   const access = useAccess();
   const has = usePermissions();
   const { message } = App.useApp();
-  const [items, setItems] = useState<IncidentAlert[]>([]);
-  const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
-  const [loading, setLoading] = useState(true);
   const [attachOpen, setAttachOpen] = useState(false);
-  const seq = useRef(0);
-
-  const load = useCallback(async () => {
-    const current = ++seq.current;
-    setLoading(true);
-    try {
-      const result = await listIncidentAlerts(incident.id, {
-        page,
-        pageSize: PAGE_SIZE,
-      });
-      if (current !== seq.current) return;
-      setItems(result.items ?? []);
-      setTotal(Number(result.total ?? 0));
-    } catch {
-      if (current === seq.current) setItems([]);
-    } finally {
-      if (current === seq.current) setLoading(false);
-    }
-  }, [incident.id, page]);
-
-  useEffect(() => {
-    void load();
-  }, [load, refreshKey]);
+  // refreshKey 在键里：父级刷新（含关联 / 解除之后）即重新取数
+  const { data, isFetching: loading } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['incident', 'detail', 'alerts', incident.id, page, refreshKey],
+    // 失败返回 null（作为这次查询的结果，下一次加载期间沿用的也是它）
+    queryFn: async () => {
+      try {
+        const result = await listIncidentAlerts(incident.id, {
+          page,
+          pageSize: PAGE_SIZE,
+        });
+        return { items: result.items ?? [], total: Number(result.total ?? 0) };
+      } catch {
+        return null;
+      }
+    },
+    placeholderData: (previous) => previous,
+  });
+  // 失败时列表清空；总数沿用最近一次成功的，分页条还在、可以翻回去
+  const items = data?.items ?? NO_ALERTS;
+  const total = useLastDefined(data ?? undefined)?.total ?? 0;
 
   // 关联 / 解除告警归元素权限「处置」（incident.list.handle），与页头操作同一口径
   const canHandle =

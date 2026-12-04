@@ -6,11 +6,12 @@
  *   两个申请入口只在对应模板已设置时出现；提交后进入标准的工单审批。
  */
 import { ProFormSelect } from '@ant-design/pro-components';
-import { history } from '@umijs/max';
+import { history, useQuery } from '@umijs/max';
 import { App, Button, Form, Input, Modal, Select, Typography } from 'antd';
 import type React from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { FULL } from '@/constants/layout';
+import { ALL_NAMESPACES, NAME_REGEX } from '@/features/k8s/meta';
 import type { ChangeSettings, RequestCluster } from '@/services/k8s/change';
 import {
   getChangeSettings,
@@ -21,7 +22,7 @@ import {
 } from '@/services/k8s/change';
 import { listCatalog } from '@/services/ticket';
 import { useT } from '@/utils/i18n';
-import { ALL_NAMESPACES, NAME_REGEX } from '../components/meta';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 
 const QUANTITY_REGEX = /^[0-9]+(\.[0-9]+)?(m|k|Ki|M|Mi|G|Gi|T|Ti)?$/;
 
@@ -61,28 +62,39 @@ export const ApprovalTemplateField: React.FC = () => {
 
 type TemplateOptions = Awaited<ReturnType<typeof loadTemplateOptions>>;
 
+const NO_TEMPLATE_OPTIONS: TemplateOptions = [];
+const NO_SETTINGS: ChangeSettings = {};
+const NO_REQUEST_CLUSTERS: RequestCluster[] = [];
+
 export const ChangeSettingsButton: React.FC = () => {
   const t = useT();
   const { message } = App.useApp();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [options, setOptions] = useState<TemplateOptions>([]);
   const [form] = Form.useForm<ChangeSettings>();
 
+  // 每次打开弹窗都重新取模板选项与当前设置（关闭期间不请求）
+  const { data: options = NO_TEMPLATE_OPTIONS } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['k8s', 'change', 'settingsForm', 'templateOptions'],
+    queryFn: loadTemplateOptions,
+    enabled: open,
+  });
+  const { data: saved, dataUpdatedAt: savedAt } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['k8s', 'change', 'settingsForm', 'settings'],
+    queryFn: async () => (await getChangeSettings()).settings ?? NO_SETTINGS,
+    enabled: open,
+  });
+  // 每次成功取回都回填表单：依赖取回时间而非内容，内容没变的再次打开也要盖掉未保存的改动
   useEffect(() => {
-    if (!open) return;
-    loadTemplateOptions().then(setOptions);
-    getChangeSettings()
-      .then((res) =>
-        form.setFieldsValue({
-          namespaceRequestTemplateId:
-            res.settings?.namespaceRequestTemplateId || undefined,
-          permissionRequestTemplateId:
-            res.settings?.permissionRequestTemplateId || undefined,
-        }),
-      )
-      .catch(() => undefined);
-  }, [open, form]);
+    if (!saved) return;
+    form.setFieldsValue({
+      namespaceRequestTemplateId: saved.namespaceRequestTemplateId || undefined,
+      permissionRequestTemplateId:
+        saved.permissionRequestTemplateId || undefined,
+    });
+  }, [savedAt, saved, form]);
 
   const select = (name: keyof ChangeSettings) => (
     <Form.Item
@@ -143,13 +155,13 @@ export const ChangeSettingsButton: React.FC = () => {
 
 /** 自助申请的设置（静默读取；没有权限或未设置时两项都为空） */
 export const useChangeSettings = (): ChangeSettings => {
-  const [settings, setSettings] = useState<ChangeSettings>({});
-  useEffect(() => {
-    getChangeSettings({ silent: true })
-      .then((res) => setSettings(res.settings ?? {}))
-      .catch(() => undefined);
-  }, []);
-  return settings;
+  const { data } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['k8s', 'change', 'settings'],
+    queryFn: async () =>
+      (await getChangeSettings({ silent: true })).settings ?? NO_SETTINGS,
+  });
+  return data ?? NO_SETTINGS;
 };
 
 const useSubmitted = () => {
@@ -313,15 +325,17 @@ export const PermissionRequestButton: React.FC<{
   const submitted = useSubmitted();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [clusters, setClusters] = useState<RequestCluster[]>();
   const [form] = Form.useForm<PermissionForm>();
+  // 页面上可能同时有两个入口：各取各的，不共用一次请求
+  const instance = useId();
 
   // 未开放权限申请（或没有该接口权限）时列表为空：不显示入口
-  useEffect(() => {
-    listRequestClusters()
-      .then((res) => setClusters(res.items ?? []))
-      .catch(() => setClusters([]));
-  }, []);
+  const { data, isError } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['k8s', 'change', 'requestClusters', instance],
+    queryFn: async () => (await listRequestClusters()).items ?? [],
+  });
+  const clusters = isError ? NO_REQUEST_CLUSTERS : data;
   if (!clusters?.length) return null;
 
   return (

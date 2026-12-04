@@ -2,12 +2,14 @@
  * 脚本库选择器（受控，值为脚本 ID）：按关键字服务端检索；选中后加载脚本详情，
  * 展示解释器、版本与只读的内容预览。执行时取该脚本的当前版本。
  */
+import { useQuery } from '@umijs/max';
 import { Alert, Select, Skeleton, Tag } from 'antd';
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { getJobScript, listJobScripts } from '@/services/job/script';
 import type { JobScript } from '@/services/job/typings';
 import { useT } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { useJobStyles } from '../components/styles';
 
 interface Option {
@@ -26,8 +28,6 @@ export const ScriptPicker: React.FC<{
   const t = useT();
   const { styles } = useJobStyles();
   const [options, setOptions] = useState<Option[]>([]);
-  const [script, setScript] = useState<JobScript>();
-  const [failed, setFailed] = useState(false);
   const seq = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const report = useRef(onLoaded);
@@ -60,25 +60,23 @@ export const ScriptPicker: React.FC<{
     return () => clearTimeout(timer.current);
   }, []);
 
+  // 选中的脚本详情：换脚本即换一份，加载期间与失败时都没有内容（骨架 / 报错）
+  const { data: script, isError: failed } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['job', 'adhoc', 'script-picker', value],
+    enabled: !!value,
+    queryFn: async (): Promise<JobScript> =>
+      (await getJobScript(value ?? '', { silent: true })).script,
+  });
+
+  // 换脚本 / 清空：先告知上层「没有已加载的脚本」。须排在下面的上报之前
   useEffect(() => {
-    setScript(undefined);
-    setFailed(false);
     report.current?.(undefined);
-    if (!value) return;
-    let cancelled = false;
-    getJobScript(value, { silent: true })
-      .then(({ script: loaded }) => {
-        if (cancelled) return;
-        setScript(loaded);
-        report.current?.(loaded);
-      })
-      .catch(() => {
-        if (!cancelled) setFailed(true);
-      });
-    return () => {
-      cancelled = true;
-    };
   }, [value]);
+
+  useEffect(() => {
+    if (script) report.current?.(script);
+  }, [script]);
 
   const merged =
     script && !options.some((option) => option.value === script.id)

@@ -33,7 +33,8 @@ const commitHash =
  */
 const PUBLIC_PATH: string = '/';
 
-export default defineConfig({
+// 显式标注类型：推断出的类型来自 umi 的内部依赖包，pnpm 的目录结构下无法被引用（TS2883）
+const config: ReturnType<typeof defineConfig> = defineConfig({
   alias: {
     '@root': join(__dirname, '..'),
   },
@@ -190,24 +191,6 @@ export default defineConfig({
     { src: join(PUBLIC_PATH, 'scripts/loading.js'), async: true },
   ],
 
-  //================ pro 插件配置 =================
-  plugins: ['@umijs/max-plugin-openapi', '@umijs/request-record'],
-
-  /**
-   * @name openAPI 插件的配置
-   * @description 基于 openapi 的规范生成serve 和mock，能减少很多样板代码
-   * @doc https://pro.ant.design/zh-cn/docs/openapi/
-   */
-  openAPI: [
-    {
-      requestLibPath: "import { request } from '@umijs/max'",
-      // 或者使用在线的版本
-      // schemaPath: "https://gw.alipayobjects.com/os/antfincdn/M%24jrzTTYJN/oneapi.json"
-      schemaPath: join(__dirname, 'oneapi.json'),
-      mock: false,
-    },
-  ],
-
   tailwindcss: {},
 
   utoopack: {
@@ -224,7 +207,6 @@ export default defineConfig({
       lazyDynamicImports: true,
     },
   },
-  requestRecord: {},
   exportStatic: {},
   define: {
     'process.env.CI': process.env.CI,
@@ -234,3 +216,5 @@ export default defineConfig({
     __UTOO_VERSION__: require('@utoo/pack/package.json').version,
   },
 });
+
+export default config;

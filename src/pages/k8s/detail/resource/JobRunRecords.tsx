@@ -1,8 +1,8 @@
 /** 任务的运行记录：状态、消息、开始与结束时间（取自任务自身的状态）。 */
 import { Table } from 'antd';
+import { formatTime } from '@/features/k8s/cells';
 import type { K8sObject } from '@/services/k8s/typings';
 import { useT } from '@/utils/i18n';
-import { formatTime } from '../../components/cells';
 import { getJobStatus } from './jobCronJobHelpers';
 import StatusText from './StatusText';
 

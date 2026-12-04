@@ -9,9 +9,9 @@ import {
 } from '@ant-design/icons';
 import { Button, Empty, Select, Tag } from 'antd';
 import type React from 'react';
+import { ONCALL_ROTATION_MEMBER_MAX } from '@/features/oncall/meta';
+import { useOncallStyles } from '@/features/oncall/styles';
 import { useT } from '@/utils/i18n';
-import { ONCALL_ROTATION_MEMBER_MAX } from '../components/meta';
-import { useOncallStyles } from '../components/styles';
 
 export interface RotationCandidate {
   userId: string;

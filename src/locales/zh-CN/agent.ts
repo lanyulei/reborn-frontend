@@ -204,6 +204,12 @@ export default {
   'pages.incident.setting.agentAutoMaxRunning': 'Agent 自动执行并发上限',
   'pages.incident.setting.agentAutoMaxRunningPerBusiness':
     '同一业务自动执行并发上限',
+  'pages.incident.setting.agentAutoCooldownMHint':
+    '同一资源的同一预案步骤，在此时间内已自动执行过则转人工确认',
+  'pages.incident.setting.agentAutoMaxRunningHint':
+    '全局同时自动执行的建议数；达到后新的建议转人工确认',
+  'pages.incident.setting.agentAutoMaxRunningPerBusinessHint':
+    '同一业务同时自动执行的建议数；达到后转人工确认',
 
   // 统计
   'pages.agent.stats.allProfiles': '全部 Profile',

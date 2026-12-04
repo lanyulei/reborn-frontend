@@ -33,6 +33,14 @@ import { useMemo, useRef, useState } from 'react';
 import { IconBadge } from '@/components/IconPicker';
 import { CreateButton, DeleteConfirmLink } from '@/components/TableActions';
 import {
+  CMDB_ANY_MODEL,
+  CMDB_CARDINALITY_META,
+  CMDB_CARDINALITY_ORDER,
+  CMDB_ON_DELETE_META,
+  CMDB_ON_DELETE_ORDER,
+} from '@/features/cmdb/meta';
+import { useCmdbStyles } from '@/features/cmdb/styles';
+import {
   createModelGroup,
   deleteModelGroup,
   updateModelGroup,
@@ -58,14 +66,6 @@ import {
   useT,
 } from '@/utils/i18n';
 import { UiIcon } from '../components/icons';
-import {
-  CMDB_ANY_MODEL,
-  CMDB_CARDINALITY_META,
-  CMDB_CARDINALITY_ORDER,
-  CMDB_ON_DELETE_META,
-  CMDB_ON_DELETE_ORDER,
-} from '../components/meta';
-import { useCmdbStyles } from '../components/styles';
 import { type CatalogGroup, useCatalog } from '../components/useCatalog';
 import { ModelFormModal } from './ModelFormModal';
 import { ScopesTab } from './ScopesTab';

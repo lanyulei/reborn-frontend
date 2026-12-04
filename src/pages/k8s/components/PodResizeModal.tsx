@@ -2,6 +2,7 @@
  * Pod 原地调整资源：不重建 Pod，直接修改运行中容器的 CPU / 内存请求与上限（集群的 resize 子资源，
  * 需要 Kubernetes 1.33+）。集群接受后由节点异步生效；改变 QoS 等级等不允许的调整由集群拒绝并返回原因。
  */
+import { useQuery } from '@umijs/max';
 import {
   Alert,
   App,
@@ -21,6 +22,7 @@ import { getK8sErrorMessage, isChangeSubmitted } from '@/services/k8s/request';
 import { getObject, resizePod } from '@/services/k8s/resource';
 import type { ResourceRef } from '@/services/k8s/typings';
 import { useT } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { ApprovalNotice } from './approval';
 import {
   buildResize,
@@ -34,44 +36,60 @@ import { QUANTITY } from './workloadForm';
 
 type Values = Record<string, ResizeValues | undefined>;
 
+const NO_CONTAINERS: ResizeContainer[] = [];
+
 export const PodResizeModal: React.FC<{
   clusterId: string;
   target: ResourceRef;
+  /** 只调整这一个容器（从某个容器的编辑按钮进入）；缺省列出全部可调整的容器 */
+  container?: string;
   onClose: () => void;
   onDone?: () => void;
-}> = ({ clusterId, target: targetProp, onClose, onDone }) => {
+}> = ({ clusterId, target: targetProp, container, onClose, onDone }) => {
   const t = useT();
   const { message } = App.useApp();
   // 弹窗按目标对象挂载：目标在生命周期内不变
   const target = useRef(targetProp).current;
   const [form] = Form.useForm<Values>();
-  const [containers, setContainers] = useState<ResizeContainer[]>();
-  const [qos, setQos] = useState<string>();
-  const [error, setError] = useState<string>();
+  const [submitError, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
 
+  const {
+    data,
+    isError,
+    error: loadError,
+  } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['k8s', 'pod-resize-object', clusterId, target],
+    // 取到的数据用来回填可编辑的草稿：每次加载都交出新对象，内容相同也重新回填（与原先每次加载都回填一致）
+    structuralSharing: false,
+    queryFn: async () => {
+      const res = await getObject(clusterId, target, { silent: true });
+      return {
+        // 只提交列出的容器：限定到单个容器时，其余容器不出现在表单里，也不会被改动
+        containers: resizableContainers(res.object).filter(
+          (c) => !container || c.name === container,
+        ),
+        qos: res.object.status?.qosClass as string | undefined,
+      };
+    },
+  });
+  // 读取失败：没有可调整的容器，只显示失败原因
+  const containers = isError ? NO_CONTAINERS : data?.containers;
+  const qos = data?.qos;
+  // 读取失败后没有可编辑的字段，不会再产生提交错误，两者不会同时出现
+  const error =
+    submitError ?? (isError ? getK8sErrorMessage(loadError) : undefined);
+
+  // 读到对象后用当前值填充表单（只填一次）
   useEffect(() => {
-    let cancelled = false;
-    getObject(clusterId, target, { silent: true })
-      .then((res) => {
-        if (cancelled) return;
-        const list = resizableContainers(res.object);
-        setContainers(list);
-        setQos(res.object.status?.qosClass);
-        form.setFieldsValue(
-          Object.fromEntries(list.map((c) => [c.name, { ...c.current }])),
-        );
-      })
-      .catch((err) => {
-        if (!cancelled) {
-          setContainers([]);
-          setError(getK8sErrorMessage(err));
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [clusterId, target, form]);
+    if (!data) return;
+    form.setFieldsValue(
+      Object.fromEntries(
+        data.containers.map((c) => [c.name, { ...c.current }]),
+      ),
+    );
+  }, [data, form]);
 
   const submit = async () => {
     if (!containers) return;

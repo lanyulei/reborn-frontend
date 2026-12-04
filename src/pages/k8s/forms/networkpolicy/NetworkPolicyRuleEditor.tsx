@@ -254,7 +254,7 @@ const useStyles = createStyles(({ token }) => ({
   addTitle: {
     color: token.colorText,
     fontSize: token.fontSizeSM,
-    fontWeight: 600,
+    fontWeight: 500,
     lineHeight: token.lineHeight,
   },
   addDescription: {

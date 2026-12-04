@@ -5,14 +5,14 @@
 import { Modal, Table } from 'antd';
 import type React from 'react';
 import { SectionTitle } from '@/components/SectionTitle';
+import { formatTime, formatValue } from '@/features/monitor/format';
+import { ALERT_STATUS_META } from '@/features/monitor/meta';
+import { LabelTags, SeverityTag } from '@/features/monitor/tags';
 import type {
   InhibitPreviewResult,
   MonitorAlert,
 } from '@/services/monitor/typings';
 import { useEnumText, useT } from '@/utils/i18n';
-import { formatTime, formatValue } from '../components/format';
-import { ALERT_STATUS_META } from '../components/meta';
-import { LabelTags, SeverityTag } from '../components/tags';
 
 const AlertTable: React.FC<{ alerts: MonitorAlert[] }> = ({ alerts }) => {
   const t = useT();

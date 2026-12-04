@@ -19,6 +19,8 @@ import {
 import { createStyles } from 'antd-style';
 import type React from 'react';
 import SectionTitle from '@/components/SectionTitle';
+import { AgeText } from '@/features/k8s/cells';
+import { kindPath, useKindName } from '@/features/k8s/meta';
 import {
   type ClusterEvent,
   getOverview,
@@ -27,9 +29,7 @@ import {
 } from '@/services/k8s/insight';
 import { getK8sErrorMessage } from '@/services/k8s/request';
 import { useT } from '@/utils/i18n';
-import { AgeText } from '../components/cells';
 import { formatMetric, MetricsPanel } from '../components/MetricsPanel';
-import { kindPath, useKindName } from '../components/meta';
 import { K8sPage } from '../components/scope';
 import { eventLink } from '../event';
 

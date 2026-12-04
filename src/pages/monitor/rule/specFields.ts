@@ -3,11 +3,11 @@
  * 值一律折成可读文本（多项的每项一行），两版逐字段比较文本即可得出差异。
  */
 import { NOTIFY_SEVERITY_META } from '@/constants';
+import { labelEntries } from '@/features/monitor/format';
+import { DATASOURCE_SCOPE_META } from '@/features/monitor/meta';
 import { normalizeRuleSpec } from '@/services/monitor/normalize';
 import type { RuleSpec, TimeWindow } from '@/services/monitor/typings';
 import type { Translate } from '@/utils/i18n';
-import { labelEntries } from '../components/format';
-import { DATASOURCE_SCOPE_META } from '../components/meta';
 
 export interface SpecField {
   key: string;

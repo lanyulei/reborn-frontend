@@ -11,6 +11,7 @@ import {
   ProFormText,
   ProFormTextArea,
 } from '@ant-design/pro-components';
+import { useQuery } from '@umijs/max';
 import {
   Alert,
   App,
@@ -26,9 +27,16 @@ import {
   Typography,
 } from 'antd';
 import type React from 'react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { SectionTitle } from '@/components/SectionTitle';
 import { ConfirmLink, DeleteConfirmLink } from '@/components/TableActions';
+import {
+  INCIDENT_LIMITS,
+  UPDATE_KIND_META,
+  UPDATE_KIND_ORDER,
+} from '@/features/incident/meta';
+import { useIncidentStyles } from '@/features/incident/styles';
+import { RefName } from '@/features/incident/tags';
 import type {
   Incident,
   IncidentUpdate,
@@ -49,13 +57,7 @@ import {
 import { usePermissions } from '@/services/system/permissions';
 import { formatTime } from '@/utils/format';
 import { useFormRules, useT } from '@/utils/i18n';
-import {
-  INCIDENT_LIMITS,
-  UPDATE_KIND_META,
-  UPDATE_KIND_ORDER,
-} from '../components/meta';
-import { useIncidentStyles } from '../components/styles';
-import { RefName } from '../components/tags';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 
 const PublishModal: React.FC<{
   incident: Incident;
@@ -133,6 +135,9 @@ const PublishModal: React.FC<{
   );
 };
 
+const NO_LINKS: ShareLink[] = [];
+const NO_UPDATES: IncidentUpdate[] = [];
+
 const ShareLinks: React.FC<{ incident: Incident; writable: boolean }> = ({
   incident,
   writable,
@@ -141,34 +146,30 @@ const ShareLinks: React.FC<{ incident: Incident; writable: boolean }> = ({
   const rules = useFormRules();
   const { message } = App.useApp();
   const { styles } = useIncidentStyles();
-  const [links, setLinks] = useState<ShareLink[]>([]);
-  const [loading, setLoading] = useState(true);
   const [createOpen, setCreateOpen] = useState(false);
   const [tokenInfo, setTokenInfo] = useState<{
     name: string;
     token: string;
   } | null>(null);
-  // 只采纳最后一次加载的结果：切换故障时，旧响应不覆盖新数据
-  const seq = useRef(0);
-
-  const load = useCallback(async () => {
-    const current = ++seq.current;
-    setLoading(true);
-    try {
-      const result = await listShareLinks(incident.id);
-      if (current !== seq.current) return;
-      setLinks(result.items ?? []);
-    } catch {
-      if (current !== seq.current) return;
-      setLinks([]);
-    } finally {
-      if (current === seq.current) setLoading(false);
-    }
-  }, [incident.id]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
+  // 换故障时先沿用上一份，取到后再替换；新建 / 重置 / 撤销之后由 load 重取
+  const {
+    data,
+    isFetching: loading,
+    refetch: load,
+  } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['incident', 'detail', 'share-links', incident.id],
+    // 失败按空列表处理（作为这次查询的结果，下一次加载期间沿用的也是它）
+    queryFn: async () => {
+      try {
+        return (await listShareLinks(incident.id)).items ?? NO_LINKS;
+      } catch {
+        return NO_LINKS;
+      }
+    },
+    placeholderData: (previous) => previous,
+  });
+  const links = data ?? NO_LINKS;
 
   const url = tokenInfo ? publicIncidentUrl(tokenInfo.token) : '';
 
@@ -355,30 +356,22 @@ export const UpdatesPanel: React.FC<{
   const t = useT();
   const has = usePermissions();
   const { styles } = useIncidentStyles();
-  const [items, setItems] = useState<IncidentUpdate[]>([]);
-  const [loading, setLoading] = useState(true);
   const [publishOpen, setPublishOpen] = useState(false);
-  // 只采纳最后一次加载的结果：切换故障或连续刷新时，旧响应不覆盖新数据
-  const seq = useRef(0);
-
-  const load = useCallback(async () => {
-    const current = ++seq.current;
-    setLoading(true);
-    try {
-      const result = await listUpdates(incident.id);
-      if (current !== seq.current) return;
-      setItems(result.items ?? []);
-    } catch {
-      if (current !== seq.current) return;
-      setItems([]);
-    } finally {
-      if (current === seq.current) setLoading(false);
-    }
-  }, [incident.id]);
-
-  useEffect(() => {
-    void load();
-  }, [load, refreshKey]);
+  // refreshKey 在键里：父级刷新（含发布公告之后）即重新取数；期间沿用上一份
+  const { data, isFetching: loading } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['incident', 'detail', 'updates', incident.id, refreshKey],
+    // 失败按空列表处理（作为这次查询的结果，下一次加载期间沿用的也是它）
+    queryFn: async () => {
+      try {
+        return (await listUpdates(incident.id)).items ?? NO_UPDATES;
+      } catch {
+        return NO_UPDATES;
+      }
+    },
+    placeholderData: (previous) => previous,
+  });
+  const items = data ?? NO_UPDATES;
 
   const canPublish =
     incident.canHandle === true &&

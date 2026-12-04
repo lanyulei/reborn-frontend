@@ -4,8 +4,8 @@
  */
 import { Alert, Col, Form, Input } from 'antd';
 import type React from 'react';
+import { useMonitorStyles } from '@/features/monitor/styles';
 import { useT } from '@/utils/i18n';
-import { useMonitorStyles } from '../components/styles';
 import { RelabelEditor, validateRelabel } from './RelabelEditor';
 import type { RelabelRow } from './ruleForm';
 import { byteLength } from './useRuleOptions';

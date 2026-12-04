@@ -11,6 +11,12 @@ import { useRef, useState } from 'react';
 import { RouteTabsPage } from '@/components/RouteTabs';
 import { CreateButton, DeleteConfirmLink } from '@/components/TableActions';
 import { ENABLED_META } from '@/constants';
+import { formatTime } from '@/features/monitor/format';
+import { GroupTreeSelect } from '@/features/monitor/GroupTreeSelect';
+import { useDatasourceOptions, useRuleGroups } from '@/features/monitor/hooks';
+import { MONITOR_LIMITS } from '@/features/monitor/meta';
+import { useMonitorStyles } from '@/features/monitor/styles';
+import { ManageLink } from '@/features/monitor/tags';
 import { upstreamErrorText } from '@/services/monitor/errorText';
 import {
   deleteRecordRule,
@@ -24,13 +30,7 @@ import type {
 import { usePermissions } from '@/services/system/permissions';
 import { useEnumText, useT, useValueEnum } from '@/utils/i18n';
 import { parseBoolParam, toTableResult } from '@/utils/table';
-import { formatTime } from '../components/format';
-import { GroupTreeSelect } from '../components/GroupTreeSelect';
 import { METRIC_TABS } from '../components/groups';
-import { useDatasourceOptions, useRuleGroups } from '../components/hooks';
-import { MONITOR_LIMITS } from '../components/meta';
-import { useMonitorStyles } from '../components/styles';
-import { ManageLink } from '../components/tags';
 import { RECORD_STATUS_META } from './meta';
 import { RecordDrawer } from './RecordDrawer';
 

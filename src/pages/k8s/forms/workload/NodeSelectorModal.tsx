@@ -1,10 +1,12 @@
 import { ClusterOutlined } from '@ant-design/icons';
+import { useQuery } from '@umijs/max';
 import { Checkbox, Empty, Modal, Spin } from 'antd';
 import { createStyles } from 'antd-style';
 import { useEffect, useState } from 'react';
 import type { Translate } from '@/utils/i18n';
 import { useT } from '@/utils/i18n';
-import { GVRS, listRows } from '../shared/kube';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
+import { GVRS, listRows, useActiveRound } from '../shared/kube';
 import { useWizardScope } from './context';
 
 type NodeStatusType = 'default' | 'error' | 'success' | 'warning';
@@ -125,7 +127,7 @@ const useStyles = createStyles(({ token }) => ({
     overflow: 'hidden',
     color: token.colorText,
     fontSize: token.fontSizeSM,
-    fontWeight: 600,
+    fontWeight: 500,
     lineHeight: token.lineHeight,
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
@@ -151,7 +153,7 @@ const useStyles = createStyles(({ token }) => ({
     gap: token.marginXS,
     color: token.colorText,
     fontSize: token.fontSizeSM,
-    fontWeight: 600,
+    fontWeight: 'normal',
     lineHeight: token.lineHeight,
     whiteSpace: 'nowrap',
   },
@@ -186,7 +188,7 @@ const useStyles = createStyles(({ token }) => ({
     overflow: 'hidden',
     color: token.colorText,
     fontSize: token.fontSizeSM,
-    fontWeight: 600,
+    fontWeight: 'normal',
     lineHeight: token.lineHeight,
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
@@ -197,6 +199,8 @@ const useStyles = createStyles(({ token }) => ({
     padding: `${token.paddingXL}px 0`,
   },
 }));
+
+const NO_NODES: NodeOption[] = [];
 
 type NodeSelectorModalProps = {
   open: boolean;
@@ -214,8 +218,6 @@ const NodeSelectorModal = ({
   const { styles } = useStyles();
   const t = useT();
   const { clusterId } = useWizardScope();
-  const [nodes, setNodes] = useState<NodeOption[]>([]);
-  const [loading, setLoading] = useState(false);
   const [draftSelectedNodeNames, setDraftSelectedNodeNames] =
     useState<string[]>(selectedNodeNames);
   const statusDotClassNames: Record<NodeStatusType, string> = {
@@ -228,39 +230,43 @@ const NodeSelectorModal = ({
   // 用内容而不是数组引用做依赖：调用方每次渲染可能传入新的空数组
   const selectedKey = selectedNodeNames.join('\n');
 
+  // 每次打开都以当前已选节点重置草稿
   useEffect(() => {
     if (!open) {
       return;
     }
 
-    let ignore = false;
-    setLoading(true);
     setDraftSelectedNodeNames(selectedKey ? selectedKey.split('\n') : []);
-    listRows(clusterId, GVRS.node).then((rows) => {
-      if (ignore) {
-        return;
-      }
-      setNodes(
-        rows.map((row) => ({
-          uid: row.uid || row.name,
-          name: row.name,
-          ip:
-            typeof row.cells?.internalIP === 'string' && row.cells.internalIP
-              ? row.cells.internalIP
-              : '-',
-          roles: Array.isArray(row.cells?.roles)
-            ? row.cells.roles.map(String)
-            : [],
-          ...getNodeStatus(row.state, t),
-        })),
-      );
-      setLoading(false);
-    });
-
-    return () => {
-      ignore = true;
-    };
   }, [clusterId, open, selectedKey, t]);
+
+  // 每次打开都重新读取节点（轮次进 queryKey）；已选节点变化时同样重新读取
+  const openRound = useActiveRound(open);
+  const { data: nodes = NO_NODES, isFetching: loading } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: [
+      'k8s',
+      'forms',
+      'node-selector',
+      'nodes',
+      clusterId,
+      selectedKey,
+      openRound,
+    ],
+    enabled: open,
+    queryFn: async (): Promise<NodeOption[]> =>
+      (await listRows(clusterId, GVRS.node)).map((row) => ({
+        uid: row.uid || row.name,
+        name: row.name,
+        ip:
+          typeof row.cells?.internalIP === 'string' && row.cells.internalIP
+            ? row.cells.internalIP
+            : '-',
+        roles: Array.isArray(row.cells?.roles)
+          ? row.cells.roles.map(String)
+          : [],
+        ...getNodeStatus(row.state, t),
+      })),
+  });
 
   const toggleNode = (nodeName: string, checked: boolean) => {
     setDraftSelectedNodeNames((current) =>

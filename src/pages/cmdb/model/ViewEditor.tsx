@@ -10,6 +10,7 @@ import {
   DeleteOutlined,
   PlusOutlined,
 } from '@ant-design/icons';
+import { useQuery } from '@umijs/max';
 import {
   Alert,
   App,
@@ -25,6 +26,8 @@ import {
 } from 'antd';
 import type React from 'react';
 import { useEffect, useMemo, useState } from 'react';
+import { CMDB_ANY_MODEL } from '@/features/cmdb/meta';
+import { useCmdbStyles } from '@/features/cmdb/styles';
 import {
   getModel,
   getModelView,
@@ -38,8 +41,7 @@ import type {
 } from '@/services/cmdb/typings';
 import { usePermissions } from '@/services/system/permissions';
 import { useT } from '@/utils/i18n';
-import { CMDB_ANY_MODEL } from '../components/meta';
-import { useCmdbStyles } from '../components/styles';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 
 /** 属性分组在前、关联面板在后（各自保持原有顺序）：两类在资源详情里分属不同页签，互相的先后无意义 */
 const normalize = (sections: ViewSection[]): ViewSection[] => [
@@ -115,7 +117,6 @@ export const ViewEditor: React.FC<{
   const has = usePermissions();
   const { styles: pageStyles } = useCmdbStyles();
   const { message } = App.useApp();
-  const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [configured, setConfigured] = useState(false);
   const [sections, setSections] = useState<ViewSection[]>([]);
@@ -129,24 +130,18 @@ export const ViewEditor: React.FC<{
   );
   const canEdit = has('cmdb.model.view');
 
+  // 布局只用来灌入可编辑的草稿（sections / configured 仍是本地状态）；
+  // sectionsKey 进 queryKey 仅作重新拉取的触发器，取数失败时草稿保持原样
+  const { data: view, isFetching: loading } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['cmdb', 'view-editor', 'view', model.code, sectionsKey],
+    queryFn: () => getModelView(model.code),
+  });
   useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    getModelView(model.code)
-      .then((view) => {
-        if (cancelled) return;
-        setSections(normalize(view.sections));
-        setConfigured(view.configured);
-      })
-      .catch(() => undefined)
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-    // sectionsKey 仅作重新拉取的触发器
-  }, [model.code, sectionsKey]);
+    if (!view) return;
+    setSections(normalize(view.sections));
+    setConfigured(view.configured);
+  }, [view]);
 
   // 按需拉取关联面板对端类型的字段
   const neededTargets = useMemo(

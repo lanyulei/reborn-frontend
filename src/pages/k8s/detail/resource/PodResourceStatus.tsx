@@ -5,11 +5,13 @@ import {
   EditOutlined,
   FileTextOutlined,
   HddOutlined,
+  RightOutlined,
 } from '@ant-design/icons';
 import { Button, Empty, Tooltip } from 'antd';
 import { createStyles } from 'antd-style';
+import { useState } from 'react';
+import { statusLabel } from '@/features/k8s/statusText';
 import { type Translate, useT } from '@/utils/i18n';
-import { statusLabel } from '../../components/statusText';
 import SubTitle from '../shared/SubTitle';
 import { formatValue } from './helpers';
 import {
@@ -36,16 +38,19 @@ const useStyles = createStyles(({ token }) => ({
     flexDirection: 'column',
     gap: token.marginSM,
   },
+  /* 一个容器一块：上面是概要行（名称 / 镜像 / 状态 / 重启 / 端口），下面是可折叠的资源明细 */
+  containerBlock: {
+    border: `1px solid ${token.colorBorderSecondary}`,
+    borderRadius: token.borderRadiusLG,
+    backgroundColor: token.colorFillQuaternary,
+  },
   containerItem: {
     display: 'grid',
-    gridTemplateColumns: 'minmax(280px, 1fr) 140px 140px 180px',
+    gridTemplateColumns: 'minmax(280px, 1fr) 140px 140px 180px auto',
     gap: token.marginLG,
     alignItems: 'center',
     minHeight: 64,
     padding: `${token.paddingSM}px ${token.padding}px`,
-    border: `1px solid ${token.colorBorderSecondary}`,
-    borderRadius: token.borderRadiusLG,
-    backgroundColor: token.colorFillQuaternary,
 
     '@media (max-width: 992px)': {
       gridTemplateColumns: '1fr 1fr',
@@ -56,15 +61,20 @@ const useStyles = createStyles(({ token }) => ({
       gridTemplateColumns: '1fr',
     },
   },
+  /* 四列：第一行 CPU（期望 / 实际 / 分配 / 策略），第二行内存，上下同列对应 */
   resourceGrid: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+    gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
     gap: token.marginSM,
-    marginTop: token.marginSM,
+    margin: `0 ${token.padding}px ${token.paddingSM}px`,
     padding: `${token.paddingSM}px ${token.padding}px`,
     border: `1px solid ${token.colorBorderSecondary}`,
-    borderRadius: token.borderRadiusLG,
+    borderRadius: token.borderRadius,
     backgroundColor: token.colorBgContainer,
+
+    '@media (max-width: 992px)': {
+      gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+    },
 
     '@media (max-width: 576px)': {
       gridTemplateColumns: '1fr',
@@ -77,7 +87,7 @@ const useStyles = createStyles(({ token }) => ({
     overflow: 'hidden',
     color: token.colorText,
     fontSize: token.fontSizeSM,
-    fontWeight: 600,
+    fontWeight: 'normal',
     lineHeight: token.lineHeight,
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
@@ -125,7 +135,7 @@ const useStyles = createStyles(({ token }) => ({
     overflow: 'hidden',
     color: token.colorText,
     fontSize: 14,
-    fontWeight: 600,
+    fontWeight: 500,
     lineHeight: 1.5,
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
@@ -157,6 +167,13 @@ const useStyles = createStyles(({ token }) => ({
       cursor: 'pointer',
     },
   },
+  toggleIcon: {
+    fontSize: token.fontSizeSM,
+    transition: `transform ${token.motionDurationMid}`,
+  },
+  toggleIconOpen: {
+    transform: 'rotate(90deg)',
+  },
   image: {
     marginTop: 2,
     overflow: 'hidden',
@@ -170,7 +187,7 @@ const useStyles = createStyles(({ token }) => ({
     overflow: 'hidden',
     color: token.colorText,
     fontSize: 14,
-    fontWeight: 600,
+    fontWeight: 'normal',
     lineHeight: 1.5,
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
@@ -180,6 +197,10 @@ const useStyles = createStyles(({ token }) => ({
     color: token.colorTextTertiary,
     fontSize: 13,
     lineHeight: 1.5,
+  },
+  /* 卷一节的名称 / 来源不加粗（容器一节的同名样式是加粗的） */
+  regular: {
+    fontWeight: 'normal',
   },
   volumeItem: {
     padding: `${token.paddingSM}px ${token.padding}px`,
@@ -237,7 +258,6 @@ const useStyles = createStyles(({ token }) => ({
     gap: token.marginXS,
     minWidth: 0,
     color: token.colorText,
-    fontWeight: 600,
   },
   mountPath: {
     minWidth: 0,
@@ -247,6 +267,9 @@ const useStyles = createStyles(({ token }) => ({
     whiteSpace: 'nowrap',
   },
 }));
+
+/** 容器数不超过这个值时，资源明细缺省全部展开；更多时只展开第一个 */
+const EXPAND_ALL_MAX = 3;
 
 type PodResourceStatusProps = {
   pod?: ClusterNodePodItem;
@@ -329,7 +352,9 @@ const PodResourceStatus = ({
   onTerminal,
 }: PodResourceStatusProps) => {
   const t = useT();
-  const { styles } = useStyles();
+  const { styles, cx } = useStyles();
+  // 用户手动展开 / 收起过的容器（按名称记）；没动过的按缺省：容器不多时全部展开，多了只展开第一个
+  const [toggled, setToggled] = useState<Record<string, boolean>>({});
 
   if (!pod) {
     return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} />;
@@ -341,7 +366,17 @@ const PodResourceStatus = ({
         <SubTitle>{t('pages.k8s.detail.containers')}</SubTitle>
         {pod.containers && pod.containers.length > 0 ? (
           <div className={styles.list}>
-            {pod.containers.map((container) => {
+            {pod.containers.map((container, index) => {
+              const key = container.name ?? String(index);
+              const expanded =
+                toggled[key] ??
+                ((pod.containers?.length ?? 0) <= EXPAND_ALL_MAX ||
+                  index === 0);
+              const toggleLabel = t(
+                expanded
+                  ? 'pages.k8s.detail.pod.collapseResources'
+                  : 'pages.k8s.detail.pod.expandResources',
+              );
               const resizeDisabledReason = getPodResizeDisabledReason(
                 pod,
                 container,
@@ -352,7 +387,7 @@ const PodResourceStatus = ({
               const memorySynced = isResourceSynced(container, 'memory');
 
               return (
-                <div key={container.name}>
+                <div className={styles.containerBlock} key={container.name}>
                   <div className={styles.containerItem}>
                     <div className={styles.containerMain}>
                       <div className={styles.iconWrap}>
@@ -455,97 +490,122 @@ const PodResourceStatus = ({
                         {t('pages.k8s.detail.ports')}
                       </div>
                     </div>
+                    <Tooltip title={toggleLabel}>
+                      <Button
+                        aria-expanded={expanded}
+                        aria-label={toggleLabel}
+                        icon={
+                          <RightOutlined
+                            className={cx(
+                              styles.toggleIcon,
+                              expanded && styles.toggleIconOpen,
+                            )}
+                          />
+                        }
+                        size="small"
+                        type="text"
+                        onClick={() =>
+                          setToggled((all) => ({ ...all, [key]: !expanded }))
+                        }
+                      />
+                    </Tooltip>
                   </div>
-                  <div className={styles.resourceGrid}>
-                    <div className={styles.resourceItem}>
-                      <div
-                        className={[
-                          styles.resourceValue,
-                          cpuSynced ? '' : styles.resourceChanged,
-                        ].join(' ')}
-                      >
-                        {getResourcePair(t, container.resources, 'cpu')}
+                  {expanded && (
+                    <div className={styles.resourceGrid}>
+                      <div className={styles.resourceItem}>
+                        <div
+                          className={[
+                            styles.resourceValue,
+                            cpuSynced ? '' : styles.resourceChanged,
+                          ].join(' ')}
+                        >
+                          {getResourcePair(t, container.resources, 'cpu')}
+                        </div>
+                        <div className={styles.metricLabel}>
+                          {t('pages.k8s.detail.pod.desiredCpu')}
+                        </div>
                       </div>
-                      <div className={styles.metricLabel}>
-                        {t('pages.k8s.detail.pod.desiredCpu')}
+                      <div className={styles.resourceItem}>
+                        <div
+                          className={[
+                            styles.resourceValue,
+                            cpuSynced ? '' : styles.resourceChanged,
+                          ].join(' ')}
+                        >
+                          {getResourcePair(
+                            t,
+                            container.status_resources,
+                            'cpu',
+                          )}
+                        </div>
+                        <div className={styles.metricLabel}>
+                          {t('pages.k8s.detail.pod.actualCpu')}
+                        </div>
+                      </div>
+                      <div className={styles.resourceItem}>
+                        <div className={styles.resourceValue}>
+                          {container.allocated_resources?.cpu || '-'}
+                        </div>
+                        <div className={styles.metricLabel}>
+                          {t('pages.k8s.detail.pod.allocatedCpu')}
+                        </div>
+                      </div>
+                      <div className={styles.resourceItem}>
+                        <div className={styles.resourceValue}>
+                          {getResizePolicy(container, 'cpu') || '-'}
+                        </div>
+                        <div className={styles.metricLabel}>
+                          {t('pages.k8s.detail.pod.cpuPolicy')}
+                        </div>
+                      </div>
+                      <div className={styles.resourceItem}>
+                        <div
+                          className={[
+                            styles.resourceValue,
+                            memorySynced ? '' : styles.resourceChanged,
+                          ].join(' ')}
+                        >
+                          {getResourcePair(t, container.resources, 'memory')}
+                        </div>
+                        <div className={styles.metricLabel}>
+                          {t('pages.k8s.detail.pod.desiredMemory')}
+                        </div>
+                      </div>
+                      <div className={styles.resourceItem}>
+                        <div
+                          className={[
+                            styles.resourceValue,
+                            memorySynced ? '' : styles.resourceChanged,
+                          ].join(' ')}
+                        >
+                          {getResourcePair(
+                            t,
+                            container.status_resources,
+                            'memory',
+                          )}
+                        </div>
+                        <div className={styles.metricLabel}>
+                          {t('pages.k8s.detail.pod.actualMemory')}
+                        </div>
+                      </div>
+                      <div className={styles.resourceItem}>
+                        <div className={styles.resourceValue}>
+                          {container.allocated_resources?.memory || '-'}
+                        </div>
+                        <div className={styles.metricLabel}>
+                          {t('pages.k8s.detail.pod.allocatedMemory')}
+                        </div>
+                      </div>
+                      <div className={styles.resourceItem}>
+                        <div className={styles.resourceValue}>
+                          {getResizePolicy(container, 'memory') || '-'}
+                        </div>
+                        <div className={styles.metricLabel}>
+                          {t('pages.k8s.detail.pod.memoryPolicy')}
+                        </div>
                       </div>
                     </div>
-                    <div className={styles.resourceItem}>
-                      <div
-                        className={[
-                          styles.resourceValue,
-                          cpuSynced ? '' : styles.resourceChanged,
-                        ].join(' ')}
-                      >
-                        {getResourcePair(t, container.status_resources, 'cpu')}
-                      </div>
-                      <div className={styles.metricLabel}>
-                        {t('pages.k8s.detail.pod.actualCpu')}
-                      </div>
-                    </div>
-                    <div className={styles.resourceItem}>
-                      <div
-                        className={[
-                          styles.resourceValue,
-                          memorySynced ? '' : styles.resourceChanged,
-                        ].join(' ')}
-                      >
-                        {getResourcePair(t, container.resources, 'memory')}
-                      </div>
-                      <div className={styles.metricLabel}>
-                        {t('pages.k8s.detail.pod.desiredMemory')}
-                      </div>
-                    </div>
-                    <div className={styles.resourceItem}>
-                      <div
-                        className={[
-                          styles.resourceValue,
-                          memorySynced ? '' : styles.resourceChanged,
-                        ].join(' ')}
-                      >
-                        {getResourcePair(
-                          t,
-                          container.status_resources,
-                          'memory',
-                        )}
-                      </div>
-                      <div className={styles.metricLabel}>
-                        {t('pages.k8s.detail.pod.actualMemory')}
-                      </div>
-                    </div>
-                    <div className={styles.resourceItem}>
-                      <div className={styles.resourceValue}>
-                        {container.allocated_resources?.cpu || '-'}
-                      </div>
-                      <div className={styles.metricLabel}>
-                        {t('pages.k8s.detail.pod.allocatedCpu')}
-                      </div>
-                    </div>
-                    <div className={styles.resourceItem}>
-                      <div className={styles.resourceValue}>
-                        {container.allocated_resources?.memory || '-'}
-                      </div>
-                      <div className={styles.metricLabel}>
-                        {t('pages.k8s.detail.pod.allocatedMemory')}
-                      </div>
-                    </div>
-                    <div className={styles.resourceItem}>
-                      <div className={styles.resourceValue}>
-                        {getResizePolicy(container, 'cpu') || '-'}
-                      </div>
-                      <div className={styles.metricLabel}>
-                        {t('pages.k8s.detail.pod.cpuPolicy')}
-                      </div>
-                    </div>
-                    <div className={styles.resourceItem}>
-                      <div className={styles.resourceValue}>
-                        {getResizePolicy(container, 'memory') || '-'}
-                      </div>
-                      <div className={styles.metricLabel}>
-                        {t('pages.k8s.detail.pod.memoryPolicy')}
-                      </div>
-                    </div>
-                  </div>
+                  )}
                 </div>
               );
             })}
@@ -571,7 +631,7 @@ const PodResourceStatus = ({
                       <HddOutlined className={styles.volumeIcon} />
                       <div className={styles.content}>
                         <Tooltip title={volume.name || '-'}>
-                          <div className={styles.name}>
+                          <div className={cx(styles.name, styles.regular)}>
                             {volume.name || '-'}
                           </div>
                         </Tooltip>
@@ -584,7 +644,7 @@ const PodResourceStatus = ({
                     </div>
                     <div>
                       <Tooltip title={getVolumeSource(volume)}>
-                        <div className={styles.metricValue}>
+                        <div className={cx(styles.metricValue, styles.regular)}>
                           {getVolumeSource(volume)}
                         </div>
                       </Tooltip>

@@ -11,7 +11,7 @@ import {
   ProFormSwitch,
   ProFormTextArea,
 } from '@ant-design/pro-components';
-import { Link } from '@umijs/max';
+import { Link, useQuery } from '@umijs/max';
 import {
   Alert,
   App,
@@ -26,8 +26,17 @@ import {
   Typography,
 } from 'antd';
 import type React from 'react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { ConfirmLink } from '@/components/TableActions';
+import { useIncidentOptions } from '@/features/incident/hooks';
+import {
+  ACTOR_META,
+  INCIDENT_LIMITS,
+  PROPOSAL_STATUS_META,
+  RISK_META,
+} from '@/features/incident/meta';
+import { useIncidentStyles } from '@/features/incident/styles';
+import { RefName } from '@/features/incident/tags';
 import { getPlaybook } from '@/services/incident/config';
 import {
   cancelProposal,
@@ -40,15 +49,7 @@ import type { Incident, Playbook, Proposal } from '@/services/incident/typings';
 import { usePermissions } from '@/services/system/permissions';
 import { formatTime } from '@/utils/format';
 import { useFormRules, useT } from '@/utils/i18n';
-import { useIncidentOptions } from '../components/hooks';
-import {
-  ACTOR_META,
-  INCIDENT_LIMITS,
-  PROPOSAL_STATUS_META,
-  RISK_META,
-} from '../components/meta';
-import { useIncidentStyles } from '../components/styles';
-import { RefName } from '../components/tags';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 
 const badge = (status?: string) =>
   (status?.toLowerCase() ?? 'default') as
@@ -221,6 +222,8 @@ const DecideModal: React.FC<{
   );
 };
 
+const NO_PROPOSALS: Proposal[] = [];
+
 export const ProposalsPanel: React.FC<{
   incident: Incident;
   refreshKey: number;
@@ -230,32 +233,26 @@ export const ProposalsPanel: React.FC<{
   const has = usePermissions();
   const { message } = App.useApp();
   const { styles } = useIncidentStyles();
-  const [items, setItems] = useState<Proposal[]>([]);
-  const [loading, setLoading] = useState(true);
   const [proposeOpen, setProposeOpen] = useState(false);
   const [decide, setDecide] = useState<{
     proposal: Proposal;
     approved: boolean;
   } | null>(null);
-  const seq = useRef(0);
-
-  const load = useCallback(async () => {
-    const current = ++seq.current;
-    setLoading(true);
-    try {
-      const result = await listProposals(incident.id);
-      if (current !== seq.current) return;
-      setItems(result.items ?? []);
-    } catch {
-      if (current === seq.current) setItems([]);
-    } finally {
-      if (current === seq.current) setLoading(false);
-    }
-  }, [incident.id]);
-
-  useEffect(() => {
-    void load();
-  }, [load, refreshKey]);
+  // refreshKey 在键里：父级刷新（含提出 / 审批 / 取消之后）即重新取数；期间沿用上一份
+  const { data, isFetching: loading } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['incident', 'detail', 'proposals', incident.id, refreshKey],
+    // 失败按空列表处理（作为这次查询的结果，下一次加载期间沿用的也是它）
+    queryFn: async () => {
+      try {
+        return (await listProposals(incident.id)).items ?? NO_PROPOSALS;
+      } catch {
+        return NO_PROPOSALS;
+      }
+    },
+    placeholderData: (previous) => previous,
+  });
+  const items = data ?? NO_PROPOSALS;
 
   const active = incident.status <= 3;
   // 提出 / 审批 / 取消 / 恢复自动通过都要求元素权限，再叠加角色判定

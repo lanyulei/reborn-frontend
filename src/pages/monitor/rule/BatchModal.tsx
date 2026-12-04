@@ -2,6 +2,8 @@
  * 规则批量操作弹窗（单条「移动」也走它）：先填该操作的参数并确认影响的规则数，执行后在
  * 同一弹窗里给出逐条结果（成功 / 失败原因）。逐条独立执行，部分失败不影响其余。
  */
+
+import { useQuery } from '@umijs/max';
 import {
   Alert,
   App,
@@ -16,7 +18,7 @@ import {
   Tag,
 } from 'antd';
 import type React from 'react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { DeptSelect } from '@/components/DeptSelect';
 import {
   type KeyValue,
@@ -27,6 +29,17 @@ import {
 import { UserSelect } from '@/components/UserSelect';
 import { fetchMonitorUsers } from '@/components/UserSelect/sources';
 import { NOTIFY_SEVERITY_META } from '@/constants';
+import { GroupTreeSelect } from '@/features/monitor/GroupTreeSelect';
+import { useNotifyTargets } from '@/features/monitor/hooks';
+import {
+  BATCH_ACTION_META,
+  ESCALATION_MODE_META,
+  LABEL_NAME_REGEX,
+  MONITOR_LIMITS,
+  SEVERITY_ORDER,
+} from '@/features/monitor/meta';
+import { useMonitorStyles } from '@/features/monitor/styles';
+import { TargetsFailedAlert } from '@/features/monitor/tags';
 import { listEscalationOptions } from '@/services/monitor/escalation';
 import { monitorReasonText } from '@/services/monitor/request';
 import { batchRules } from '@/services/monitor/rule';
@@ -40,21 +53,12 @@ import type {
   RuleGroup,
 } from '@/services/monitor/typings';
 import { useEnumText, useFormRules, useOptions, useT } from '@/utils/i18n';
-import { GroupTreeSelect } from '../components/GroupTreeSelect';
-import { useNotifyTargets } from '../components/hooks';
-import {
-  BATCH_ACTION_META,
-  ESCALATION_MODE_META,
-  LABEL_NAME_REGEX,
-  MONITOR_LIMITS,
-  SEVERITY_ORDER,
-} from '../components/meta';
-import { useMonitorStyles } from '../components/styles';
-import { TargetsFailedAlert } from '../components/tags';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { CandidatesFailedAlert } from './useRuleOptions';
 
 /** 「设置升级策略」逐个分组取候选再求交集；所选规则跨的分组超过这个数时只提供全局策略 */
 const ESCALATION_GROUP_MAX = 10;
+const NO_ESCALATIONS: EscalationOption[] = [];
 
 interface BatchFormValues {
   groupId?: string;
@@ -173,41 +177,32 @@ export const BatchModal: React.FC<{
   // 只提供全局策略（任何分组都能引用；任取一个分组的候选即含全部全局策略）。
   const groupKey = [...(ruleGroupIds ?? [])].sort().join(',');
   const globalOnly = (ruleGroupIds ?? []).length > ESCALATION_GROUP_MAX;
-  const [escalations, setEscalations] = useState<EscalationOption[]>([]);
-  const [escalationsFailed, setEscalationsFailed] = useState(false);
-  const [escalationsLoading, setEscalationsLoading] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-  // attempt 只用来触发重试
-  useEffect(() => {
-    if (action !== 'set_escalation' || !groupKey) return;
-    const groupIds = groupKey.split(',');
-    const queried =
-      groupIds.length > ESCALATION_GROUP_MAX ? groupIds.slice(0, 1) : groupIds;
-    let cancelled = false;
-    setEscalationsLoading(true);
-    Promise.all(queried.map((groupId) => listEscalationOptions(groupId)))
-      .then((results) => {
-        if (cancelled) return;
-        const [first, ...rest] = results.map((result) => result.items ?? []);
-        setEscalations(
-          first.filter((item) =>
-            groupIds.length > ESCALATION_GROUP_MAX
-              ? item.global
-              : rest.every((list) => list.some((o) => o.id === item.id)),
-          ),
-        );
-        setEscalationsFailed(false);
-      })
-      .catch(() => {
-        if (!cancelled) setEscalationsFailed(true);
-      })
-      .finally(() => {
-        if (!cancelled) setEscalationsLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [action, groupKey, attempt]);
+  const {
+    data: escalations = NO_ESCALATIONS,
+    isError: escalationsFailed,
+    isFetching: escalationsLoading,
+    refetch: refetchEscalations,
+  } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['monitor', 'rule', 'batch-escalation-options', groupKey],
+    enabled: action === 'set_escalation' && !!groupKey,
+    queryFn: async () => {
+      const groupIds = groupKey.split(',');
+      const queried =
+        groupIds.length > ESCALATION_GROUP_MAX
+          ? groupIds.slice(0, 1)
+          : groupIds;
+      const results = await Promise.all(
+        queried.map((groupId) => listEscalationOptions(groupId)),
+      );
+      const [first, ...rest] = results.map((result) => result.items ?? []);
+      return first.filter((item) =>
+        groupIds.length > ESCALATION_GROUP_MAX
+          ? item.global
+          : rest.every((list) => list.some((o) => o.id === item.id)),
+      );
+    },
+  });
   const escalationById = new Map(escalations.map((item) => [item.id, item]));
 
   const close = () => {
@@ -485,7 +480,7 @@ export const BatchModal: React.FC<{
               state={{
                 failed: escalationsFailed,
                 loading: escalationsLoading,
-                retry: () => setAttempt((n) => n + 1),
+                retry: () => void refetchEscalations(),
               }}
               title={t('pages.monitor.rule.form.escalation.failed')}
             />

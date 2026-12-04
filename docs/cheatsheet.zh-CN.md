@@ -1,5 +1,10 @@
 # Ant Design Pro Cheatsheet
 
+> ⚠️ 本文是上游 Ant Design Pro 模板自带的速查表，部分内容已不适用于本项目，以仓库根目录的 `CLAUDE.md` 为准：
+> - 包管理器是 **pnpm**（文中的 `npm run xxx` 换成 `pnpm xxx`，安装用 `pnpm install`），锁文件是 `pnpm-lock.yaml`。
+> - `deploy`、`record`、`openapi`、`simple` 这几个脚本已移除；`config/oneapi.json` 与 `src/services/ant-design-pro/` 已删除，接口层是 `src/services/<领域>/` 下的手写服务。
+> - 没有示例页面与 mock 层；分层、取数、样式规范见 `CLAUDE.md`。
+
 [![GitHub](https://img.shields.io/badge/GitHub-ant--design%2Fant--design--pro-181717?logo=github)](https://github.com/ant-design/ant-design-pro) [![Stars](https://img.shields.io/github/stars/ant-design/ant-design-pro?style=social)](https://github.com/ant-design/ant-design-pro) [![Version](https://img.shields.io/github/package-json/v/ant-design/ant-design-pro)](https://github.com/ant-design/ant-design-pro/releases) [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-339933?logo=node.js&logoColor=white)](https://nodejs.org/) [![React Review](https://react.review/api/badge/ant-design/ant-design-pro)](https://react.review/repo/ant-design/ant-design-pro)
 
 ![Ant Design Pro](https://mdn.alipayobjects.com/huamei_fkc4p0/afts/img/A*EX3ISYC2ghEAAAAAddAAAAgAeobDAQ/original)

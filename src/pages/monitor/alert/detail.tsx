@@ -8,9 +8,9 @@ import { PageContainer } from '@ant-design/pro-components';
 import { history, useAccess, useParams } from '@umijs/max';
 import { Button, Card } from 'antd';
 import type React from 'react';
+import { useDatasourceOptions, useRuleGroups } from '@/features/monitor/hooks';
 import { usePermissions } from '@/services/system/permissions';
 import { useT } from '@/utils/i18n';
-import { useDatasourceOptions, useRuleGroups } from '../components/hooks';
 import {
   AlertDetailView,
   canQuickMute,

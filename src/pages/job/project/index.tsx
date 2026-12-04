@@ -15,7 +15,7 @@ import {
   ProFormTextArea,
   ProTable,
 } from '@ant-design/pro-components';
-import { Alert, App, Col, Tag, Tooltip, Typography } from 'antd';
+import { Alert, App, Col, Tag, Tooltip, Typography, theme } from 'antd';
 import type React from 'react';
 import { useRef, useState } from 'react';
 import { RouteTabsPage } from '@/components/RouteTabs';
@@ -333,6 +333,7 @@ const ProjectDrawer: React.FC<{
 };
 
 const ProjectList: React.FC = () => {
+  const { token } = theme.useToken();
   const actionRef = useRef<ActionType>(null);
   const { message } = App.useApp();
   const has = usePermissions();
@@ -377,7 +378,10 @@ const ProjectList: React.FC = () => {
         <div>
           <div>{record.spec.name}</div>
           {record.spec.description && (
-            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            <Typography.Text
+              type="secondary"
+              style={{ fontSize: token.fontSizeSM }}
+            >
               {record.spec.description}
             </Typography.Text>
           )}

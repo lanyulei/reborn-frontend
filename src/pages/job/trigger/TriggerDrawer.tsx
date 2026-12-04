@@ -24,7 +24,7 @@ import {
 import { SectionTitle } from '@/components/SectionTitle';
 import { NOTIFY_SEVERITY_META } from '@/constants';
 import { FULL, HALF } from '@/constants/layout';
-import { RuleSelect } from '@/pages/monitor/components/RuleSelect';
+import { RuleSelect } from '@/features/monitor/RuleSelect';
 import { createJobTrigger, updateJobTrigger } from '@/services/job/trigger';
 import type {
   JobParam,

@@ -1,6 +1,16 @@
+import routes from '@root/config/routes';
 import { describe, expect, it } from 'vitest';
 import type { SystemUser } from '@/services/system/typings';
 import access from './access';
+import enUS from './locales/en-US';
+import zhCN from './locales/zh-CN';
+import zhTW from './locales/zh-TW';
+
+const locales: Record<string, Record<string, string>> = {
+  'zh-CN': zhCN,
+  'zh-TW': zhTW,
+  'en-US': enUS,
+};
 
 const adminUser: SystemUser = {
   id: '1',
@@ -166,5 +176,52 @@ describe('access', () => {
 
     expect(result.canSystemUser).toBeFalsy();
     expect(result.canSystemRole).toBeFalsy();
+  });
+});
+
+describe('routes', () => {
+  interface RouteNode {
+    path?: string;
+    name?: string;
+    access?: string;
+    hideInMenu?: boolean;
+    routes?: RouteNode[];
+  }
+  const walk = (
+    nodes: RouteNode[],
+    visit: (node: RouteNode, names: string[]) => void,
+    parents: string[] = [],
+  ) => {
+    for (const node of nodes) {
+      const names = node.name ? [...parents, node.name] : parents;
+      visit(node, names);
+      if (node.routes) walk(node.routes, visit, names);
+    }
+  };
+
+  // 路由、权限点、菜单文案三处靠手工同步：漏改任何一处在这里报出来，而不是运行时才发现
+  it('should only reference access keys defined in access.ts', () => {
+    const defined = new Set(Object.keys(access(undefined)));
+    const unknown: string[] = [];
+    walk(routes as RouteNode[], (node) => {
+      if (node.access && !defined.has(node.access)) {
+        unknown.push(`${node.path}: ${node.access}`);
+      }
+    });
+
+    expect(unknown).toEqual([]);
+  });
+
+  it('should have a menu title in every locale for each menu route', () => {
+    const missing: string[] = [];
+    walk(routes as RouteNode[], (node, names) => {
+      if (!node.name || node.hideInMenu) return;
+      const key = `menu.${names.join('.')}`;
+      for (const [locale, messages] of Object.entries(locales)) {
+        if (!(key in messages)) missing.push(`${locale}: ${key}`);
+      }
+    });
+
+    expect(missing).toEqual([]);
   });
 });

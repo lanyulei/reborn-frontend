@@ -2,41 +2,61 @@
  * 创建向导访问集群的辅助函数。向导只读取候选项（命名空间、已有对象的名称 / 内容），
  * 不直接写集群：生成的清单统一交给清单弹窗（ManifestModal）预检后提交。
  */
-import { useEffect, useState } from 'react';
+import { useQuery } from '@umijs/max';
+import { useId, useState } from 'react';
 import {
   getObject,
   listNamespaceOptions,
   listResources,
 } from '@/services/k8s/resource';
 import type { GVR, K8sObject, ListRow } from '@/services/k8s/typings';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 
-export { GVRS } from '../../components/meta';
+export { GVRS } from '@/features/k8s/meta';
 export { parseObject, toYaml } from '../../components/workloadForm';
+
+/** 候选项取不到时的空名称清单（稳定引用） */
+export const NO_NAMES: string[] = [];
+
+/**
+ * 「启用轮次」：active 每次从 false 变为 true 加一。放进 queryKey 后，每次重新打开 / 重新启用
+ * 都是一次全新的查询——必定重新请求，且不会先显示上一轮的结果（与原先 effect 里的取数一致）。
+ */
+export const useActiveRound = (active: boolean): number => {
+  const [state, setState] = useState({ active, round: 0 });
+  const round =
+    state.active !== active && active ? state.round + 1 : state.round;
+  // 渲染期间按入参校正状态：本次渲染直接用新的轮次，不多一次提交
+  if (state.active !== active) {
+    setState({ active, round });
+  }
+  return round;
+};
 
 /** 当前用户在该集群可见的命名空间（取不到时为空数组，向导里可手输） */
 export const useNamespaceOptions = (
   clusterId: string,
 ): { namespaces: string[]; loading: boolean } => {
-  const [state, setState] = useState<{
-    namespaces: string[];
-    loading: boolean;
-  }>({ namespaces: [], loading: true });
-  useEffect(() => {
-    let cancelled = false;
-    setState((prev) => ({ ...prev, loading: true }));
-    listNamespaceOptions(clusterId, { silent: true })
-      .then((res) => {
-        if (!cancelled)
-          setState({ namespaces: res.items ?? [], loading: false });
-      })
-      .catch(() => {
-        if (!cancelled) setState({ namespaces: [], loading: false });
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [clusterId]);
-  return state;
+  // 每个调用方各自请求，互不复用
+  const id = useId();
+  const { data, isFetching } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['k8s', 'forms', 'namespace-options', id, clusterId],
+    // 失败即为空清单：在这里接住错误，让「空」成为这次查询的结果，
+    // 之后切换集群时保留的就是它，而不是更早一次成功的清单
+    queryFn: async () => {
+      try {
+        return (
+          (await listNamespaceOptions(clusterId, { silent: true })).items ?? []
+        );
+      } catch {
+        return NO_NAMES;
+      }
+    },
+    // 切换集群时先保留原有候选项，新结果到达后再替换
+    placeholderData: (previous) => previous,
+  });
+  return { namespaces: data ?? NO_NAMES, loading: isFetching };
 };
 
 /** 后端单页上限 */

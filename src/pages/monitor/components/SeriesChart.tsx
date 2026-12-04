@@ -12,12 +12,12 @@ import type React from 'react';
 import { useMemo, useState } from 'react';
 // useSize 目前定义在 CMDB 的图表文件里（工单统计也从那里引用）：挪到公共位置要改 CMDB 的文件，暂保持现状
 import { useSize } from '@/components/Charts';
+import { valueAxis } from '@/features/monitor/chartAxis';
+import { formatValue, seriesName } from '@/features/monitor/format';
+import { useMonitorStyles } from '@/features/monitor/styles';
 import type { QuerySeries } from '@/services/monitor/typings';
 import { DATE_TIME_SECONDS_FORMAT } from '@/utils/format';
 import { useT } from '@/utils/i18n';
-import { valueAxis } from './chartAxis';
-import { formatValue, seriesName } from './format';
-import { useMonitorStyles } from './styles';
 
 /** 折线上限：再多既分不清颜色也看不清走势 */
 export const MAX_LINES = 10;

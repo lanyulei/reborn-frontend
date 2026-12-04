@@ -100,7 +100,7 @@ const useStyles = createStyles(({ token }) => ({
     overflow: 'hidden',
     color: token.colorText,
     fontSize: token.fontSize,
-    fontWeight: 600,
+    fontWeight: 500,
     lineHeight: token.lineHeight,
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
@@ -123,7 +123,7 @@ const useStyles = createStyles(({ token }) => ({
     gap: `${token.marginSM}px ${token.marginLG}px`,
     color: token.colorText,
     fontSize: token.fontSizeSM,
-    fontWeight: 600,
+    fontWeight: 'normal',
 
     '@media (max-width: 768px)': {
       justifyContent: 'flex-start',
@@ -203,7 +203,7 @@ const useStyles = createStyles(({ token }) => ({
   addTitle: {
     color: token.colorText,
     fontSize: token.fontSizeSM,
-    fontWeight: 600,
+    fontWeight: 500,
     lineHeight: token.lineHeight,
   },
   addDescription: {

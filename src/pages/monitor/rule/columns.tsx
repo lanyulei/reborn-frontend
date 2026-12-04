@@ -8,6 +8,15 @@ import { history, useAccess } from '@umijs/max';
 import { Badge, Dropdown, type MenuProps, Space, Tag, Tooltip } from 'antd';
 import type React from 'react';
 import { ENABLED_META, NOTIFY_SEVERITY_META } from '@/constants';
+import { formatTime } from '@/features/monitor/format';
+import { EVAL_STATUS_META, MONITOR_LIMITS } from '@/features/monitor/meta';
+import { useMonitorStyles } from '@/features/monitor/styles';
+import {
+  LabelTags,
+  ManageLink,
+  RefTags,
+  SeverityTag,
+} from '@/features/monitor/tags';
 import {
   isIncompleteResult,
   upstreamErrorText,
@@ -18,16 +27,7 @@ import type {
 } from '@/services/monitor/typings';
 import { usePermissions } from '@/services/system/permissions';
 import { useEnumText, useT, useValueEnum } from '@/utils/i18n';
-import { formatTime } from '../components/format';
 import { labelFilterSearch } from '../components/LabelFilter';
-import { EVAL_STATUS_META, MONITOR_LIMITS } from '../components/meta';
-import { useMonitorStyles } from '../components/styles';
-import {
-  LabelTags,
-  ManageLink,
-  RefTags,
-  SeverityTag,
-} from '../components/tags';
 
 const STATUS_BADGE = {
   Success: 'success',

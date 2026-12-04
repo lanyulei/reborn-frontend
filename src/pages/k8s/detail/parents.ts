@@ -3,8 +3,9 @@
  * （容器平台 / 列表页 / 资源详情）。未登记的类型（ReplicaSet、CRD 的实例等）
  * 回落到资源浏览器。
  */
+
+import { GVRS, sameGVR } from '@/features/k8s/meta';
 import type { GVR } from '@/services/k8s/typings';
-import { GVRS, sameGVR } from '../components/meta';
 
 export interface ResourceListPage {
   /** 列表页路径 */

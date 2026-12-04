@@ -4,8 +4,8 @@
  */
 import type React from 'react';
 import { lazy } from 'react';
+import { GVRS, gvrKey } from '@/features/k8s/meta';
 import type { GVR } from '@/services/k8s/typings';
-import { GVRS, gvrKey } from '../components/meta';
 import type { CreateFormProps } from './types';
 
 type FormComponent = React.LazyExoticComponent<

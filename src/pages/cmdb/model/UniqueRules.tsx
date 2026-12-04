@@ -14,6 +14,7 @@ import { createStyles } from 'antd-style';
 import type React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CreateButton, DeleteConfirmLink } from '@/components/TableActions';
+import { useCmdbStyles } from '@/features/cmdb/styles';
 import {
   checkUniqueRule,
   createUniqueRule,
@@ -29,7 +30,6 @@ import type {
 import { usePermissions } from '@/services/system/permissions';
 import { useFormRules, useSubmitter, useT } from '@/utils/i18n';
 import { FieldTypeIcon } from '../components/icons';
-import { useCmdbStyles } from '../components/styles';
 
 /** 与后端一致的上限与可用字段类型（后端为准，这里只用于提前提示） */
 const MAX_RULES = 8;

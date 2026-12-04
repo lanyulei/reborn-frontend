@@ -7,6 +7,7 @@
 import { Space, Tag } from 'antd';
 import type React from 'react';
 import { useMemo } from 'react';
+import { CMDB_CI_STATUS_META } from '@/features/cmdb/meta';
 import type {
   CmdbCIStatus,
   CmdbField,
@@ -14,7 +15,6 @@ import type {
 } from '@/services/cmdb/typings';
 import { useEnumText, useT } from '@/utils/i18n';
 import { DiffSummary, DiffView } from './DiffView';
-import { CMDB_CI_STATUS_META } from './meta';
 
 /** link / unlink 的 diff 是关系摘要而非字段对比（行内直接展示，不可展开） */
 export const isRelationAction = (action: CmdbHistory['action']) =>

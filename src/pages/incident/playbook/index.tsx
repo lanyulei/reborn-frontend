@@ -12,6 +12,7 @@ import {
   ProFormTextArea,
   ProTable,
 } from '@ant-design/pro-components';
+import { useQuery } from '@umijs/max';
 import {
   App,
   Button,
@@ -24,7 +25,7 @@ import {
   Tooltip,
 } from 'antd';
 import type React from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { RouteTabsPage } from '@/components/RouteTabs';
 import { SectionTitle } from '@/components/SectionTitle';
 import { CreateButton, DeleteConfirmLink } from '@/components/TableActions';
@@ -32,9 +33,27 @@ import { UserSelect } from '@/components/UserSelect';
 import { ENABLED_META } from '@/constants';
 import { FULL, HALF } from '@/constants/layout';
 import {
+  fetchIncidentUsers,
+  refOptions,
+  refsToKnown,
+  useIncidentOptions,
+} from '@/features/incident/hooks';
+import {
+  APPROVAL_META,
+  APPROVAL_ORDER,
+  CONFIG_TABS,
+  INCIDENT_LIMITS,
+  RISK_META,
+  RISK_ORDER,
+  TARGET_MODE_META,
+  TARGET_MODE_ORDER,
+} from '@/features/incident/meta';
+import { useIncidentStyles } from '@/features/incident/styles';
+import { RefName } from '@/features/incident/tags';
+import {
   MatchersEditor,
   normalizeMatchers,
-} from '@/pages/monitor/components/MatchersEditor';
+} from '@/features/monitor/MatchersEditor';
 import {
   createPlaybook,
   deletePlaybook,
@@ -53,25 +72,8 @@ import type {
 import type { LabelMatcher as MonitorMatcher } from '@/services/monitor/typings';
 import { usePermissions } from '@/services/system/permissions';
 import { useFormRules, useT, useValueEnum } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { parseBoolParam, toTableResult } from '@/utils/table';
-import {
-  fetchIncidentUsers,
-  refOptions,
-  refsToKnown,
-  useIncidentOptions,
-} from '../components/hooks';
-import {
-  APPROVAL_META,
-  APPROVAL_ORDER,
-  CONFIG_TABS,
-  INCIDENT_LIMITS,
-  RISK_META,
-  RISK_ORDER,
-  TARGET_MODE_META,
-  TARGET_MODE_ORDER,
-} from '../components/meta';
-import { useIncidentStyles } from '../components/styles';
-import { RefName } from '../components/tags';
 
 const MAX_STEPS = 20;
 
@@ -261,6 +263,8 @@ const StepsEditor: React.FC<{
   );
 };
 
+const NO_TARGETS: PlaybookTarget[] = [];
+
 const PlaybookDrawer: React.FC<{
   playbook: Playbook | null;
   onClose: () => void;
@@ -269,13 +273,16 @@ const PlaybookDrawer: React.FC<{
   const t = useT();
   const rules = useFormRules();
   const { message } = App.useApp();
-  const [targets, setTargets] = useState<PlaybookTarget[]>([]);
   const { options } = useIncidentOptions(['businesses']);
-  useEffect(() => {
-    listPlaybookTargets()
-      .then((r) => setTargets(r.items ?? []))
-      .catch(() => setTargets([]));
-  }, []);
+  // 抽屉打开时才挂载：每次打开取一次可选的作业 / 流程
+  const targetsQuery = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['incident', 'playbook', 'targets'],
+    queryFn: async () => (await listPlaybookTargets()).items ?? [],
+  });
+  const targets = targetsQuery.isError
+    ? NO_TARGETS
+    : (targetsQuery.data ?? NO_TARGETS);
   return (
     <DrawerForm<PlaybookSpec>
       title={t(

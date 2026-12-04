@@ -12,23 +12,34 @@ import {
   ProFormText,
   ProFormTextArea,
 } from '@ant-design/pro-components';
-import { useAccess } from '@umijs/max';
+import { useAccess, useQuery } from '@umijs/max';
 import { Alert, App, Button, Col, Form, Space, Table, Tag } from 'antd';
 import type React from 'react';
 import { useEffect, useState } from 'react';
 import { SectionTitle } from '@/components/SectionTitle';
 import { UserSelect } from '@/components/UserSelect';
 import { FULL, HALF } from '@/constants/layout';
-import { GroupTreeSelect } from '@/pages/monitor/components/GroupTreeSelect';
 import {
-  fetchMonitorRules,
-  useRuleGroups,
-} from '@/pages/monitor/components/hooks';
+  fetchIncidentUsers,
+  refOptions,
+  refsToKnown,
+  useIncidentOptions,
+} from '@/features/incident/hooks';
+import {
+  CORRELATION_KEYS,
+  INCIDENT_LIMITS,
+  SEVERITY_META,
+  SEVERITY_ORDER,
+} from '@/features/incident/meta';
+import { useIncidentStyles } from '@/features/incident/styles';
+import { SeverityTag } from '@/features/incident/tags';
+import { GroupTreeSelect } from '@/features/monitor/GroupTreeSelect';
+import { fetchMonitorRules, useRuleGroups } from '@/features/monitor/hooks';
 import {
   MatchersEditor,
   normalizeMatchers,
   validateMatchers,
-} from '@/pages/monitor/components/MatchersEditor';
+} from '@/features/monitor/MatchersEditor';
 import { listAllModels } from '@/services/cmdb/model';
 import { createRule, testRule, updateRule } from '@/services/incident/config';
 import type {
@@ -41,20 +52,7 @@ import type {
 import { listOncallGroupOptions } from '@/services/monitor/escalation';
 import type { LabelMatcher as MonitorMatcher } from '@/services/monitor/typings';
 import { useFormRules, useT } from '@/utils/i18n';
-import {
-  fetchIncidentUsers,
-  refOptions,
-  refsToKnown,
-  useIncidentOptions,
-} from '../components/hooks';
-import {
-  CORRELATION_KEYS,
-  INCIDENT_LIMITS,
-  SEVERITY_META,
-  SEVERITY_ORDER,
-} from '../components/meta';
-import { useIncidentStyles } from '../components/styles';
-import { SeverityTag } from '../components/tags';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 
 const GROUP_PATTERN = /^\$[\w-]{1,64}$/;
 
@@ -103,6 +101,8 @@ const normalize = (v: FormValues): RuleSpec => ({
   },
 });
 
+const NO_GROUPS: { value: string; label: string }[] = [];
+
 export const RuleDrawer: React.FC<{
   rule: IncidentRule | null;
   onClose: () => void;
@@ -121,9 +121,19 @@ export const RuleDrawer: React.FC<{
   ]);
   const [models, setModels] = useState<{ value: string; label: string }[]>([]);
   const [modelsLoading, setModelsLoading] = useState(false);
-  const [oncallGroups, setOncallGroups] = useState<
-    { value: string; label: string }[]
-  >([]);
+  // 抽屉打开时才挂载：每次打开取一次值班分组选项
+  const oncallGroupsQuery = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['incident', 'rule-drawer', 'oncall-groups'],
+    queryFn: async () =>
+      ((await listOncallGroupOptions()).items ?? []).map((g) => ({
+        value: g.id,
+        label: g.name ?? g.id,
+      })),
+  });
+  const oncallGroups = oncallGroupsQuery.isError
+    ? NO_GROUPS
+    : (oncallGroupsQuery.data ?? NO_GROUPS);
   const [test, setTest] = useState<{
     loading: boolean;
     result?: TestRuleResult;
@@ -146,13 +156,6 @@ export const RuleDrawer: React.FC<{
         .catch(() => setModels([]))
         .finally(() => setModelsLoading(false));
     }
-    listOncallGroupOptions()
-      .then((r) =>
-        setOncallGroups(
-          (r.items ?? []).map((g) => ({ value: g.id, label: g.name ?? g.id })),
-        ),
-      )
-      .catch(() => setOncallGroups([]));
   }, [access.canCmdbModel]);
 
   const runTest = async () => {

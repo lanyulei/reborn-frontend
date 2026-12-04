@@ -14,6 +14,8 @@ import { Button, Flex, Modal, Select, theme } from 'antd';
 import type React from 'react';
 import { useState } from 'react';
 import { NOTIFY_SEVERITY_META } from '@/constants';
+import { MONITOR_LIMITS, SEVERITY_ORDER } from '@/features/monitor/meta';
+import { useMonitorStyles } from '@/features/monitor/styles';
 import { validateRuleExprs } from '@/services/monitor/rule';
 import type {
   MonitorSeverity,
@@ -21,10 +23,8 @@ import type {
   RuleQuery,
 } from '@/services/monitor/typings';
 import { useOptions, useT } from '@/utils/i18n';
-import { MONITOR_LIMITS, SEVERITY_ORDER } from '../components/meta';
 import { PromqlEditor } from '../components/PromqlEditor';
 import { QueryRunner } from '../components/QueryRunner';
-import { useMonitorStyles } from '../components/styles';
 
 /** 每行表达式非空、不超长，级别互不相同 */
 export const validateQueries = (queries?: RuleQuery[]): boolean => {

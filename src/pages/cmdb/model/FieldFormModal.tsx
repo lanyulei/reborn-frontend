@@ -14,6 +14,11 @@ import { App } from 'antd';
 import type React from 'react';
 import { FieldFormItems } from '@/components/SchemaForm';
 import { HALF } from '@/constants/layout';
+import {
+  CMDB_FIELD_OWNER_META,
+  CMDB_FIELD_OWNER_ORDER,
+  CMDB_FIELD_TYPE_ORDER,
+} from '@/features/cmdb/meta';
 import { createField, listAllModels, updateField } from '@/services/cmdb/model';
 import type {
   CmdbField,
@@ -21,11 +26,6 @@ import type {
   CmdbFieldType,
 } from '@/services/cmdb/typings';
 import { useOptions, useSubmitter, useT } from '@/utils/i18n';
-import {
-  CMDB_FIELD_OWNER_META,
-  CMDB_FIELD_OWNER_ORDER,
-  CMDB_FIELD_TYPE_ORDER,
-} from '../components/meta';
 
 /** 与后端校验一致 */
 const CODE_PATTERN = /^[a-z][a-z0-9_]{0,63}$/;

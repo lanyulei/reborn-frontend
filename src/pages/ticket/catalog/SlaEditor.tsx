@@ -5,16 +5,16 @@
 import { Checkbox, Flex, InputNumber, Select, Typography } from 'antd';
 import { createStyles } from 'antd-style';
 import type React from 'react';
+import {
+  TICKET_PRIORITY_META,
+  TICKET_PRIORITY_ORDER,
+} from '@/features/ticket/meta';
 import type {
   SlaDuration,
   SlaRule,
   TicketPriority,
 } from '@/services/ticket/typings';
 import { useT } from '@/utils/i18n';
-import {
-  TICKET_PRIORITY_META,
-  TICKET_PRIORITY_ORDER,
-} from '../components/meta';
 
 /** 时限数值上限（折合不超过一年，由后端最终校验） */
 const VALUE_MAX = 100000;

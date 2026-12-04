@@ -11,7 +11,7 @@ import {
   ProTable,
 } from '@ant-design/pro-components';
 import { Link, useAccess } from '@umijs/max';
-import { App, Tag, Typography } from 'antd';
+import { App, Tag, Typography, theme } from 'antd';
 import type React from 'react';
 import { useMemo, useRef, useState } from 'react';
 import { RouteTabsPage } from '@/components/RouteTabs';
@@ -188,6 +188,7 @@ const ScriptDrawer: React.FC<{
 };
 
 const ScriptList: React.FC = () => {
+  const { token } = theme.useToken();
   const actionRef = useRef<ActionType>(null);
   const { message } = App.useApp();
   const has = usePermissions();
@@ -241,7 +242,10 @@ const ScriptList: React.FC = () => {
         <div>
           <div>{record.spec.name}</div>
           {record.spec.description && (
-            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            <Typography.Text
+              type="secondary"
+              style={{ fontSize: token.fontSizeSM }}
+            >
               {record.spec.description}
             </Typography.Text>
           )}

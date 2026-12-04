@@ -78,7 +78,7 @@ const useStyles = createStyles(({ token }) => ({
   title: {
     color: token.colorText,
     fontSize: 14,
-    fontWeight: 600,
+    fontWeight: 500,
     lineHeight: 1.5,
   },
   description: {
@@ -99,10 +99,23 @@ const useStyles = createStyles(({ token }) => ({
     borderRadius: token.borderRadius,
     backgroundColor: token.colorBgContainer,
   },
+  /* 未配置的探针在参数区的位置放一句作用说明：三张卡片的图标 / 标题 / 摘要始终排在同一行上，
+     同行有已配置的探针而被拉高时，下半也不留空白 */
+  paramsHint: {
+    display: 'flex',
+    flex: 1,
+    alignItems: 'center',
+    padding: `${token.paddingXS}px ${token.paddingSM}px`,
+    border: `1px dashed ${token.colorBorderSecondary}`,
+    borderRadius: token.borderRadius,
+    color: token.colorTextTertiary,
+    fontSize: 13,
+    lineHeight: 1.5,
+  },
   paramValue: {
     color: token.colorText,
     fontSize: 13,
-    fontWeight: 600,
+    fontWeight: 'normal',
     lineHeight: 1.5,
   },
   paramLabel: {
@@ -111,17 +124,34 @@ const useStyles = createStyles(({ token }) => ({
     lineHeight: 1.5,
     whiteSpace: 'nowrap',
   },
+  /* 启动命令 / 启动参数：各占一行，左侧标题、右侧内容。两者行数往往相差很多（常见的是命令用镜像
+     默认值、参数十几行），并排会把短的那张卡片拉得很高、留下大片空白 */
   command: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+    display: 'flex',
+    flexDirection: 'column',
     gap: token.marginSM,
     marginTop: token.marginSM,
+  },
+  commandCard: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: token.margin,
 
     '@media (max-width: 768px)': {
-      gridTemplateColumns: '1fr',
+      flexDirection: 'column',
+      gap: token.marginSM,
+    },
+  },
+  /* 标题列定宽：两行的内容左缘对齐 */
+  commandHead: {
+    flex: '0 0 200px',
+
+    '@media (max-width: 768px)': {
+      flex: 'none',
     },
   },
   code: {
+    flex: 1,
     minWidth: 0,
     padding: `${token.paddingXS}px ${token.paddingSM}px`,
     border: `1px solid ${token.colorBorderSecondary}`,
@@ -174,7 +204,9 @@ const PodHealthChecks = ({ pod }: PodHealthChecksProps) => {
 
   const renderProbe = (
     item: (typeof PROBES)[number],
-    probe?: ClusterNodePodContainerProbe,
+    probe: ClusterNodePodContainerProbe | undefined,
+    /** 同一容器里有别的探针已配置（本卡片会被拉到同样高） */
+    stretched: boolean,
   ) => {
     const target = probe
       ? `${probe.handler} · ${probe.detail}`
@@ -229,6 +261,9 @@ const PodHealthChecks = ({ pod }: PodHealthChecksProps) => {
             ))}
           </div>
         )}
+        {!probe && stretched && (
+          <div className={styles.paramsHint}>{t(item.description)}</div>
+        )}
       </div>
     );
   };
@@ -250,6 +285,7 @@ const PodHealthChecks = ({ pod }: PodHealthChecksProps) => {
               renderProbe(
                 item,
                 container.probes?.find((probe) => probe.type === t(item.type)),
+                (container.probes?.length ?? 0) > 0,
               ),
             )}
           </div>
@@ -268,8 +304,8 @@ const PodHealthChecks = ({ pod }: PodHealthChecksProps) => {
                 ],
               ] as const
             ).map(([label, icon, list]) => (
-              <div className={styles.card} key={label}>
-                <div className={styles.head}>
+              <div className={cx(styles.card, styles.commandCard)} key={label}>
+                <div className={cx(styles.head, styles.commandHead)}>
                   <div className={styles.icon}>{icon}</div>
                   <div className={styles.content}>
                     <div className={styles.title}>{label}</div>

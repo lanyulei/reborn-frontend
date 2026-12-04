@@ -2,6 +2,7 @@
  * 全局策略：受保护环境、审批流程、快速执行是否一律须审批、单条执行的主机数上限。
  * 审批复用流程中心：需要审批的执行按这里配置的流程发起审批，未配置时这类提交一律被拒绝。
  */
+import { useQuery, useQueryClient } from '@umijs/max';
 import {
   Alert,
   App,
@@ -14,7 +15,7 @@ import {
   Switch,
 } from 'antd';
 import type React from 'react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { getJobPolicy, updateJobPolicy } from '@/services/job/policy';
 import type { JobPolicy } from '@/services/job/typings';
 import { usePermissions } from '@/services/system/permissions';
@@ -22,6 +23,7 @@ import { listDefinitions } from '@/services/workflow/definition';
 import type { WorkflowDefinition } from '@/services/workflow/typings';
 import { useT } from '@/utils/i18n';
 import { fetchAllPages } from '@/utils/paging';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { formatTime } from '../components/format';
 import { JOB_LIMITS } from '../components/meta';
 import { useJobStyles } from '../components/styles';
@@ -33,6 +35,9 @@ interface PolicyFormValues {
   maxHosts?: number;
 }
 
+const POLICY_QUERY_KEY = ['job', 'policy', 'global'] as const;
+const NO_DEFINITIONS: WorkflowDefinition[] = [];
+
 export const GlobalPolicy: React.FC = () => {
   const t = useT();
   const { message } = App.useApp();
@@ -40,34 +45,26 @@ export const GlobalPolicy: React.FC = () => {
   const canEdit = has('job.policy.edit');
   const { styles } = useJobStyles();
   const [form] = Form.useForm<PolicyFormValues>();
-  const [policy, setPolicy] = useState<JobPolicy>();
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
   const [saving, setSaving] = useState(false);
-  const [definitions, setDefinitions] = useState<WorkflowDefinition[]>([]);
   const selectedKey = Form.useWatch('approvalWorkflowKey', form);
 
-  useEffect(() => {
-    let cancelled = false;
-    getJobPolicy()
-      .then((result) => {
-        if (!cancelled) setPolicy(result.policy ?? {});
-      })
-      .catch(() => undefined)
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    // 流程定义候选：没有流程定义菜单权限时静默为空（仍回显已配置的流程）
-    fetchAllPages<WorkflowDefinition>((page, pageSize) =>
-      listDefinitions({ page, pageSize }, { silent: true }),
-    )
-      .then((items) => {
-        if (!cancelled) setDefinitions(items);
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  // 进入时取一次；加载失败（已由请求层提示）时不渲染表单。保存成功后以接口返回的策略替换
+  const { data: policy, isPending: loading } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: POLICY_QUERY_KEY,
+    queryFn: async (): Promise<JobPolicy> =>
+      (await getJobPolicy()).policy ?? {},
+  });
+  // 流程定义候选：没有流程定义菜单权限时静默为空（仍回显已配置的流程）
+  const { data: definitions = NO_DEFINITIONS } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['job', 'policy', 'workflow-definitions'],
+    queryFn: () =>
+      fetchAllPages<WorkflowDefinition>((page, pageSize) =>
+        listDefinitions({ page, pageSize }, { silent: true }),
+      ),
+  });
 
   const workflowOptions = useMemo(() => {
     const options = definitions.map((definition) => {
@@ -111,7 +108,10 @@ export const GlobalPolicy: React.FC = () => {
         maxHosts: values.maxHosts ?? 0,
         version: policy.version,
       });
-      setPolicy(result.policy ?? {});
+      queryClient.setQueryData<JobPolicy>(
+        POLICY_QUERY_KEY,
+        result.policy ?? {},
+      );
       message.success(t('common.msg.saved'));
     } catch {
       // 已由请求层提示（版本冲突、审批流程不可发起等）

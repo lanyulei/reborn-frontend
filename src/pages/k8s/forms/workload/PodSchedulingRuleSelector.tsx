@@ -4,13 +4,15 @@ import {
   QuestionCircleOutlined,
   UpOutlined,
 } from '@ant-design/icons';
+import { useQuery } from '@umijs/max';
 import { Button, Form, Input, Select, Tooltip } from 'antd';
 import type { NamePath } from 'antd/es/form/interface';
 import { createStyles } from 'antd-style';
 import type { CSSProperties } from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import { useT } from '@/utils/i18n';
-import { fetchObject, GVRS, listNames } from '../shared/kube';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
+import { fetchObject, GVRS, listNames, NO_NAMES } from '../shared/kube';
 import CreatableSelect from './CreatableSelect';
 import { useWizardScope } from './context';
 import type { WorkloadSchedulingCustomRule } from './types';
@@ -92,7 +94,7 @@ const useStyles = createStyles(({ token }) => ({
     display: 'block',
     color: token.colorText,
     fontSize: token.fontSizeSM,
-    fontWeight: 600,
+    fontWeight: 500,
     lineHeight: token.lineHeight,
   },
   ruleDescription: {
@@ -121,7 +123,7 @@ const useStyles = createStyles(({ token }) => ({
     marginBottom: `10px`,
     color: token.colorText,
     fontSize: token.fontSizeSM,
-    fontWeight: 600,
+    fontWeight: 'normal',
     lineHeight: token.lineHeight,
   },
   customRuleRow: {
@@ -219,8 +221,6 @@ const PodSchedulingRuleSelector = ({
   const form = Form.useFormInstance();
   const [open, setOpen] = useState(false);
   const { clusterId, namespace } = useWizardScope();
-  const [deploymentNames, setDeploymentNames] = useState<string[]>([]);
-  const [deploymentLoading, setDeploymentLoading] = useState(false);
   const schedulingRule =
     (Form.useWatch(name, form) as PodSchedulingRuleType) || 'default';
   const workloadName = Form.useWatch('name', { form, preserve: true });
@@ -232,31 +232,27 @@ const PodSchedulingRuleSelector = ({
   const selectedRule =
     schedulingRuleOptions.find((option) => option.value === schedulingRule) ||
     schedulingRuleOptions[0];
+  // 自定义规则的目标候选：仅在选了「自定义」且已定命名空间时读取，条件变化时先清空
+  const { data: deploymentNames = NO_NAMES, isFetching: deploymentLoading } =
+    useQuery({
+      ...PAGE_QUERY_OPTIONS,
+      queryKey: [
+        'k8s',
+        'forms',
+        'pod-scheduling',
+        'deployments',
+        clusterId,
+        namespace,
+        schedulingRule,
+      ],
+      enabled: schedulingRule === 'custom' && !!namespace,
+      queryFn: () => listNames(clusterId, GVRS.deployment, namespace),
+    });
   // 目标只列工作负载所在命名空间里的 Deployment：亲和项不写 namespaces，默认就只匹配本命名空间
   const targetNames = useMemo(
     () => deploymentNames.filter((item) => item !== workloadName?.trim()),
     [deploymentNames, workloadName],
   );
-
-  useEffect(() => {
-    setDeploymentNames([]);
-    if (schedulingRule !== 'custom' || !namespace) {
-      return;
-    }
-
-    let ignore = false;
-    setDeploymentLoading(true);
-    listNames(clusterId, GVRS.deployment, namespace).then((names) => {
-      if (!ignore) {
-        setDeploymentNames(names);
-        setDeploymentLoading(false);
-      }
-    });
-
-    return () => {
-      ignore = true;
-    };
-  }, [clusterId, namespace, schedulingRule]);
 
   useEffect(() => {
     // useWatch 首次渲染拿不到值：以表单里实际保存的规则为准，避免回到本步骤时覆盖已填内容

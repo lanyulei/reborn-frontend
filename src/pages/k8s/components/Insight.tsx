@@ -3,13 +3,15 @@
  * 节点对应的 CMDB 主机、交给智能助手分析的入口、由服务端解析的 Pod 选择器。
  */
 import { RobotOutlined } from '@ant-design/icons';
-import { useAccess } from '@umijs/max';
+import { useAccess, useQuery } from '@umijs/max';
 import { Alert, App, Button, Empty, Flex, Space, Spin, Table, Tag } from 'antd';
 import { createStyles } from 'antd-style';
 import type React from 'react';
-import { useCallback, useEffect, useState } from 'react';
+import { useId, useState } from 'react';
 import { askAssistant } from '@/components/GlobalChat/ask';
 import SectionTitle from '@/components/SectionTitle';
+import { StateBadge } from '@/features/k8s/cells';
+import { GVRS, sameGVR, useKindName } from '@/features/k8s/meta';
 import {
   getNodeHost,
   getPodSelector,
@@ -18,16 +20,17 @@ import {
   type PodSelector,
   type Reference,
   type RelationService,
-  type Relations,
 } from '@/services/k8s/insight';
-import { getK8sErrorMessage, isChangeSubmitted } from '@/services/k8s/request';
+import { isChangeSubmitted } from '@/services/k8s/request';
 import { restartWorkload } from '@/services/k8s/resource';
 import type { GVR, ResourceRef } from '@/services/k8s/typings';
 import { usePermissions } from '@/services/system/permissions';
 import { useT } from '@/utils/i18n';
-import { StateBadge } from './cells';
+import { PAGE_QUERY_OPTIONS, useLastDefined } from '@/utils/query';
 import { useDangerConfirm } from './confirm';
-import { GVRS, sameGVR, useKindName } from './meta';
+import { useLoadError } from './useLoadError';
+
+const NO_HOSTS: HostCI[] = [];
 
 const useStyles = createStyles(({ token, css }) => ({
   chain: css`
@@ -67,21 +70,17 @@ export const usePodSelector = (
   ref: ResourceRef,
   enabled: boolean,
 ): PodSelector | undefined => {
-  const [selector, setSelector] = useState<PodSelector>();
   const key = JSON.stringify(ref);
-  useEffect(() => {
-    if (!enabled) return undefined;
-    let cancelled = false;
-    getPodSelector(clusterId, JSON.parse(key) as ResourceRef)
-      .then((res) => {
-        if (!cancelled) setSelector(res);
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [clusterId, key, enabled]);
-  return selector;
+  // 每个使用方各自解析、互不共用结果（详情页与其中打开的抽屉可能同时在用）
+  const instanceId = useId();
+  // 对象变化或解析失败时沿用上一份结果
+  const { data } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['k8s', 'pod-selector', instanceId, clusterId, key],
+    queryFn: () => getPodSelector(clusterId, JSON.parse(key) as ResourceRef),
+    enabled,
+  });
+  return useLastDefined(data);
 };
 
 const ServiceChain: React.FC<{
@@ -161,21 +160,15 @@ export const RelationsTab: React.FC<{
   const { message } = App.useApp();
   const confirm = useDangerConfirm();
   const has = usePermissions();
-  const [data, setData] = useState<Relations>();
-  const [error, setError] = useState<string>();
   const [restarting, setRestarting] = useState(false);
 
-  const load = useCallback(async () => {
-    try {
-      setData(await getRelations(clusterId, target));
-      setError(undefined);
-    } catch (err) {
-      setError(getK8sErrorMessage(err));
-    }
-  }, [clusterId, target]);
-  useEffect(() => {
-    void load();
-  }, [load]);
+  const query = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['k8s', 'relations', clusterId, target],
+    queryFn: () => getRelations(clusterId, target),
+  });
+  const data = useLastDefined(query.data);
+  const error = useLoadError(query);
 
   if (error) return <Alert type="error" showIcon title={error} />;
   if (!data) return <Spin style={{ display: 'block', margin: '48px auto' }} />;
@@ -305,19 +298,14 @@ export const NodeHost: React.FC<{ clusterId: string; ip?: string }> = ({
   ip,
 }) => {
   const t = useT();
-  const [items, setItems] = useState<HostCI[]>([]);
-  useEffect(() => {
-    if (!ip) return undefined;
-    let cancelled = false;
-    getNodeHost(clusterId, ip)
-      .then((res) => {
-        if (!cancelled) setItems(res.items ?? []);
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [clusterId, ip]);
+  // 没取到过（无权限等）按没有匹配处理；节点变化或取数失败时沿用上一份结果
+  const { data } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['k8s', 'node-host', clusterId, ip],
+    queryFn: async () => (await getNodeHost(clusterId, ip ?? '')).items ?? [],
+    enabled: !!ip,
+  });
+  const items = useLastDefined(data) ?? NO_HOSTS;
   if (items.length === 0) return null;
   return (
     <>

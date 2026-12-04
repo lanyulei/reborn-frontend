@@ -2,7 +2,7 @@
  * 故障详情「影响面与变更」：受影响资源及其下游（按层级分组，带可见性），近期变更（作业 / 流程 / 容器平台 /
  * 手动标记，按时间倒序），处理人可标记疑似原因 / 已排除 / 修复操作。
  */
-import { Link, useAccess } from '@umijs/max';
+import { Link, useAccess, useQuery } from '@umijs/max';
 import {
   Alert,
   App,
@@ -16,8 +16,11 @@ import {
   Tag,
 } from 'antd';
 import type React from 'react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { SectionTitle } from '@/components/SectionTitle';
+import { RELATION_META, RELATION_ORDER } from '@/features/incident/meta';
+import { useIncidentStyles } from '@/features/incident/styles';
+import { CiLink, RefName } from '@/features/incident/tags';
 import zhCN from '@/locales/zh-CN';
 import {
   getImpact,
@@ -33,12 +36,13 @@ import type {
 import { usePermissions } from '@/services/system/permissions';
 import { formatTime } from '@/utils/format';
 import { useT } from '@/utils/i18n';
-import { RELATION_META, RELATION_ORDER } from '../components/meta';
-import { useIncidentStyles } from '../components/styles';
-import { CiLink, RefName } from '../components/tags';
+import { PAGE_QUERY_OPTIONS, useLastDefined } from '@/utils/query';
 import { MarkChangeModal } from './Dialogs';
 
 const LOOKBACK_OPTIONS = [6, 24, 72, 168] as const;
+const NO_NODES: ImpactNode[] = [];
+const NO_CHANGES: ChangeRef[] = [];
+const NO_NOTES: string[] = [];
 
 const changeKey = (c: ChangeRef) =>
   `${c.domain}:${c.kind ?? ''}:${c.refId ?? ''}:${c.refTime ?? ''}`;
@@ -55,16 +59,8 @@ export const ImpactPanel: React.FC<{
   const has = usePermissions();
   const { message } = App.useApp();
   const { styles } = useIncidentStyles();
-  const [nodes, setNodes] = useState<ImpactNode[]>([]);
-  const [truncated, setTruncated] = useState(false);
-  const [impactLoading, setImpactLoading] = useState(true);
-  const [changes, setChanges] = useState<ChangeRef[]>([]);
-  const [notes, setNotes] = useState<string[]>([]);
   const [lookback, setLookback] = useState<number>(24);
-  const [changesLoading, setChangesLoading] = useState(true);
   const [markOpen, setMarkOpen] = useState(false);
-  const seq = useRef(0);
-  const impactSeq = useRef(0);
   // 变更详情链接按来源域的菜单权限决定是否可点（无权限只显示文本）
   const canOpen = (domain: string) => {
     switch (domain) {
@@ -84,44 +80,56 @@ export const ImpactPanel: React.FC<{
     }
   };
 
-  const loadImpact = useCallback(async () => {
-    // 只采纳最后一次加载的结果：切换故障或连续刷新时，旧响应不覆盖新数据
-    const current = ++impactSeq.current;
-    setImpactLoading(true);
-    try {
-      const result = await getImpact(incident.id);
-      if (current !== impactSeq.current) return;
-      setNodes(result.nodes ?? []);
-      setTruncated(result.truncated === true);
-    } catch {
-      if (current !== impactSeq.current) return;
-      setNodes([]);
-    } finally {
-      if (current === impactSeq.current) setImpactLoading(false);
-    }
-  }, [incident.id]);
+  // 两份数据各取各的；refreshKey 在键里：父级刷新即重新取数，期间沿用上一份
+  const impact = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['incident', 'detail', 'impact', incident.id, refreshKey],
+    // 失败返回 null（作为这次查询的结果，下一次加载期间沿用的也是它）
+    queryFn: async () => {
+      try {
+        const result = await getImpact(incident.id);
+        return {
+          nodes: result.nodes ?? [],
+          truncated: result.truncated === true,
+        };
+      } catch {
+        return null;
+      }
+    },
+    placeholderData: (previous) => previous,
+  });
+  const impactLoading = impact.isFetching;
+  // 失败时资源清空；「已截断」的提示沿用最近一次成功的结果
+  const nodes = impact.data?.nodes ?? NO_NODES;
+  const truncated =
+    useLastDefined(impact.data ?? undefined)?.truncated === true;
 
-  const loadChanges = useCallback(async () => {
-    const current = ++seq.current;
-    setChangesLoading(true);
-    try {
-      const result = await listChanges(incident.id, lookback);
-      if (current !== seq.current) return;
-      setChanges(result.items ?? []);
-      setNotes(result.notes ?? []);
-    } catch {
-      if (current === seq.current) setChanges([]);
-    } finally {
-      if (current === seq.current) setChangesLoading(false);
-    }
-  }, [incident.id, lookback]);
-
-  useEffect(() => {
-    void loadImpact();
-  }, [loadImpact, refreshKey]);
-  useEffect(() => {
-    void loadChanges();
-  }, [loadChanges, refreshKey]);
+  // 标记变更之后由 loadChanges 重取
+  const changeList = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: [
+      'incident',
+      'detail',
+      'changes',
+      incident.id,
+      lookback,
+      refreshKey,
+    ],
+    queryFn: async () => {
+      try {
+        const result = await listChanges(incident.id, lookback);
+        return { items: result.items ?? [], notes: result.notes ?? [] };
+      } catch {
+        return null;
+      }
+    },
+    placeholderData: (previous) => previous,
+  });
+  const changesLoading = changeList.isFetching;
+  const loadChanges = changeList.refetch;
+  // 失败时变更清空；说明沿用最近一次成功的结果
+  const changes = changeList.data?.items ?? NO_CHANGES;
+  const notes = useLastDefined(changeList.data ?? undefined)?.notes ?? NO_NOTES;
 
   // 标记变更归元素权限「处置」（incident.list.handle），与页头操作同一口径
   const canHandle =

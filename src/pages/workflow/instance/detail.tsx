@@ -5,7 +5,7 @@
 import { PageContainer } from '@ant-design/pro-components';
 import { history, useAccess, useParams } from '@umijs/max';
 import type React from 'react';
-import { InstanceDetail } from '../components/InstanceDetail';
+import { InstanceDetail } from '@/features/workflow/InstanceDetail';
 
 const InstanceDetailPage: React.FC = () => {
   const { id = '' } = useParams<{ id: string }>();

@@ -4,7 +4,7 @@
  * 后端新增的类型在旧前端上也要能看：不认识的类型按原样显示类型名与说明。
  */
 import { PushpinFilled, PushpinOutlined } from '@ant-design/icons';
-import { Link } from '@umijs/max';
+import { Link, useQuery } from '@umijs/max';
 import {
   App,
   Button,
@@ -22,8 +22,18 @@ import {
   Typography,
 } from 'antd';
 import type React from 'react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { CitedText } from '@/components/Citations';
+import {
+  ACTOR_META,
+  INCIDENT_LIMITS,
+  incidentPath,
+  RELATION_META,
+  SEVERITY_META,
+  STATUS_META,
+  TIMELINE_COLOR,
+} from '@/features/incident/meta';
+import { useIncidentStyles } from '@/features/incident/styles';
 import zhCN from '@/locales/zh-CN';
 import {
   addComment,
@@ -38,21 +48,13 @@ import type {
 import { usePermissions } from '@/services/system/permissions';
 import { formatTime } from '@/utils/format';
 import { useT } from '@/utils/i18n';
-import {
-  ACTOR_META,
-  INCIDENT_LIMITS,
-  incidentPath,
-  RELATION_META,
-  SEVERITY_META,
-  STATUS_META,
-  TIMELINE_COLOR,
-} from '../components/meta';
-import { useIncidentStyles } from '../components/styles';
+import { PAGE_QUERY_OPTIONS, useLastDefined } from '@/utils/query';
 
 /** 词条是否存在：useT 缺键时返回键名本身，不能用 `||` 回退 */
 const hasText = (id: string) => id in zhCN;
 
 const PAGE_SIZE = 50;
+const NO_ITEMS: TimelineItem[] = [];
 const FILTER_TYPES = [
   'status',
   'severity',
@@ -237,39 +239,47 @@ export const TimelinePanel: React.FC<{
   const has = usePermissions();
   const { message } = App.useApp();
   const { styles, cx } = useIncidentStyles();
-  const [items, setItems] = useState<TimelineItem[]>([]);
-  const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
-  const [loading, setLoading] = useState(true);
   const [types, setTypes] = useState<string[]>([]);
   const [pinnedOnly, setPinnedOnly] = useState(false);
   const [comment, setComment] = useState('');
   const [posting, setPosting] = useState(false);
-  const seq = useRef(0);
-
-  const load = useCallback(async () => {
-    const current = ++seq.current;
-    setLoading(true);
-    try {
-      const result = await listTimeline(incident.id, {
-        page,
-        pageSize: PAGE_SIZE,
-        types: types.length ? types : undefined,
-        pinnedOnly: pinnedOnly || undefined,
-      });
-      if (current !== seq.current) return;
-      setItems(result.items ?? []);
-      setTotal(Number(result.total ?? 0));
-    } catch {
-      if (current === seq.current) setItems([]);
-    } finally {
-      if (current === seq.current) setLoading(false);
-    }
-  }, [incident.id, page, types, pinnedOnly]);
-
-  useEffect(() => {
-    void load();
-  }, [load, refreshKey]);
+  // refreshKey 在键里：父级刷新即重新取数；评论 / 置顶之后由 load 重取当前页
+  const {
+    data,
+    isFetching: loading,
+    refetch: load,
+  } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: [
+      'incident',
+      'detail',
+      'timeline',
+      incident.id,
+      page,
+      types,
+      pinnedOnly,
+      refreshKey,
+    ],
+    // 失败返回 null（作为这次查询的结果，下一次加载期间沿用的也是它）
+    queryFn: async () => {
+      try {
+        const result = await listTimeline(incident.id, {
+          page,
+          pageSize: PAGE_SIZE,
+          types: types.length ? types : undefined,
+          pinnedOnly: pinnedOnly || undefined,
+        });
+        return { items: result.items ?? [], total: Number(result.total ?? 0) };
+      } catch {
+        return null;
+      }
+    },
+    placeholderData: (previous) => previous,
+  });
+  // 失败时列表清空；总数沿用最近一次成功的，分页条还在、可以翻回去
+  const items = data?.items ?? NO_ITEMS;
+  const total = useLastDefined(data ?? undefined)?.total ?? 0;
 
   const typeOptions = useMemo(
     () =>

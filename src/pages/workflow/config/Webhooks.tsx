@@ -16,6 +16,10 @@ import { App, Tag } from 'antd';
 import type React from 'react';
 import { useRef, useState } from 'react';
 import { CreateButton, DeleteConfirmLink } from '@/components/TableActions';
+import {
+  DEFINITION_STATUS_META,
+  DEFINITION_STATUS_ORDER,
+} from '@/features/workflow/meta';
 import { usePermissions } from '@/services/system/permissions';
 import {
   createWebhook,
@@ -31,10 +35,6 @@ import {
   useT,
   useValueEnum,
 } from '@/utils/i18n';
-import {
-  DEFINITION_STATUS_META,
-  DEFINITION_STATUS_ORDER,
-} from '../components/meta';
 
 const NAME_MAX = 64;
 const URL_MAX = 1024;

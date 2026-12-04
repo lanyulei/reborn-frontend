@@ -22,135 +22,36 @@ import {
   Tabs,
   Tag,
 } from 'antd';
-import { createStyles } from 'antd-style';
 import type React from 'react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { IconBadge } from '@/components/IconPicker';
 import { CreateButton, DeleteConfirmLink } from '@/components/TableActions';
-import {
-  deleteModel,
-  deprecateField,
-  getModel,
-  getModelView,
-  listAllModels,
-  updateModel,
-  updateModelView,
-  type ViewSection,
-} from '@/services/cmdb/model';
-import type {
-  CmdbField,
-  CmdbModel,
-  CmdbRelationType,
-  CmdbUniqueRule,
-} from '@/services/cmdb/typings';
-import { usePermissions } from '@/services/system/permissions';
-import { useEnumText, useT } from '@/utils/i18n';
-import { FieldTypeIcon, UiIcon } from '../components/icons';
 import {
   CMDB_ANY_MODEL,
   CMDB_CARDINALITY_META,
   CMDB_FIELD_TYPE_META,
   CMDB_ON_DELETE_META,
-} from '../components/meta';
-import { useCmdbStyles } from '../components/styles';
+} from '@/features/cmdb/meta';
+import { useCmdbStyles } from '@/features/cmdb/styles';
+import {
+  deleteModel,
+  deprecateField,
+  updateModel,
+  updateModelView,
+  type ViewSection,
+} from '@/services/cmdb/model';
+import type { CmdbField, CmdbRelationType } from '@/services/cmdb/typings';
+import { usePermissions } from '@/services/system/permissions';
+import { useEnumText, useT } from '@/utils/i18n';
+import { CIForm } from '../components/CIForm';
+import { FieldTypeIcon, UiIcon } from '../components/icons';
 import { useCatalog } from '../components/useCatalog';
+import { useStyles } from './detailStyles';
 import { FieldFormModal } from './FieldFormModal';
 import { ModelFormModal } from './ModelFormModal';
 import { UniqueRules } from './UniqueRules';
+import { type ModelDetailData, useModelDetail } from './useModelDetail';
 import { ViewEditor } from './ViewEditor';
-
-const useStyles = createStyles(({ token, css }) => ({
-  /** 概要头：本页的上下内边距比共用样式（20px）收紧一档；&& 提高优先级以覆盖共用类 */
-  summaryHeader: css`
-    && {
-      padding: 16px 24px;
-    }
-  `,
-  /** 概要头右侧元信息栅格（标签在上、取值在下） */
-  metaGrid: css`
-    display: grid;
-    grid-template-columns: repeat(2, minmax(110px, auto));
-    gap: 4px 40px;
-  `,
-  metaLabel: css`
-    color: ${token.colorTextTertiary};
-    font-size: ${token.fontSizeSM}px;
-  `,
-  metaValue: css`
-    color: ${token.colorText};
-    white-space: nowrap;
-  `,
-  /** 字段卡片：类型图标 + 名称/编码；标记在右上角，操作悬停显现 */
-  fieldCard: css`
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-height: 60px;
-    padding: 10px 14px;
-    background: ${token.colorBgContainer};
-    border: 1px solid color-mix(in srgb, ${token.colorBorder} 25%, ${token.colorBorderSecondary});
-    border-radius: ${token.borderRadiusLG}px;
-    transition: border-color ${token.motionDurationMid};
-    &:hover,
-    &:focus-within {
-      border-color: ${token.colorPrimary};
-    }
-    &:hover .cmdb-field-actions,
-    &:focus-within .cmdb-field-actions {
-      opacity: 1;
-    }
-  `,
-  fieldCardMuted: css`
-    background: ${token.colorFillQuaternary};
-  `,
-  fieldBody: css`
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
-  `,
-  fieldName: css`
-    overflow: hidden;
-    color: ${token.colorText};
-    font-weight: 500;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  `,
-  /** 字段标记（唯一 / 同步只读 / 已废弃）：紧贴边框内侧（右上角），不压边框线 */
-  fieldMarks: css`
-    position: absolute;
-    top: 0;
-    right: 0;
-    display: flex;
-    overflow: hidden;
-    border-radius: 0 ${token.borderRadiusLG}px 0 ${token.borderRadiusSM}px;
-  `,
-  fieldMark: css`
-    padding: 0 6px;
-    color: ${token.colorPrimary};
-    font-size: 11px;
-    line-height: 16px;
-    background: ${token.colorPrimaryBg};
-  `,
-  fieldMarkMuted: css`
-    color: ${token.colorTextTertiary};
-    background: ${token.colorFillTertiary};
-  `,
-  fieldActions: css`
-    display: flex;
-    flex: none;
-    gap: 10px;
-    padding-inline-start: 8px;
-    font-size: ${token.fontSizeSM}px;
-    opacity: 0;
-    transition: opacity ${token.motionDurationMid};
-  `,
-  requiredMark: css`
-    color: ${token.colorError};
-  `,
-}));
 
 interface FieldGroup {
   key: string;
@@ -173,15 +74,9 @@ const ModelDetailPage: React.FC = () => {
   const { styles, cx } = useStyles();
   const { groups } = useCatalog();
 
-  const [loading, setLoading] = useState(true);
-  const [model, setModel] = useState<CmdbModel | null>(null);
-  const [fields, setFields] = useState<CmdbField[]>([]);
-  const [relationTypes, setRelationTypes] = useState<CmdbRelationType[]>([]);
-  const [uniqueRules, setUniqueRules] = useState<CmdbUniqueRule[]>([]);
-  const [sections, setSections] = useState<ViewSection[]>([]);
-  const [modelNames, setModelNames] = useState<Record<string, string>>({});
   const [editOpen, setEditOpen] = useState(false);
   const [groupCreateOpen, setGroupCreateOpen] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const [renameGroup, setRenameGroup] = useState<{
     index: number;
     title: string;
@@ -193,55 +88,22 @@ const ModelDetailPage: React.FC = () => {
     group: number;
   }>({ open: false, field: null, group: -1 });
 
-  // 首次加载才整页转圈；之后的刷新（保存字段 / 布局后）静默进行，
-  // 否则整页卸载会把当前标签跳回「模型字段」并重置折叠状态
-  const loadedRef = useRef(false);
-  // 详情布局是否已被显式配置过（false = 后端返回的是缺省布局：全部字段一组）
-  const configuredRef = useRef(false);
-  /** 请求序号：切换模型 / 卸载后丢弃在途结果，不把上一个模型的数据写进来 */
-  const seq = useRef(0);
-  const [loadError, setLoadError] = useState(false);
-  const load = useCallback(async () => {
-    if (!code) return;
-    const id = ++seq.current;
-    if (!loadedRef.current) setLoading(true);
-    try {
-      const [detail, view, modelsRes] = await Promise.all([
-        getModel(code),
-        getModelView(code),
-        listAllModels(),
-      ]);
-      if (id !== seq.current) return;
-      setLoadError(false);
-      setModel(detail.model);
-      setFields(detail.fields);
-      setRelationTypes(detail.relationTypes);
-      setUniqueRules(detail.uniqueRules ?? []);
-      setSections(view.sections);
-      configuredRef.current = view.configured;
-      setModelNames(
-        Object.fromEntries(modelsRes.items.map((m) => [m.code, m.name])),
-      );
-      loadedRef.current = true;
-      return view.sections;
-    } catch {
-      // authRequest 已提示；这里只把页面切到错误态
-      if (id === seq.current) setLoadError(true);
-      return undefined;
-    } finally {
-      if (id === seq.current) setLoading(false);
-    }
-  }, [code]);
-
-  useEffect(() => {
-    // 换了模型：重新整页加载，不沿用上一个模型的字段 / 布局
-    loadedRef.current = false;
-    setModel(null);
-    void load();
-    return () => {
-      seq.current += 1;
-    };
-  }, [load]);
+  const {
+    queryClient,
+    queryKey,
+    loading,
+    loadError,
+    model,
+    fields,
+    relationTypes,
+    uniqueRules,
+    sections,
+    modelNames,
+    patchDetail,
+    setModel,
+    setSections,
+    load,
+  } = useModelDetail(code);
 
   const groupName =
     groups.find((g) => g.code === model?.category)?.name ?? model?.category;
@@ -338,7 +200,10 @@ const ModelDetailPage: React.FC = () => {
     const fresh = (await load()) ?? [];
     // 布局尚未配置且没有指定分组：缺省布局本就包含新字段，不落库。
     // 否则会把「去掉该字段的缺省布局」持久化下来，等于替用户悄悄配置了布局
-    if (!configuredRef.current && group === -1) return;
+    // 详情布局是否已被显式配置过（false = 后端返回的是缺省布局：全部字段一组）；取刚加载到的值
+    const configured =
+      queryClient.getQueryData<ModelDetailData>(queryKey)?.configured ?? false;
+    if (!configured && group === -1) return;
     const next = fresh.map((s, i) => {
       if (s.type !== 'attrs') return s;
       const inIt = (s.fields ?? []).includes(fieldCode);
@@ -353,8 +218,7 @@ const ModelDetailPage: React.FC = () => {
     // 落位要写详情布局：无布局权限时跳过（字段本身已保存，归入「其他」）
     if (!has('cmdb.model.view')) return;
     const { sections: saved } = await updateModelView(code, next);
-    setSections(saved);
-    configuredRef.current = true;
+    patchDetail({ sections: saved, configured: true });
   };
 
   /** 删除字段分组：仅移除布局分组，组内字段自动归入「其他」 */
@@ -505,26 +369,27 @@ const ModelDetailPage: React.FC = () => {
             label: t('pages.cmdb.modelDetail.tab.fields'),
             children: (
               <>
-                {(canField || canView) && (
-                  <div
-                    className={cx(pageStyles.toolbar, pageStyles.toolbarTight)}
-                  >
-                    {canField && (
-                      <CreateButton
-                        onClick={() =>
-                          setFieldModal({ open: true, field: null, group: -1 })
-                        }
-                      >
-                        {t('pages.cmdb.modelDetail.fields.add')}
-                      </CreateButton>
-                    )}
-                    {canView && (
-                      <Button onClick={() => setGroupCreateOpen(true)}>
-                        {t('pages.cmdb.modelDetail.fields.addGroup')}
-                      </Button>
-                    )}
-                  </div>
-                )}
+                <div
+                  className={cx(pageStyles.toolbar, pageStyles.toolbarTight)}
+                >
+                  {canField && (
+                    <CreateButton
+                      onClick={() =>
+                        setFieldModal({ open: true, field: null, group: -1 })
+                      }
+                    >
+                      {t('pages.cmdb.modelDetail.fields.add')}
+                    </CreateButton>
+                  )}
+                  {canView && (
+                    <Button onClick={() => setGroupCreateOpen(true)}>
+                      {t('pages.cmdb.modelDetail.fields.addGroup')}
+                    </Button>
+                  )}
+                  <Button onClick={() => setPreviewOpen(true)}>
+                    {t('pages.cmdb.modelDetail.fields.preview')}
+                  </Button>
+                </div>
                 {fieldGroups.length === 0 ? (
                   <Empty
                     image={Empty.PRESENTED_IMAGE_SIMPLE}
@@ -869,6 +734,14 @@ const ModelDetailPage: React.FC = () => {
           />
         </ModalForm>
       )}
+      {/* 表单预览：与资源新建同一个表单（平铺属性），只校验、不发请求 */}
+      <CIForm
+        preview
+        open={previewOpen}
+        onOpenChange={setPreviewOpen}
+        model={model}
+        fields={fields}
+      />
       <FieldFormModal
         open={fieldModal.open}
         onOpenChange={(open) => setFieldModal((s) => ({ ...s, open }))}

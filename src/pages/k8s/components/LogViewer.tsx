@@ -10,7 +10,8 @@ import {
   DownloadOutlined,
   VerticalAlignBottomOutlined,
 } from '@ant-design/icons';
-import { Alert, Button, Flex, Input, Select, Switch, Tag, Tooltip } from 'antd';
+import { Alert, Button, Flex, Input, Select, Space, Tooltip } from 'antd';
+import { createStyles } from 'antd-style';
 import dayjs from 'dayjs';
 import type React from 'react';
 import {
@@ -26,7 +27,7 @@ import type { LogLine, LogPods, ResourceRef } from '@/services/k8s/typings';
 import { saveBlob } from '@/utils/download';
 import { useT } from '@/utils/i18n';
 import { keepStream, type StreamState } from './stream';
-import { useK8sStyles } from './styles';
+import { TERMINAL, useK8sStyles } from './styles';
 
 const CHUNK_LINES = 200;
 /** 至多保留的块数（50 × 200 = 1 万行） */
@@ -35,6 +36,97 @@ const BOTTOM_SLACK_PX = 24;
 const TAIL_OPTIONS = [100, 500, 1000, 5000];
 // biome-ignore lint/suspicious/noControlCharactersInRegex: 去掉终端颜色控制序列
 const ANSI_REGEX = /\u001b\[[0-9;]*[A-Za-z]/g;
+
+/** 连接状态的指示色（深色面板上） */
+const STATE_COLOR: Record<StreamState, string> = {
+  connecting: TERMINAL.yellow,
+  open: TERMINAL.green,
+  retrying: TERMINAL.yellow,
+  ended: TERMINAL.dim,
+  failed: TERMINAL.red,
+};
+
+/**
+ * 日志面板的外框与面板头：上方工具栏只放「看什么」（容器 / 行数 / 关键字）与对内容的操作，
+ * 「怎么显示」的开关（换行 / 时间 / 跟随等）和连接状态收进面板头，与日志区连成一体。
+ */
+const useViewerStyles = createStyles(({ token, css }) => ({
+  toolbar: css`
+    margin-bottom: ${token.marginSM}px;
+  `,
+  alert: css`
+    margin-bottom: ${token.marginSM}px;
+  `,
+  frame: css`
+    overflow: hidden;
+    background: ${TERMINAL.bg};
+    border: 1px solid ${TERMINAL.border};
+    border-radius: ${token.borderRadiusLG}px;
+  `,
+  head: css`
+    display: flex;
+    flex-wrap: wrap;
+    gap: ${token.marginXXS}px ${token.marginSM}px;
+    align-items: center;
+    min-height: 36px;
+    padding: ${token.paddingXXS}px ${token.paddingSM}px;
+    color: ${TERMINAL.dim};
+    font-size: ${token.fontSizeSM}px;
+    background: ${TERMINAL.panel};
+    border-bottom: 1px solid ${TERMINAL.border};
+  `,
+  state: css`
+    display: inline-flex;
+    gap: ${token.marginXS}px;
+    align-items: center;
+    color: ${TERMINAL.text};
+  `,
+  dot: css`
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  `,
+  count: css`
+    font-variant-numeric: tabular-nums;
+  `,
+  toggles: css`
+    display: flex;
+    flex-wrap: wrap;
+    gap: ${token.marginXXS}px;
+    margin-inline-start: auto;
+  `,
+  toggle: css`
+    height: 24px;
+    padding: 0 ${token.paddingXS}px;
+    color: ${TERMINAL.dim};
+    font: inherit;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: ${token.borderRadiusSM}px;
+    cursor: pointer;
+    transition:
+      color ${token.motionDurationMid},
+      background ${token.motionDurationMid},
+      border-color ${token.motionDurationMid};
+    &:hover,
+    &:focus-visible {
+      color: ${TERMINAL.text};
+      background: ${TERMINAL.hover};
+      outline: none;
+    }
+  `,
+  toggleOn: css`
+    color: ${TERMINAL.text};
+    background: ${TERMINAL.hover};
+    border-color: ${TERMINAL.border};
+  `,
+  /* 日志区嵌在外框里：去掉自己的边框与圆角 */
+  body: css`
+    border: 0;
+    border-radius: 0;
+  `,
+}));
 
 interface Chunk {
   id: number;
@@ -158,6 +250,7 @@ export const LogViewer: React.FC<{
 }> = ({ clusterId, target, height = 'calc(100vh - 320px)' }) => {
   const t = useT();
   const { styles, cx } = useK8sStyles();
+  const { styles: viewer } = useViewerStyles();
   const [container, setContainer] = useState(target.containers[0]?.name ?? '');
   const [previous, setPrevious] = useState(false);
   const [tail, setTail] = useState(500);
@@ -274,10 +367,27 @@ export const LogViewer: React.FC<{
   };
 
   const empty = buffer.chunks.length === 0;
+  const lineCount = buffer.chunks.reduce(
+    (sum, chunk) => sum + chunk.lines.length,
+    0,
+  );
+  // 显示方式的开关：点击切换，aria-pressed 表示当前是否开启
+  const toggles: [string, boolean, (next: boolean) => void][] = [
+    ...(isPod
+      ? ([[t('pages.k8s.log.previous'), previous, setPrevious]] as [
+          string,
+          boolean,
+          (next: boolean) => void,
+        ][])
+      : []),
+    [t('pages.k8s.log.wrap'), wrap, setWrap],
+    [t('pages.k8s.log.time'), showTime, setShowTime],
+    [t('pages.k8s.log.follow'), follow, setFollow],
+  ];
 
   return (
     <div>
-      <Flex gap={12} wrap align="center" style={{ marginBottom: 12 }}>
+      <Flex gap={12} wrap align="center" className={viewer.toolbar}>
         {target.containers.length > 0 && (
           <Select
             style={{ width: 200 }}
@@ -307,65 +417,36 @@ export const LogViewer: React.FC<{
           maxLength={256}
           onSearch={(value) => setKeyword(value.trim())}
         />
-        {isPod && (
-          <span>
-            <Switch size="small" checked={previous} onChange={setPrevious} />{' '}
-            {t('pages.k8s.log.previous')}
-          </span>
-        )}
-        <span>
-          <Switch size="small" checked={wrap} onChange={setWrap} />{' '}
-          {t('pages.k8s.log.wrap')}
-        </span>
-        <span>
-          <Switch size="small" checked={showTime} onChange={setShowTime} />{' '}
-          {t('pages.k8s.log.time')}
-        </span>
-        <span>
-          <Switch size="small" checked={follow} onChange={setFollow} />{' '}
-          {t('pages.k8s.log.follow')}
-        </span>
         <span style={{ flex: 1 }} />
-        <Tag
-          color={
-            state === 'open'
-              ? 'success'
-              : state === 'failed'
-                ? 'error'
-                : state === 'ended'
-                  ? 'default'
-                  : 'processing'
-          }
-        >
-          {t(`pages.k8s.stream.${state}`)}
-        </Tag>
-        <Tooltip title={t('pages.k8s.log.toBottom')}>
-          <Button
-            icon={<VerticalAlignBottomOutlined />}
-            onClick={() => {
-              setFollow(true);
-              if (panel.current) {
-                panel.current.scrollTop = panel.current.scrollHeight;
-              }
-            }}
-          />
-        </Tooltip>
-        <Tooltip title={t('pages.k8s.log.clear')}>
-          <Button icon={<ClearOutlined />} onClick={() => setBuffer(EMPTY)} />
-        </Tooltip>
-        <Tooltip title={t('pages.k8s.log.download')}>
-          <Button
-            icon={<DownloadOutlined />}
-            disabled={empty}
-            onClick={download}
-          />
-        </Tooltip>
+        <Space.Compact>
+          <Tooltip title={t('pages.k8s.log.toBottom')}>
+            <Button
+              icon={<VerticalAlignBottomOutlined />}
+              onClick={() => {
+                setFollow(true);
+                if (panel.current) {
+                  panel.current.scrollTop = panel.current.scrollHeight;
+                }
+              }}
+            />
+          </Tooltip>
+          <Tooltip title={t('pages.k8s.log.clear')}>
+            <Button icon={<ClearOutlined />} onClick={() => setBuffer(EMPTY)} />
+          </Tooltip>
+          <Tooltip title={t('pages.k8s.log.download')}>
+            <Button
+              icon={<DownloadOutlined />}
+              disabled={empty}
+              onClick={download}
+            />
+          </Tooltip>
+        </Space.Compact>
       </Flex>
       {error && (
         <Alert
           type={state === 'failed' ? 'error' : 'warning'}
           showIcon
-          style={{ marginBottom: 12 }}
+          className={viewer.alert}
           title={
             state === 'failed'
               ? error
@@ -384,52 +465,81 @@ export const LogViewer: React.FC<{
         <Alert
           type="info"
           showIcon
-          style={{ marginBottom: 12 }}
+          className={viewer.alert}
           title={t('pages.k8s.log.omitted', {
             shown: pods.pods?.length ?? 0,
             omitted: pods.omitted,
           })}
         />
       )}
-      <div
-        ref={panel}
-        className={cx(
-          styles.logPanel,
-          wrap ? styles.logWrap : styles.logNoWrap,
-        )}
-        style={{ height }}
-        onScroll={(event) => {
-          const el = event.currentTarget;
-          const atBottom =
-            el.scrollHeight - el.scrollTop - el.clientHeight < BOTTOM_SLACK_PX;
-          // 用户向上滚动即暂停跟随；回到底部恢复
-          if (atBottom !== followRef.current) setFollow(atBottom);
-        }}
-      >
-        {buffer.dropped > 0 && (
-          <div className={styles.logNotice}>
-            {t('pages.k8s.log.dropped', { n: buffer.dropped })}
+      <div className={viewer.frame}>
+        <div className={viewer.head}>
+          <span className={viewer.state}>
+            <span
+              className={viewer.dot}
+              style={{ background: STATE_COLOR[state] }}
+            />
+            {t(`pages.k8s.stream.${state}`)}
+          </span>
+          <span className={viewer.count}>
+            {t('pages.k8s.log.lines', { n: lineCount })}
+          </span>
+          <div className={viewer.toggles}>
+            {toggles.map(([label, on, set]) => (
+              <button
+                key={label}
+                type="button"
+                aria-pressed={on}
+                className={cx(viewer.toggle, on && viewer.toggleOn)}
+                onClick={() => set(!on)}
+              >
+                {label}
+              </button>
+            ))}
           </div>
-        )}
-        {empty && (
-          <div className={styles.logNotice}>
-            {t(
-              state === 'ended' || state === 'open'
-                ? 'pages.k8s.log.empty'
-                : 'pages.k8s.log.waiting',
-            )}
-          </div>
-        )}
-        {buffer.chunks.map((chunk) => (
-          <ChunkView
-            key={chunk.id}
-            lines={chunk.lines}
-            classes={classes}
-            showSource={!isPod}
-            showTime={showTime}
-            keyword={keyword}
-          />
-        ))}
+        </div>
+        <div
+          ref={panel}
+          className={cx(
+            styles.logPanel,
+            viewer.body,
+            wrap ? styles.logWrap : styles.logNoWrap,
+          )}
+          style={{ height }}
+          onScroll={(event) => {
+            const el = event.currentTarget;
+            const atBottom =
+              el.scrollHeight - el.scrollTop - el.clientHeight <
+              BOTTOM_SLACK_PX;
+            // 用户向上滚动即暂停跟随；回到底部恢复
+            if (atBottom !== followRef.current) setFollow(atBottom);
+          }}
+        >
+          {buffer.dropped > 0 && (
+            <div className={styles.logNotice}>
+              {t('pages.k8s.log.dropped', { n: buffer.dropped })}
+            </div>
+          )}
+          {empty && (
+            <div className={styles.logNotice}>
+              {t(
+                state === 'ended' || state === 'open'
+                  ? 'pages.k8s.log.empty'
+                  : 'pages.k8s.log.waiting',
+              )}
+            </div>
+          )}
+          {buffer.chunks.map((chunk) => (
+            <ChunkView
+              key={chunk.id}
+              lines={chunk.lines}
+              classes={classes}
+              showSource={!isPod}
+              showTime={showTime}
+              keyword={keyword}
+            />
+          ))}
+        </div>
       </div>
     </div>
   );

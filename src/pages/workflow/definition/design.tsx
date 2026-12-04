@@ -9,7 +9,7 @@ import {
   SettingOutlined,
 } from '@ant-design/icons';
 import { PageContainer } from '@ant-design/pro-components';
-import { history, useParams } from '@umijs/max';
+import { history, useParams, useQuery } from '@umijs/max';
 import {
   Alert,
   App,
@@ -29,13 +29,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   branchSummary,
   ConfigPanel,
-  type FieldGroup,
   type Flow,
   FlowCanvas,
   findTarget,
   fromGraph,
   locateIssue,
-  type OncallGroupOption,
   RawGraphView,
   stepSummary,
   toGraph,
@@ -44,16 +42,10 @@ import {
 import { useLayoutFooterHeight } from '@/components/Footer/useLayoutFooterHeight';
 import { UserSelect } from '@/components/UserSelect';
 import { fetchWorkflowUsers } from '@/components/UserSelect/sources';
-import { listGroups } from '@/services/oncall/group';
-import { listSchedules } from '@/services/oncall/schedule';
 import { usePermissions } from '@/services/system/permissions';
 import { getErrorMessage } from '@/services/system/request';
-import { listRoles } from '@/services/system/role';
-import { getTemplate, listManagedCatalog } from '@/services/ticket';
-import { listWebhooks } from '@/services/workflow/config';
 import {
   getDefinition,
-  listDefinitions,
   publishDefinition,
   saveDefinitionDraft,
   WORKFLOW_DEFINITION_CONFLICT,
@@ -63,8 +55,9 @@ import type {
   WorkflowDefinition,
 } from '@/services/workflow/typings';
 import { useT } from '@/utils/i18n';
-import { fetchAllPages } from '@/utils/paging';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { Simulate } from './Simulate';
+import { useDesignCandidates } from './useDesignCandidates';
 import { VersionCompare } from './VersionCompare';
 
 /** 面板以外占去的固定高度：顶栏 56 + 面包屑 64 + 内容区下边距 32；页脚高度另按实测扣除 */
@@ -133,106 +126,55 @@ const DefinitionDesign: React.FC = () => {
   const [issues, setIssues] = useState<GraphIssue[]>([]);
   const [selectedId, setSelectedId] = useState<string>();
   const [dirty, setDirty] = useState(false);
-  const [loading, setLoading] = useState(true);
-  /** 加载失败（无权限 / 不存在 / 网络）：显示说明与返回，而不是只剩一条工具栏 */
-  const [loadFailed, setLoadFailed] = useState(false);
   /** 草稿已被他人修改：让用户选「加载最新」还是「覆盖保存」 */
   const [conflict, setConflict] = useState(false);
   const [resolving, setResolving] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [roles, setRoles] = useState<{ code: string; name: string }[]>([]);
-  // 值班组与值班表（值班人规则的候选）
-  const [oncallGroups, setOncallGroups] = useState<OncallGroupOption[]>([]);
-  // 绑定了这个流程的工单模板及其表单字段：配置表单权限时按模板挑字段
-  const [fieldGroups, setFieldGroups] = useState<FieldGroup[]>([]);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [simulateOpen, setSimulateOpen] = useState(false);
-  const [webhooks, setWebhooks] =
-    useState<{ id: string; name: string; enabled: boolean }[]>();
-  const [definitions, setDefinitions] = useState<
-    { key: string; name: string }[]
-  >([]);
+  // 配置面板的候选数据（角色、值班组、Webhook、子流程、工单模板字段）
+  const { roles, oncallGroups, webhooks, definitions, fieldGroups } =
+    useDesignCandidates(id, definition?.key);
   // 编辑序号：每次修改加一。保存时记下发出去的是第几版，返回后只有期间没有新修改才算「已保存」
   const editSeq = useRef(0);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const result = await getDefinition(id);
-      setDefinition(result.definition);
-      const parsed = fromGraph(result.draft);
-      setFlow(parsed);
-      setRawGraph(parsed ? undefined : (result.draft ?? {}));
-      setIssues(result.issues ?? []);
-      setDirty(false);
-      setLoadFailed(false);
-      return true;
-    } catch {
-      // 失败提示由请求层统一弹出
-      setLoadFailed(true);
-      return false;
-    } finally {
-      setLoading(false);
-    }
-  }, [id]);
-
+  // 取回的定义只用来给可编辑的草稿（flow 等，之后由设计器修改）填初值：每次取到即写入各状态，
+  // 再结束加载态。loadFailed：加载失败（无权限 / 不存在 / 网络；提示由请求层统一弹出），
+  // 显示说明与返回，而不是只剩一条工具栏
+  const {
+    data: loadedDraft,
+    dataUpdatedAt,
+    isFetching,
+    isError: loadFailed,
+    refetch,
+  } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    // 取回的草稿会覆盖编辑中的内容，所以这条查询只在进入页面与显式调用 load() 时请求：
+    // 即使以后调整公共口径，也不随切回窗口 / 网络重连自动重取
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    refetchInterval: false,
+    // 每次加载都要重新回填（内容相同也一样），不复用上一次的结果对象
+    structuralSharing: false,
+    queryKey: ['workflow', 'definition', 'design', id],
+    queryFn: () => getDefinition(id),
+  });
+  // 回填只认查询最终采纳的那次结果：连续触发两次加载时，被取代的那次响应不会再覆盖草稿
+  const [seededAt, setSeededAt] = useState(0);
   useEffect(() => {
-    void load();
-    // 角色候选：无权限时静默为空（仍可使用其他处理人规则）
-    fetchAllPages((page, pageSize) =>
-      listRoles({ page, pageSize, status: 1 }, { silent: true }),
-    )
-      .then((items) =>
-        setRoles(items.map((r) => ({ code: r.code, name: r.name }))),
-      )
-      .catch(() => undefined);
-    // 值班组与其下的值班表：同样静默失败（没有权限时值班人规则只回显已配置的名称）
-    Promise.all([
-      fetchAllPages((page, pageSize) =>
-        listGroups({ page, pageSize }, { silent: true }),
-      ),
-      listSchedules(undefined, { silent: true }),
-    ])
-      .then(([groups, { items }]) =>
-        setOncallGroups(
-          groups.map((g) => ({
-            id: g.id,
-            name: g.name,
-            schedules: (items ?? [])
-              .filter((s) => s.groupId === g.id)
-              .map((s) => ({
-                id: s.id,
-                name: s.config.name,
-                enabled: s.status === 1,
-              })),
-          })),
-        ),
-      )
-      .catch(() => undefined);
-    // 自动任务可选的 Webhook 端点、子流程可选的流程：同样静默失败（配置面板里仍能看到已选值）
-    listWebhooks({ silent: true })
-      .then((items) =>
-        setWebhooks(
-          items.map((w) => ({
-            id: w.id,
-            name: w.name,
-            enabled: w.status === 1,
-          })),
-        ),
-      )
-      .catch(() => undefined);
-    fetchAllPages((page, pageSize) =>
-      listDefinitions({ page, pageSize }, { silent: true }),
-    )
-      .then((items) =>
-        setDefinitions(
-          items
-            .filter((d) => d.id !== id)
-            .map((d) => ({ key: d.key, name: d.name })),
-        ),
-      )
-      .catch(() => undefined);
-  }, [load, id]);
+    if (!loadedDraft || dataUpdatedAt === seededAt) return;
+    setDefinition(loadedDraft.definition);
+    const parsed = fromGraph(loadedDraft.draft);
+    setFlow(parsed);
+    setRawGraph(parsed ? undefined : (loadedDraft.draft ?? {}));
+    setIssues(loadedDraft.issues ?? []);
+    setDirty(false);
+    setSeededAt(dataUpdatedAt);
+  }, [loadedDraft, dataUpdatedAt, seededAt]);
+  // 结果已到但还没回填的那一帧仍算加载中（与原先「回填后才结束加载态」一致）
+  const loading = isFetching || (!!loadedDraft && dataUpdatedAt !== seededAt);
+  /** 重新加载草稿（重试 / 冲突后加载最新）；返回是否成功 */
+  const load = useCallback(async () => (await refetch()).isSuccess, [refetch]);
 
   // 有未保存的修改时拦住离开：站内跳转（菜单、返回、浏览器前进后退）弹确认，
   // 关闭 / 刷新页面由 history.block 自带的 beforeunload 提醒
@@ -412,38 +354,6 @@ const DefinitionDesign: React.FC = () => {
 
   // 有未保存的修改时由上面的离开拦截弹确认
   const back = () => history.push('/workflow/definition');
-
-  // 找出绑定了这个流程的工单模板并取它们的表单字段。没有工单模板权限时静默为空，
-  // 表单权限里退回手工填写字段码
-  const definitionKey = definition?.key;
-  useEffect(() => {
-    if (!definitionKey) return;
-    let stale = false;
-    listManagedCatalog({ silent: true })
-      .then(async ({ items }) => {
-        const bound = (items ?? [])
-          .flatMap((category) => category.templates ?? [])
-          .filter((template) => template.workflowKey === definitionKey);
-        const details = await Promise.all(
-          bound.map((template) => getTemplate(template.id, { silent: true })),
-        );
-        if (stale) return;
-        setFieldGroups(
-          details.map(({ template }) => ({
-            key: template.id,
-            name: template.name,
-            fields: (template.form ?? []).map((f) => ({
-              code: f.code,
-              name: f.name,
-            })),
-          })),
-        );
-      })
-      .catch(() => undefined);
-    return () => {
-      stale = true;
-    };
-  }, [definitionKey]);
 
   /**
    * 版本对比里的「当前草稿」：编辑中的内容（含未保存的修改）；接口创建的图用原图。

@@ -5,11 +5,11 @@
  */
 import { Col, Empty, Row } from 'antd';
 import type React from 'react';
+import { StatTile } from '@/features/monitor/stats/StatTile';
+import { useStatsStyles } from '@/features/monitor/stats/styles';
 import type { AlertNoise } from '@/services/monitor/typings';
 import { useT } from '@/utils/i18n';
 import { useSeriesColors } from '../components/SeriesChart';
-import { StatTile } from './StatTile';
-import { useStatsStyles } from './styles';
 
 const percent = (part: number, whole: number): string =>
   whole > 0 ? `${Math.round((part / whole) * 1000) / 10}%` : '';

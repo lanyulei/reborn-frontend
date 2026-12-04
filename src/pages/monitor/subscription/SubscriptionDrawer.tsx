@@ -19,6 +19,25 @@ import { UserSelect } from '@/components/UserSelect';
 import { fetchMonitorUsers } from '@/components/UserSelect/sources';
 import { NOTIFY_SEVERITY_META } from '@/constants';
 import { FULL, HALF } from '@/constants/layout';
+import { GroupTreeSelect } from '@/features/monitor/GroupTreeSelect';
+import {
+  type DatasourceOptionsState,
+  refsToKnown,
+  useNotifyTargets,
+  withRefOptions,
+} from '@/features/monitor/hooks';
+import {
+  MatchersEditor,
+  normalizeMatchers,
+  validateMatchers,
+} from '@/features/monitor/MatchersEditor';
+import {
+  MONITOR_LIMITS,
+  ROBOT_GROUP_REGEX,
+  SEVERITY_ORDER,
+} from '@/features/monitor/meta';
+import { RuleSelect } from '@/features/monitor/RuleSelect';
+import { TargetsFailedAlert } from '@/features/monitor/tags';
 import {
   type NormalizedSubscriptionSpec,
   normalizeSubscriptionSpec,
@@ -38,25 +57,6 @@ import type {
 } from '@/services/monitor/typings';
 import { useFormRules, useOptions, useSubmitter, useT } from '@/utils/i18n';
 import { AlertPreviewModal, useAlertPreview } from '../components/AlertPreview';
-import { GroupTreeSelect } from '../components/GroupTreeSelect';
-import {
-  type DatasourceOptionsState,
-  refsToKnown,
-  useNotifyTargets,
-  withRefOptions,
-} from '../components/hooks';
-import {
-  MatchersEditor,
-  normalizeMatchers,
-  validateMatchers,
-} from '../components/MatchersEditor';
-import {
-  MONITOR_LIMITS,
-  ROBOT_GROUP_REGEX,
-  SEVERITY_ORDER,
-} from '../components/meta';
-import { RuleSelect } from '../components/RuleSelect';
-import { TargetsFailedAlert } from '../components/tags';
 
 type SubscriptionEvent = 'firing' | 'resolved';
 
