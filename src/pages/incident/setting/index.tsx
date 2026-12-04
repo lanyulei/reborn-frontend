@@ -1,6 +1,6 @@
 /**
  * 故障设置（单例）：各等级的响应时限 / 无进展提醒 / 首条公告时限 / 复盘期限 / 是否允许自动恢复与自动通过，
- * 根因分类，兜底值班表，候选过期、重开窗口、自动关闭、风暴阈值、建议过期、验证窗口、变更回看、Agent 发现上限，
+ * 根因分类，兜底值班表，候选过期、重开窗口、自动关闭、风暴阈值、建议过期、验证窗口、变更回看，
  * 个人提醒的动作。保存带乐观锁版本。
  */
 import {
@@ -199,10 +199,6 @@ const SettingPage: React.FC = () => {
                 ['proposalTtlM', 5, 1440],
                 ['verifyWindowM', 1, 120],
                 ['changeLookbackH', 1, 168],
-                ['agentMaxFindings', 10, 1000],
-                ['agentAutoCooldownM', 1, 1440],
-                ['agentAutoMaxRunning', 1, 100],
-                ['agentAutoMaxRunningPerBusiness', 1, 100],
               ] as const
             ).map(([field, min, max]) => (
               <Col xs={12} md={6} key={field}>

@@ -1,6 +1,6 @@
 /**
  * 故障时间线：开启、等级 / 状态变更、指挥与成员、评论、关联告警、变更、公告、处置建议、工单、AI 摘要、
- * Agent 发现、升级 / 停滞提醒、复盘等，按时间升序；可按类型过滤、只看置顶；处理人可置顶 / 取消置顶。
+ * 升级 / 停滞提醒、复盘等，按时间升序；可按类型过滤、只看置顶；处理人可置顶 / 取消置顶。
  * 后端新增的类型在旧前端上也要能看：不认识的类型按原样显示类型名与说明。
  */
 import { PushpinFilled, PushpinOutlined } from '@ant-design/icons';
@@ -23,7 +23,6 @@ import {
 } from 'antd';
 import type React from 'react';
 import { useMemo, useState } from 'react';
-import { CitedText } from '@/components/Citations';
 import {
   ACTOR_META,
   INCIDENT_LIMITS,
@@ -65,7 +64,6 @@ const FILTER_TYPES = [
   'update',
   'proposal',
   'proposal_result',
-  'agent_finding',
   'ticket',
   'notify',
 ] as const;
@@ -166,41 +164,6 @@ const Body: React.FC<{ item: TimelineItem }> = ({ item }) => {
           )}
           {d.change?.summary && (
             <div className={styles.timelineBody}>{d.change.summary}</div>
-          )}
-        </>
-      );
-      break;
-    case 'agent_finding':
-      head = (
-        <>
-          {t('pages.incident.timeline.agent_finding')}
-          {d.finding && (
-            <div className={styles.timelineBody}>
-              <strong>{d.finding.title}</strong>
-              {d.finding.confidence !== undefined && (
-                <Tag style={{ marginInlineStart: 6 }}>
-                  {t('pages.incident.finding.confidence', {
-                    n: d.finding.confidence,
-                  })}
-                </Tag>
-              )}
-              {d.finding.conclusion && (
-                <div>
-                  <CitedText text={d.finding.conclusion} />
-                </div>
-              )}
-              {d.finding.nextStep && (
-                <div>
-                  {t('pages.incident.finding.nextStep')}：
-                  <CitedText text={d.finding.nextStep} />
-                </div>
-              )}
-              {d.finding.runId && (
-                <Link to={{ search: '?tab=agent' }}>
-                  {t('pages.incident.timeline.viewRun')}
-                </Link>
-              )}
-            </div>
           )}
         </>
       );

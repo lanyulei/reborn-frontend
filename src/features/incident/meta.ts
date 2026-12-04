@@ -66,13 +66,11 @@ export const SOURCE_META: EnumMeta<IncidentSource> = {
   1: { textId: 'enum.incident.source.1' },
   2: { textId: 'enum.incident.source.2' },
   3: { textId: 'enum.incident.source.3' },
-  4: { textId: 'enum.incident.source.4' },
 };
 
 export const ACTOR_META: Record<ActorType, { textId: string }> = {
   1: { textId: 'enum.incident.actor.1' },
   2: { textId: 'enum.incident.actor.2' },
-  3: { textId: 'enum.incident.actor.3' },
 };
 
 export const ATTACH_METHOD_META: Record<AttachMethod, { textId: string }> = {
@@ -173,7 +171,6 @@ export const PERSONAL_EVENTS = [
   'severity_changed',
   'update',
   'merged',
-  'agent',
 ] as const;
 
 /** Webhook 可订阅的事件（空 = 全部） */
@@ -207,7 +204,6 @@ export const TIMELINE_COLOR: Record<string, string> = {
   proposal_verify: 'geekblue',
   ticket: 'blue',
   ai_summary: 'magenta',
-  agent_finding: 'magenta',
   merged: 'gray',
   merged_from: 'gray',
   reopen: 'red',
@@ -215,7 +211,6 @@ export const TIMELINE_COLOR: Record<string, string> = {
   stale: 'orange',
   review: 'green',
   action_item: 'green',
-  agent_lease: 'magenta',
   auto_approve: 'orange',
   notify: 'gray',
   storm: 'red',

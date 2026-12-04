@@ -20,7 +20,6 @@ const domain = createDomainRequest({
     INCIDENT_ALERT_LINKED: false,
     INCIDENT_ALERT_NOT_FOUND: false,
     INCIDENT_REVIEW_REQUIRED: false,
-    INCIDENT_AGENT_BUSY: false,
     INCIDENT_BUSINESS_NOT_FOUND: false,
     INCIDENT_BUSINESS_CODE_EXISTS: false,
     INCIDENT_BUSINESS_INVALID: true,

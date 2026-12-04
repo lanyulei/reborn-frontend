@@ -390,22 +390,6 @@ export const useAssistantChat = () => {
     [isRequesting, runStream],
   );
 
-  /** 本地追加一问一答（不经模型、不落会话）：页内 @Agent 召唤的回执 */
-  const appendLocal = useCallback((userText: string, assistantText: string) => {
-    setMessages((prev) => [
-      ...prev,
-      { id: nextId('u'), role: 'user', content: userText },
-      {
-        id: nextId('a'),
-        role: 'assistant',
-        content: assistantText,
-        reasoning: '',
-        steps: [],
-        streaming: false,
-      },
-    ]);
-  }, []);
-
   const confirm = useCallback(
     (messageId: string, toolCallId: string, approved: boolean) => {
       const conversationId = activeRef.current;
@@ -444,7 +428,6 @@ export const useAssistantChat = () => {
     isRequesting,
     pending,
     send,
-    appendLocal,
     confirm,
     stop,
     newChat,

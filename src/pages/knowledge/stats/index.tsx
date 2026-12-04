@@ -95,7 +95,7 @@ const KnowledgeStatsPage: React.FC = () => {
   return (
     <PageContainer title={false}>
       <Flex vertical gap={16}>
-        {/* 统计：时间范围工具条 + 指标瓦片平铺（同故障 / Agent 统计页的形态） */}
+        {/* 统计：时间范围工具条 + 指标瓦片平铺（同故障统计页的形态） */}
         <div className={styles.toolbar}>
           <Segmented<number>
             value={days}

@@ -371,11 +371,6 @@ export const ProposalsPanel: React.FC<{
                   <Space size={6}>
                     <span>{row.title}</span>
                     {row.auto && <Tag>{t('pages.incident.proposal.auto')}</Tag>}
-                    {row.autoEligible && !row.auto && (
-                      <Tag color="processing">
-                        {t('pages.incident.proposal.autoEligible')}
-                      </Tag>
-                    )}
                   </Space>
                 ),
               },

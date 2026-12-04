@@ -820,38 +820,6 @@ export default [
     ],
   },
   {
-    // 运维 Agent：运行记录（任务 / 运行详情）、Profile 配置、统计；故障详情的「AI 诊断」页签复用这些接口
-    path: '/agent',
-    name: 'agent',
-    icon: 'robot',
-    access: 'canAgent',
-    routes: [
-      {
-        path: '/agent',
-        hideInMenu: true,
-        component: './agent',
-      },
-      {
-        path: '/agent/task',
-        name: 'task',
-        component: './agent/task',
-        access: 'canAgentTask',
-      },
-      {
-        path: '/agent/profile',
-        name: 'profile',
-        component: './agent/profile',
-        access: 'canAgentProfile',
-      },
-      {
-        path: '/agent/stats',
-        name: 'stats',
-        component: './agent/stats',
-        access: 'canAgentStats',
-      },
-    ],
-  },
-  {
     // 知识库：首页（检索入口 + 概览）、检索结果、知识空间与文档、导入任务、管理；文档详情 / 编辑隐藏于菜单
     path: '/knowledge',
     name: 'knowledge',

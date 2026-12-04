@@ -17,7 +17,6 @@ export default {
   'permission.incident.list.update': 'Publish updates',
   'permission.incident.list.share': 'Share links',
   'permission.incident.list.postmortem': 'Write postmortems',
-  'permission.incident.list.agent': 'AI agent access',
   'permission.incident.rule.create': 'Create rules',
   'permission.incident.rule.update': 'Edit rules',
   'permission.incident.rule.delete': 'Delete rules',
@@ -51,10 +50,8 @@ export default {
   'enum.incident.source.1': 'Manual',
   'enum.incident.source.2': 'Rule',
   'enum.incident.source.3': 'Open API',
-  'enum.incident.source.4': 'Agent',
   'enum.incident.actor.1': 'User',
   'enum.incident.actor.2': 'System',
-  'enum.incident.actor.3': 'Agent',
   'enum.incident.attach.1': 'Rule',
   'enum.incident.attach.2': 'Manual',
   'enum.incident.attach.3': 'Merge',
@@ -140,8 +137,6 @@ export default {
   'pages.incident.field.resolveNote': 'Resolution note',
   'pages.incident.field.source': 'Source',
   'pages.incident.field.groups': 'Notify groups',
-  'pages.incident.field.agentOwner': 'Agent',
-  'pages.incident.field.leaseUntil': 'lease until {time}',
   'pages.incident.field.mergedInto': 'Merged into',
   'pages.incident.field.lastActivity': 'Last activity',
 
@@ -255,7 +250,6 @@ export default {
   'pages.incident.timeline.proposal_verify': 'Proposal verified',
   'pages.incident.timeline.ticket': 'Ticket created',
   'pages.incident.timeline.ai_summary': 'AI summary updated',
-  'pages.incident.timeline.agent_finding': 'Agent finding',
   'pages.incident.timeline.merged': 'Merged into',
   'pages.incident.timeline.merged_from': 'Absorbed',
   'pages.incident.timeline.reopen': 'Reopened',
@@ -263,7 +257,6 @@ export default {
   'pages.incident.timeline.stale': 'No progress reminder',
   'pages.incident.timeline.review': 'Postmortem completed v{version}',
   'pages.incident.timeline.action_item': 'Action item',
-  'pages.incident.timeline.agent_lease': 'Agent lease',
   'pages.incident.timeline.auto_approve': 'Auto-approve tripped',
   'pages.incident.timeline.notify': 'Notification',
   'pages.incident.timeline.storm': 'Alert storm merged',
@@ -277,11 +270,8 @@ export default {
   'pages.incident.timeline.type.update': 'Updates',
   'pages.incident.timeline.type.proposal': 'Proposals',
   'pages.incident.timeline.type.proposal_result': 'Results',
-  'pages.incident.timeline.type.agent_finding': 'Agent findings',
   'pages.incident.timeline.type.ticket': 'Tickets',
   'pages.incident.timeline.type.notify': 'Notifications',
-  'pages.incident.finding.confidence': 'confidence {n}%',
-  'pages.incident.finding.nextStep': 'Next step',
 
   'pages.incident.alert.rule': 'Alert rule',
   'pages.incident.alert.severity': 'Alert severity',
@@ -712,7 +702,6 @@ export default {
   'pages.incident.setting.event.severity_changed': 'Severity changed',
   'pages.incident.setting.event.update': 'Update',
   'pages.incident.setting.event.merged': 'Merged',
-  'pages.incident.setting.event.agent': 'Agent finding',
   'pages.incident.setting.stormThreshold': 'Storm threshold',
   'pages.incident.setting.stormThresholdHint':
     'Incidents opened by one rule within a minute beyond this are merged',
@@ -734,9 +723,6 @@ export default {
   'pages.incident.setting.changeLookbackH': 'Change lookback (h)',
   'pages.incident.setting.changeLookbackHHint':
     'Default lookback for recent changes',
-  'pages.incident.setting.agentMaxFindings': 'Agent findings limit',
-  'pages.incident.setting.agentMaxFindingsHint':
-    'Maximum agent findings per incident',
   'pages.incident.setting.rootCauses': 'Root cause categories',
   'pages.incident.setting.addRootCause': 'Add category',
   'pages.incident.setting.rootCauseCode': 'Code',
@@ -784,8 +770,6 @@ export default {
     'Alert not found or not visible',
   'pages.incident.error.INCIDENT_REVIEW_REQUIRED':
     'Complete the postmortem before closing',
-  'pages.incident.error.INCIDENT_AGENT_BUSY':
-    'Another agent task is running on this incident',
   'pages.incident.error.INCIDENT_BUSINESS_NOT_FOUND': 'Business not found',
   'pages.incident.error.INCIDENT_BUSINESS_CODE_EXISTS':
     'Business code already exists',

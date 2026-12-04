@@ -1,4 +1,3 @@
-import agent from './en-US/agent';
 import cmdb from './en-US/cmdb';
 import common from './en-US/common';
 import component from './en-US/component';
@@ -56,7 +55,6 @@ export default {
   ...k8sForms,
   ...knowledge,
   ...incident,
-  ...agent,
   ...ticket,
   ...workflow,
 };

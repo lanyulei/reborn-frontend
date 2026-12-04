@@ -67,8 +67,7 @@ export async function getLoginProfile(options?: {
 
 /**
  * ChangeMyPassword 当前登录用户自助修改密码：需校验当前密码；
- * 两个口令均先经 encodeSensitive 编码。错误码 USER_PASSWORD_INVALID（当前密码错误）、
- * USER_MACHINE_ACCOUNT（机器账号不可改密）由调用方按需本地化，故默认静默。
+ * 两个口令均先经 encodeSensitive 编码。错误码 USER_PASSWORD_INVALID（当前密码错误）由调用方按需本地化，故默认静默。
  */
 export async function changeMyPassword(
   oldPassword: string,

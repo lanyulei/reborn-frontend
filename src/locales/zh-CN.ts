@@ -1,4 +1,3 @@
-import agent from './zh-CN/agent';
 import cmdb from './zh-CN/cmdb';
 import common from './zh-CN/common';
 import component from './zh-CN/component';
@@ -56,7 +55,6 @@ export default {
   ...k8sForms,
   ...knowledge,
   ...incident,
-  ...agent,
   ...ticket,
   ...workflow,
 };

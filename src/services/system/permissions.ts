@@ -12,9 +12,6 @@ export type MenuPermissionCode =
   | 'assistant'
   | 'knowledge'
   | 'knowledge.admin'
-  | 'agent.task'
-  | 'agent.profile'
-  | 'agent.stats'
   | 'incident.list'
   | 'incident.review'
   | 'incident.stats'
@@ -99,14 +96,6 @@ export type ElementPermissionCode =
   | 'incident.list.update'
   | 'incident.list.share'
   | 'incident.list.postmortem'
-  | 'incident.list.agent'
-  | 'incident.list.diagnose'
-  | 'agent.task.run'
-  | 'agent.task.rate'
-  | 'agent.profile.create'
-  | 'agent.profile.update'
-  | 'agent.profile.delete'
-  | 'agent.profile.test'
   | 'incident.rule.create'
   | 'incident.rule.update'
   | 'incident.rule.delete'
@@ -123,7 +112,6 @@ export type ElementPermissionCode =
   | 'incident.source.webhook'
   | 'incident.setting.update'
   | 'system.user.create'
-  | 'system.user.machine'
   | 'system.user.edit'
   | 'system.user.delete'
   | 'system.user.status'
@@ -327,9 +315,6 @@ export const MENU_PERMISSIONS: MenuPermissionDef[] = [
   { code: 'assistant', labelKey: 'menu.assistant', parentKey: 'menu.assistant' },
   { code: 'knowledge', labelKey: 'menu.knowledge.home', parentKey: 'menu.knowledge' },
   { code: 'knowledge.admin', labelKey: 'menu.knowledge.admin', parentKey: 'menu.knowledge' },
-  { code: 'agent.task', labelKey: 'menu.agent.task', parentKey: 'menu.agent' },
-  { code: 'agent.profile', labelKey: 'menu.agent.profile', parentKey: 'menu.agent' },
-  { code: 'agent.stats', labelKey: 'menu.agent.stats', parentKey: 'menu.agent' },
   { code: 'incident.list', labelKey: 'menu.incident.list', parentKey: 'menu.incident' },
   { code: 'incident.review', labelKey: 'menu.incident.review', parentKey: 'menu.incident' },
   { code: 'incident.stats', labelKey: 'menu.incident.stats', parentKey: 'menu.incident' },
@@ -409,20 +394,12 @@ export const ELEMENT_PERMISSIONS: ElementPermissionDef[] = [
   { code: 'knowledge.delete', labelKey: 'permission.knowledge.delete', parentCode: 'knowledge' },
   { code: 'knowledge.space', labelKey: 'permission.knowledge.space', parentCode: 'knowledge' },
   { code: 'knowledge.admin.rebuild', labelKey: 'permission.knowledge.admin.rebuild', parentCode: 'knowledge.admin' },
-  { code: 'agent.task.run', labelKey: 'permission.agent.task.run', parentCode: 'agent.task' },
-  { code: 'agent.task.rate', labelKey: 'permission.agent.task.rate', parentCode: 'agent.task' },
-  { code: 'agent.profile.create', labelKey: 'permission.agent.profile.create', parentCode: 'agent.profile' },
-  { code: 'agent.profile.update', labelKey: 'permission.agent.profile.update', parentCode: 'agent.profile' },
-  { code: 'agent.profile.delete', labelKey: 'permission.agent.profile.delete', parentCode: 'agent.profile' },
-  { code: 'agent.profile.test', labelKey: 'permission.agent.profile.test', parentCode: 'agent.profile' },
-  { code: 'incident.list.diagnose', labelKey: 'permission.incident.list.diagnose', parentCode: 'incident.list' },
   { code: 'incident.list.create', labelKey: 'permission.incident.list.create', parentCode: 'incident.list' },
   { code: 'incident.list.handle', labelKey: 'permission.incident.list.handle', parentCode: 'incident.list' },
   { code: 'incident.list.proposal', labelKey: 'permission.incident.list.proposal', parentCode: 'incident.list' },
   { code: 'incident.list.update', labelKey: 'permission.incident.list.update', parentCode: 'incident.list' },
   { code: 'incident.list.share', labelKey: 'permission.incident.list.share', parentCode: 'incident.list' },
   { code: 'incident.list.postmortem', labelKey: 'permission.incident.list.postmortem', parentCode: 'incident.list' },
-  { code: 'incident.list.agent', labelKey: 'permission.incident.list.agent', parentCode: 'incident.list' },
   { code: 'incident.rule.create', labelKey: 'permission.incident.rule.create', parentCode: 'incident.rule' },
   { code: 'incident.rule.update', labelKey: 'permission.incident.rule.update', parentCode: 'incident.rule' },
   { code: 'incident.rule.delete', labelKey: 'permission.incident.rule.delete', parentCode: 'incident.rule' },
@@ -453,7 +430,6 @@ export const ELEMENT_PERMISSIONS: ElementPermissionDef[] = [
   { code: 'ticket.catalog.category', labelKey: 'permission.ticket.catalog.category', parentCode: 'ticket.catalog' },
   { code: 'ticket.catalog.template', labelKey: 'permission.ticket.catalog.template', parentCode: 'ticket.catalog' },
   { code: 'system.user.create', labelKey: 'permission.system.user.create', parentCode: 'system.user' },
-  { code: 'system.user.machine', labelKey: 'permission.system.user.machine', parentCode: 'system.user' },
   { code: 'system.user.edit', labelKey: 'permission.system.user.edit', parentCode: 'system.user' },
   { code: 'system.user.status', labelKey: 'permission.system.user.status', parentCode: 'system.user' },
   { code: 'system.user.reset_password', labelKey: 'permission.system.user.reset_password', parentCode: 'system.user' },

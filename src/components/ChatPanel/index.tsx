@@ -33,8 +33,6 @@ import React, {
 } from 'react';
 import { linkCitations } from '@/components/Citations';
 import { JsonView } from '@/components/JsonView';
-import { getAgentErrorMessage } from '@/services/agent/request';
-import { runForIncident } from '@/services/agent/task';
 import type {
   AssistantToolStatus,
   ChatContext,
@@ -76,14 +74,6 @@ const STREAMING_ACTIVE = { hasNextChunk: true, enableAnimation: true };
 const STREAMING_IDLE = { hasNextChunk: false, enableAnimation: true };
 
 /** 助手消息正文：Markdown 渲染 + 主题化排版（标题/列表/表格/代码/引用分层） */
-/** 页内助手里的 @Agent 召唤：在故障页输入「@Agent 关注点」即召唤运维 Agent 分析当前故障（设计 §9） */
-const AGENT_MENTION = /^@(?:agent|运维\s*agent|運維\s*agent)\b[\s,，:：]*/i;
-
-const parseAgentMention = (content: string): string | null => {
-  const m = AGENT_MENTION.exec(content.trim());
-  return m ? content.trim().slice(m[0].length).trim() : null;
-};
-
 const MarkdownBody: React.FC<{ content: string; updating: boolean }> = ({
   content,
   updating,
@@ -369,35 +359,7 @@ const ChatPanel: React.FC<{
     setInputValue('');
     history.push(content);
     const context = contextRef.current?.context;
-    const focus = parseAgentMention(content);
-    if (focus === null) {
-      chat.send(content, context);
-      return;
-    }
-    // @Agent：不走模型，直接召唤运维 Agent 对当前故障分析；结果写入故障时间线与「AI 分析」页签
-    if (context?.type !== 'incident') {
-      chat.appendLocal(content, t('component.chat.agent.noIncident'));
-      return;
-    }
-    void runForIncident({ incidentId: context.id, input: focus || undefined })
-      .then((res) =>
-        chat.appendLocal(
-          content,
-          t(
-            res.existing
-              ? 'component.chat.agent.existing'
-              : 'component.chat.agent.queued',
-          ),
-        ),
-      )
-      .catch((e) =>
-        chat.appendLocal(
-          content,
-          t('component.chat.agent.failed', {
-            reason: getAgentErrorMessage(e),
-          }),
-        ),
-      );
+    chat.send(content, context);
   };
 
   // 按消息对象缓存气泡项：流式输出时只有正在生成的那条消息对象会被替换，

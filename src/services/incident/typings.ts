@@ -15,10 +15,10 @@ export type IncidentSeverity = 1 | 2 | 3 | 4;
 export type IncidentStatus = 1 | 2 | 3 | 4 | 5 | 6;
 /** 复盘状态 0=无需 1=待复盘 2=进行中 3=已完成 */
 export type ReviewStatus = 0 | 1 | 2 | 3;
-/** 来源 1=手工 2=规则 3=开放接口 4=Agent */
-export type IncidentSource = 1 | 2 | 3 | 4;
-/** 操作者类型 1=用户 2=系统 3=Agent */
-export type ActorType = 1 | 2 | 3;
+/** 来源 1=手工 2=规则 3=开放接口 */
+export type IncidentSource = 1 | 2 | 3;
+/** 操作者类型 1=用户 2=系统 */
+export type ActorType = 1 | 2;
 /** 成员角色 2=处理人 3=关注人 */
 export type MemberRole = 2 | 3;
 /** 状态流转动作 */
@@ -65,8 +65,6 @@ export interface Incident {
   updateCount?: number;
   proposalPending?: number;
   autoApprove?: boolean;
-  agentOwner?: NamedRef;
-  agentLeaseUntil?: string;
   reviewDue?: string;
   lastActivityTime?: string;
   canManage?: boolean;
@@ -150,7 +148,6 @@ export type TimelineType =
   | 'proposal_verify'
   | 'ticket'
   | 'ai_summary'
-  | 'agent_finding'
   | 'merged'
   | 'merged_from'
   | 'reopen'
@@ -158,22 +155,10 @@ export type TimelineType =
   | 'stale'
   | 'review'
   | 'action_item'
-  | 'agent_lease'
   | 'auto_approve'
   | 'notify'
   | 'storm'
   | 'edit';
-
-export interface Finding {
-  title?: string;
-  conclusion?: string;
-  /** 置信度 0-100 */
-  confidence?: number;
-  evidence?: string[];
-  nextStep?: string;
-  /** 产出该发现的运维 Agent 运行 ID */
-  runId?: string;
-}
 
 export interface EventDetail {
   text?: string;
@@ -189,7 +174,6 @@ export interface EventDetail {
   level?: number;
   version?: number;
   change?: ChangeRef;
-  finding?: Finding;
   fileIds?: string[];
   execKind?: string;
   execRef?: string;
@@ -407,8 +391,6 @@ export interface RuleAction {
   playbookMode?: PlaybookMode;
   autoResolve?: AutoResolveMode;
   aiSummary?: boolean;
-  /** 开故障与等级上调时入队一次运维 Agent 诊断任务 */
-  agent?: boolean;
 }
 
 export interface RuleSpec {
@@ -610,10 +592,6 @@ export interface IncidentSettings {
   proposalTtlM?: number;
   verifyWindowM?: number;
   changeLookbackH?: number;
-  agentMaxFindings?: number;
-  agentAutoCooldownM?: number;
-  agentAutoMaxRunning?: number;
-  agentAutoMaxRunningPerBusiness?: number;
   version?: number;
 }
 
@@ -673,8 +651,6 @@ export interface Proposal {
   updateTime?: string;
   canDecide?: boolean;
   execUrl?: string;
-  /** Agent 提出时申请自动通过 */
-  autoEligible?: boolean;
 }
 
 export interface CreateProposalParams {

@@ -60,7 +60,6 @@ import { usePermissions } from '@/services/system/permissions';
 import { formatTime } from '@/utils/format';
 import { useT } from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
-import { AgentPanel } from './Agent';
 import { AlertsPanel } from './Alerts';
 import {
   CommanderModal,
@@ -95,7 +94,6 @@ const TAB_KEYS = [
   'proposals',
   'updates',
   'postmortem',
-  'agent',
 ] as const;
 type TabKey = (typeof TAB_KEYS)[number];
 const REFRESH_MS = 30_000;
@@ -218,26 +216,6 @@ const Overview: React.FC<{
             label: t('pages.incident.field.rootCause'),
             children:
               incident.rootCause || incident.rootCauseCode || t('common.empty'),
-          },
-          {
-            key: 'agent',
-            label: t('pages.incident.field.agentOwner'),
-            children: incident.agentOwner?.id ? (
-              <>
-                <RefName ref={incident.agentOwner} />
-                {incident.agentLeaseUntil && (
-                  <span className={styles.hint}>
-                    {' '}
-                    ·{' '}
-                    {t('pages.incident.field.leaseUntil', {
-                      time: formatTime(incident.agentLeaseUntil),
-                    })}
-                  </span>
-                )}
-              </>
-            ) : (
-              t('common.empty')
-            ),
           },
           {
             key: 'merged',
@@ -726,13 +704,6 @@ const IncidentDetail: React.FC = () => {
           )}
           {tab === 'postmortem' && (
             <PostmortemPanel
-              incident={incident}
-              refreshKey={refreshKey}
-              onChanged={refresh}
-            />
-          )}
-          {tab === 'agent' && (
-            <AgentPanel
               incident={incident}
               refreshKey={refreshKey}
               onChanged={refresh}

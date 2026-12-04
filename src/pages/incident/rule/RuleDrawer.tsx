@@ -79,7 +79,6 @@ const toValues = (rule?: IncidentRule | null): FormValues =>
           playbookMode: 1,
           autoResolve: 0,
           aiSummary: true,
-          agent: false,
         },
       };
 
@@ -529,12 +528,6 @@ export const RuleDrawer: React.FC<{
         label={t('pages.incident.rule.aiSummary')}
         colProps={HALF}
         extra={t('pages.incident.rule.aiSummaryHint')}
-      />
-      <ProFormSwitch
-        name={['action', 'agent']}
-        label={t('pages.incident.rule.agent')}
-        colProps={HALF}
-        extra={t('pages.incident.rule.agentHint')}
       />
 
       {test.result && (
