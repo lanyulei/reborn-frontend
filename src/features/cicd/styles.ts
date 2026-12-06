@@ -95,10 +95,16 @@ export const useCicdStyles = createStyles(({ token, css }) => ({
   `,
   historyCell: css`
     display: inline-block;
-    width: 8px;
-    height: 18px;
-    border-radius: 2px;
+    width: 6px;
+    height: 16px;
+    border-radius: 3px;
+    opacity: 0.85;
     cursor: pointer;
+    transition: opacity ${token.motionDurationMid}, transform ${token.motionDurationMid};
+    &:hover {
+      opacity: 1;
+      transform: scaleY(1.2);
+    }
   `,
   /** 环境泳道：横向排列的环境卡 */
   lanes: css`
