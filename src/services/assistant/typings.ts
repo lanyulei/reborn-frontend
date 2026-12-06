@@ -32,6 +32,7 @@ export interface AssistantToolCall {
   error?: string;
   /** int64 字符串 */
   durationMs?: string;
+  intent?: string;
   write?: boolean;
   createTime?: string;
 }
@@ -57,6 +58,14 @@ export interface AssistantToolEvent {
   output?: unknown;
   error?: string;
   durationMs?: number;
+  /** 写操作的执行说明（挂起确认时给审批人看） */
+  intent?: string;
+}
+
+/** 计划清单的一步 */
+export interface AssistantPlanStep {
+  title: string;
+  status: 'todo' | 'doing' | 'done' | 'skipped';
 }
 
 /** 轮次结束状态 */
@@ -73,7 +82,11 @@ export type AssistantEvent =
       type: 'tool_call' | 'tool_result' | 'tool_confirm_required';
       data: AssistantToolEvent;
     }
-  | { type: 'done'; data: { status: AssistantDoneStatus } }
+  | { type: 'plan'; data: { steps: AssistantPlanStep[] } }
+  | {
+      type: 'done';
+      data: { status: AssistantDoneStatus; turnId?: string };
+    }
   | { type: 'error'; data: { reason: string; message: string } };
 
 /** 页内助手上下文：用户正在查看的对象（知识文档 / 故障） */

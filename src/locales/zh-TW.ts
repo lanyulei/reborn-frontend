@@ -1,3 +1,8 @@
+import agent from './zh-TW/agent';
+import cicd from './zh-TW/cicd';
+import cicdInsight from './zh-TW/cicdInsight';
+import cicdPolicy from './zh-TW/cicdPolicy';
+import cicdTrain from './zh-TW/cicdTrain';
 import cmdb from './zh-TW/cmdb';
 import common from './zh-TW/common';
 import component from './zh-TW/component';
@@ -42,8 +47,13 @@ export default {
   ...enumMessages,
   ...system,
   ...plugin,
+  ...agent,
   ...notify,
   ...cmdb,
+  ...cicd,
+  ...cicdPolicy,
+  ...cicdTrain,
+  ...cicdInsight,
   ...oncall,
   ...monitor,
   ...job,

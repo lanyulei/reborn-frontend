@@ -47,6 +47,18 @@ export type MenuPermissionCode =
   | 'job.trigger'
   | 'job.policy'
   | 'job.stats'
+  | 'cicd.workbench'
+  | 'cicd.app'
+  | 'cicd.pipeline'
+  | 'cicd.run'
+  | 'cicd.release'
+  | 'cicd.stats'
+  | 'cicd.project'
+  | 'cicd.integration'
+  | 'cicd.runner'
+  | 'cicd.overview'
+  | 'cicd.policy'
+  | 'cicd.template'
   | 'k8s.cluster'
   | 'k8s.workload'
   | 'k8s.config'
@@ -80,10 +92,31 @@ export type MenuPermissionCode =
   | 'notify.event'
   | 'notify.dispatch'
   | 'notify.delivery_log'
-  | 'notify.dlq';
+  | 'notify.dlq'
+  | 'agent.skill'
+  | 'agent.mcp'
+  | 'agent.agent'
+  | 'agent.run'
+  | 'agent.memory'
+  | 'agent.insight';
 
 /** 元素权限码：页面内具体操作（按钮/接口级） */
 export type ElementPermissionCode =
+  | 'agent.skill.create'
+  | 'agent.skill.edit'
+  | 'agent.skill.delete'
+  | 'agent.skill.distill'
+  | 'agent.mcp.create'
+  | 'agent.mcp.edit'
+  | 'agent.mcp.delete'
+  | 'agent.agent.create'
+  | 'agent.agent.edit'
+  | 'agent.agent.delete'
+  | 'agent.run.start'
+  | 'agent.run.decide'
+  | 'agent.run.cancel'
+  | 'agent.memory.review'
+  | 'agent.memory.delete'
   | 'knowledge.write'
   | 'knowledge.review'
   | 'knowledge.archive'
@@ -278,6 +311,43 @@ export type ElementPermissionCode =
   | 'k8s.change.bypass'
   | 'k8s.inspection.run'
   | 'k8s.kubeconfig.issue'
+  | 'cicd.app.create'
+  | 'cicd.app.edit'
+  | 'cicd.app.delete'
+  | 'cicd.app.release'
+  | 'cicd.app.lock'
+  | 'cicd.pipeline.create'
+  | 'cicd.pipeline.edit'
+  | 'cicd.pipeline.delete'
+  | 'cicd.pipeline.run'
+  | 'cicd.pipeline.token'
+  | 'cicd.run.cancel'
+  | 'cicd.run.rerun'
+  | 'cicd.release.cancel'
+  | 'cicd.release.train'
+  | 'cicd.release.resume'
+  | 'cicd.project.create'
+  | 'cicd.project.edit'
+  | 'cicd.project.delete'
+  | 'cicd.project.env'
+  | 'cicd.project.credential'
+  | 'cicd.project.scope'
+  | 'cicd.integration.scm'
+  | 'cicd.integration.registry'
+  | 'cicd.integration.credential'
+  | 'cicd.integration.webhook'
+  | 'cicd.runner.create'
+  | 'cicd.runner.edit'
+  | 'cicd.runner.token'
+  | 'cicd.runner.delete'
+  | 'cicd.overview.maintenance'
+  | 'cicd.pipeline.fork_approve'
+  | 'cicd.policy.edit'
+  | 'cicd.policy.exempt'
+  | 'cicd.template.edit'
+  | 'cicd.overview.features'
+  | 'cicd.pipeline.generate'
+  | 'cicd.run.explain'
   | 'k8s.config.create'
   | 'k8s.config.edit'
   | 'k8s.config.delete'
@@ -373,6 +443,18 @@ export const MENU_PERMISSIONS: MenuPermissionDef[] = [
   { code: 'job.trigger', labelKey: 'menu.job.trigger', parentKey: 'menu.job' },
   { code: 'job.policy', labelKey: 'menu.job.policy', parentKey: 'menu.job' },
   { code: 'job.stats', labelKey: 'menu.job.stats', parentKey: 'menu.job' },
+  { code: 'cicd.workbench', labelKey: 'menu.cicd.workbench', parentKey: 'menu.cicd' },
+  { code: 'cicd.app', labelKey: 'menu.cicd.app', parentKey: 'menu.cicd' },
+  { code: 'cicd.pipeline', labelKey: 'menu.cicd.pipeline', parentKey: 'menu.cicd' },
+  { code: 'cicd.run', labelKey: 'menu.cicd.run', parentKey: 'menu.cicd' },
+  { code: 'cicd.release', labelKey: 'menu.cicd.release', parentKey: 'menu.cicd' },
+  { code: 'cicd.stats', labelKey: 'menu.cicd.stats', parentKey: 'menu.cicd' },
+  { code: 'cicd.project', labelKey: 'menu.cicd.project', parentKey: 'menu.cicd' },
+  { code: 'cicd.integration', labelKey: 'menu.cicd.integration', parentKey: 'menu.cicd' },
+  { code: 'cicd.runner', labelKey: 'menu.cicd.runner', parentKey: 'menu.cicd' },
+  { code: 'cicd.overview', labelKey: 'menu.cicd.overview', parentKey: 'menu.cicd' },
+  { code: 'cicd.policy', labelKey: 'menu.cicd.policy', parentKey: 'menu.cicd' },
+  { code: 'cicd.template', labelKey: 'menu.cicd.template', parentKey: 'menu.cicd' },
   { code: 'k8s.overview', labelKey: 'menu.k8s.overview', parentKey: 'menu.k8s' },
   { code: 'k8s.cluster', labelKey: 'menu.k8s.cluster', parentKey: 'menu.k8s' },
   { code: 'k8s.workload', labelKey: 'menu.k8s.workloads', parentKey: 'menu.k8s' },
@@ -384,6 +466,12 @@ export const MENU_PERMISSIONS: MenuPermissionDef[] = [
   { code: 'k8s.kubeconfig', labelKey: 'menu.k8s.kubeconfig', parentKey: 'menu.k8s' },
   { code: 'k8s.change', labelKey: 'menu.k8s.change', parentKey: 'menu.k8s' },
   { code: 'k8s.audit', labelKey: 'menu.k8s.audit', parentKey: 'menu.k8s' },
+  { code: 'agent.agent', labelKey: 'menu.agent.definition', parentKey: 'menu.agent' },
+  { code: 'agent.run', labelKey: 'menu.agent.run', parentKey: 'menu.agent' },
+  { code: 'agent.skill', labelKey: 'menu.agent.skill', parentKey: 'menu.agent' },
+  { code: 'agent.mcp', labelKey: 'menu.agent.mcp', parentKey: 'menu.agent' },
+  { code: 'agent.memory', labelKey: 'menu.agent.memory', parentKey: 'menu.agent' },
+  { code: 'agent.insight', labelKey: 'menu.agent.insight', parentKey: 'menu.agent' },
 ];
 
 /** 全量元素权限目录 */
@@ -573,6 +661,43 @@ export const ELEMENT_PERMISSIONS: ElementPermissionDef[] = [
   { code: 'k8s.workload.scale', labelKey: 'permission.k8s.workload.scale', parentCode: 'k8s.workload' },
   { code: 'k8s.workload.restart', labelKey: 'permission.k8s.workload.restart', parentCode: 'k8s.workload' },
   { code: 'k8s.workload.rollback', labelKey: 'permission.k8s.workload.rollback', parentCode: 'k8s.workload' },
+  { code: 'cicd.app.create', labelKey: 'permission.cicd.app.create', parentCode: 'cicd.app' },
+  { code: 'cicd.app.edit', labelKey: 'permission.cicd.app.edit', parentCode: 'cicd.app' },
+  { code: 'cicd.app.delete', labelKey: 'permission.cicd.app.delete', parentCode: 'cicd.app' },
+  { code: 'cicd.app.release', labelKey: 'permission.cicd.app.release', parentCode: 'cicd.app' },
+  { code: 'cicd.app.lock', labelKey: 'permission.cicd.app.lock', parentCode: 'cicd.app' },
+  { code: 'cicd.pipeline.create', labelKey: 'permission.cicd.pipeline.create', parentCode: 'cicd.pipeline' },
+  { code: 'cicd.pipeline.edit', labelKey: 'permission.cicd.pipeline.edit', parentCode: 'cicd.pipeline' },
+  { code: 'cicd.pipeline.delete', labelKey: 'permission.cicd.pipeline.delete', parentCode: 'cicd.pipeline' },
+  { code: 'cicd.pipeline.run', labelKey: 'permission.cicd.pipeline.run', parentCode: 'cicd.pipeline' },
+  { code: 'cicd.pipeline.token', labelKey: 'permission.cicd.pipeline.token', parentCode: 'cicd.pipeline' },
+  { code: 'cicd.run.cancel', labelKey: 'permission.cicd.run.cancel', parentCode: 'cicd.run' },
+  { code: 'cicd.run.rerun', labelKey: 'permission.cicd.run.rerun', parentCode: 'cicd.run' },
+  { code: 'cicd.release.cancel', labelKey: 'permission.cicd.release.cancel', parentCode: 'cicd.release' },
+  { code: 'cicd.release.train', labelKey: 'permission.cicd.release.train', parentCode: 'cicd.release' },
+  { code: 'cicd.release.resume', labelKey: 'permission.cicd.release.resume', parentCode: 'cicd.release' },
+  { code: 'cicd.project.create', labelKey: 'permission.cicd.project.create', parentCode: 'cicd.project' },
+  { code: 'cicd.project.edit', labelKey: 'permission.cicd.project.edit', parentCode: 'cicd.project' },
+  { code: 'cicd.project.delete', labelKey: 'permission.cicd.project.delete', parentCode: 'cicd.project' },
+  { code: 'cicd.project.env', labelKey: 'permission.cicd.project.env', parentCode: 'cicd.project' },
+  { code: 'cicd.project.credential', labelKey: 'permission.cicd.project.credential', parentCode: 'cicd.project' },
+  { code: 'cicd.project.scope', labelKey: 'permission.cicd.project.scope', parentCode: 'cicd.project' },
+  { code: 'cicd.integration.scm', labelKey: 'permission.cicd.integration.scm', parentCode: 'cicd.integration' },
+  { code: 'cicd.integration.registry', labelKey: 'permission.cicd.integration.registry', parentCode: 'cicd.integration' },
+  { code: 'cicd.integration.credential', labelKey: 'permission.cicd.integration.credential', parentCode: 'cicd.integration' },
+  { code: 'cicd.integration.webhook', labelKey: 'permission.cicd.integration.webhook', parentCode: 'cicd.integration' },
+  { code: 'cicd.runner.create', labelKey: 'permission.cicd.runner.create', parentCode: 'cicd.runner' },
+  { code: 'cicd.runner.edit', labelKey: 'permission.cicd.runner.edit', parentCode: 'cicd.runner' },
+  { code: 'cicd.runner.token', labelKey: 'permission.cicd.runner.token', parentCode: 'cicd.runner' },
+  { code: 'cicd.runner.delete', labelKey: 'permission.cicd.runner.delete', parentCode: 'cicd.runner' },
+  { code: 'cicd.overview.maintenance', labelKey: 'permission.cicd.overview.maintenance', parentCode: 'cicd.overview' },
+  { code: 'cicd.pipeline.fork_approve', labelKey: 'permission.cicd.pipeline.fork_approve', parentCode: 'cicd.pipeline' },
+  { code: 'cicd.policy.edit', labelKey: 'permission.cicd.policy.edit', parentCode: 'cicd.policy' },
+  { code: 'cicd.policy.exempt', labelKey: 'permission.cicd.policy.exempt', parentCode: 'cicd.policy' },
+  { code: 'cicd.template.edit', labelKey: 'permission.cicd.template.edit', parentCode: 'cicd.template' },
+  { code: 'cicd.overview.features', labelKey: 'permission.cicd.overview.features', parentCode: 'cicd.overview' },
+  { code: 'cicd.pipeline.generate', labelKey: 'permission.cicd.pipeline.generate', parentCode: 'cicd.pipeline' },
+  { code: 'cicd.run.explain', labelKey: 'permission.cicd.run.explain', parentCode: 'cicd.run' },
   { code: 'k8s.workload.log', labelKey: 'permission.k8s.workload.log', parentCode: 'k8s.workload' },
   { code: 'k8s.workload.exec', labelKey: 'permission.k8s.workload.exec', parentCode: 'k8s.workload' },
   { code: 'k8s.workload.debug', labelKey: 'permission.k8s.workload.debug', parentCode: 'k8s.workload' },
@@ -593,6 +718,21 @@ export const ELEMENT_PERMISSIONS: ElementPermissionDef[] = [
   { code: 'k8s.app.install', labelKey: 'permission.k8s.app.install', parentCode: 'k8s.app' },
   { code: 'k8s.app.upgrade', labelKey: 'permission.k8s.app.upgrade', parentCode: 'k8s.app' },
   { code: 'k8s.app.uninstall', labelKey: 'permission.k8s.app.uninstall', parentCode: 'k8s.app' },
+  { code: 'agent.agent.create', labelKey: 'permission.agent.agent.create', parentCode: 'agent.agent' },
+  { code: 'agent.agent.edit', labelKey: 'permission.agent.agent.edit', parentCode: 'agent.agent' },
+  { code: 'agent.agent.delete', labelKey: 'permission.agent.agent.delete', parentCode: 'agent.agent' },
+  { code: 'agent.run.start', labelKey: 'permission.agent.run.start', parentCode: 'agent.run' },
+  { code: 'agent.run.decide', labelKey: 'permission.agent.run.decide', parentCode: 'agent.run' },
+  { code: 'agent.run.cancel', labelKey: 'permission.agent.run.cancel', parentCode: 'agent.run' },
+  { code: 'agent.skill.create', labelKey: 'permission.agent.skill.create', parentCode: 'agent.skill' },
+  { code: 'agent.skill.edit', labelKey: 'permission.agent.skill.edit', parentCode: 'agent.skill' },
+  { code: 'agent.skill.delete', labelKey: 'permission.agent.skill.delete', parentCode: 'agent.skill' },
+  { code: 'agent.skill.distill', labelKey: 'permission.agent.skill.distill', parentCode: 'agent.skill' },
+  { code: 'agent.mcp.create', labelKey: 'permission.agent.mcp.create', parentCode: 'agent.mcp' },
+  { code: 'agent.mcp.edit', labelKey: 'permission.agent.mcp.edit', parentCode: 'agent.mcp' },
+  { code: 'agent.mcp.delete', labelKey: 'permission.agent.mcp.delete', parentCode: 'agent.mcp' },
+  { code: 'agent.memory.review', labelKey: 'permission.agent.memory.review', parentCode: 'agent.memory' },
+  { code: 'agent.memory.delete', labelKey: 'permission.agent.memory.delete', parentCode: 'agent.memory' },
 ];
 
 /** 全量合法权限码集合（菜单码 + 元素码，保存授权时过滤勾选值） */

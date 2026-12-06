@@ -730,6 +730,195 @@ export default [
     ],
   },
   {
+    // 持续交付：工作台 / 应用 / 流水线 / 运行记录 / 发布记录 / 交付统计 / 交付集成 / 交付管理（项目 / 执行节点 / 总览等，菜单分组）；
+    // 应用 / 流水线 / 运行 / 发布 / 项目详情隐藏于菜单
+    path: '/cicd',
+    name: 'cicd',
+    icon: 'rocket',
+    access: 'canCicd',
+    routes: [
+      {
+        // 按权限落到第一个可访问的子页（见 src/pages/cicd/index.tsx）
+        path: '/cicd',
+        hideInMenu: true,
+        component: './cicd',
+      },
+      {
+        path: '/cicd/workbench',
+        name: 'workbench',
+        component: './cicd/workbench',
+        access: 'canCicdWorkbench',
+      },
+      {
+        path: '/cicd/app',
+        name: 'app',
+        component: './cicd/app',
+        access: 'canCicdApp',
+      },
+      {
+        path: '/cicd/app/:id',
+        name: 'app-detail',
+        hideInMenu: true,
+        parentKeys: ['/cicd/app'],
+        component: './cicd/app/detail',
+        access: 'canCicdApp',
+      },
+      {
+        path: '/cicd/pipeline',
+        name: 'pipeline',
+        component: './cicd/pipeline',
+        access: 'canCicdPipeline',
+      },
+      {
+        path: '/cicd/pipeline/:id',
+        name: 'pipeline-detail',
+        hideInMenu: true,
+        parentKeys: ['/cicd/pipeline'],
+        component: './cicd/pipeline/detail',
+        access: 'canCicdPipeline',
+      },
+      {
+        path: '/cicd/run',
+        name: 'run',
+        component: './cicd/run',
+        access: 'canCicdRun',
+      },
+      {
+        // 运行详情：有任一持续交付菜单即可打开（沿用上级的 canCicd），能看到什么由接口权限判定
+        path: '/cicd/run/:id',
+        name: 'run-detail',
+        hideInMenu: true,
+        parentKeys: ['/cicd/run'],
+        component: './cicd/run/detail',
+      },
+      {
+        path: '/cicd/release',
+        name: 'release',
+        component: './cicd/release',
+        access: 'canCicdRelease',
+      },
+      {
+        path: '/cicd/release/:id',
+        name: 'release-detail',
+        hideInMenu: true,
+        parentKeys: ['/cicd/release'],
+        component: './cicd/release/detail',
+      },
+      {
+        path: '/cicd/stats',
+        name: 'stats',
+        component: './cicd/stats',
+        access: 'canCicdStats',
+      },
+      {
+        // 交付集成：独立菜单项（代码源 / 镜像仓库 / 全局凭据 / webhook 投递）
+        path: '/cicd/integration',
+        name: 'integration',
+        component: './cicd/integration',
+        access: 'canCicdIntegration',
+      },
+      {
+        // 交付管理：项目 / 执行节点 / 总览 / 策略 / 模板（菜单分组，页头页签切换）
+        path: '/cicd/admin',
+        name: 'admin',
+        component: './cicd/group',
+        access: 'canCicdAdmin',
+      },
+      {
+        path: '/cicd/project',
+        name: 'project',
+        hideInMenu: true,
+        parentKeys: ['/cicd/admin'],
+        component: './cicd/project',
+        access: 'canCicdProject',
+      },
+      {
+        path: '/cicd/project/:id',
+        name: 'project-detail',
+        hideInMenu: true,
+        parentKeys: ['/cicd/admin'],
+        component: './cicd/project/detail',
+        access: 'canCicdProject',
+      },
+      {
+        path: '/cicd/runner',
+        name: 'runner',
+        hideInMenu: true,
+        parentKeys: ['/cicd/admin'],
+        component: './cicd/runner',
+        access: 'canCicdRunner',
+      },
+      {
+        path: '/cicd/overview',
+        name: 'overview',
+        hideInMenu: true,
+        parentKeys: ['/cicd/admin'],
+        component: './cicd/overview',
+        access: 'canCicdOverview',
+      },
+      {
+        path: '/cicd/policy',
+        name: 'policy',
+        hideInMenu: true,
+        parentKeys: ['/cicd/admin'],
+        component: './cicd/policy',
+        access: 'canCicdPolicy',
+      },
+      {
+        path: '/cicd/policy/:id',
+        name: 'policy-detail',
+        hideInMenu: true,
+        parentKeys: ['/cicd/admin'],
+        component: './cicd/policy/detail',
+        access: 'canCicdPolicy',
+      },
+      {
+        path: '/cicd/template',
+        name: 'template',
+        hideInMenu: true,
+        parentKeys: ['/cicd/admin'],
+        component: './cicd/template',
+        access: 'canCicdTemplate',
+      },
+      {
+        path: '/cicd/template/:id',
+        name: 'template-detail',
+        hideInMenu: true,
+        parentKeys: ['/cicd/admin'],
+        component: './cicd/template/detail',
+        access: 'canCicdTemplate',
+      },
+      {
+        // 派生合并请求放行：流水线权限下的隐藏页；详情由通知 / 工作台链接直达（沿用上级的 canCicd）
+        path: '/cicd/fork-request',
+        name: 'fork-request',
+        hideInMenu: true,
+        parentKeys: ['/cicd/pipeline'],
+        component: './cicd/fork',
+        access: 'canCicdPipeline',
+      },
+      {
+        path: '/cicd/fork-request/:id',
+        name: 'fork-request-detail',
+        hideInMenu: true,
+        parentKeys: ['/cicd/pipeline'],
+        component: './cicd/fork/detail',
+      },
+      // P2:policy routes（策略 / 派生放行 / 模板管理）
+      {
+        // 发布单详情：列表是发布记录页的「发布单」页签（/cicd/release?tab=train）；后端通知链接指向这里
+        path: '/cicd/release-train/:id',
+        name: 'release-train-detail',
+        hideInMenu: true,
+        parentKeys: ['/cicd/release'],
+        component: './cicd/train/detail',
+        access: 'canCicdRelease',
+      },
+      // P2:train routes（发布单）
+      // P2:insight routes（总览扩展等）
+    ],
+  },
+  {
     // 故障管理：故障列表（活跃 / 我参与 / 全部 / 候选）、复盘看板、故障统计、故障配置（触发规则 / 预案 /
     // 业务字典 / 接入与 Webhook / 设置，页头页签切换）；详情页隐藏于菜单
     path: '/incident',
@@ -1088,6 +1277,57 @@ export default [
             access: 'canNotifyDlq',
           },
         ],
+      },
+    ],
+  },
+  {
+    // 智能体：Agent 定义（含触发器）、运行记录（写操作裁决）、技能、MCP 服务、记忆复核；置于智能助手之上
+    path: '/agent',
+    name: 'agent',
+    icon: 'experiment',
+    access: 'canAgent',
+    routes: [
+      {
+        // 按权限落到第一个可访问的子页（见 src/pages/agent/index.tsx）
+        path: '/agent',
+        hideInMenu: true,
+        component: './agent',
+      },
+      {
+        path: '/agent/definition',
+        name: 'definition',
+        component: './agent/definition',
+        access: 'canAgentDefinition',
+      },
+      {
+        path: '/agent/run',
+        name: 'run',
+        component: './agent/run',
+        access: 'canAgentRun',
+      },
+      {
+        path: '/agent/skill',
+        name: 'skill',
+        component: './agent/skill',
+        access: 'canAgentSkill',
+      },
+      {
+        path: '/agent/mcp',
+        name: 'mcp',
+        component: './agent/mcp',
+        access: 'canAgentMcp',
+      },
+      {
+        path: '/agent/memory',
+        name: 'memory',
+        component: './agent/memory',
+        access: 'canAgentMemory',
+      },
+      {
+        path: '/agent/insight',
+        name: 'insight',
+        component: './agent/insight',
+        access: 'canAgentInsight',
       },
     ],
   },

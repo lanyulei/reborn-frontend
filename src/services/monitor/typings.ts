@@ -1367,3 +1367,17 @@ export interface EngineStatus {
   ciSyncTime?: string;
   ciCount?: number;
 }
+
+/** 变更标注：时间窗内来自其他模块的变更事件（发布 / 回滚），叠加在告警时间线上 */
+export interface MonitorChangeMark {
+  time?: string;
+  /** release / rollback … */
+  kind?: 'release' | 'rollback' | string;
+  /** 来源模块（cicd …） */
+  source?: string;
+  summary?: string;
+  /** 前端路由 */
+  url?: string;
+  operatorId?: string;
+  operatorName?: string;
+}

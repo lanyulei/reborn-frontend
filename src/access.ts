@@ -32,6 +32,19 @@ export default function access(
   return {
     canAdmin: isAdmin,
     canAssistant: has('assistant'),
+    canAgentSkill: has('agent.skill'),
+    canAgentMcp: has('agent.mcp'),
+    canAgentDefinition: has('agent.agent'),
+    canAgentRun: has('agent.run'),
+    canAgentMemory: has('agent.memory'),
+    canAgentInsight: has('agent.insight'),
+    canAgent:
+      has('agent.skill') ||
+      has('agent.mcp') ||
+      has('agent.agent') ||
+      has('agent.run') ||
+      has('agent.memory') ||
+      has('agent.insight'),
     canKnowledge: has('knowledge') || has('knowledge.admin'),
     canKnowledgeAdmin: has('knowledge.admin'),
     canIncidentList: has('incident.list'),
@@ -159,6 +172,41 @@ export default function access(
       has('job.trigger') ||
       has('job.policy') ||
       has('job.stats'),
+    canCicdWorkbench: has('cicd.workbench'),
+    canCicdApp: has('cicd.app'),
+    canCicdPipeline: has('cicd.pipeline'),
+    canCicdRun: has('cicd.run'),
+    canCicdRelease: has('cicd.release'),
+    canCicdStats: has('cicd.stats'),
+    canCicdProject: has('cicd.project'),
+    canCicdIntegration: has('cicd.integration'),
+    canCicdRunner: has('cicd.runner'),
+    canCicdOverview: has('cicd.overview'),
+    canCicdPolicy: has('cicd.policy'),
+    canCicdTemplate: has('cicd.template'),
+    // P2:policy access
+    // P2:train access
+    // P2:insight access
+    // 交付管理分组入口：组内任一页面可见即可进入（页签再按各页权限过滤）
+    canCicdAdmin:
+      has('cicd.project') ||
+      has('cicd.runner') ||
+      has('cicd.policy') ||
+      has('cicd.template') ||
+      has('cicd.overview'),
+    canCicd:
+      has('cicd.workbench') ||
+      has('cicd.app') ||
+      has('cicd.pipeline') ||
+      has('cicd.run') ||
+      has('cicd.release') ||
+      has('cicd.stats') ||
+      has('cicd.project') ||
+      has('cicd.integration') ||
+      has('cicd.runner') ||
+      has('cicd.policy') ||
+      has('cicd.template') ||
+      has('cicd.overview'),
     canK8sCluster: has('k8s.cluster'),
     canK8sWorkload: has('k8s.workload'),
     canK8sConfig: has('k8s.config'),

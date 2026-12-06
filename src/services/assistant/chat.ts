@@ -4,7 +4,11 @@
  * 用 fetch + x-sdk XStream 解析；令牌由 ensureFreshToken 预刷新，401 跳登录。
  */
 import { XStream } from '@ant-design/x-sdk';
-import { ensureFreshToken, redirectToLogin } from '@/services/system/request';
+import {
+  authRequest,
+  ensureFreshToken,
+  redirectToLogin,
+} from '@/services/system/request';
 import { getAccessToken } from '@/utils/auth';
 import type { AssistantEvent, ChatParams, ConfirmParams } from './typings';
 
@@ -92,4 +96,16 @@ export function streamConfirm(
   options: StreamOptions,
 ): Promise<void> {
   return stream('/api/v1/assistant/confirm', params, options);
+}
+
+/** 对某一轮回复的评价（POST /api/v1/assistant/feedback）。 */
+export async function sendFeedback(params: {
+  turnId: string;
+  score: 1 | -1;
+  note?: string;
+}): Promise<void> {
+  await authRequest<void>('/api/v1/assistant/feedback', {
+    method: 'POST',
+    data: params,
+  });
 }

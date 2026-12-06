@@ -1,6 +1,7 @@
 // src/components/ChatPanel/data.d.ts
 import type {
   AssistantConversation,
+  AssistantPlanStep,
   AssistantToolStatus,
 } from '@/services/assistant/typings';
 
@@ -27,6 +28,8 @@ export interface ChatStep {
   output?: unknown;
   error?: string;
   durationMs?: number;
+  /** 写操作的执行说明 */
+  intent?: string;
 }
 
 export interface UserChatMessage {
@@ -47,6 +50,12 @@ export interface AssistantChatMessage {
   streaming: boolean;
   /** 流内错误文案 */
   error?: string;
+  /** 模型维护的计划清单 */
+  plan?: AssistantPlanStep[];
+  /** 轮次度量标识（提交反馈用） */
+  turnId?: string;
+  /** 已提交的反馈：1 有帮助 / -1 没帮助 */
+  feedback?: 1 | -1;
 }
 
 export type ChatMessage = UserChatMessage | AssistantChatMessage;

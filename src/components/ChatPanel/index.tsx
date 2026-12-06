@@ -37,12 +37,14 @@ import type {
   AssistantToolStatus,
   ChatContext,
 } from '@/services/assistant/typings';
+import { downloadEvalCase } from '@/utils/evalCase';
 import { type Translate, useT } from '@/utils/i18n';
 import type {
   AssistantChatMessage,
   ChatMessage,
   ChatStep,
   ConversationGroup,
+  UserChatMessage,
 } from './data';
 import MessageActions from './MessageActions';
 import QuickPrompts from './QuickPrompts';
@@ -257,14 +259,36 @@ const AssistantHeader: React.FC<{
       })),
     [msg.steps, t],
   );
+  const plan = msg.plan && msg.plan.length > 0 ? msg.plan : undefined;
   // 思考过程：回复进行中展开，回答结束后自动收起；用户仍可手动展开/收起。
   const [thinkExpanded, setThinkExpanded] = useState(msg.streaming);
   useEffect(() => {
     setThinkExpanded(msg.streaming);
   }, [msg.streaming]);
-  if (!msg.reasoning && items.length === 0) return null;
+  if (!msg.reasoning && items.length === 0 && !plan) return null;
   return (
     <Space vertical size="small" style={{ width: '100%' }}>
+      {plan && (
+        <Card size="small" title={t('component.chat.plan')}>
+          <Space vertical size={2}>
+            {plan.map((step) => (
+              <Typography.Text
+                key={`${step.status}:${step.title}`}
+                delete={step.status === 'skipped'}
+                type={step.status === 'done' ? 'secondary' : undefined}
+                strong={step.status === 'doing'}
+              >
+                {step.status === 'done'
+                  ? '✓ '
+                  : step.status === 'doing'
+                    ? '▶ '
+                    : '○ '}
+                {step.title}
+              </Typography.Text>
+            ))}
+          </Space>
+        </Card>
+      )}
       {msg.reasoning && (
         <Think
           title={t('component.chat.thinking')}
@@ -409,6 +433,14 @@ const ChatPanel: React.FC<{
               <Typography.Text type="secondary">
                 {t('component.chat.confirm.title')}
               </Typography.Text>
+              {pendingStep.intent && (
+                <Alert
+                  type="info"
+                  showIcon
+                  title={t('component.chat.confirm.intent')}
+                  description={pendingStep.intent}
+                />
+              )}
               <JsonView value={pendingStep.input} maxHeight={160} />
               <Space>
                 <Button
@@ -445,7 +477,33 @@ const ChatPanel: React.FC<{
       } else if (confirmCard) {
         item.footer = confirmCard;
       } else if (msg.content && !msg.streaming) {
-        item.footer = <MessageActions text={msg.content} />;
+        // 导出评测用例：这一轮的提问是它前面最近的一条用户消息
+        const index = chat.messages.indexOf(msg);
+        const question = chat.messages
+          .slice(0, index)
+          .reverse()
+          .find((m): m is UserChatMessage => m.role === 'user');
+        item.footer = (
+          <MessageActions
+            text={msg.content}
+            feedback={msg.turnId ? msg.feedback : undefined}
+            onFeedback={
+              msg.turnId
+                ? (score) => void chat.feedback(msg.id, score)
+                : undefined
+            }
+            onExport={
+              question && msg.steps.length > 0
+                ? () =>
+                    downloadEvalCase({
+                      input: question.content,
+                      steps: msg.steps,
+                      source: t('component.chat.exportEval.source'),
+                    })
+                : undefined
+            }
+          />
+        );
       }
       return item;
     };

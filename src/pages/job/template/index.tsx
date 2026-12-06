@@ -266,11 +266,7 @@ const TemplateList: React.FC = () => {
         if (has('job.template.run')) {
           actions.push(
             record.spec.enabled ? (
-              <a
-                key="run"
-                style={{ fontWeight: 600 }}
-                onClick={() => setRunId(record.id)}
-              >
+              <a key="run" onClick={() => setRunId(record.id)}>
                 {t('pages.job.template.run')}
               </a>
             ) : (

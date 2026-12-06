@@ -11,6 +11,7 @@ export default {
   'common.action.submitCreate': '创建',
   'common.action.view': '查看',
   'common.action.back': '返回',
+  'common.action.retry': '重试',
   'common.action.copy': '复制',
   'common.action.copied': '已复制',
   'common.action.copyJson': '复制 JSON',

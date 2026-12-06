@@ -3,7 +3,8 @@
  * AI 摘要、关联资源与影响面、关联工单、触发表达式（可带到即时查询复算）、事件时间线（触发、每次
  * 通知、升级、认领、屏蔽、备注、恢复……）。事件操作（认领 / 转交 / 备注 / 转工单 / 手动关闭）
  * 与「屏蔽」「订阅同类告警」两个快捷入口统一放在吸底操作条（居中，按该事件预填）。
- * 本组件除事件详情外不主动请求任何接口：仅作为通知对象打开的用户别的接口一概调不通。
+ * 本组件除事件详情、变更标注（只在能看规则时取，失败静默）外不主动请求任何接口：仅作为通知对象打开的
+ * 用户别的接口一概调不通。
  */
 import { HistoryOutlined, LineChartOutlined } from '@ant-design/icons';
 import { history, Link, useAccess, useQuery } from '@umijs/max';
@@ -43,6 +44,7 @@ import {
   getAlert,
   isFirstNotifyUndelivered,
 } from '@/services/monitor/alert';
+import { listMonitorChangeMarks } from '@/services/monitor/changeMark';
 import {
   getErrorReason,
   getMonitorErrorMessage,
@@ -146,6 +148,45 @@ export const AlertDetailView: React.FC<{
   })();
   // 事件操作成功（或因状态已变而失败）后重新取详情
   const ops = useAlertOps(() => void load());
+  // 变更标注（发布 / 回滚）：触发前 24 小时到恢复时间（仍在告警中则到现在），并入时间线辅助定位原因；
+  // 仅作为通知对象查看时不取，失败静默为空
+  const marksAlert = result?.detail?.canViewRule
+    ? result.detail.alert
+    : undefined;
+  const marksFrom = marksAlert?.firstFireTime
+    ? dayjs(marksAlert.firstFireTime).subtract(24, 'hour').toISOString()
+    : undefined;
+  const marksTo = marksAlert?.resolveTime;
+  const { data: marks } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: [
+      'monitor',
+      'alert',
+      'change-marks',
+      id,
+      marksFrom ?? '',
+      marksTo ?? '',
+    ],
+    enabled: Boolean(marksFrom),
+    queryFn: async () => {
+      try {
+        return (
+          (
+            await listMonitorChangeMarks(
+              {
+                from: marksFrom ?? '',
+                to: marksTo ?? new Date().toISOString(),
+                limit: 100,
+              },
+              { silent: true },
+            )
+          ).items ?? []
+        );
+      } catch {
+        return [];
+      }
+    },
+  });
 
   if (loading && !detail) {
     return (
@@ -395,7 +436,11 @@ export const AlertDetailView: React.FC<{
               style={{ marginBottom: 16 }}
             />
           )}
-          <AlertTimeline items={timeline} ticket={detail.ticket} />
+          <AlertTimeline
+            items={timeline}
+            ticket={detail.ticket}
+            marks={marks}
+          />
         </>
       ) : (
         // 旧版后端没有事件时间线：退回只有通知记录的时间线

@@ -17,6 +17,7 @@ import type {
   AlertTicket,
   AlertTimelineItem,
   AlertTimelineType,
+  MonitorChangeMark,
   MonitorSeverity,
   NamedRef,
 } from '@/services/monitor/typings';
@@ -282,16 +283,76 @@ export const WorkflowLink: React.FC<{ id: string }> = ({ id }) => {
   );
 };
 
+/** 变更标注的颜色（发布 / 回滚）；其它类型灰色 */
+const MARK_COLOR: Record<string, string> = {
+  release: 'blue',
+  rollback: 'orange',
+};
+const MARK_KINDS = Object.keys(MARK_COLOR);
+
+/** 一条变更标注：类型、来源模块、操作人、摘要与链接 */
+const ChangeMarkBody: React.FC<{ mark: MonitorChangeMark }> = ({ mark }) => {
+  const t = useT();
+  const { styles } = useMonitorStyles();
+  const kind = mark.kind ?? '';
+  return (
+    <>
+      <Flex gap={4} wrap align="center">
+        <Tag
+          color={MARK_COLOR[kind] ?? 'default'}
+          style={{ marginInlineEnd: 0 }}
+        >
+          {MARK_KINDS.includes(kind)
+            ? t(`pages.monitor.alert.changeMark.${kind}`)
+            : kind || t('common.empty')}
+        </Tag>
+        {mark.source && <Tag style={{ marginInlineEnd: 0 }}>{mark.source}</Tag>}
+        {mark.operatorName && <span>{mark.operatorName}</span>}
+      </Flex>
+      <div style={{ wordBreak: 'break-word' }}>
+        {mark.summary}
+        {mark.url && (
+          <Link to={mark.url} style={{ marginInlineStart: 8 }}>
+            {t('pages.monitor.alert.changeMark.view')}
+          </Link>
+        )}
+      </div>
+      <div className={styles.hint}>{formatTime(mark.time)}</div>
+    </>
+  );
+};
+
+const timeOf = (value?: string): number => Date.parse(value ?? '') || 0;
+
 export const AlertTimeline: React.FC<{
   items: readonly AlertTimelineItem[];
   /** 详情返回的关联工单：时间线里的工单编号据此决定是否给链接 */
   ticket?: AlertTicket | null;
-}> = ({ items, ticket }) => {
+  /** 时间窗内的变更标注（发布 / 回滚），按时间并入 */
+  marks?: readonly MonitorChangeMark[];
+}> = ({ items, ticket, marks }) => {
   const t = useT();
   const { styles } = useMonitorStyles();
+  // 事件条目已按时间升序；变更标注按时间插入（相同时间保持原有先后）
+  const entries = [
+    ...items.map((item) => ({ key: item.id, time: timeOf(item.time), item })),
+    ...(marks ?? []).map((mark, index) => ({
+      key: `mark-${index}`,
+      time: timeOf(mark.time),
+      mark,
+    })),
+  ].sort((a, b) => a.time - b.time);
   return (
     <Timeline
-      items={items.map((item) => {
+      items={entries.map((entry) => {
+        if ('mark' in entry) {
+          return {
+            key: entry.key,
+            color: MARK_COLOR[entry.mark.kind ?? ''] ?? 'gray',
+            content: <ChangeMarkBody mark={entry.mark} />,
+          };
+        }
+        const { item } = entry;
         if (item.type === 'notification' && item.notifyLog) {
           return {
             key: item.id,

@@ -11,6 +11,7 @@ export default {
   'common.action.submitCreate': 'Create',
   'common.action.view': 'View',
   'common.action.back': 'Back',
+  'common.action.retry': 'Retry',
   'common.action.copy': 'Copy',
   'common.action.copied': 'Copied',
   'common.action.copyJson': 'Copy JSON',

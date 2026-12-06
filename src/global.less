@@ -176,3 +176,13 @@ body .ant-card .ant-card-body {
 .ant-pro-query-filter.ant-pro-query-filter {
   padding: 16px 24px;
 }
+
+// 列表里的数据一律用常规字重：单元格及其内部的文字（名称链接、<strong>、Typography strong、各页自带的加粗类）都不加粗，
+// 主次靠颜色与字号区分。只管数据行；表头、展开行内容（表单 / 详情）不受影响。行内样式写死的字重不在此列，页面里不要这样写。
+.ant-table-wrapper .ant-table-tbody > tr:not(.ant-table-expanded-row) > td.ant-table-cell {
+  font-weight: normal;
+
+  & * {
+    font-weight: normal;
+  }
+}

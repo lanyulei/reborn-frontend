@@ -1,3 +1,8 @@
+import agent from './en-US/agent';
+import cicd from './en-US/cicd';
+import cicdInsight from './en-US/cicdInsight';
+import cicdPolicy from './en-US/cicdPolicy';
+import cicdTrain from './en-US/cicdTrain';
 import cmdb from './en-US/cmdb';
 import common from './en-US/common';
 import component from './en-US/component';
@@ -42,8 +47,13 @@ export default {
   ...enumMessages,
   ...system,
   ...plugin,
+  ...agent,
   ...notify,
   ...cmdb,
+  ...cicd,
+  ...cicdPolicy,
+  ...cicdTrain,
+  ...cicdInsight,
   ...oncall,
   ...monitor,
   ...job,

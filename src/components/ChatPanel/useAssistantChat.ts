@@ -8,6 +8,7 @@ import dayjs from 'dayjs';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AssistantRequestError,
+  sendFeedback,
   streamChat,
   streamConfirm,
 } from '@/services/assistant/chat';
@@ -79,6 +80,7 @@ const toStep = (event: AssistantToolEvent): ChatStep => ({
   output: event.output,
   error: event.error,
   durationMs: event.durationMs,
+  intent: event.intent,
 });
 
 /** 历史消息 → 本地消息形态（工具步骤从审计记录还原） */
@@ -311,10 +313,14 @@ export const useAssistantChat = () => {
             }));
             break;
           }
+          case 'plan':
+            apply((m) => ({ ...m, plan: event.data.steps }));
+            break;
           case 'done':
             apply((m) => ({
               ...m,
               streaming: false,
+              turnId: event.data.turnId ?? m.turnId,
               pendingConfirm:
                 event.data.status === 'awaiting_confirmation'
                   ? m.pendingConfirm
@@ -411,6 +417,16 @@ export const useAssistantChat = () => {
     [isRequesting, patchAssistant, runStream],
   );
 
+  const feedback = useCallback(
+    async (messageId: string, score: 1 | -1) => {
+      const msg = messages.find((m) => m.id === messageId);
+      if (msg?.role !== 'assistant' || !msg.turnId) return;
+      await sendFeedback({ turnId: msg.turnId, score });
+      patchAssistant(messageId, (m) => ({ ...m, feedback: score }));
+    },
+    [messages, patchAssistant],
+  );
+
   const pending = useMemo(() => {
     const last = messages.at(-1);
     if (last?.role !== 'assistant' || !last.pendingConfirm) {
@@ -429,6 +445,7 @@ export const useAssistantChat = () => {
     pending,
     send,
     confirm,
+    feedback,
     stop,
     newChat,
     select,
