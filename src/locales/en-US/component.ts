@@ -500,4 +500,24 @@ export default {
   'component.flow.node.start': 'Start',
   'component.flow.node.end': 'End',
   'component.flow.separator': ', ',
+
+  // Shared terminal component (@/components/Terminal)
+  'component.terminal.state.connecting': 'Connecting',
+  'component.terminal.state.open': 'Connected',
+  'component.terminal.state.resuming': 'Reconnecting',
+  'component.terminal.state.closed': 'Ended',
+  'component.terminal.resuming': 'Connection lost, resuming the session…',
+  'component.terminal.resumed': 'Session resumed',
+  'component.terminal.lost': 'Session disconnected and could not be resumed',
+  'component.terminal.disconnected': 'Connection lost',
+  'component.terminal.closed': 'Session ended',
+  'component.terminal.end.clientClose': 'closed by client',
+  'component.terminal.end.idleTimeout': 'idle timeout',
+  'component.terminal.end.maxDuration': 'maximum duration reached',
+  'component.terminal.end.detachTimeout':
+    'not resumed in time after disconnect',
+  'component.terminal.end.containerExit': 'container or shell exited',
+  'component.terminal.end.shutdown': 'service restarting',
+  'component.terminal.end.error': 'error',
+  'component.terminal.end.workspaceGone': 'workspace is gone',
 };

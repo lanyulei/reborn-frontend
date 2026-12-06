@@ -100,14 +100,14 @@ const ForkRequestDetailView: React.FC<{ id: string }> = ({ id }) => {
   return (
     <Card variant="outlined">
       <Flex justify="space-between" align="flex-start" gap={16} wrap>
-        <div style={{ minWidth: 0 }}>
+        <div className={styles.headMain}>
           <Space align="center" wrap>
             <Typography.Title level={4} className={styles.headTitle}>
               !{request.mrIid} {request.mrTitle}
             </Typography.Title>
             <ForkStatusTag status={request.status} />
           </Space>
-          <div className={styles.secondary} style={{ marginTop: 8 }}>
+          <div className={styles.secondary}>
             <span className={styles.code}>{request.sourceBranch}</span>
             {' → '}
             <span className={styles.code}>{request.targetBranch}</span>

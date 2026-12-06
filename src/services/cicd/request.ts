@@ -36,9 +36,13 @@ export type CicdErrorReason =
   | 'CICD_RELEASE_CONFLICT'
   | 'CICD_RELEASE_INVALID'
   | 'CICD_RELEASE_FINISHED'
+  | 'CICD_ROLLOUT_STATE'
+  | 'CICD_ROLLOUTS_NOT_INSTALLED'
+  | 'CICD_GITOPS_FORBIDDEN'
   | 'CICD_APPROVAL_UNAVAILABLE'
   | 'CICD_FEATURE_DISABLED'
-  | 'CICD_AI_UNAVAILABLE';
+  | 'CICD_AI_UNAVAILABLE'
+  | 'CICD_DEBUG_UNAVAILABLE';
 
 /** 有固定本地化文案的错误码 → i18n 键 */
 const REASON_TEXT_ID: Partial<Record<CicdErrorReason, string>> = {
@@ -69,9 +73,13 @@ const REASON_TEXT_ID: Partial<Record<CicdErrorReason, string>> = {
   CICD_RELEASE_CONFLICT: 'pages.cicd.error.releaseConflict',
   CICD_RELEASE_INVALID: 'pages.cicd.error.releaseInvalid',
   CICD_RELEASE_FINISHED: 'pages.cicd.error.releaseFinished',
+  CICD_ROLLOUT_STATE: 'pages.cicd.error.rolloutState',
+  CICD_ROLLOUTS_NOT_INSTALLED: 'pages.cicd.error.rolloutsNotInstalled',
+  CICD_GITOPS_FORBIDDEN: 'pages.cicd.error.gitopsForbidden',
   CICD_APPROVAL_UNAVAILABLE: 'pages.cicd.error.approvalUnavailable',
   CICD_FEATURE_DISABLED: 'pages.cicd.error.featureDisabled',
   CICD_AI_UNAVAILABLE: 'pages.cicd.error.aiUnavailable',
+  CICD_DEBUG_UNAVAILABLE: 'pages.cicd.error.debugUnavailable',
 };
 
 /** 文案之后附后端 message 的错误码：具体原因只有后端知道（定义哪一行不合法、锁定人与原因等） */
@@ -79,12 +87,14 @@ const REASONS_WITH_DETAIL: ReadonlySet<CicdErrorReason> = new Set([
   'CICD_PIPELINE_INVALID',
   'CICD_INPUTS_INVALID',
   'CICD_RELEASE_INVALID',
+  'CICD_ROLLOUT_STATE',
   'CICD_ENV_LOCKED',
   'CICD_SCM_UNREACHABLE',
   'CICD_MAINTENANCE',
   'CICD_APPROVAL_UNAVAILABLE',
   'CICD_FORBIDDEN',
   'CICD_AI_UNAVAILABLE',
+  'CICD_DEBUG_UNAVAILABLE',
 ]);
 
 const domain = createDomainRequest({

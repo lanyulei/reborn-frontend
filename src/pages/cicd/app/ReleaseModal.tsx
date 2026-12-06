@@ -24,6 +24,11 @@ import { useMemo, useState } from 'react';
 import { YamlDiff } from '@/components/YamlEditor';
 import { formatTime, shortSha } from '@/features/cicd/format';
 import { RELEASE_KIND_META } from '@/features/cicd/meta';
+import {
+  RolloutPhaseTag,
+  RolloutStrategyTag,
+  rolloutStepText,
+} from '@/features/cicd/rollout';
 import { useCicdStyles } from '@/features/cicd/styles';
 import { EnvClassTag } from '@/features/cicd/tags';
 import { listCicdVersions } from '@/services/cicd/application';
@@ -41,9 +46,24 @@ import type {
   CicdVersion,
   ReleaseKind,
 } from '@/services/cicd/typings';
+import type { CicdGitOpsFilePreview } from '@/services/cicd/typingsRollout';
 import { useEnumText, useT } from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { randomUUID } from '@/utils/uuid';
+
+/** 差异行还原成前后两份文本交给 YamlDiff（与模板版本比较同一做法；"!" 截断说明两边都保留） */
+const diffSides = (
+  lines: CicdGitOpsFilePreview['lines'],
+): { before: string; after: string } => ({
+  before: (lines ?? [])
+    .filter((l) => l.op !== '+')
+    .map((l) => l.text ?? '')
+    .join('\n'),
+  after: (lines ?? [])
+    .filter((l) => l.op !== '-')
+    .map((l) => l.text ?? '')
+    .join('\n'),
+});
 
 export const ReleaseModal: React.FC<{
   appId: string;
@@ -182,8 +202,25 @@ export const ReleaseModal: React.FC<{
       {
         title: t('pages.cicd.release.target.workload'),
         dataIndex: 'workload',
-        render: (v: string) => (
-          <span className={styles.code}>{v || t('common.empty')}</span>
+        render: (v: string, r: CicdReleaseTargetPreview) => (
+          <div>
+            <span className={styles.code}>{v || t('common.empty')}</span>
+            {r.rollout && (
+              <>
+                <Space size={4} style={{ marginTop: 4, display: 'flex' }}>
+                  <RolloutStrategyTag strategy={r.rollout.strategy} />
+                  <RolloutPhaseTag phase={r.rollout.phase} />
+                </Space>
+                {(r.rollout.steps?.length ?? 0) > 0 && (
+                  <div className={styles.cellSub}>
+                    {r.rollout.steps
+                      ?.map((s) => rolloutStepText(t, s))
+                      .join(' → ')}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
         ),
       },
       {
@@ -398,6 +435,49 @@ export const ReleaseModal: React.FC<{
               ),
             }}
           />
+          {(preview.gitopsFiles?.length ?? 0) > 0 && (
+            <Collapse
+              size="small"
+              style={{ marginTop: 12 }}
+              items={preview.gitopsFiles?.map((f, i) => {
+                const sides = diffSides(f.lines);
+                return {
+                  key: `${f.repo}@${f.branch}:${f.path}:${i}`,
+                  label: (
+                    <Space size={8} wrap>
+                      <span className={styles.code}>
+                        {f.repo}@{f.branch}:{f.path}
+                      </span>
+                      {f.error ? (
+                        <Tag color="warning">
+                          {t('pages.cicd.gitops.file.error')}
+                        </Tag>
+                      ) : f.changed ? (
+                        <span className={styles.hint}>
+                          +{f.added ?? 0} −{f.removed ?? 0}
+                        </span>
+                      ) : (
+                        <Tag>{t('pages.cicd.gitops.file.unchanged')}</Tag>
+                      )}
+                    </Space>
+                  ),
+                  children: f.error ? (
+                    <Alert type="warning" showIcon title={f.error} />
+                  ) : f.changed ? (
+                    <YamlDiff
+                      before={sides.before}
+                      after={sides.after}
+                      maxHeight={360}
+                    />
+                  ) : (
+                    <div className={styles.hint}>
+                      {t('pages.cicd.gitops.file.unchanged.hint')}
+                    </div>
+                  ),
+                };
+              })}
+            />
+          )}
           {!preview.locked && preview.promotionOk !== false && (
             <div className={styles.hint} style={{ marginTop: 12 }}>
               <CheckCircleOutlined /> {t('pages.cicd.release.modal.ready')}

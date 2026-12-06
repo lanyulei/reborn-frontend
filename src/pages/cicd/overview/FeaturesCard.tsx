@@ -1,13 +1,15 @@
 /**
- * 总览的功能开关卡：7 个开关（kubernetes 执行器 / 策略 / 调试终端 / 表单清单 / 发布单 / AI / 探针）。
+ * 总览的功能开关卡：kubernetes 执行器 / 策略 / 调试终端 / 表单清单 / 发布单 / AI / 探针，以及 P3 的
+ * 矩阵 / 供应链 / 灰度蓝绿 / GitOps / 自动回滚 / 评论命令 / DORA（这七个悬停有一句话说明）。
  * 关闭前确认（关闭会隐藏入口并拒绝相关操作）；只把改动的键提交给 SetCicdFeatures。开关状态由页面取一次下传。
  */
-import { App, Card, Flex, Skeleton, Switch, Typography } from 'antd';
+import { App, Card, Flex, Skeleton, Switch, Tooltip, Typography } from 'antd';
 import type React from 'react';
 import { useState } from 'react';
 import { setCicdFeatures } from '@/services/cicd/insight';
 import { getCicdErrorMessage } from '@/services/cicd/request';
 import {
+  CICD_FEATURE_DESCRIBED,
   CICD_FEATURE_KEYS,
   type CicdFeatureKey,
   type CicdFeatures,
@@ -78,7 +80,15 @@ export const FeaturesCard: React.FC<{
                   disabled={!canEdit}
                   onChange={(checked) => toggle(key, checked)}
                 />
-                <span>{t(`pages.cicd.features.key.${key}`)}</span>
+                <Tooltip
+                  title={
+                    CICD_FEATURE_DESCRIBED.has(key)
+                      ? t(`pages.cicd.features.desc.${key}`)
+                      : undefined
+                  }
+                >
+                  <span>{t(`pages.cicd.features.key.${key}`)}</span>
+                </Tooltip>
               </Flex>
             ))}
           </Flex>

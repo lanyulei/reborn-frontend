@@ -95,6 +95,10 @@ const KNOWN_ACTIONS = new Set([
   'helm_upgrade',
   'helm_rollback',
   'helm_uninstall',
+  'rollout_promote',
+  'rollout_promote_full',
+  'rollout_abort',
+  'rollout_retry',
 ]);
 const actionText = (t: Translate, action?: string): string =>
   action && KNOWN_ACTIONS.has(action)

@@ -391,7 +391,7 @@ const PolicyDetailView: React.FC<{ id: string }> = ({ id }) => {
     <>
       <Card variant="outlined">
         <Flex justify="space-between" align="flex-start" gap={16} wrap>
-          <div style={{ minWidth: 0 }}>
+          <div className={styles.headMain}>
             <Space align="center" wrap>
               <Typography.Title level={4} className={styles.headTitle}>
                 {policy.spec.name}
@@ -403,9 +403,7 @@ const PolicyDetailView: React.FC<{ id: string }> = ({ id }) => {
               )}
             </Space>
             {policy.spec.description && (
-              <div className={styles.secondary} style={{ marginTop: 8 }}>
-                {policy.spec.description}
-              </div>
+              <div className={styles.secondary}>{policy.spec.description}</div>
             )}
           </div>
           <Space>

@@ -2,6 +2,7 @@ import agent from './zh-TW/agent';
 import cicd from './zh-TW/cicd';
 import cicdInsight from './zh-TW/cicdInsight';
 import cicdPolicy from './zh-TW/cicdPolicy';
+import cicdRollout from './zh-TW/cicdRollout';
 import cicdTrain from './zh-TW/cicdTrain';
 import cmdb from './zh-TW/cmdb';
 import common from './zh-TW/common';
@@ -53,6 +54,7 @@ export default {
   ...cicd,
   ...cicdPolicy,
   ...cicdTrain,
+  ...cicdRollout,
   ...cicdInsight,
   ...oncall,
   ...monitor,

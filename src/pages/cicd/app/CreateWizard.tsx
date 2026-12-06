@@ -173,7 +173,11 @@ export const CreateWizard: React.FC<{
   const registries = useRegistries();
   const has = usePermissions();
   const kindOptions = useOptions(APP_KIND_META, APP_KIND_ORDER);
-  const methodOptions = useOptions(DEPLOY_METHOD_META, DEPLOY_METHOD_ORDER);
+  // GitOps（6）要填配置仓库等一组字段：创建后在环境绑定里配置
+  const methodOptions = useOptions(
+    DEPLOY_METHOD_META,
+    DEPLOY_METHOD_ORDER,
+  ).filter((o) => o.value !== 6);
 
   const [step, setStep] = useState(0);
   const [repoForm] = Form.useForm<RepoValues>();

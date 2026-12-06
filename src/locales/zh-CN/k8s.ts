@@ -625,6 +625,11 @@ export default {
   'pages.k8s.audit.action.helm_upgrade': '升级应用',
   'pages.k8s.audit.action.helm_rollback': '回滚应用',
   'pages.k8s.audit.action.helm_uninstall': '卸载应用',
+  'pages.k8s.audit.action.rollout_promote': '推进灰度',
+  'pages.k8s.audit.action.rollout_promote_full': '全量推进灰度',
+  'pages.k8s.audit.action.rollout_abort': '中止灰度',
+  'pages.k8s.audit.action.rollout_retry': '重试灰度',
+  'pages.k8s.error.rolloutsNotInstalled': '集群没有安装 Argo Rollouts',
   'pages.k8s.quota.delete.title': '确认移除配额 / 限制范围？',
   'pages.k8s.quota.delete.content':
     '将删除该命名空间的 {kinds}，删除后容器组不再受其约束。',

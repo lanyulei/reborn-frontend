@@ -35,6 +35,7 @@ const REASON_TEXT_ID: Record<string, string> = {
   K8S_FILE_TOO_LARGE: 'pages.k8s.error.fileTooLarge',
   K8S_KUBE_TOKEN_LIMIT: 'pages.k8s.error.kubeTokenLimit',
   K8S_INSPECTION_BUSY: 'pages.k8s.error.inspectionBusy',
+  K8S_ROLLOUTS_NOT_INSTALLED: 'pages.k8s.error.rolloutsNotInstalled',
 };
 
 /** 这些错误在后端 message 前加上固定说明（message 是集群返回的原文，对排查有用） */

@@ -227,6 +227,7 @@ export default {
   'pages.cicd.app.column.lastRun': '最近建置',
   'pages.cicd.app.column.kind': '類型',
   'pages.cicd.app.neverBuilt': '尚未建置',
+  'pages.cicd.app.currentVersion': '目前版本',
   'pages.cicd.app.neverReleased': '尚未發布',
   'pages.cicd.app.pendingConfig': '設定未生效',
   'pages.cicd.app.loadFailed': '應用載入失敗',
@@ -399,12 +400,13 @@ export default {
   'pages.cicd.pipeline.stats.title': '近 30 天',
   'pages.cicd.pipeline.stats.summary':
     '{total} 次，成功率 {rate}，中位耗時 {p50}，平均排隊 {queue}',
+  'pages.cicd.pipeline.stats.brief': '{total} 次 · 成功率 {rate}',
   'pages.cicd.pipeline.stats.none': '近 30 天沒有執行',
   'pages.cicd.pipeline.tab.definition': '定義',
   'pages.cicd.pipeline.tab.runs': '執行記錄',
   'pages.cicd.pipeline.graph': '結構',
   'pages.cicd.pipeline.yaml.hint':
-    'YAML 與上方結構圖同源：編輯停頓後自動校驗，通過才能儲存；已建立的執行不受影響',
+    '畫布與 YAML 是同一份定義：編輯停頓後自動校驗，通過才能儲存；已建立的執行不受影響',
   'pages.cicd.pipeline.yaml.discard': '放棄修改',
   'pages.cicd.pipeline.saveBlocked': '定義有誤，請先修正校驗問題',
   'pages.cicd.pipeline.lint.issues': '{n} 個問題',
@@ -425,7 +427,7 @@ export default {
   'pages.cicd.pipeline.editor.canvas': '畫布',
   'pages.cicd.pipeline.editor.yaml': 'YAML',
   'pages.cicd.pipeline.editor.canvasUnavailable':
-    'YAML 含階段模型表達不了的依賴，僅能以 YAML 編輯',
+    '這份定義無法在畫布中編輯，僅能以 YAML 編輯',
   'pages.cicd.pipeline.tab.revisions': '版本歷史',
   'pages.cicd.pipeline.revision.version': '版本',
   'pages.cicd.pipeline.revision.actor': '操作人',
@@ -478,7 +480,24 @@ export default {
   'pages.cicd.editor.trigger.input.required': '必填',
   'pages.cicd.editor.trigger.input.default': '預設值',
   'pages.cicd.editor.trigger.input.options': '選項',
-  'pages.cicd.editor.stage.add': '新增階段',
+  'pages.cicd.editor.source': '觸發',
+  'pages.cicd.editor.stage.new': '新階段',
+  'pages.cicd.editor.stage.insert': '在此插入階段',
+  'pages.cicd.editor.stage.moveLeft': '前移',
+  'pages.cicd.editor.stage.moveRight': '後移',
+  'pages.cicd.editor.job.new': '新的作業',
+  'pages.cicd.editor.job.serial': '串行作業',
+  'pages.cicd.editor.lane.moveUp': '上移',
+  'pages.cicd.editor.lane.moveDown': '下移',
+  'pages.cicd.editor.job.parallel': '並行作業',
+  'pages.cicd.editor.job.stepCount': '{n} 步',
+  'pages.cicd.editor.job.issue.noImage': '還沒有填寫映像',
+  'pages.cicd.editor.job.issue.noSteps': '還沒有步驟',
+  'pages.cicd.editor.job.issue.missing': '未填寫：{fields}',
+  'pages.cicd.editor.issues': '{n} 個作業未設定完',
+  'pages.cicd.editor.step.section': '步驟',
+  'pages.cicd.editor.step.addLink': '新增步驟',
+  'pages.cicd.editor.step.empty': '還沒有步驟，點右上角「新增步驟」',
   'pages.cicd.editor.stage.rename': '重新命名',
   'pages.cicd.editor.stage.empty': '沒有作業',
   'pages.cicd.editor.stage.name.rule':
@@ -486,7 +505,6 @@ export default {
   'pages.cicd.editor.stage.remove.title': '刪除階段「{name}」？',
   'pages.cicd.editor.stage.remove.description':
     '階段裡的 {n} 個作業將一併刪除。',
-  'pages.cicd.editor.job.addButton': '作業',
   'pages.cicd.editor.job.script': '指令碼作業',
   'pages.cicd.editor.job.platform': '平台動作',
   'pages.cicd.editor.job.add': '新增{kind}',
@@ -498,6 +516,8 @@ export default {
     '小寫字母開頭，只含小寫字母、數字、_ 和 -，至多 64 字元',
   'pages.cicd.editor.job.name.duplicate': '作業名已存在',
   'pages.cicd.editor.job.image': '映像檔',
+  'pages.cicd.editor.job.image.tooltip':
+    '腳本步驟在這個映像裡執行；只有內建步驟時可以留空',
   'pages.cicd.editor.job.zone': '執行區域',
   'pages.cicd.editor.job.zone.tooltip': '只派給該區域的執行節點；留空不限',
   'pages.cicd.editor.job.labels': '節點標籤',
@@ -512,12 +532,10 @@ export default {
     "運算式，如 event == 'push' && branch == 'main'；留空總是執行",
   'pages.cicd.editor.job.services': '服務容器',
   'pages.cicd.editor.job.services.add': '新增服務',
-  'pages.cicd.editor.step.addButton': '步驟',
   'pages.cicd.editor.step.script': '指令碼',
   'pages.cicd.editor.step.builtin': '內建步驟',
   'pages.cicd.editor.step.add': '新增{kind}',
   'pages.cicd.editor.step.edit': '編輯步驟：{name}',
-  'pages.cicd.editor.step.remove.title': '刪除步驟「{name}」？',
   'pages.cicd.editor.step.name.auto': '留空取指令碼第一行',
   'pages.cicd.editor.step.run': '指令碼',
   'pages.cicd.editor.step.shell': 'Shell',
@@ -528,6 +546,72 @@ export default {
     'always() 總是執行；failure() 前面步驟失敗時執行；success() 前面步驟成功時執行',
   'pages.cicd.editor.step.if.default': '前面步驟成功時',
   'pages.cicd.editor.step.continueOnError': '失敗繼續',
+  'pages.cicd.pipeline.editor.unavailable.syntax':
+    'YAML 有語法錯誤，修正後才能使用畫布',
+  'pages.cicd.pipeline.editor.unavailable.unknownKey':
+    '畫布不認識 {at}，這份定義只能以 YAML 編輯',
+  'pages.cicd.pipeline.editor.unavailable.value':
+    '畫布讀不懂 {at} 的取值，這份定義只能以 YAML 編輯',
+  'pages.cicd.pipeline.editor.unavailable.shape':
+    '畫布讀不懂 {at} 的結構，這份定義只能以 YAML 編輯',
+  'pages.cicd.pipeline.editor.unavailable.cycle':
+    '{at} 裡的作業依賴成環，修正後才能使用畫布',
+  'pages.cicd.editor.comments': 'YAML 裡的註解在畫布改動後不會保留',
+  'pages.cicd.editor.cycle.title': '這樣改會讓作業互相等待',
+  'pages.cicd.editor.cycle.description':
+    '改動後作業的前置關係成了環，沒有套用。請先調整相關作業的前置作業或所在階段。',
+  'pages.cicd.editor.loose': '不分階段',
+  'pages.cicd.editor.loose.tooltip':
+    '這些作業不屬於任何階段，先後只由各自的前置作業決定',
+  'pages.cicd.editor.job.custom': '其它動作 / 引用作業',
+  'pages.cicd.editor.job.uses': '引用',
+  'pages.cicd.editor.job.uses.tooltip':
+    '平台動作寫 platform/名稱@版本；引用倉庫裡的作業寫它的路徑',
+  'pages.cicd.editor.job.stage': '階段',
+  'pages.cicd.editor.job.stage.tooltip':
+    '換到別的階段會在那裡另起一行；不分階段的作業只按前置作業排先後',
+  'pages.cicd.editor.job.needs': '前置作業',
+  'pages.cicd.editor.job.needs.tooltip':
+    '留空按階段自動推導。指定後只等所選的作業，不再等上一階段的其它作業',
+  'pages.cicd.editor.job.needs.auto': '自動：{names}',
+  'pages.cicd.editor.job.needs.none': '自動：無（最先執行）',
+  'pages.cicd.editor.job.needs.badge': '指定了前置作業：{names}',
+  'pages.cicd.editor.job.remove.description':
+    '以下作業的前置裡有它，刪除後會一併去掉：{names}',
+  'pages.cicd.editor.job.executor': '執行器',
+  'pages.cicd.editor.job.executor.tooltip':
+    '只派給用這種方式執行作業的執行節點；留空不限',
+  'pages.cicd.editor.job.executor.any': '不限',
+  'pages.cicd.editor.job.services.env': '環境變數，每行 KEY=值',
+  'pages.cicd.editor.job.services.command': '啟動命令，每行一個參數',
+  'pages.cicd.editor.matrix': '矩陣',
+  'pages.cicd.editor.matrix.hint':
+    '按各維度取值的組合展開成多條作業，腳本裡用 matrix.維度名 取值',
+  'pages.cicd.editor.matrix.add': '新增維度',
+  'pages.cicd.editor.matrix.key': '維度名',
+  'pages.cicd.editor.matrix.key.rule':
+    '字母或底線開頭，只含字母、數字、底線，最長 32',
+  'pages.cicd.editor.matrix.values': '取值，Enter 分隔',
+  'pages.cicd.editor.matrix.badge': '矩陣：{dims}',
+  'pages.cicd.editor.matrixExclude': '排除組合',
+  'pages.cicd.editor.matrixExclude.tooltip':
+    '每行一個要去掉的組合，如 go=1.26, os=debian；只寫部分維度時，符合的都去掉',
+  'pages.cicd.editor.matrixInclude': '追加組合',
+  'pages.cicd.editor.matrixInclude.tooltip':
+    '每行一個額外的組合，如 go=1.27, os=alpine',
+  'pages.cicd.editor.matrix.combo.invalid':
+    '每行寫成 維度=取值，多個用逗號隔開',
+  'pages.cicd.editor.matrix.failFast': '一條失敗就停掉其餘',
+  'pages.cicd.editor.matrix.failFast.tooltip': '關閉後其餘組合繼續跑完',
+  'pages.cicd.editor.matrix.maxParallel': '同時執行上限',
+  'pages.cicd.editor.matrix.maxParallel.tooltip': '最多同時跑幾條；留空不限',
+  'pages.cicd.editor.step.custom': '其它內建步驟',
+  'pages.cicd.editor.step.uses': '引用',
+  'pages.cicd.editor.step.uses.tooltip':
+    '內建步驟的名稱與版本，如 builtin/名稱@1',
+  'pages.cicd.editor.with': '參數',
+  'pages.cicd.editor.with.add': '新增參數',
+  'pages.cicd.editor.with.invalid': '參數名不能為空或重複',
 
   // 內建步驟 / 平台作業
   'pages.cicd.builtin.build-image': '建置映像檔',
@@ -667,6 +751,7 @@ export default {
   'pages.cicd.release.openRun': '檢視執行',
   'pages.cicd.release.runJobs': '發布流水線',
   'pages.cicd.release.action.release': '發布',
+  'pages.cicd.release.action.rollback': '回滾',
   'pages.cicd.release.action.rollback.tooltip': '回滾到歷史版本',
   'pages.cicd.release.action.cancel': '取消發布',
   'pages.cicd.release.cancel.title': '取消這次發布？',
@@ -943,4 +1028,145 @@ export default {
   'pages.cicd.maintenance.reason': '原因（將顯示給使用者）',
   'pages.cicd.maintenance.on': '已開啟維護模式',
   'pages.cicd.maintenance.off': '已關閉維護模式',
+
+  // 調試終端（運行詳情）
+  'pages.cicd.debug.action': '調試',
+  'pages.cicd.debug.title': '調試終端',
+  'pages.cicd.debug.close': '關閉',
+  'pages.cicd.debug.hint':
+    '只有觸發者可進入；容器內沒有注入任何憑據；會話會被記錄',
+  'pages.cicd.debug.retainedUntil': '工作區保留至 {time}',
+  'pages.cicd.debug.banner': '調試 {pipeline} / {job}（工作區保留至 {time}）',
+  'pages.cicd.debug.sessions': '調試會話',
+  'pages.cicd.debug.sessions.empty': '還沒有調試會話',
+  'pages.cicd.debug.column.user': '使用者',
+  'pages.cicd.debug.column.startTime': '開始',
+  'pages.cicd.debug.column.duration': '時長',
+  'pages.cicd.debug.column.endReason': '結束原因',
+  'pages.cicd.debug.column.traffic': '流量',
+  'pages.cicd.debug.traffic': '↑ {up} ↓ {down}',
+  'pages.cicd.debug.recordTruncated': '錄製已截斷',
+  'pages.cicd.debug.status.1': '等待節點接入',
+  'pages.cicd.debug.status.2': '節點已接入',
+  'pages.cicd.debug.status.3': '進行中',
+  'pages.cicd.debug.status.4': '已結束',
+
+  // P3 流水线侧：矩阵作业 / 供应链 / 评论命令 / DORA
+  'pages.cicd.matrix.progress': '{done}/{total} 成功',
+  'pages.cicd.matrix.count': '矩陣 ×{n}',
+  'pages.cicd.builtin.sbom': '產生 SBOM',
+  'pages.cicd.builtin.sbom.image': '映像檔',
+  'pages.cicd.builtin.sbom.image.tooltip':
+    '留空取本作業建置的映像檔（按摘要引用）。僅 docker 執行器支援',
+  'pages.cicd.builtin.sbom.artifact': '製品名',
+  'pages.cicd.builtin.sbom.artifact.tooltip':
+    'SBOM 作為執行製品儲存（保留 7 天），封存內檔名 sbom.cdx.json',
+  'pages.cicd.builtin.sbom.format': '格式',
+  'pages.cicd.builtin.sign': '映像檔簽章',
+  'pages.cicd.builtin.sign.key': '簽章金鑰憑證',
+  'pages.cicd.builtin.sign.key.tooltip':
+    '存 cosign 私鑰（cosign.key 全文）的密文憑證名。請把它建成「受保護」的憑證，並把簽章放在單獨的作業裡；僅 docker 執行器支援',
+  'pages.cicd.builtin.sign.key_password': '金鑰密碼憑證',
+  'pages.cicd.builtin.sign.key_password.tooltip':
+    '存私鑰密碼的憑證名；留空 = 空密碼',
+  'pages.cicd.builtin.sign.image': '映像檔',
+  'pages.cicd.builtin.sign.image.tooltip':
+    '留空取本作業建置的映像檔；解析不到摘要即拒簽',
+  'pages.cicd.builtin.sign.attest_sbom': '附上 SBOM',
+  'pages.cicd.builtin.sign.attest_sbom.tooltip':
+    '留空 = 本作業前面為同一映像檔產生過 SBOM 時自動附上；選 true 而沒有 SBOM 會失敗',
+  'pages.cicd.builtin.sign.attest_provenance': '附上來源證明',
+  'pages.cicd.builtin.sign.attest_provenance.tooltip':
+    '把 SLSA Provenance v1 作為 attestation 附到映像檔上',
+  'pages.cicd.builtin.sign.tlog': '上傳透明日誌',
+  'pages.cicd.builtin.sign.tlog.tooltip':
+    '上傳到 Rekor；自建環境通常沒有，預設關閉',
+  'pages.cicd.supplyChain.signed': '已簽章',
+  'pages.cicd.supplyChain.signed.tooltip': '簽章公鑰指紋 {fingerprint}…',
+  'pages.cicd.supplyChain.sbom.tooltip': 'SBOM：{n} 個元件',
+  'pages.cicd.supplyChain.provenance': '來源證明',
+  'pages.cicd.supplyChain.provenance.title': '來源證明 · {name}',
+  'pages.cicd.supplyChain.statement.download': '下載來源聲明',
+  'pages.cicd.supplyChain.statement.hint':
+    '下載的來源聲明（in-toto / SLSA Provenance v1）是按登記事實產生的副本，不帶簽章；帶簽章的 attestation 由 builtin/sign 附在映像檔倉庫裡，請用上面的命令核驗。',
+  'pages.cicd.supplyChain.statement.none': '通用製品版本沒有來源聲明。',
+  'pages.cicd.supplyChain.featureDisabled':
+    '供應鏈功能已關閉，請管理員在「交付總覽 → 功能開關」中開啟',
+  'pages.cicd.supplyChain.section.version': '版本',
+  'pages.cicd.supplyChain.section.build': '建置',
+  'pages.cicd.supplyChain.section.source': '原始碼',
+  'pages.cicd.supplyChain.section.signature': '簽章',
+  'pages.cicd.supplyChain.section.deployments': '部署記錄',
+  'pages.cicd.supplyChain.section.verify': '校驗命令',
+  'pages.cicd.supplyChain.digest': '摘要',
+  'pages.cicd.supplyChain.build.run': '執行',
+  'pages.cicd.supplyChain.build.runner': '執行節點',
+  'pages.cicd.supplyChain.build.purged': '執行記錄已清除',
+  'pages.cicd.supplyChain.source.repo': '倉庫位址',
+  'pages.cicd.supplyChain.source.protected': '受保護引用',
+  'pages.cicd.supplyChain.source.unprotected': '非受保護引用',
+  'pages.cicd.supplyChain.sbom.format': '格式',
+  'pages.cicd.supplyChain.sbom.components': '元件數',
+  'pages.cicd.supplyChain.sbom.artifact': '製品',
+  'pages.cicd.supplyChain.sbom.expire': '{time} 到期',
+  'pages.cicd.supplyChain.sbom.expired': '製品已清理',
+  'pages.cicd.supplyChain.sbom.viewRun': '到執行頁檢視',
+  'pages.cicd.supplyChain.sbom.attested': '已附到映像檔',
+  'pages.cicd.supplyChain.sbom.hint':
+    '本文是執行製品（sbom.cdx.json），流水線裡用 builtin/download-artifact 取回；附到映像檔後可從映像檔倉庫取',
+  'pages.cicd.supplyChain.sbom.none':
+    '未產生 SBOM（在流水線裡加 builtin/sbom@1）',
+  'pages.cicd.supplyChain.sign.digest': '簽章的摘要',
+  'pages.cicd.supplyChain.sign.match': '與版本摘要一致',
+  'pages.cicd.supplyChain.sign.mismatch': '與版本摘要不一致',
+  'pages.cicd.supplyChain.sign.fingerprint': '公鑰指紋',
+  'pages.cicd.supplyChain.sign.credential': '簽章憑證',
+  'pages.cicd.supplyChain.sign.signedAt': '簽章時間',
+  'pages.cicd.supplyChain.sign.provenance': '來源證明已附到映像檔',
+  'pages.cicd.supplyChain.sign.none': '未簽章（在流水線裡加 builtin/sign@1）',
+  'pages.cicd.supplyChain.deploy.current': '目前執行',
+  'pages.cicd.supplyChain.deploy.ticket': '審批工單',
+  'pages.cicd.supplyChain.deploy.time': '時間',
+  'pages.cicd.supplyChain.verify.signature':
+    '核驗映像檔簽章（公鑰檔 cosign.pub 自備）',
+  'pages.cicd.supplyChain.verify.attestation': '核驗並取出來源證明 attestation',
+  'pages.cicd.supplyChain.policy.envClasses.tooltip':
+    '發布（含回滾）到這些環境類別時檢查；留空 = 全部類別',
+  'pages.cicd.supplyChain.policy.envClasses.all': '全部環境類別',
+  'pages.cicd.supplyChain.policy.require_signature.help':
+    '映像檔版本須已由 builtin/sign 簽章，且簽章的摘要與版本摘要一致；主機製品版本不適用。',
+  'pages.cicd.supplyChain.policy.require_sbom.help':
+    '映像檔版本須已由 builtin/sbom 產生 SBOM；主機製品版本不適用。',
+  'pages.cicd.supplyChain.policy.keyFingerprints': '允許的公鑰指紋',
+  'pages.cicd.supplyChain.policy.keyFingerprints.tooltip':
+    '可選。非空時簽章公鑰的指紋須在其中（公鑰 DER 的 sha256，64 位十六進位，至多 20 個）；輪換金鑰時先把新指紋加進來',
+  'pages.cicd.supplyChain.policy.keyFingerprints.invalid':
+    '每個指紋須為 64 位十六進位，至多 20 個',
+  'pages.cicd.mrCommand.tab': '評論命令',
+  'pages.cicd.mrCommand.result.accepted': '已受理',
+  'pages.cicd.mrCommand.result.rejected': '被拒絕',
+  'pages.cicd.mrCommand.result.ignored': '已忽略',
+  'pages.cicd.mrCommand.column.command': '命令',
+  'pages.cicd.mrCommand.column.author': '評論人',
+  'pages.cicd.mrCommand.column.message': '說明',
+  'pages.cicd.mrCommand.column.links': '執行 / 發布',
+  'pages.cicd.mrCommand.unbound': '未綁定平台帳號',
+  'pages.cicd.mrCommand.arg.env': '環境',
+  'pages.cicd.mrCommand.arg.app': '應用',
+  'pages.cicd.mrCommand.help.title':
+    '在合併請求下評論，命令寫在第一行（不區分大小寫）',
+  'pages.cicd.mrCommand.help.retest':
+    '每條流水線取最近一次執行：有失敗只重跑失敗的作業，全部成功則整次重跑',
+  'pages.cicd.mrCommand.help.cancel': '取消該合併請求全部進行中的執行',
+  'pages.cicd.mrCommand.help.deploy':
+    '把目前頭提交最近一次成功執行產出的版本發布到環境；倉庫綁定多個應用時須寫應用名',
+  'pages.cicd.mrCommand.help.help': '回覆命令說明',
+  'pages.cicd.mrCommand.rule.bind':
+    '只認在「個人設定」裡手動綁定了程式碼來源登入名的帳號；按信箱 / 使用者名稱自動比對的對應只用於通知，不能執行命令。',
+  'pages.cicd.mrCommand.rule.deploy':
+    '/deploy 只允許開發 / 測試類環境，並走正常的發布流程（權限、策略、審批、環境鎖都生效）。',
+  'pages.cicd.mrCommand.rule.fork':
+    '衍生倉庫的合併請求不能 /deploy，/retest 只重跑目前頭提交已放行過的執行。',
+  'pages.cicd.mrCommand.rule.webhook':
+    '此前登記的 webhook 需要補勾評論事件（GitLab「Comments」、GitHub「Issue comments」、Gitea「Issue Comment」與「Pull Request Comment」、Gitee「評論」），或在應用頁重新建立 webhook。',
 };

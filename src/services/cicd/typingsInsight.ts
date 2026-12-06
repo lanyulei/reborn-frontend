@@ -29,7 +29,14 @@ export type CicdFeatureKey =
   | 'form_manifest'
   | 'release_train'
   | 'ai'
-  | 'probe';
+  | 'probe'
+  | 'matrix'
+  | 'supply_chain'
+  | 'progressive_delivery'
+  | 'gitops'
+  | 'auto_rollback'
+  | 'mr_command'
+  | 'dora';
 
 export const CICD_FEATURE_KEYS: readonly CicdFeatureKey[] = [
   'kubernetes_executor',
@@ -39,7 +46,25 @@ export const CICD_FEATURE_KEYS: readonly CicdFeatureKey[] = [
   'release_train',
   'ai',
   'probe',
+  'matrix',
+  'supply_chain',
+  'progressive_delivery',
+  'gitops',
+  'auto_rollback',
+  'mr_command',
+  'dora',
 ];
+
+/** 有一句话说明（pages.cicd.features.desc.<key>，悬停显示）的开关：P3 的七个 */
+export const CICD_FEATURE_DESCRIBED: ReadonlySet<CicdFeatureKey> = new Set([
+  'matrix',
+  'supply_chain',
+  'progressive_delivery',
+  'gitops',
+  'auto_rollback',
+  'mr_command',
+  'dora',
+]);
 
 /** 开关键 → 是否开启（未设置 = 开启） */
 export type CicdFeatures = Partial<Record<CicdFeatureKey, boolean>>;

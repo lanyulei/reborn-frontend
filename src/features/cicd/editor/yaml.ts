@@ -1,9 +1,9 @@
 /**
  * 画布模型 → 流水线 YAML（后端 core/internal/biz/cicd/compile.go 的 yamlDoc 结构）。
- * 省略空值与缺省值；阶段模型隐含的 needs 不写出（编译器按上一阶段推导）。
+ * 省略空值与缺省值。needs：泳道内串行的作业写 [前一个]，指定了前置作业的照写，其余不写（编译器按上一阶段推导）。
  */
 import { stringify } from 'yaml';
-import type { EditorJob, EditorModel, EditorStep } from './model';
+import type { EditorJob, EditorMatrix, EditorModel, EditorStep } from './model';
 import {
   DEFAULT_JOB_TIMEOUT_S,
   DEFAULT_PIPELINE_TIMEOUT_S,
@@ -57,8 +57,27 @@ const stepDoc = (step: EditorStep): Doc => {
   });
 };
 
-const jobDoc = (job: EditorJob, stage: string): Doc => {
-  const base: Doc = { stage, if: job.if };
+const strategyDoc = (m: EditorMatrix | undefined): Doc | undefined => {
+  if (!m) return undefined;
+  const matrix: Doc = {};
+  for (const d of m.dims) matrix[d.key] = d.values;
+  if (m.exclude?.length) matrix.exclude = m.exclude;
+  if (m.include?.length) matrix.include = m.include;
+  if (Object.keys(matrix).length === 0) return undefined;
+  const out: Doc = { matrix };
+  // fail_fast 缺省为 true：只有显式关掉才写
+  if (m.fail_fast === false) out.fail_fast = false;
+  if (m.max_parallel) out.max_parallel = m.max_parallel;
+  return out;
+};
+
+const jobDoc = (job: EditorJob, stage: string, after?: EditorJob): Doc => {
+  const base: Doc = {
+    stage,
+    needs: after ? [after.name] : nonEmpty(job.needs),
+    if: job.if,
+    strategy: strategyDoc(job.strategy),
+  };
   if (job.uses) {
     return compact({
       ...base,
@@ -70,6 +89,7 @@ const jobDoc = (job: EditorJob, stage: string): Doc => {
   const runsOn = compact({
     zone: job.runs_on?.zone,
     labels: nonEmpty(job.runs_on?.labels),
+    executor: job.runs_on?.executor,
   });
   const resources = compact({
     cpu: formatCpu(job.cpu_millis),
@@ -142,20 +162,16 @@ const triggersDoc = (model: EditorModel): Doc | undefined => {
   return Object.keys(out).length > 0 ? out : undefined;
 };
 
-/**
- * 序列化；includeEmptyStages=false 时略去没有作业的阶段（编译结果里不会有空阶段，
- * 用于与推导结果比较判断回声）。
- */
-export const toYaml = (
-  model: EditorModel,
-  includeEmptyStages = true,
-): string => {
-  const stages = includeEmptyStages
-    ? model.stages
-    : model.stages.filter((s) => s.jobs.length > 0);
+/** 序列化。没有作业的阶段也写进 stages 列表（编译器允许，重新打开时还在）。 */
+export const toYaml = (model: EditorModel): string => {
+  const stages = model.stages;
   const jobs: Doc = {};
   for (const stage of stages)
-    for (const job of stage.jobs) jobs[job.name] = jobDoc(job, stage.name);
+    for (const lane of stage.lanes)
+      lane.forEach((job, i) => {
+        jobs[job.name] = jobDoc(job, stage.name, lane[i - 1]);
+      });
+  for (const job of model.loose) jobs[job.name] = jobDoc(job, '');
   const doc = compact({
     version: 1,
     name: model.name,

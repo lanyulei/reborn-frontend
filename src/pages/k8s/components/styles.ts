@@ -1,20 +1,9 @@
 /** 容器平台页面共享样式：等宽文本、代码块、日志与终端面板、左右分栏侧栏。 */
 import { createStyles } from 'antd-style';
+import { TERMINAL } from '@/components/Terminal/palette';
 
-/** 日志 / 终端固定深色底（终端输出在深色底上最易读），不取主题 token */
-export const TERMINAL = {
-  bg: '#0d1117',
-  /** 终端面板的标题栏 / 信息栏底色（比终端区浅一档） */
-  panel: '#161b22',
-  hover: '#21262d',
-  green: '#3fb950',
-  red: '#f85149',
-  border: '#30363d',
-  text: '#c9d1d9',
-  dim: '#8b949e',
-  cyan: '#56b6c2',
-  yellow: '#e3b341',
-} as const;
+// 深色终端配色与通用终端组件共用；容器平台内仍从这里引用
+export { TERMINAL };
 
 export const useK8sStyles = createStyles(({ token, css }) => ({
   /** 左右分栏（资源浏览器）：左侧吸顶卡片 + 右侧自适应，同 CMDB 实例页 / 告警规则页 */
@@ -155,12 +144,6 @@ export const useK8sStyles = createStyles(({ token, css }) => ({
   logMark: css`
     color: ${TERMINAL.bg};
     background: ${TERMINAL.yellow};
-  `,
-  termBox: css`
-    height: 100%;
-    padding: 8px;
-    background: ${TERMINAL.bg};
-    border-radius: ${token.borderRadius}px;
   `,
   kv: css`
     display: flex;

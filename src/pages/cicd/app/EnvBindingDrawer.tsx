@@ -1,6 +1,7 @@
 /**
- * 应用环境绑定抽屉：部署方式（更新镜像 / 清单目录 / Helm / 表单生成标准清单 / 主机作业模板）、对应配置、环境级变量。
- * 主机方式只对主机应用（kind=3）且环境配有 host 目标时可选。
+ * 应用环境绑定抽屉：部署方式（更新镜像 / 清单目录 / Helm / 表单生成标准清单 / 主机作业模板 / GitOps）、对应配置、环境级变量。
+ * 主机方式只对主机应用（kind=3）且环境配有 host 目标时可选；GitOps 方式须环境有 K8s 目标。
+ * 渐进式发布（Argo Rollouts）：更新镜像方式可选 Rollout 类型；表单清单方式可选灰度 / 蓝绿策略。
  * 保存后配置标记「未生效」，经一次发布（应用配置）才生效。
  */
 import {
@@ -41,8 +42,20 @@ import type {
 import { listHelmRepoOptions } from '@/services/k8s/helm';
 import { useFormRules, useOptions, useSubmitter, useT } from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
+import {
+  GitOpsFields,
+  type GitOpsValues,
+  gitopsToValues,
+  valuesToGitops,
+} from './GitOpsFields';
+import {
+  StrategyFields,
+  type StrategyValues,
+  strategyToValues,
+  valuesToStrategy,
+} from './StrategyFields';
 
-interface Values {
+interface Values extends StrategyValues, GitOpsValues {
   method: DeployMethod;
   workloadKind?: (typeof WORKLOAD_KINDS)[number];
   workloadName?: string;
@@ -86,6 +99,8 @@ export const EnvBindingDrawer: React.FC<{
   const hasHostTarget =
     !envSpec || envSpec.targets.some((tg) => tg.kind === 'host');
   const hostAllowed = appKind === 3 && hasHostTarget;
+  const hasK8sTarget =
+    !envSpec || envSpec.targets.some((tg) => tg.kind !== 'host');
   const allMethodOptions = useOptions(DEPLOY_METHOD_META, DEPLOY_METHOD_ORDER);
   const methodOptions = allMethodOptions.map((o) =>
     o.value === 5 && !hostAllowed
@@ -94,7 +109,13 @@ export const EnvBindingDrawer: React.FC<{
           disabled: true,
           label: `${o.label}（${t('pages.cicd.appEnv.hostUnavailable')}）`,
         }
-      : o,
+      : o.value === 6 && !hasK8sTarget
+        ? {
+            ...o,
+            disabled: true,
+            label: `${o.label}（${t('pages.cicd.gitops.unavailable')}）`,
+          }
+        : o,
   );
   const repos = useQuery({
     ...PAGE_QUERY_OPTIONS,
@@ -124,6 +145,8 @@ export const EnvBindingDrawer: React.FC<{
     memory: spec?.config?.form?.memory,
     healthPath: spec?.config?.form?.healthPath,
     serviceType: spec?.config?.form?.serviceType || 'ClusterIP',
+    ...strategyToValues(spec?.config?.form?.strategy),
+    ...gitopsToValues(spec?.method === 6 ? spec.config : undefined),
     variables: recordToKv(spec?.variables),
   };
 
@@ -166,27 +189,31 @@ export const EnvBindingDrawer: React.FC<{
                         memory: values.memory?.trim() || undefined,
                         healthPath: values.healthPath?.trim() || undefined,
                         serviceType: values.serviceType || undefined,
+                        strategy: valuesToStrategy(values),
                       },
                     }
                   : values.method === 5
                     ? {}
-                    : {
-                        helm: {
-                          repoId: values.repoId || undefined,
-                          chartPath: values.repoId
-                            ? undefined
-                            : values.chartPath?.trim() || undefined,
-                          chart: values.repoId
-                            ? values.chart?.trim() || undefined
-                            : undefined,
-                          chartVersion: values.repoId
-                            ? values.chartVersion?.trim() || undefined
-                            : undefined,
-                          releaseName: values.releaseName?.trim() || undefined,
-                          values: values.values || undefined,
-                          imageKey: values.imageKey?.trim() || undefined,
+                    : values.method === 6
+                      ? valuesToGitops(values)
+                      : {
+                          helm: {
+                            repoId: values.repoId || undefined,
+                            chartPath: values.repoId
+                              ? undefined
+                              : values.chartPath?.trim() || undefined,
+                            chart: values.repoId
+                              ? values.chart?.trim() || undefined
+                              : undefined,
+                            chartVersion: values.repoId
+                              ? values.chartVersion?.trim() || undefined
+                              : undefined,
+                            releaseName:
+                              values.releaseName?.trim() || undefined,
+                            values: values.values || undefined,
+                            imageKey: values.imageKey?.trim() || undefined,
+                          },
                         },
-                      },
         };
         await putCicdAppEnv(appId, env.envId, body);
         message.success(t('common.msg.saved'));
@@ -222,6 +249,21 @@ export const EnvBindingDrawer: React.FC<{
                   options={WORKLOAD_KINDS.map((k) => ({ value: k, label: k }))}
                   allowClear={false}
                 />
+                <ProFormDependency name={['workloadKind']}>
+                  {({ workloadKind }) =>
+                    workloadKind === 'Rollout' ? (
+                      <Col span={24}>
+                        <Alert
+                          type="info"
+                          showIcon
+                          title={t('pages.cicd.rollout.form.hint.workload')}
+                          description={t('pages.cicd.rollout.form.hint.common')}
+                          style={{ marginBottom: 16 }}
+                        />
+                      </Col>
+                    ) : null
+                  }
+                </ProFormDependency>
                 <ProFormText
                   name="workloadName"
                   label={t('pages.cicd.appEnv.workloadName')}
@@ -325,6 +367,7 @@ export const EnvBindingDrawer: React.FC<{
                   placeholder="/healthz"
                   fieldProps={{ maxLength: 255 }}
                 />
+                <StrategyFields />
                 <Col span={24}>
                   <Form.Item
                     name="formEnv"
@@ -356,6 +399,7 @@ export const EnvBindingDrawer: React.FC<{
               </>
             );
           }
+          if (method === 6) return <GitOpsFields />;
           if (method === 5) {
             return (
               <Col span={24}>

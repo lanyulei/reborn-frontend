@@ -44,7 +44,63 @@ interface Values {
   timeout?: string;
   continue_on_error?: boolean;
   with?: Record<string, string | number | boolean | undefined>;
+  /** 表单里没有专门结构的 uses：名字与参数直接填 */
+  usesText?: string;
+  withKv?: KeyValue[];
 }
+
+/** 步骤 / 作业的 uses 不在 builtins.ts 里时用的通用字段：uses 原文 + 参数键值 */
+export const GenericUsesFields: React.FC<{
+  label: string;
+  placeholder: string;
+  tooltip?: string;
+}> = ({ label, placeholder, tooltip }) => {
+  const t = useT();
+  const rules = useFormRules();
+  const { styles } = useEditorStyles();
+  return (
+    <>
+      <ProFormText
+        name="usesText"
+        label={label}
+        tooltip={tooltip}
+        colProps={FULL}
+        placeholder={placeholder}
+        rules={[rules.required(label)]}
+        fieldProps={{ maxLength: 255, className: styles.mono }}
+      />
+      <Col span={24}>
+        <SectionTitle style={{ marginTop: 4 }}>
+          {t('pages.cicd.editor.with')}
+        </SectionTitle>
+        <Form.Item
+          name="withKv"
+          rules={[
+            {
+              validator: (_, rows: KeyValue[] | undefined) =>
+                validateKeyValues(rows, {
+                  keyPattern: /^[A-Za-z_][A-Za-z0-9_.-]*$/,
+                  keyMax: 64,
+                  valueMax: 4096,
+                })
+                  ? Promise.resolve()
+                  : Promise.reject(
+                      new Error(t('pages.cicd.editor.with.invalid')),
+                    ),
+            },
+          ]}
+        >
+          <KeyValueEditor
+            max={32}
+            keyPlaceholder="key"
+            valuePlaceholder="value"
+            addText={t('pages.cicd.editor.with.add')}
+          />
+        </Form.Item>
+      </Col>
+    </>
+  );
+};
 
 /** with 的值一律以文本存入 YAML；表单里布尔 / 数字按类型展示 */
 const withToForm = (
@@ -68,8 +124,13 @@ const withToForm = (
 export const withFromForm = (
   meta: BuiltinMeta,
   values: Values['with'],
+  /** 原有参数：表单里没有对应字段的键原样保留（后端支持、但这里没列出来的参数） */
+  previous?: Record<string, string>,
 ): Record<string, string> => {
-  const out: Record<string, string> = {};
+  const known = new Set(meta.fields.map((f) => f.key));
+  const out: Record<string, string> = Object.fromEntries(
+    Object.entries(previous ?? {}).filter(([key]) => !known.has(key)),
+  );
   for (const f of meta.fields) {
     const v = values?.[f.key];
     if (v === undefined || v === null || v === '') continue;
@@ -187,16 +248,22 @@ export const StepDrawer: React.FC<{
   step?: EditorStep;
   /** 新建内置步骤时的 uses；脚本步骤为空 */
   uses?: string;
+  /** 新建一个要自己填 uses 的步骤 */
+  custom?: boolean;
   onClose: () => void;
   onSubmit: (step: EditorStep) => void;
-}> = ({ step, uses, onClose, onSubmit }) => {
+}> = ({ step, uses, custom, onClose, onSubmit }) => {
   const t = useT();
   const rules = useFormRules();
   const submitter = useSubmitter();
   const { styles } = useEditorStyles();
   const durationRule = useDurationRule();
   const meta = findBuiltin(step?.uses ?? uses);
+  // uses 不在已知列表里（或新建时选了「其它」）：通用表单，原样保存
+  const generic = !meta && Boolean(custom || step?.uses);
   const initial: Values = {
+    usesText: step?.uses,
+    withKv: recordToKv(step?.with),
     name: step?.name,
     run: step?.run,
     shell: step?.shell,
@@ -210,11 +277,13 @@ export const StepDrawer: React.FC<{
   };
   const title = step
     ? t('pages.cicd.editor.step.edit', { name: step.name ?? '' })
-    : meta
-      ? t('pages.cicd.editor.step.add', { kind: t(meta.labelId) })
-      : t('pages.cicd.editor.step.add', {
-          kind: t('pages.cicd.editor.step.script'),
-        });
+    : t('pages.cicd.editor.step.add', {
+        kind: meta
+          ? t(meta.labelId)
+          : generic
+            ? t('pages.cicd.editor.step.builtin')
+            : t('pages.cicd.editor.step.script'),
+      });
 
   return (
     <DrawerForm<Values>
@@ -243,15 +312,23 @@ export const StepDrawer: React.FC<{
             ? {
                 ...common,
                 uses: meta.uses,
-                with: withFromForm(meta, values.with),
+                with: withFromForm(meta, values.with, step?.with),
               }
-            : {
-                ...common,
-                run: values.run,
-                shell: values.shell?.trim() || undefined,
-                image: values.image?.trim() || undefined,
-                working_dir: values.working_dir?.trim() || undefined,
-              },
+            : generic
+              ? {
+                  ...common,
+                  uses: values.usesText?.trim(),
+                  with: values.withKv?.length
+                    ? kvToRecord(values.withKv)
+                    : undefined,
+                }
+              : {
+                  ...common,
+                  run: values.run,
+                  shell: values.shell?.trim() || undefined,
+                  image: values.image?.trim() || undefined,
+                  working_dir: values.working_dir?.trim() || undefined,
+                },
         );
         return true;
       }}
@@ -267,6 +344,12 @@ export const StepDrawer: React.FC<{
       />
       {meta ? (
         <BuiltinFields meta={meta} />
+      ) : generic ? (
+        <GenericUsesFields
+          label={t('pages.cicd.editor.step.uses')}
+          placeholder="builtin/sbom@1"
+          tooltip={t('pages.cicd.editor.step.uses.tooltip')}
+        />
       ) : (
         <>
           <ProFormTextArea
@@ -326,7 +409,7 @@ export const StepDrawer: React.FC<{
         label={t('pages.cicd.editor.step.continueOnError')}
         colProps={HALF}
       />
-      {!meta && <EnvField name="env" />}
+      <EnvField name="env" />
     </DrawerForm>
   );
 };

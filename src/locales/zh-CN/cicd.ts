@@ -227,6 +227,7 @@ export default {
   'pages.cicd.app.column.lastRun': '最近构建',
   'pages.cicd.app.column.kind': '类型',
   'pages.cicd.app.neverBuilt': '尚未构建',
+  'pages.cicd.app.currentVersion': '当前版本',
   'pages.cicd.app.neverReleased': '尚未发布',
   'pages.cicd.app.pendingConfig': '配置未生效',
   'pages.cicd.app.loadFailed': '应用加载失败',
@@ -399,12 +400,13 @@ export default {
   'pages.cicd.pipeline.stats.title': '近 30 天',
   'pages.cicd.pipeline.stats.summary':
     '{total} 次，成功率 {rate}，中位耗时 {p50}，平均排队 {queue}',
+  'pages.cicd.pipeline.stats.brief': '{total} 次 · 成功率 {rate}',
   'pages.cicd.pipeline.stats.none': '近 30 天没有运行',
   'pages.cicd.pipeline.tab.definition': '定义',
   'pages.cicd.pipeline.tab.runs': '运行记录',
   'pages.cicd.pipeline.graph': '结构',
   'pages.cicd.pipeline.yaml.hint':
-    'YAML 与上方结构图同源：编辑停顿后自动校验，通过才能保存；已创建的运行不受影响',
+    '画布与 YAML 是同一份定义：编辑停顿后自动校验，通过才能保存；已创建的运行不受影响',
   'pages.cicd.pipeline.yaml.discard': '放弃修改',
   'pages.cicd.pipeline.saveBlocked': '定义有误，请先修正校验问题',
   'pages.cicd.pipeline.lint.issues': '{n} 个问题',
@@ -425,7 +427,7 @@ export default {
   'pages.cicd.pipeline.editor.canvas': '画布',
   'pages.cicd.pipeline.editor.yaml': 'YAML',
   'pages.cicd.pipeline.editor.canvasUnavailable':
-    'YAML 含阶段模型表达不了的依赖，仅能以 YAML 编辑',
+    '这份定义无法在画布中编辑，仅能以 YAML 编辑',
   'pages.cicd.pipeline.tab.revisions': '版本历史',
   'pages.cicd.pipeline.revision.version': '版本',
   'pages.cicd.pipeline.revision.actor': '操作人',
@@ -478,7 +480,24 @@ export default {
   'pages.cicd.editor.trigger.input.required': '必填',
   'pages.cicd.editor.trigger.input.default': '缺省值',
   'pages.cicd.editor.trigger.input.options': '选项',
-  'pages.cicd.editor.stage.add': '添加阶段',
+  'pages.cicd.editor.source': '触发',
+  'pages.cicd.editor.stage.new': '新阶段',
+  'pages.cicd.editor.stage.insert': '在此插入阶段',
+  'pages.cicd.editor.stage.moveLeft': '前移',
+  'pages.cicd.editor.stage.moveRight': '后移',
+  'pages.cicd.editor.job.new': '新的作业',
+  'pages.cicd.editor.job.serial': '串行作业',
+  'pages.cicd.editor.lane.moveUp': '上移',
+  'pages.cicd.editor.lane.moveDown': '下移',
+  'pages.cicd.editor.job.parallel': '并行作业',
+  'pages.cicd.editor.job.stepCount': '{n} 步',
+  'pages.cicd.editor.job.issue.noImage': '还没有填写镜像',
+  'pages.cicd.editor.job.issue.noSteps': '还没有步骤',
+  'pages.cicd.editor.job.issue.missing': '未填写：{fields}',
+  'pages.cicd.editor.issues': '{n} 个作业未配置完',
+  'pages.cicd.editor.step.section': '步骤',
+  'pages.cicd.editor.step.addLink': '添加步骤',
+  'pages.cicd.editor.step.empty': '还没有步骤，点右上角「添加步骤」',
   'pages.cicd.editor.stage.rename': '重命名',
   'pages.cicd.editor.stage.empty': '没有作业',
   'pages.cicd.editor.stage.name.rule':
@@ -486,7 +505,6 @@ export default {
   'pages.cicd.editor.stage.remove.title': '删除阶段「{name}」？',
   'pages.cicd.editor.stage.remove.description':
     '阶段里的 {n} 个作业将一并删除。',
-  'pages.cicd.editor.job.addButton': '作业',
   'pages.cicd.editor.job.script': '脚本作业',
   'pages.cicd.editor.job.platform': '平台动作',
   'pages.cicd.editor.job.add': '添加{kind}',
@@ -498,6 +516,8 @@ export default {
     '小写字母开头，只含小写字母、数字、_ 和 -，至多 64 字符',
   'pages.cicd.editor.job.name.duplicate': '作业名已存在',
   'pages.cicd.editor.job.image': '镜像',
+  'pages.cicd.editor.job.image.tooltip':
+    '脚本步骤在这个镜像里运行；只有内置步骤时可以留空',
   'pages.cicd.editor.job.zone': '运行区域',
   'pages.cicd.editor.job.zone.tooltip': '只派给该区域的执行节点；留空不限',
   'pages.cicd.editor.job.labels': '节点标签',
@@ -512,12 +532,10 @@ export default {
     "表达式，如 event == 'push' && branch == 'main'；留空总是运行",
   'pages.cicd.editor.job.services': '服务容器',
   'pages.cicd.editor.job.services.add': '添加服务',
-  'pages.cicd.editor.step.addButton': '步骤',
   'pages.cicd.editor.step.script': '脚本',
   'pages.cicd.editor.step.builtin': '内置步骤',
   'pages.cicd.editor.step.add': '添加{kind}',
   'pages.cicd.editor.step.edit': '编辑步骤：{name}',
-  'pages.cicd.editor.step.remove.title': '删除步骤「{name}」？',
   'pages.cicd.editor.step.name.auto': '留空取脚本第一行',
   'pages.cicd.editor.step.run': '脚本',
   'pages.cicd.editor.step.shell': 'Shell',
@@ -528,6 +546,72 @@ export default {
     'always() 总是执行；failure() 前面步骤失败时执行；success() 前面步骤成功时执行',
   'pages.cicd.editor.step.if.default': '前面步骤成功时',
   'pages.cicd.editor.step.continueOnError': '失败继续',
+  'pages.cicd.pipeline.editor.unavailable.syntax':
+    'YAML 有语法错误，修正后才能使用画布',
+  'pages.cicd.pipeline.editor.unavailable.unknownKey':
+    '画布不认识 {at}，这份定义只能以 YAML 编辑',
+  'pages.cicd.pipeline.editor.unavailable.value':
+    '画布读不懂 {at} 的取值，这份定义只能以 YAML 编辑',
+  'pages.cicd.pipeline.editor.unavailable.shape':
+    '画布读不懂 {at} 的结构，这份定义只能以 YAML 编辑',
+  'pages.cicd.pipeline.editor.unavailable.cycle':
+    '{at} 里的作业依赖成环，修正后才能使用画布',
+  'pages.cicd.editor.comments': 'YAML 里的注释在画布改动后不会保留',
+  'pages.cicd.editor.cycle.title': '这样改会让作业互相等待',
+  'pages.cicd.editor.cycle.description':
+    '改动后作业的前置关系成了环，没有应用。请先调整相关作业的前置作业或所在阶段。',
+  'pages.cicd.editor.loose': '不分阶段',
+  'pages.cicd.editor.loose.tooltip':
+    '这些作业不属于任何阶段，先后只由各自的前置作业决定',
+  'pages.cicd.editor.job.custom': '其它动作 / 引用作业',
+  'pages.cicd.editor.job.uses': '引用',
+  'pages.cicd.editor.job.uses.tooltip':
+    '平台动作写 platform/名称@版本；引用仓库里的作业写它的路径',
+  'pages.cicd.editor.job.stage': '阶段',
+  'pages.cicd.editor.job.stage.tooltip':
+    '换到别的阶段会在那里另起一行；不分阶段的作业只按前置作业排先后',
+  'pages.cicd.editor.job.needs': '前置作业',
+  'pages.cicd.editor.job.needs.tooltip':
+    '留空按阶段自动推导。指定后只等所选的作业，不再等上一阶段的其它作业',
+  'pages.cicd.editor.job.needs.auto': '自动：{names}',
+  'pages.cicd.editor.job.needs.none': '自动：无（最先运行）',
+  'pages.cicd.editor.job.needs.badge': '指定了前置作业：{names}',
+  'pages.cicd.editor.job.remove.description':
+    '以下作业的前置里有它，删除后会一并去掉：{names}',
+  'pages.cicd.editor.job.executor': '执行器',
+  'pages.cicd.editor.job.executor.tooltip':
+    '只派给用这种方式运行作业的执行节点；留空不限',
+  'pages.cicd.editor.job.executor.any': '不限',
+  'pages.cicd.editor.job.services.env': '环境变量，每行 KEY=值',
+  'pages.cicd.editor.job.services.command': '启动命令，每行一个参数',
+  'pages.cicd.editor.matrix': '矩阵',
+  'pages.cicd.editor.matrix.hint':
+    '按各维度取值的组合展开成多条作业，脚本里用 matrix.维度名 取值',
+  'pages.cicd.editor.matrix.add': '添加维度',
+  'pages.cicd.editor.matrix.key': '维度名',
+  'pages.cicd.editor.matrix.key.rule':
+    '字母或下划线开头，只含字母、数字、下划线，最长 32',
+  'pages.cicd.editor.matrix.values': '取值，回车分隔',
+  'pages.cicd.editor.matrix.badge': '矩阵：{dims}',
+  'pages.cicd.editor.matrixExclude': '排除组合',
+  'pages.cicd.editor.matrixExclude.tooltip':
+    '每行一个要去掉的组合，如 go=1.26, os=debian；只写部分维度时，匹配到的都去掉',
+  'pages.cicd.editor.matrixInclude': '追加组合',
+  'pages.cicd.editor.matrixInclude.tooltip':
+    '每行一个额外的组合，如 go=1.27, os=alpine',
+  'pages.cicd.editor.matrix.combo.invalid':
+    '每行写成 维度=取值，多个用逗号隔开',
+  'pages.cicd.editor.matrix.failFast': '一条失败就停掉其余',
+  'pages.cicd.editor.matrix.failFast.tooltip': '关闭后其余组合继续跑完',
+  'pages.cicd.editor.matrix.maxParallel': '同时运行上限',
+  'pages.cicd.editor.matrix.maxParallel.tooltip': '最多同时跑几条；留空不限',
+  'pages.cicd.editor.step.custom': '其它内置步骤',
+  'pages.cicd.editor.step.uses': '引用',
+  'pages.cicd.editor.step.uses.tooltip':
+    '内置步骤的名称与版本，如 builtin/名称@1',
+  'pages.cicd.editor.with': '参数',
+  'pages.cicd.editor.with.add': '添加参数',
+  'pages.cicd.editor.with.invalid': '参数名不能为空或重复',
 
   // 内置步骤 / 平台作业
   'pages.cicd.builtin.build-image': '构建镜像',
@@ -667,6 +751,7 @@ export default {
   'pages.cicd.release.openRun': '查看运行',
   'pages.cicd.release.runJobs': '发布流水线',
   'pages.cicd.release.action.release': '发布',
+  'pages.cicd.release.action.rollback': '回滚',
   'pages.cicd.release.action.rollback.tooltip': '回滚到历史版本',
   'pages.cicd.release.action.cancel': '取消发布',
   'pages.cicd.release.cancel.title': '取消这次发布？',
@@ -943,4 +1028,145 @@ export default {
   'pages.cicd.maintenance.reason': '原因（将显示给用户）',
   'pages.cicd.maintenance.on': '已开启维护模式',
   'pages.cicd.maintenance.off': '已关闭维护模式',
+
+  // 调试终端（运行详情）
+  'pages.cicd.debug.action': '调试',
+  'pages.cicd.debug.title': '调试终端',
+  'pages.cicd.debug.close': '关闭',
+  'pages.cicd.debug.hint':
+    '只有触发者可进入；容器内没有注入任何凭据；会话会被记录',
+  'pages.cicd.debug.retainedUntil': '工作区保留至 {time}',
+  'pages.cicd.debug.banner': '调试 {pipeline} / {job}（工作区保留至 {time}）',
+  'pages.cicd.debug.sessions': '调试会话',
+  'pages.cicd.debug.sessions.empty': '还没有调试会话',
+  'pages.cicd.debug.column.user': '用户',
+  'pages.cicd.debug.column.startTime': '开始',
+  'pages.cicd.debug.column.duration': '时长',
+  'pages.cicd.debug.column.endReason': '结束原因',
+  'pages.cicd.debug.column.traffic': '流量',
+  'pages.cicd.debug.traffic': '↑ {up} ↓ {down}',
+  'pages.cicd.debug.recordTruncated': '录制已截断',
+  'pages.cicd.debug.status.1': '等待节点接入',
+  'pages.cicd.debug.status.2': '节点已接入',
+  'pages.cicd.debug.status.3': '进行中',
+  'pages.cicd.debug.status.4': '已结束',
+
+  // P3 流水线侧：矩阵作业 / 供应链 / 评论命令 / DORA
+  'pages.cicd.matrix.progress': '{done}/{total} 成功',
+  'pages.cicd.matrix.count': '矩阵 ×{n}',
+  'pages.cicd.builtin.sbom': '生成 SBOM',
+  'pages.cicd.builtin.sbom.image': '镜像',
+  'pages.cicd.builtin.sbom.image.tooltip':
+    '留空取本作业构建的镜像（按摘要引用）。仅 docker 执行器支持',
+  'pages.cicd.builtin.sbom.artifact': '制品名',
+  'pages.cicd.builtin.sbom.artifact.tooltip':
+    'SBOM 作为运行制品保存（保留 7 天），归档内文件名 sbom.cdx.json',
+  'pages.cicd.builtin.sbom.format': '格式',
+  'pages.cicd.builtin.sign': '镜像签名',
+  'pages.cicd.builtin.sign.key': '签名密钥凭据',
+  'pages.cicd.builtin.sign.key.tooltip':
+    '存 cosign 私钥（cosign.key 全文）的密文凭据名。请把它建成「受保护」的凭据，并把签名放在单独的作业里；仅 docker 执行器支持',
+  'pages.cicd.builtin.sign.key_password': '密钥口令凭据',
+  'pages.cicd.builtin.sign.key_password.tooltip':
+    '存私钥口令的凭据名；留空 = 空口令',
+  'pages.cicd.builtin.sign.image': '镜像',
+  'pages.cicd.builtin.sign.image.tooltip':
+    '留空取本作业构建的镜像；解析不到摘要即拒签',
+  'pages.cicd.builtin.sign.attest_sbom': '附上 SBOM',
+  'pages.cicd.builtin.sign.attest_sbom.tooltip':
+    '留空 = 本作业前面为同一镜像生成过 SBOM 时自动附上；选 true 而没有 SBOM 会失败',
+  'pages.cicd.builtin.sign.attest_provenance': '附上来源证明',
+  'pages.cicd.builtin.sign.attest_provenance.tooltip':
+    '把 SLSA Provenance v1 作为 attestation 附到镜像上',
+  'pages.cicd.builtin.sign.tlog': '上传透明日志',
+  'pages.cicd.builtin.sign.tlog.tooltip':
+    '上传到 Rekor；自建环境通常没有，缺省关闭',
+  'pages.cicd.supplyChain.signed': '已签名',
+  'pages.cicd.supplyChain.signed.tooltip': '签名公钥指纹 {fingerprint}…',
+  'pages.cicd.supplyChain.sbom.tooltip': 'SBOM：{n} 个组件',
+  'pages.cicd.supplyChain.provenance': '来源证明',
+  'pages.cicd.supplyChain.provenance.title': '来源证明 · {name}',
+  'pages.cicd.supplyChain.statement.download': '下载来源声明',
+  'pages.cicd.supplyChain.statement.hint':
+    '下载的来源声明（in-toto / SLSA Provenance v1）是按登记事实生成的副本，不带签名；带签名的 attestation 由 builtin/sign 附在镜像仓库里，请用上面的命令核验。',
+  'pages.cicd.supplyChain.statement.none': '通用制品版本没有来源声明。',
+  'pages.cicd.supplyChain.featureDisabled':
+    '供应链功能已关闭，请管理员在「交付总览 → 功能开关」中开启',
+  'pages.cicd.supplyChain.section.version': '版本',
+  'pages.cicd.supplyChain.section.build': '构建',
+  'pages.cicd.supplyChain.section.source': '源码',
+  'pages.cicd.supplyChain.section.signature': '签名',
+  'pages.cicd.supplyChain.section.deployments': '部署记录',
+  'pages.cicd.supplyChain.section.verify': '校验命令',
+  'pages.cicd.supplyChain.digest': '摘要',
+  'pages.cicd.supplyChain.build.run': '运行',
+  'pages.cicd.supplyChain.build.runner': '执行节点',
+  'pages.cicd.supplyChain.build.purged': '运行记录已清除',
+  'pages.cicd.supplyChain.source.repo': '仓库地址',
+  'pages.cicd.supplyChain.source.protected': '受保护引用',
+  'pages.cicd.supplyChain.source.unprotected': '非受保护引用',
+  'pages.cicd.supplyChain.sbom.format': '格式',
+  'pages.cicd.supplyChain.sbom.components': '组件数',
+  'pages.cicd.supplyChain.sbom.artifact': '制品',
+  'pages.cicd.supplyChain.sbom.expire': '{time} 到期',
+  'pages.cicd.supplyChain.sbom.expired': '制品已清理',
+  'pages.cicd.supplyChain.sbom.viewRun': '到运行页查看',
+  'pages.cicd.supplyChain.sbom.attested': '已附到镜像',
+  'pages.cicd.supplyChain.sbom.hint':
+    '正文是运行制品（sbom.cdx.json），流水线里用 builtin/download-artifact 取回；附到镜像后可从镜像仓库取',
+  'pages.cicd.supplyChain.sbom.none':
+    '未生成 SBOM（在流水线里加 builtin/sbom@1）',
+  'pages.cicd.supplyChain.sign.digest': '签名的摘要',
+  'pages.cicd.supplyChain.sign.match': '与版本摘要一致',
+  'pages.cicd.supplyChain.sign.mismatch': '与版本摘要不一致',
+  'pages.cicd.supplyChain.sign.fingerprint': '公钥指纹',
+  'pages.cicd.supplyChain.sign.credential': '签名凭据',
+  'pages.cicd.supplyChain.sign.signedAt': '签名时间',
+  'pages.cicd.supplyChain.sign.provenance': '来源证明已附到镜像',
+  'pages.cicd.supplyChain.sign.none': '未签名（在流水线里加 builtin/sign@1）',
+  'pages.cicd.supplyChain.deploy.current': '当前运行',
+  'pages.cicd.supplyChain.deploy.ticket': '审批工单',
+  'pages.cicd.supplyChain.deploy.time': '时间',
+  'pages.cicd.supplyChain.verify.signature':
+    '核验镜像签名（公钥文件 cosign.pub 自备）',
+  'pages.cicd.supplyChain.verify.attestation': '核验并取出来源证明 attestation',
+  'pages.cicd.supplyChain.policy.envClasses.tooltip':
+    '发布（含回滚）到这些环境类别时检查；留空 = 全部类别',
+  'pages.cicd.supplyChain.policy.envClasses.all': '全部环境类别',
+  'pages.cicd.supplyChain.policy.require_signature.help':
+    '镜像版本须已由 builtin/sign 签名，且签名的摘要与版本摘要一致；主机制品版本不适用。',
+  'pages.cicd.supplyChain.policy.require_sbom.help':
+    '镜像版本须已由 builtin/sbom 生成 SBOM；主机制品版本不适用。',
+  'pages.cicd.supplyChain.policy.keyFingerprints': '允许的公钥指纹',
+  'pages.cicd.supplyChain.policy.keyFingerprints.tooltip':
+    '可选。非空时签名公钥的指纹须在其中（公钥 DER 的 sha256，64 位十六进制，至多 20 个）；轮换密钥时先把新指纹加进来',
+  'pages.cicd.supplyChain.policy.keyFingerprints.invalid':
+    '每个指纹须为 64 位十六进制，至多 20 个',
+  'pages.cicd.mrCommand.tab': '评论命令',
+  'pages.cicd.mrCommand.result.accepted': '已受理',
+  'pages.cicd.mrCommand.result.rejected': '被拒绝',
+  'pages.cicd.mrCommand.result.ignored': '已忽略',
+  'pages.cicd.mrCommand.column.command': '命令',
+  'pages.cicd.mrCommand.column.author': '评论人',
+  'pages.cicd.mrCommand.column.message': '说明',
+  'pages.cicd.mrCommand.column.links': '运行 / 发布',
+  'pages.cicd.mrCommand.unbound': '未绑定平台账号',
+  'pages.cicd.mrCommand.arg.env': '环境',
+  'pages.cicd.mrCommand.arg.app': '应用',
+  'pages.cicd.mrCommand.help.title':
+    '在合并请求下评论，命令写在第一行（不区分大小写）',
+  'pages.cicd.mrCommand.help.retest':
+    '每条流水线取最近一次运行：有失败只重跑失败的作业，全部成功则整次重跑',
+  'pages.cicd.mrCommand.help.cancel': '取消该合并请求全部进行中的运行',
+  'pages.cicd.mrCommand.help.deploy':
+    '把当前头提交最近一次成功运行产出的版本发布到环境；仓库绑定多个应用时须写应用名',
+  'pages.cicd.mrCommand.help.help': '回复命令说明',
+  'pages.cicd.mrCommand.rule.bind':
+    '只认在「个人设置」里手动绑定了代码源登录名的账号；按邮箱 / 用户名自动匹配的映射只用于通知，不能执行命令。',
+  'pages.cicd.mrCommand.rule.deploy':
+    '/deploy 只允许开发 / 测试类环境，并走正常的发布流程（权限、策略、审批、环境锁都生效）。',
+  'pages.cicd.mrCommand.rule.fork':
+    '派生仓库的合并请求不能 /deploy，/retest 只重跑当前头提交已放行过的运行。',
+  'pages.cicd.mrCommand.rule.webhook':
+    '此前登记的 webhook 需要补勾评论事件（GitLab「Comments」、GitHub「Issue comments」、Gitea「Issue Comment」与「Pull Request Comment」、Gitee「评论」），或在应用页重新创建 webhook。',
 };

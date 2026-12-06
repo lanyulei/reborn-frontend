@@ -375,7 +375,7 @@ const TemplateVersionDetailView: React.FC<{ id: string }> = ({ id }) => {
     <>
       <Card variant="outlined">
         <Flex justify="space-between" align="flex-start" gap={16} wrap>
-          <div style={{ minWidth: 0 }}>
+          <div className={styles.headMain}>
             <Space align="center" wrap>
               <Typography.Title level={4} className={styles.headTitle}>
                 {version.name}
@@ -392,9 +392,7 @@ const TemplateVersionDetailView: React.FC<{ id: string }> = ({ id }) => {
               )}
             </Space>
             {version.description && (
-              <div className={styles.secondary} style={{ marginTop: 8 }}>
-                {version.description}
-              </div>
+              <div className={styles.secondary}>{version.description}</div>
             )}
           </div>
           <Space wrap>

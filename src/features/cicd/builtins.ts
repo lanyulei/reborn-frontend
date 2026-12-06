@@ -148,6 +148,82 @@ export const BUILTIN_STEPS: BuiltinMeta[] = [
     ],
   },
   {
+    uses: 'builtin/sbom@1',
+    labelId: 'pages.cicd.builtin.sbom',
+    fields: [
+      {
+        key: 'image',
+        type: 'string',
+        labelId: 'pages.cicd.builtin.sbom.image',
+        tooltipId: 'pages.cicd.builtin.sbom.image.tooltip',
+        placeholder: `\${IMAGE}@\${IMAGE_DIGEST}`,
+      },
+      {
+        key: 'artifact',
+        type: 'string',
+        labelId: 'pages.cicd.builtin.sbom.artifact',
+        tooltipId: 'pages.cicd.builtin.sbom.artifact.tooltip',
+        default: 'sbom',
+      },
+      {
+        key: 'format',
+        type: 'enum',
+        labelId: 'pages.cicd.builtin.sbom.format',
+        options: ['cyclonedx-json'],
+      },
+    ],
+  },
+  {
+    uses: 'builtin/sign@1',
+    labelId: 'pages.cicd.builtin.sign',
+    fields: [
+      {
+        key: 'key',
+        type: 'string',
+        labelId: 'pages.cicd.builtin.sign.key',
+        tooltipId: 'pages.cicd.builtin.sign.key.tooltip',
+        required: true,
+        placeholder: 'COSIGN_KEY',
+      },
+      {
+        key: 'key_password',
+        type: 'string',
+        labelId: 'pages.cicd.builtin.sign.key_password',
+        tooltipId: 'pages.cicd.builtin.sign.key_password.tooltip',
+        placeholder: 'COSIGN_PASSWORD',
+      },
+      {
+        key: 'image',
+        type: 'string',
+        labelId: 'pages.cicd.builtin.sign.image',
+        tooltipId: 'pages.cicd.builtin.sign.image.tooltip',
+        placeholder: `\${IMAGE}@\${IMAGE_DIGEST}`,
+      },
+      {
+        // 缺省由节点判断（本作业前面生成过同一摘要的 SBOM 即附上），所以不用开关
+        key: 'attest_sbom',
+        type: 'enum',
+        labelId: 'pages.cicd.builtin.sign.attest_sbom',
+        tooltipId: 'pages.cicd.builtin.sign.attest_sbom.tooltip',
+        options: ['true', 'false'],
+      },
+      {
+        key: 'attest_provenance',
+        type: 'bool',
+        labelId: 'pages.cicd.builtin.sign.attest_provenance',
+        tooltipId: 'pages.cicd.builtin.sign.attest_provenance.tooltip',
+        default: 'true',
+      },
+      {
+        key: 'tlog',
+        type: 'bool',
+        labelId: 'pages.cicd.builtin.sign.tlog',
+        tooltipId: 'pages.cicd.builtin.sign.tlog.tooltip',
+        default: 'false',
+      },
+    ],
+  },
+  {
     uses: 'builtin/upload-artifact@1',
     labelId: 'pages.cicd.builtin.upload-artifact',
     fields: [

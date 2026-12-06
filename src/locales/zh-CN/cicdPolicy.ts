@@ -262,4 +262,8 @@ export default {
     '撤回后不再被推荐，也不自动恢复旧版本；已引用它的流水线不受影响。',
   'pages.cicd.tplver.withdraw.reason': '撤回原因（可选）',
   'pages.cicd.tplver.withdraw.done': '已撤回',
+
+  // P3 流水线侧：矩阵作业 / 供应链 / 评论命令 / DORA
+  'enum.cicd.policyKind.require_signature': '须已签名',
+  'enum.cicd.policyKind.require_sbom': '须带 SBOM',
 };

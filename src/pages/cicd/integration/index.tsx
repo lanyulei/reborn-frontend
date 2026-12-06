@@ -1,5 +1,5 @@
 /**
- * 交付集成（/cicd/integration，独立菜单项）：代码源 / 镜像仓库 / 全局凭据 / webhook 投递四个页签（?tab=）。
+ * 交付集成（/cicd/integration，独立菜单项）：代码源 / 镜像仓库 / 全局凭据 / webhook 投递 / 评论命令五个页签（?tab=）。
  * 令牌与口令只写不读；代码源可测试连接；投递记录可重放。
  */
 import { CheckCircleOutlined, CloseCircleOutlined } from '@ant-design/icons';
@@ -69,6 +69,7 @@ import {
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { toTableResult } from '@/utils/table';
 import { CredentialTable } from './CredentialTable';
+import { MrCommandTab } from './MrCommandTab';
 
 // ---------------------------------------------------------------------------
 // 代码源
@@ -815,6 +816,11 @@ const IntegrationPage: React.FC = () => {
       key: 'webhook',
       label: t('pages.cicd.integration.tab.webhook'),
       children: <WebhookTab />,
+    },
+    {
+      key: 'mr-command',
+      label: t('pages.cicd.mrCommand.tab'),
+      children: <MrCommandTab />,
     },
   ];
   // 与交付管理各页同一种外壳：无标题的 PageContainer，页签放在页头（这里的页签是本页的四个分区，按 ?tab= 切换）

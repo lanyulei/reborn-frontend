@@ -1,6 +1,8 @@
 /**
  * 发布详情（/cicd/release/:id）：状态与基本信息、审批工单 / 变更单链接、所属发布单与批号、分批发布批间等待时的
- * 「继续下一批」、关联的发布运行（作业图 + 日志）。未结束时每 3 秒刷新。
+ * 「继续下一批」、
+ * 渐进式发布的灰度进度（推进 / 中止，见 ./RolloutCard）、GitOps 提交、自动回滚的来源与结果、关联的发布运行（作业图 + 日志）。
+ * 未结束时每 3 秒刷新；发布成功后的告警观察窗内每 15 秒刷新。
  */
 import { PlayCircleOutlined, StopOutlined } from '@ant-design/icons';
 import { PageContainer } from '@ant-design/pro-components';
@@ -19,12 +21,14 @@ import {
   Tag,
   Typography,
 } from 'antd';
+import dayjs from 'dayjs';
 import type React from 'react';
 import { useMemo, useState } from 'react';
 import {
   formatDuration,
   formatTime,
   secondsBetween,
+  shortSha,
 } from '@/features/cicd/format';
 import { useNow, usePageVisible } from '@/features/cicd/hooks';
 import { JobLogPanel } from '@/features/cicd/JobLogPanel';
@@ -48,8 +52,11 @@ import type { CicdJob, ReleaseStatus } from '@/services/cicd/typings';
 import { usePermissions } from '@/services/system/permissions';
 import { useEnumText, useT } from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS, useLastDefined } from '@/utils/query';
+import { RolloutCard } from './RolloutCard';
 
 const REFRESH_MS = 3000;
+/** 发布成功后的告警观察窗内低频刷新，等自动回滚的结果 */
+const WATCH_REFRESH_MS = 15_000;
 
 /** 状态 → 进度条步骤（审批 → 排队 → 执行 → 完成） */
 const stepOf = (
@@ -88,10 +95,14 @@ const ReleaseDetailView: React.FC<{ id: string }> = ({ id }) => {
     ...PAGE_QUERY_OPTIONS,
     queryKey: ['cicd', 'release', id],
     queryFn: () => getCicdRelease(id, { silent: true }),
-    refetchInterval: (q) =>
-      visible && isActiveRelease(q.state.data?.release.status)
-        ? REFRESH_MS
-        : false,
+    refetchInterval: (q) => {
+      const current = q.state.data?.release;
+      if (!visible) return false;
+      if (isActiveRelease(current?.status)) return REFRESH_MS;
+      return current?.watchUntil && dayjs(current.watchUntil).isAfter(dayjs())
+        ? WATCH_REFRESH_MS
+        : false;
+    },
   });
   const data = useLastDefined(query.data);
   const release = data?.release;
@@ -137,6 +148,8 @@ const ReleaseDetailView: React.FC<{ id: string }> = ({ id }) => {
     Boolean(release.ticketId) || release.status === 1 || release.status === 6;
   const progress = stepOf(release.status, needsApproval);
   const duration = secondsBetween(release.startTime, release.finishTime, now);
+  const watching =
+    Boolean(release.watchUntil) && dayjs(release.watchUntil).isAfter(dayjs());
 
   const confirmCancel = () =>
     modal.confirm({
@@ -176,7 +189,7 @@ const ReleaseDetailView: React.FC<{ id: string }> = ({ id }) => {
     <>
       <Card variant="outlined">
         <Flex justify="space-between" align="flex-start" gap={16} wrap>
-          <div style={{ minWidth: 0 }}>
+          <div className={styles.headMain}>
             <Space align="center" wrap>
               <Typography.Title level={4} className={styles.headTitle}>
                 <Link to={`/cicd/app/${release.appId}`}>{release.appName}</Link>
@@ -186,7 +199,7 @@ const ReleaseDetailView: React.FC<{ id: string }> = ({ id }) => {
               <EnvClassTag envClass={release.envClass} />
               <ReleaseStatusTag status={release.status} />
             </Space>
-            <Space size={6} wrap style={{ marginTop: 8 }}>
+            <Space size={6} wrap>
               <Tag color="magenta">{kindText(release.kind ?? 1)}</Tag>
               <TriggerTag trigger={release.trigger} />
               {release.trainId && (
@@ -313,6 +326,34 @@ const ReleaseDetailView: React.FC<{ id: string }> = ({ id }) => {
               </Space>
             </Descriptions.Item>
           )}
+          {(release.gitopsCommits?.length ?? 0) > 0 && (
+            <Descriptions.Item label={t('pages.cicd.gitops.commits')}>
+              <Space size={4} wrap>
+                {release.gitopsCommits?.map((c) =>
+                  c.url ? (
+                    <a
+                      key={`${c.repo}@${c.sha}`}
+                      href={c.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      title={c.repo}
+                      className={styles.code}
+                    >
+                      {shortSha(c.sha)}
+                    </a>
+                  ) : (
+                    <span
+                      key={`${c.repo}@${c.sha}`}
+                      title={c.repo}
+                      className={styles.code}
+                    >
+                      {shortSha(c.sha)}
+                    </span>
+                  ),
+                )}
+              </Space>
+            </Descriptions.Item>
+          )}
           {release.runId && (
             <Descriptions.Item label={t('pages.cicd.release.column.run')}>
               <Link to={`/cicd/run/${release.runId}`}>
@@ -363,7 +404,59 @@ const ReleaseDetailView: React.FC<{ id: string }> = ({ id }) => {
             title={t('pages.cicd.release.pendingApproval.hint')}
           />
         )}
+        {release.autoRollbackOf && (
+          <Alert
+            type="info"
+            showIcon
+            style={{ marginTop: 12 }}
+            title={
+              <>
+                {t('pages.cicd.autoRollback.of')}{' '}
+                <Link to={`/cicd/release/${release.autoRollbackOf}`}>
+                  {t('pages.cicd.autoRollback.viewOrigin')}
+                </Link>
+              </>
+            }
+          />
+        )}
+        {release.rolledBackBy && (
+          <Alert
+            type="warning"
+            showIcon
+            style={{ marginTop: 12 }}
+            title={
+              <>
+                {t('pages.cicd.autoRollback.by')}{' '}
+                <Link to={`/cicd/release/${release.rolledBackBy}`}>
+                  {t('pages.cicd.autoRollback.viewRollback')}
+                </Link>
+              </>
+            }
+          />
+        )}
+        {watching && (
+          <div className={styles.hint} style={{ marginTop: 12 }}>
+            {t('pages.cicd.autoRollback.watching', {
+              time: dayjs(release.watchUntil).format('HH:mm'),
+            })}
+          </div>
+        )}
+        {release.autoRollbackNote && (
+          <div className={styles.hint} style={{ marginTop: 12 }}>
+            {t('pages.cicd.autoRollback.note', {
+              note: release.autoRollbackNote,
+            })}
+          </div>
+        )}
       </Card>
+
+      {release.rollout && (
+        <RolloutCard
+          release={release}
+          rollout={release.rollout}
+          onChanged={() => void query.refetch()}
+        />
+      )}
 
       {runData && (
         <>

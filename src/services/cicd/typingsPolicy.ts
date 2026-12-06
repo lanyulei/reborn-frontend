@@ -15,7 +15,9 @@ export type PolicyKind =
   | 'source_restriction'
   | 'release_window'
   | 'auto_deploy_scope'
-  | 'rollback_approval';
+  | 'rollback_approval'
+  | 'require_signature'
+  | 'require_sbom';
 
 export type PolicyScope = 'global' | 'project' | 'env_class';
 

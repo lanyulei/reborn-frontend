@@ -6,6 +6,7 @@ import {
   ApiOutlined,
   CopyOutlined,
   EditOutlined,
+  MoreOutlined,
   PlayCircleOutlined,
   SaveOutlined,
   StarFilled,
@@ -20,6 +21,7 @@ import {
   Button,
   Card,
   Descriptions,
+  Dropdown,
   Flex,
   Result,
   Segmented,
@@ -31,9 +33,9 @@ import {
   Typography,
 } from 'antd';
 import type React from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { YamlEditor } from '@/components/YamlEditor';
-import { isStageModel, StageEditor } from '@/features/cicd/editor';
+import { fromYaml, StageEditor } from '@/features/cicd/editor';
 import {
   formatDuration,
   formatTime,
@@ -125,6 +127,7 @@ const PipelineDetailView: React.FC<{ id: string }> = ({ id }) => {
   const [running, setRunning] = useState(false);
   const [token, setToken] = useState<{ token: string; url?: string }>();
   const [yaml, setYaml] = useState('');
+  const canvas = useMemo(() => fromYaml(yaml), [yaml]);
   const [dirty, setDirty] = useState(false);
   const [issues, setIssues] = useState<LintIssue[]>([]);
   const [preview, setPreview] = useState<PipelineSpecJson>();
@@ -216,14 +219,50 @@ const PipelineDetailView: React.FC<{ id: string }> = ({ id }) => {
   const stats = data?.stats;
   const canEdit = has('cicd.pipeline.edit') && !pipeline.isRelease;
   const platformEdited = pipeline.spec.source === 1;
-  // 画布只能表达阶段模型（每个作业都有阶段、依赖恰为上一阶段）；仓库文件来源只读
-  const canvasOk = platformEdited && isStageModel(preview);
+  // 画布按 YAML 文本建模：读不懂的写法（语法错误、不认识的键）只能在 YAML 里改；仓库文件来源只读
+  const canvasOk = platformEdited && Boolean(canvas.model);
   const editorMode: 'canvas' | 'yaml' =
     editorParam === 'yaml' || (editorParam !== 'canvas' && !canvasOk)
       ? 'yaml'
       : canvasOk
         ? 'canvas'
         : 'yaml';
+
+  // 页头「更多」：不常用的操作
+  const moreItems = [
+    ...(has('cicd.pipeline.token')
+      ? [
+          {
+            key: 'token',
+            icon: <ApiOutlined />,
+            label: (
+              <Tooltip
+                placement="left"
+                title={t('pages.cicd.pipeline.token.tooltip')}
+              >
+                {t(
+                  pipeline.hasToken
+                    ? 'pages.cicd.pipeline.token.reset'
+                    : 'pages.cicd.pipeline.token.enable',
+                )}
+              </Tooltip>
+            ),
+            onClick: () => void resetToken(),
+          },
+        ]
+      : []),
+    ...(pipeline.badgeUrl && has('cicd.pipeline.edit')
+      ? [
+          {
+            key: 'badge',
+            icon: <CopyOutlined />,
+            label: `${t('pages.cicd.pipeline.badge')} · ${t('pages.cicd.pipeline.badge.copy')}`,
+            onClick: () => void copyBadge(),
+          },
+        ]
+      : []),
+  ];
+  const hasStats = Boolean(stats && num(stats.total) > 0);
 
   const copyBadge = async () => {
     await navigator.clipboard.writeText(`![pipeline](${pipeline.badgeUrl})`);
@@ -368,12 +407,15 @@ const PipelineDetailView: React.FC<{ id: string }> = ({ id }) => {
     <>
       <Card variant="outlined">
         <Flex justify="space-between" align="flex-start" gap={16} wrap>
-          <div style={{ minWidth: 0 }}>
+          <div className={styles.headMain}>
             <Space align="center">
               <Typography.Title level={4} className={styles.headTitle}>
                 {pipeline.spec.name}
               </Typography.Title>
-              <a onClick={() => void toggleFavorite()}>
+              <a
+                onClick={() => void toggleFavorite()}
+                style={{ display: 'inline-flex', fontSize: 16 }}
+              >
                 {pipeline.favorite ? (
                   <StarFilled style={{ color: '#faad14' }} />
                 ) : (
@@ -381,7 +423,7 @@ const PipelineDetailView: React.FC<{ id: string }> = ({ id }) => {
                 )}
               </a>
             </Space>
-            <Space size={6} wrap style={{ marginTop: 8 }}>
+            <Space size={6} wrap>
               <Tag>{pipeline.projectName}</Tag>
               {pipeline.appName && pipeline.spec.appId && (
                 <Link to={`/cicd/app/${pipeline.spec.appId}`}>
@@ -405,25 +447,6 @@ const PipelineDetailView: React.FC<{ id: string }> = ({ id }) => {
                 </Tooltip>
               )}
             </Space>
-            {pipeline.badgeUrl && (
-              <Space size={8} style={{ marginTop: 8 }}>
-                <img
-                  src={pipeline.badgeUrl.replace(/^https?:\/\/[^/]+/, '')}
-                  alt="pipeline"
-                  height={20}
-                />
-                {has('cicd.pipeline.edit') && (
-                  <Tooltip title={t('pages.cicd.pipeline.badge.copy')}>
-                    <Button
-                      type="text"
-                      size="small"
-                      icon={<CopyOutlined />}
-                      onClick={() => void copyBadge()}
-                    />
-                  </Tooltip>
-                )}
-              </Space>
-            )}
           </div>
           <Space>
             {has('cicd.pipeline.run') &&
@@ -442,19 +465,13 @@ const PipelineDetailView: React.FC<{ id: string }> = ({ id }) => {
                 {t('pages.cicd.pipeline.editInfo')}
               </Button>
             )}
-            {has('cicd.pipeline.token') && (
-              <Tooltip title={t('pages.cicd.pipeline.token.tooltip')}>
+            {moreItems.length > 0 && (
+              <Dropdown trigger={['click']} menu={{ items: moreItems }}>
                 <Button
-                  icon={<ApiOutlined />}
-                  onClick={() => void resetToken()}
-                >
-                  {t(
-                    pipeline.hasToken
-                      ? 'pages.cicd.pipeline.token.reset'
-                      : 'pages.cicd.pipeline.token.enable',
-                  )}
-                </Button>
-              </Tooltip>
+                  icon={<MoreOutlined />}
+                  title={t('common.action.more')}
+                />
+              </Dropdown>
             )}
           </Space>
         </Flex>
@@ -466,39 +483,51 @@ const PipelineDetailView: React.FC<{ id: string }> = ({ id }) => {
           <Descriptions.Item label={t('pages.cicd.pipeline.column.owner')}>
             {pipeline.ownerName || t('common.empty')}
           </Descriptions.Item>
-          <Descriptions.Item label={t('pages.cicd.pipeline.column.group')}>
-            {pipeline.spec.groupName || t('common.empty')}
+          <Descriptions.Item label={t('pages.cicd.pipeline.triggers')}>
+            <Typography.Text ellipsis={{ tooltip: true }}>
+              {triggerSummary(pipeline.specJson, t).join('；') ||
+                t('pages.cicd.pipeline.trigger.none')}
+            </Typography.Text>
           </Descriptions.Item>
-          <Descriptions.Item label={t('pages.cicd.pipeline.column.nextTime')}>
-            {pipeline.nextTime
-              ? formatTime(pipeline.nextTime)
-              : t('common.empty')}
+          <Descriptions.Item label={t('pages.cicd.pipeline.stats.title')}>
+            {hasStats && stats ? (
+              <Tooltip
+                title={t('pages.cicd.pipeline.stats.summary', {
+                  total: num(stats.total),
+                  rate: percent(num(stats.succeeded), num(stats.total)),
+                  p50: formatDuration(num(stats.p50Seconds), t),
+                  queue: formatDuration(num(stats.avgQueueSeconds), t),
+                })}
+              >
+                <span>
+                  {t('pages.cicd.pipeline.stats.brief', {
+                    total: num(stats.total),
+                    rate: percent(num(stats.succeeded), num(stats.total)),
+                  })}
+                </span>
+              </Tooltip>
+            ) : (
+              t('pages.cicd.pipeline.stats.none')
+            )}
           </Descriptions.Item>
           <Descriptions.Item label={t('common.column.updateTime')}>
             {formatTime(pipeline.updateTime)}
           </Descriptions.Item>
+          {pipeline.spec.groupName && (
+            <Descriptions.Item label={t('pages.cicd.pipeline.column.group')}>
+              {pipeline.spec.groupName}
+            </Descriptions.Item>
+          )}
+          {pipeline.nextTime && (
+            <Descriptions.Item label={t('pages.cicd.pipeline.column.nextTime')}>
+              {formatTime(pipeline.nextTime)}
+            </Descriptions.Item>
+          )}
           {pipeline.spec.templateRef && (
             <Descriptions.Item label={t('pages.cicd.pipeline.template')}>
               <span className={styles.code}>{pipeline.spec.templateRef}</span>
             </Descriptions.Item>
           )}
-          <Descriptions.Item label={t('pages.cicd.pipeline.triggers')} span={2}>
-            {triggerSummary(pipeline.specJson, t).join('；') ||
-              t('pages.cicd.pipeline.trigger.none')}
-          </Descriptions.Item>
-          <Descriptions.Item
-            label={t('pages.cicd.pipeline.stats.title')}
-            span={2}
-          >
-            {stats && num(stats.total) > 0
-              ? t('pages.cicd.pipeline.stats.summary', {
-                  total: num(stats.total),
-                  rate: percent(num(stats.succeeded), num(stats.total)),
-                  p50: formatDuration(num(stats.p50Seconds), t),
-                  queue: formatDuration(num(stats.avgQueueSeconds), t),
-                })
-              : t('pages.cicd.pipeline.stats.none')}
-          </Descriptions.Item>
         </Descriptions>
         {pipeline.templateUpgradeAvailable && (
           <Alert
@@ -574,9 +603,14 @@ const PipelineDetailView: React.FC<{ id: string }> = ({ id }) => {
                           <span className={styles.secondary}>
                             {canvasOk
                               ? t('pages.cicd.pipeline.yaml.hint')
-                              : t(
-                                  'pages.cicd.pipeline.editor.canvasUnavailable',
-                                )}
+                              : platformEdited && canvas.reason
+                                ? t(
+                                    `pages.cicd.pipeline.editor.unavailable.${canvas.reason}`,
+                                    { at: canvas.detail || '-' },
+                                  )
+                                : t(
+                                    'pages.cicd.pipeline.editor.canvasUnavailable',
+                                  )}
                           </span>
                         </Space>
                         {canEdit && (
@@ -600,26 +634,17 @@ const PipelineDetailView: React.FC<{ id: string }> = ({ id }) => {
                       </Flex>
                       {editorMode === 'canvas' ? (
                         <StageEditor
-                          preview={preview}
+                          yaml={yaml}
                           readOnly={!canEdit}
                           onYamlChange={onYamlChange}
                         />
                       ) : (
-                        <>
-                          <Card
-                            size="small"
-                            title={t('pages.cicd.pipeline.graph')}
-                            style={{ marginBottom: 12 }}
-                          >
-                            <PipelineGraph spec={preview} />
-                          </Card>
-                          <YamlEditor
-                            value={yaml}
-                            onChange={canEdit ? onYamlChange : undefined}
-                            readOnly={!canEdit}
-                            height={520}
-                          />
-                        </>
+                        <YamlEditor
+                          value={yaml}
+                          onChange={canEdit ? onYamlChange : undefined}
+                          readOnly={!canEdit}
+                          height={520}
+                        />
                       )}
                       {issues.length > 0 && (
                         <Alert

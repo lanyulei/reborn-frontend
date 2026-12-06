@@ -4,9 +4,12 @@ export default {
   'permission.cicd.overview.features': '功能开关',
   'permission.cicd.pipeline.generate': 'AI 生成流水线',
   'permission.cicd.run.explain': 'AI 解释失败',
+  'permission.cicd.run.debug': '调试终端',
 
   'pages.cicd.error.featureDisabled': '该功能已被管理员关闭',
   'pages.cicd.error.aiUnavailable': 'AI 助手暂不可用',
+  'pages.cicd.error.debugUnavailable':
+    '调试终端当前不可用：作业未失败、工作区已过期或执行节点已离线',
 
   // 总览：新增指标
   'pages.cicd.overview.queueWait': '排队等待（1 小时）',
@@ -126,4 +129,64 @@ export default {
   'pages.monitor.alert.changeMark.release': '发布',
   'pages.monitor.alert.changeMark.rollback': '回滚',
   'pages.monitor.alert.changeMark.view': '查看',
+
+  // P3 流水线侧：矩阵作业 / 供应链 / 评论命令 / DORA
+  'pages.cicd.features.key.matrix': '矩阵作业',
+  'pages.cicd.features.desc.matrix':
+    '关闭后含矩阵作业（strategy.matrix）的流水线在创建运行时被拒绝',
+  'pages.cicd.features.key.supply_chain': '供应链',
+  'pages.cicd.features.desc.supply_chain': 'SBOM、镜像签名与版本的来源证明',
+  'pages.cicd.features.key.progressive_delivery': '灰度 / 蓝绿发布',
+  'pages.cicd.features.desc.progressive_delivery':
+    '基于 Argo Rollouts 的灰度与蓝绿发布',
+  'pages.cicd.features.key.gitops': 'GitOps 部署',
+  'pages.cicd.features.desc.gitops':
+    '把新镜像提交到配置仓库，由 Argo CD / Flux 同步',
+  'pages.cicd.features.key.auto_rollback': '自动回滚',
+  'pages.cicd.features.desc.auto_rollback':
+    '发布失败或观察窗内出现新告警时自动回滚',
+  'pages.cicd.features.key.mr_command': '评论命令',
+  'pages.cicd.features.desc.mr_command':
+    '在合并请求下评论 /retest、/cancel、/deploy',
+  'pages.cicd.features.key.dora': 'DORA 指标',
+  'pages.cicd.features.desc.dora':
+    '部署频率、变更前置时间、变更失败率、服务恢复时间',
+  'pages.cicd.dora.tab.runs': '运行统计',
+  'pages.cicd.dora.tab.dora': 'DORA 指标',
+  'pages.cicd.dora.allApps': '全部应用',
+  'pages.cicd.dora.featureDisabled':
+    'DORA 指标功能已关闭，请管理员在「交付总览 → 功能开关」中开启',
+  'pages.cicd.dora.tier.elite': '精英',
+  'pages.cicd.dora.tier.high': '高',
+  'pages.cicd.dora.tier.medium': '中',
+  'pages.cicd.dora.tier.low': '低',
+  'pages.cicd.dora.tier.none': '数据不足',
+  'pages.cicd.dora.previous': '上期 {value}',
+  'pages.cicd.dora.previous.none': '上期无数据',
+  'pages.cicd.dora.better': '改善',
+  'pages.cicd.dora.worse': '变差',
+  'pages.cicd.dora.frequency': '部署频率',
+  'pages.cicd.dora.frequency.tooltip':
+    '成功的部署发布数 ÷ 天数（不含回滚与仅配置的发布）',
+  'pages.cicd.dora.perDay': '{n} 次/天',
+  'pages.cicd.dora.deployments': '共 {n} 次部署',
+  'pages.cicd.dora.leadTime': '变更前置时间',
+  'pages.cicd.dora.leadTime.tooltip': '提交 → 发布成功的中位数（P50）',
+  'pages.cicd.dora.failureRate': '变更失败率',
+  'pages.cicd.dora.failureRate.tooltip':
+    '（失败 + 成功后 24 小时内被回滚）÷（成功 + 失败）',
+  'pages.cicd.dora.failureCounts': '失败 {failed} · 被回滚 {rolledBack}',
+  'pages.cicd.dora.restore': '服务恢复时间',
+  'pages.cicd.dora.restore.tooltip':
+    '失败 / 被回滚的部署结束 → 同应用同环境下一次成功发布结束的中位数（P50）',
+  'pages.cicd.dora.note.approx': '{n} 次发布缺少提交时间，按版本创建时间近似。',
+  'pages.cicd.dora.note.unrestored':
+    '{n} 次失败至今没有后续成功发布，未计入恢复时间。',
+  'pages.cicd.dora.trend.deployments': '部署与失败',
+  'pages.cicd.dora.trend.leadTime': '变更前置时间（P50）',
+  'pages.cicd.dora.bucket.day': '按天',
+  'pages.cicd.dora.bucket.week': '按周',
+  'pages.cicd.dora.series.deployments': '部署',
+  'pages.cicd.dora.series.failures': '失败 / 被回滚',
+  'pages.cicd.dora.byApp': '应用排行（部署数前 20）',
 };

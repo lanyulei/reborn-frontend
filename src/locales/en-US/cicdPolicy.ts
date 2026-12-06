@@ -269,4 +269,8 @@ export default {
     'It is no longer recommended and the previous version is not restored; pipelines already using it are unaffected.',
   'pages.cicd.tplver.withdraw.reason': 'Reason (optional)',
   'pages.cicd.tplver.withdraw.done': 'Withdrawn',
+
+  // P3 流水线侧：矩阵作业 / 供应链 / 评论命令 / DORA
+  'enum.cicd.policyKind.require_signature': 'Require signature',
+  'enum.cicd.policyKind.require_sbom': 'Require SBOM',
 };

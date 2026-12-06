@@ -67,6 +67,27 @@ export async function cancelCicdRelease(id: string): Promise<void> {
   });
 }
 
+/** 渐进式发布：推进停在暂停步骤 / 等待切流的目标；full = 跳过剩余步骤直接全量 */
+export async function promoteCicdRelease(
+  id: string,
+  full?: boolean,
+): Promise<{ release: CicdRelease }> {
+  return cicdRequest(`/api/v1/cicd/release/${id}:promote`, {
+    method: 'POST',
+    data: full ? { full: true } : {},
+  });
+}
+
+/** 渐进式发布：中止本次更新，各目标回到稳定版本，发布以失败结束 */
+export async function abortCicdRollout(
+  id: string,
+): Promise<{ release: CicdRelease }> {
+  return cicdRequest(`/api/v1/cicd/release/${id}:abort-rollout`, {
+    method: 'POST',
+    data: {},
+  });
+}
+
 /** 分批发布：一批完成、批间暂停后放行，继续部署下一批 */
 export async function resumeCicdRelease(id: string): Promise<void> {
   await cicdRequest(`/api/v1/cicd/release/${id}:resume`, {

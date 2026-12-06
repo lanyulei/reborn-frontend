@@ -93,7 +93,12 @@ interface FormValues {
   freeze?: { from?: string; to?: string; reason?: string }[];
   // rollback_approval
   skipApproval?: boolean;
+  // require_signature：签名公钥指纹白名单（sha256 十六进制）
+  keyFingerprints?: string[];
 }
+
+const FINGERPRINT_REGEX = /^[0-9a-f]{64}$/;
+const FINGERPRINTS_MAX = 20;
 
 const asStringArray = (value: unknown): string[] =>
   Array.isArray(value) ? value.map(String) : [];
@@ -163,6 +168,13 @@ const fromParams = (
       return { envClasses: asStringArray(params.env_classes) as EnvClass[] };
     case 'rollback_approval':
       return { skipApproval: params.skip_approval === true };
+    case 'require_signature':
+      return {
+        envClasses: asStringArray(params.env_classes) as EnvClass[],
+        keyFingerprints: asStringArray(params.key_fingerprints),
+      };
+    case 'require_sbom':
+      return { envClasses: asStringArray(params.env_classes) as EnvClass[] };
   }
 };
 
@@ -229,6 +241,17 @@ const toParams = (values: FormValues): PolicyParams => {
       return { env_classes: values.envClasses ?? [] };
     case 'rollback_approval':
       return { skip_approval: values.skipApproval === true };
+    // env_classes 留空 = 全部环境类别（与来源限制的「缺省生产」不同）
+    case 'require_signature': {
+      const params: PolicyParams = { env_classes: values.envClasses ?? [] };
+      const fingerprints = (values.keyFingerprints ?? []).map((f) =>
+        f.trim().toLowerCase(),
+      );
+      if (fingerprints.length > 0) params.key_fingerprints = fingerprints;
+      return params;
+    }
+    case 'require_sbom':
+      return { env_classes: values.envClasses ?? [] };
   }
 };
 
@@ -539,6 +562,55 @@ const ParamsFields: React.FC<{ kind: PolicyKind }> = ({ kind }) => {
           tooltip={t('pages.cicd.policy.params.skipApproval.tooltip')}
           colProps={FULL}
         />
+      );
+    case 'require_signature':
+    case 'require_sbom':
+      return (
+        <>
+          <ProFormSelect
+            name="envClasses"
+            label={t('pages.cicd.policy.params.envClasses')}
+            tooltip={t('pages.cicd.supplyChain.policy.envClasses.tooltip')}
+            colProps={FULL}
+            mode="multiple"
+            placeholder={t('pages.cicd.supplyChain.policy.envClasses.all')}
+            options={envClassOptions}
+            extra={t(`pages.cicd.supplyChain.policy.${kind}.help`)}
+          />
+          {kind === 'require_signature' && (
+            <ProFormSelect
+              name="keyFingerprints"
+              label={t('pages.cicd.supplyChain.policy.keyFingerprints')}
+              tooltip={t(
+                'pages.cicd.supplyChain.policy.keyFingerprints.tooltip',
+              )}
+              colProps={FULL}
+              mode="tags"
+              fieldProps={{
+                maxCount: FINGERPRINTS_MAX,
+                tokenSeparators: [',', ' ', '\n'],
+                className: styles.code,
+              }}
+              rules={[
+                {
+                  validator: (_, value: string[] | undefined) =>
+                    (value ?? []).length <= FINGERPRINTS_MAX &&
+                    (value ?? []).every((f) =>
+                      FINGERPRINT_REGEX.test(f.trim().toLowerCase()),
+                    )
+                      ? Promise.resolve()
+                      : Promise.reject(
+                          new Error(
+                            t(
+                              'pages.cicd.supplyChain.policy.keyFingerprints.invalid',
+                            ),
+                          ),
+                        ),
+                },
+              ]}
+            />
+          )}
+        </>
       );
   }
 };

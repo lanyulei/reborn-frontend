@@ -1,9 +1,9 @@
 /**
- * 应用环境的漂移：泳道上的「漂移」标签（悬停看期望 / 实际镜像与检测时间）与「检测漂移」按钮
+ * 应用环境的漂移：泳道上的「漂移」标签（悬停看期望 / 实际镜像与检测时间）与「检测漂移」文字链接
  * （CheckCicdAppDrift，对全部已发布环境立即检测，结果写回绑定后由父组件刷新）。
  */
 import { SyncOutlined } from '@ant-design/icons';
-import { App, Button, Tag, Tooltip } from 'antd';
+import { App, Tag, Tooltip, Typography } from 'antd';
 import type React from 'react';
 import { useState } from 'react';
 import { formatTime } from '@/features/cicd/format';
@@ -70,14 +70,9 @@ export const DriftCheckButton: React.FC<{
   };
   return (
     <Tooltip title={t('pages.cicd.drift.check.tooltip')}>
-      <Button
-        size="small"
-        icon={<SyncOutlined />}
-        loading={checking}
-        onClick={() => void check()}
-      >
-        {t('pages.cicd.drift.check')}
-      </Button>
+      <Typography.Link disabled={checking} onClick={() => void check()}>
+        <SyncOutlined spin={checking} /> {t('pages.cicd.drift.check')}
+      </Typography.Link>
     </Tooltip>
   );
 };

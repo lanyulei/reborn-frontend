@@ -66,6 +66,10 @@ const ACTIONS = [
   'helm_upgrade',
   'helm_rollback',
   'helm_uninstall',
+  'rollout_promote',
+  'rollout_promote_full',
+  'rollout_abort',
+  'rollout_retry',
 ];
 
 /** 集群筛选下拉：当前用户可见的集群（共享缓存，见 useClusterOptions） */

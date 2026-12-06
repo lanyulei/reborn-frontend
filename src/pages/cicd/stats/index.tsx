@@ -1,8 +1,9 @@
 /**
  * 交付统计（/cicd/stats）：近 N 天的运行总数、成功率、耗时分位、排队等待、按天趋势、失败分类、触发来源、最常失败的作业、发布成功率。
+ * 两个页签（?tab=）：运行统计、DORA 指标（./Dora.tsx）。
  */
 import { PageContainer } from '@ant-design/pro-components';
-import { useQuery } from '@umijs/max';
+import { useQuery, useSearchParams } from '@umijs/max';
 import { Alert, Card, Col, Row, Segmented, Select, Skeleton } from 'antd';
 import type React from 'react';
 import { useMemo, useState } from 'react';
@@ -19,10 +20,11 @@ import { getCicdStats } from '@/services/cicd/stats';
 import type { FailureClass, TriggerKind } from '@/services/cicd/typings';
 import { useT } from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS, useLastDefined } from '@/utils/query';
+import { Dora } from './Dora';
 
 const DAYS = [7, 14, 30, 90];
 
-const StatsPage: React.FC = () => {
+const RunStats: React.FC = () => {
   const t = useT();
   const { styles } = useStatsStyles();
   const projects = useProjectOptions();
@@ -64,7 +66,7 @@ const StatsPage: React.FC = () => {
   const succeeded = num(stats?.succeeded);
 
   return (
-    <PageContainer title={false}>
+    <>
       <div className={styles.toolbar}>
         <Segmented
           value={days}
@@ -242,6 +244,28 @@ const StatsPage: React.FC = () => {
           </Row>
         </>
       )}
+    </>
+  );
+};
+
+const StatsPage: React.FC = () => {
+  const t = useT();
+  const [params, setParams] = useSearchParams();
+  const tab = params.get('tab') === 'dora' ? 'dora' : 'runs';
+  return (
+    <PageContainer
+      title={false}
+      tabList={[
+        { key: 'runs', tab: t('pages.cicd.dora.tab.runs') },
+        { key: 'dora', tab: t('pages.cicd.dora.tab.dora') },
+      ]}
+      tabActiveKey={tab}
+      onTabChange={(key) => {
+        params.set('tab', key);
+        setParams(params, { replace: true });
+      }}
+    >
+      {tab === 'dora' ? <Dora /> : <RunStats />}
     </PageContainer>
   );
 };

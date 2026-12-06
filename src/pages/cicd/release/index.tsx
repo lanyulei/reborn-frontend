@@ -19,6 +19,7 @@ import {
   RELEASE_KIND_META,
   RELEASE_STATUS_META,
 } from '@/features/cicd/meta';
+import { RolloutPhaseTag } from '@/features/cicd/rollout';
 import { useCicdStyles } from '@/features/cicd/styles';
 import {
   EnvClassTag,
@@ -123,8 +124,13 @@ const ReleaseList: React.FC = () => {
       title: t('common.column.status'),
       dataIndex: 'status',
       search: false,
-      width: 120,
-      render: (_, r) => <ReleaseStatusTag status={r.status} />,
+      width: 160,
+      render: (_, r) => (
+        <Space size={4}>
+          <ReleaseStatusTag status={r.status} />
+          <RolloutPhaseTag phase={r.rollout?.phase} />
+        </Space>
+      ),
     },
     {
       title: t('pages.cicd.run.column.trigger'),

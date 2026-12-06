@@ -112,8 +112,9 @@ export const DEPLOY_METHOD_META: EnumMeta<DeployMethod> = {
   3: { textId: 'enum.cicd.deployMethod.3' },
   4: { textId: 'enum.cicd.deployMethod.4' },
   5: { textId: 'enum.cicd.deployMethod.5' },
+  6: { textId: 'enum.cicd.deployMethod.6' },
 };
-export const DEPLOY_METHOD_ORDER: readonly DeployMethod[] = [1, 2, 3, 4, 5];
+export const DEPLOY_METHOD_ORDER: readonly DeployMethod[] = [1, 2, 3, 4, 5, 6];
 
 export const TRIGGER_META: Record<
   TriggerKind,
@@ -281,4 +282,5 @@ export const WORKLOAD_KINDS = [
   'StatefulSet',
   'DaemonSet',
   'CronJob',
+  'Rollout',
 ] as const;

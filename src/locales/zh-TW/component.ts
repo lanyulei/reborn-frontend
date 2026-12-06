@@ -466,4 +466,23 @@ export default {
   'component.flow.node.start': '發起',
   'component.flow.node.end': '結束',
   'component.flow.separator': '、',
+
+  // 通用終端元件（@/components/Terminal）
+  'component.terminal.state.connecting': '連線中',
+  'component.terminal.state.open': '已連線',
+  'component.terminal.state.resuming': '重連中',
+  'component.terminal.state.closed': '已結束',
+  'component.terminal.resuming': '連接中斷，正在接回會話…',
+  'component.terminal.resumed': '會話已接回',
+  'component.terminal.lost': '會話已斷開，無法接回',
+  'component.terminal.disconnected': '連線已斷開',
+  'component.terminal.closed': '會話已結束',
+  'component.terminal.end.clientClose': '客戶端關閉',
+  'component.terminal.end.idleTimeout': '空閒超時',
+  'component.terminal.end.maxDuration': '達到最長時長',
+  'component.terminal.end.detachTimeout': '斷線後未在時限內接回',
+  'component.terminal.end.containerExit': '容器或 Shell 已退出',
+  'component.terminal.end.shutdown': '服務重啟',
+  'component.terminal.end.error': '出錯',
+  'component.terminal.end.workspaceGone': '工作區已清理',
 };

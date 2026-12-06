@@ -466,4 +466,23 @@ export default {
   'component.flow.node.start': '发起',
   'component.flow.node.end': '结束',
   'component.flow.separator': '、',
+
+  // 通用终端组件（@/components/Terminal）
+  'component.terminal.state.connecting': '连接中',
+  'component.terminal.state.open': '已连接',
+  'component.terminal.state.resuming': '重连中',
+  'component.terminal.state.closed': '已结束',
+  'component.terminal.resuming': '连接中断，正在接回会话…',
+  'component.terminal.resumed': '会话已接回',
+  'component.terminal.lost': '会话已断开，无法接回',
+  'component.terminal.disconnected': '连接已断开',
+  'component.terminal.closed': '会话已结束',
+  'component.terminal.end.clientClose': '客户端关闭',
+  'component.terminal.end.idleTimeout': '空闲超时',
+  'component.terminal.end.maxDuration': '达到最长时长',
+  'component.terminal.end.detachTimeout': '断线后未在时限内接回',
+  'component.terminal.end.containerExit': '容器或 Shell 已退出',
+  'component.terminal.end.shutdown': '服务重启',
+  'component.terminal.end.error': '出错',
+  'component.terminal.end.workspaceGone': '工作区已清理',
 };

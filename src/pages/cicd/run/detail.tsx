@@ -1,9 +1,11 @@
 /**
  * 运行详情（/cicd/run/:id）：头部（状态、流水线、触发、提交、耗时、操作：取消 / 重跑 / 仅重跑失败），
  * 作业图（点选作业），所选作业的步骤与实时日志（SSE）。运行未结束时每 3 秒刷新作业状态。
+ * 失败作业保留了工作区时，触发者可开调试终端（抽屉）；作业卡底部列出其调试会话。
  */
 import {
   BulbOutlined,
+  CodeOutlined,
   DownOutlined,
   ReloadOutlined,
   StopOutlined,
@@ -12,6 +14,7 @@ import { PageContainer } from '@ant-design/pro-components';
 import {
   history,
   Link,
+  useModel,
   useParams,
   useQuery,
   useSearchParams,
@@ -58,6 +61,8 @@ import { usePermissions } from '@/services/system/permissions';
 import { useT } from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS, useLastDefined } from '@/utils/query';
 import { ArtifactsCard } from './ArtifactsCard';
+import { DebugDrawer } from './DebugDrawer';
+import { DebugSessions } from './DebugSessions';
 import { ExplainDrawer } from './ExplainDrawer';
 
 const REFRESH_MS = 3000;
@@ -73,6 +78,11 @@ const RunDetailView: React.FC<{ id: string }> = ({ id }) => {
     params.get('job') ?? undefined,
   );
   const [explaining, setExplaining] = useState(false);
+  const [debugging, setDebugging] = useState(false);
+  // 调试抽屉每关闭一次加一：会话列表据此重新取
+  const [debugSeq, setDebugSeq] = useState(0);
+  const { initialState } = useModel('@@initialState');
+  const currentUserId = initialState?.currentUser?.id;
 
   const query = useQuery({
     ...PAGE_QUERY_OPTIONS,
@@ -155,12 +165,22 @@ const RunDetailView: React.FC<{ id: string }> = ({ id }) => {
   const failedJobs = jobs.filter(
     (j) => j.status === 6 || j.status === 7 || j.status === 9,
   );
+  // 调试终端：有权限、运行与所选作业均失败、工作区仍在保留期、且是触发者本人
+  const canDebug = has('cicd.run.debug');
+  const debuggable =
+    canDebug &&
+    run.status === 5 &&
+    selectedJob?.status === 6 &&
+    !!selectedJob.debugUntil &&
+    new Date(selectedJob.debugUntil).getTime() > now &&
+    !!currentUserId &&
+    run.actorId === currentUserId;
 
   return (
     <>
       <Card variant="outlined">
         <Flex justify="space-between" align="flex-start" gap={16} wrap>
-          <div style={{ minWidth: 0 }}>
+          <div className={styles.headMain}>
             <Space align="center" wrap>
               <Typography.Title level={4} className={styles.headTitle}>
                 <Link to={`/cicd/pipeline/${run.pipelineId}`}>
@@ -176,7 +196,7 @@ const RunDetailView: React.FC<{ id: string }> = ({ id }) => {
                 <Tag color="warning">{t('pages.cicd.run.cancelling')}</Tag>
               )}
             </Space>
-            <Space size={6} wrap style={{ marginTop: 8 }}>
+            <Space size={6} wrap>
               <Tag>{run.projectName}</Tag>
               {run.appId && run.appName && (
                 <Link to={`/cicd/app/${run.appId}`}>
@@ -379,13 +399,30 @@ const RunDetailView: React.FC<{ id: string }> = ({ id }) => {
           )
         }
         extra={
-          selectedJob?.externalRef && (
-            <Tooltip title={t('pages.cicd.run.job.externalRef')}>
-              <Link to={`/cicd/release/${selectedJob.externalRef}`}>
-                {t('pages.cicd.run.release')}
-              </Link>
-            </Tooltip>
-          )
+          <Space>
+            {selectedJob?.externalRef && (
+              <Tooltip title={t('pages.cicd.run.job.externalRef')}>
+                <Link to={`/cicd/release/${selectedJob.externalRef}`}>
+                  {t('pages.cicd.run.release')}
+                </Link>
+              </Tooltip>
+            )}
+            {debuggable && (
+              <Tooltip
+                title={t('pages.cicd.debug.retainedUntil', {
+                  time: formatTime(selectedJob.debugUntil),
+                })}
+              >
+                <Button
+                  size="small"
+                  icon={<CodeOutlined />}
+                  onClick={() => setDebugging(true)}
+                >
+                  {t('pages.cicd.debug.action')}
+                </Button>
+              </Tooltip>
+            )}
+          </Space>
         }
       >
         {!selectedJob ? (
@@ -451,6 +488,14 @@ const RunDetailView: React.FC<{ id: string }> = ({ id }) => {
                 onState={() => void query.refetch()}
               />
             )}
+            {run.status === 5 && (
+              <DebugSessions
+                runId={id}
+                jobId={selectedJob.id}
+                canDebug={canDebug}
+                refreshKey={debugSeq}
+              />
+            )}
           </>
         )}
       </Card>
@@ -460,6 +505,18 @@ const RunDetailView: React.FC<{ id: string }> = ({ id }) => {
           runId={id}
           number={run.number}
           onClose={() => setExplaining(false)}
+        />
+      )}
+      {debugging && selectedJob && (
+        <DebugDrawer
+          runId={id}
+          run={run}
+          job={selectedJob}
+          onClose={() => {
+            // 关闭即卸载终端（连接随之断开、会话结束），然后刷新会话列表
+            setDebugging(false);
+            setDebugSeq((n) => n + 1);
+          }}
         />
       )}
     </>

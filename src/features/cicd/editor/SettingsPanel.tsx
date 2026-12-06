@@ -1,8 +1,9 @@
 /**
- * 「触发与设置」面板：流水线名称、触发规则（推送 / 标签 / 合并请求 / 定时 / 手动参数）、并发、变量、超时。
- * 表单即改即生效（onValuesChange → 模型 → YAML）；外部重新推导模型时按 key 重建表单。
+ * 「触发与设置」抽屉：流水线名称、触发规则（推送 / 标签 / 合并请求 / 定时 / 手动参数）、并发、变量、超时。
+ * 由画布首列的「触发」节点打开，与作业抽屉同样的交互：保存时才写回模型，取消 / 关闭不改动。
  */
 import {
+  DrawerForm,
   ProForm,
   ProFormDependency,
   ProFormList,
@@ -10,7 +11,7 @@ import {
   ProFormSwitch,
   ProFormText,
 } from '@ant-design/pro-components';
-import { Col, Collapse, Form } from 'antd';
+import { Col, Form } from 'antd';
 import type React from 'react';
 import {
   type KeyValue,
@@ -22,9 +23,8 @@ import {
 import { SectionTitle } from '@/components/SectionTitle';
 import { FULL, HALF } from '@/constants/layout';
 import type { ManualInputJson } from '@/services/cicd/typings';
-import { useT } from '@/utils/i18n';
+import { useSubmitter, useT } from '@/utils/i18n';
 import { CICD_LIMITS, VAR_NAME_REGEX } from '../meta';
-import { useCicdStyles } from '../styles';
 import {
   type EditorSettings,
   formatDurationSpec,
@@ -117,25 +117,37 @@ const fromValues = (v: Values): EditorSettings => ({
   timeout_s: parseDurationSpec(v.timeout) || undefined,
 });
 
-const SettingsForm: React.FC<{
+export const SettingsPanel: React.FC<{
   value: EditorSettings;
   disabled?: boolean;
+  /** 是否打开（由画布的「触发」节点控制） */
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   onChange: (settings: EditorSettings) => void;
-}> = ({ value, disabled, onChange }) => {
+}> = ({ value, disabled, open, onOpenChange, onChange }) => {
   const t = useT();
   const durationRule = useDurationRule();
+  const submitter = useSubmitter();
   const tags = {
     mode: 'tags' as const,
     fieldProps: { tokenSeparators: [','] },
   };
   return (
-    <ProForm<Values>
+    <DrawerForm<Values>
+      title={t('pages.cicd.editor.settings')}
+      width={720}
       grid
       rowProps={{ gutter: 16 }}
-      submitter={false}
+      open={open}
+      onOpenChange={onOpenChange}
+      drawerProps={{ destroyOnHidden: true }}
       disabled={disabled}
+      submitter={disabled ? false : submitter.save}
       initialValues={toValues(value)}
-      onValuesChange={(_, all) => onChange(fromValues(all))}
+      onFinish={async (values) => {
+        onChange(fromValues(values));
+        return true;
+      }}
     >
       <ProFormText
         name="name"
@@ -376,19 +388,13 @@ const SettingsForm: React.FC<{
           />
         </Form.Item>
       </Col>
-    </ProForm>
+    </DrawerForm>
   );
 };
 
-export const SettingsPanel: React.FC<{
-  value: EditorSettings;
-  /** 外部重新推导模型时递增：重建表单 */
-  version: number;
-  disabled?: boolean;
-  onChange: (settings: EditorSettings) => void;
-}> = ({ value, version, disabled, onChange }) => {
+/** 已开启的触发方式（推送 / 标签 / 合并请求 / 定时 / 手动）的文案 */
+export const useTriggerLabels = (value: EditorSettings): string[] => {
   const t = useT();
-  const { styles } = useCicdStyles();
   const triggers: string[] = [];
   if (value.on?.push) triggers.push(t('pages.cicd.editor.trigger.push'));
   if (value.on?.tag) triggers.push(t('pages.cicd.editor.trigger.tag'));
@@ -396,31 +402,5 @@ export const SettingsPanel: React.FC<{
   if (value.on?.schedule?.length)
     triggers.push(t('pages.cicd.editor.trigger.schedule'));
   if (value.on?.manual) triggers.push(t('pages.cicd.editor.trigger.manual'));
-  return (
-    <Collapse
-      size="small"
-      style={{ marginBottom: 12 }}
-      items={[
-        {
-          key: 'settings',
-          label: (
-            <span>
-              {t('pages.cicd.editor.settings')}
-              <span className={styles.hint} style={{ marginInlineStart: 8 }}>
-                {triggers.join(' / ') || t('pages.cicd.pipeline.trigger.none')}
-              </span>
-            </span>
-          ),
-          children: (
-            <SettingsForm
-              key={version}
-              value={value}
-              disabled={disabled}
-              onChange={onChange}
-            />
-          ),
-        },
-      ]}
-    />
-  );
+  return triggers;
 };

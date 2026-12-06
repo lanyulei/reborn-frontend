@@ -133,7 +133,7 @@ export const ProbeCard: React.FC<{
         <Col xs={24} lg={14}>
           <Form<Values> form={form} layout="vertical">
             <Row gutter={16}>
-              <Col span={6}>
+              <Col xs={24} sm={5}>
                 <Form.Item
                   name="enabled"
                   label={t('pages.cicd.probe.enabled')}
@@ -142,7 +142,7 @@ export const ProbeCard: React.FC<{
                   <Switch />
                 </Form.Item>
               </Col>
-              <Col span={18}>
+              <Col xs={24} sm={12}>
                 <Form.Item
                   name="pipelineId"
                   label={t('pages.cicd.probe.pipeline')}
@@ -164,7 +164,7 @@ export const ProbeCard: React.FC<{
                   />
                 </Form.Item>
               </Col>
-              <Col span={12}>
+              <Col xs={24} sm={7}>
                 <Form.Item
                   name="intervalMinutes"
                   label={t('pages.cicd.probe.interval')}

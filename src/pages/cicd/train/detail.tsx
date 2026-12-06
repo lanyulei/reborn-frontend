@@ -244,14 +244,14 @@ const TrainDetailView: React.FC<{ id: string }> = ({ id }) => {
     <>
       <Card variant="outlined">
         <Flex justify="space-between" align="flex-start" gap={16} wrap>
-          <div style={{ minWidth: 0 }}>
+          <div className={styles.headMain}>
             <Space align="center" wrap>
               <Typography.Title level={4} className={styles.headTitle}>
                 {train.spec.title}
               </Typography.Title>
               <TrainStatusTag status={train.status} />
             </Space>
-            <Space size={6} wrap style={{ marginTop: 8 }}>
+            <Space size={6} wrap>
               <span className={styles.secondary}>{train.projectName}</span>
               <span className={styles.secondary}>→ {train.envName}</span>
               <EnvClassTag envClass={train.envClass} />

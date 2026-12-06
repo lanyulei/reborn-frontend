@@ -1,14 +1,13 @@
 /**
- * 画布编辑器的数据模型：阶段 → 作业 → 步骤。由编译后的规格（PipelineSpecJson）推导，序列化回 YAML
- * 见 ./yaml.ts。只有「阶段模型」能表达的定义才能推导成功（isStageModel）：每个作业都有阶段，依赖要么为空、
- * 要么恰为上一个阶段的全部作业，步骤条件只用 always() / failure() / success()。
+ * 画布编辑器的数据模型：阶段 → 泳道（并行）→ 作业（泳道内串行）→ 步骤，外加不属于任何阶段的作业（loose）。
+ * 由流水线 YAML 解析得到（./parse.ts），序列化回 YAML 见 ./yaml.ts。
+ *
+ * 依赖关系与后端编译器（core/internal/biz/cicd/compile.go）同口径：
+ *   - 作业写了 needs 就只看 needs（EditorJob.needs，画布上称「指定前置作业」）；
+ *   - 没写 needs 的阶段内作业自动依赖上一个有作业的阶段的全部作业；
+ *   - 泳道里排在后面的作业依赖前一个（序列化时写成 needs: [前一个]）。
  */
-import type {
-  JobSpecJson,
-  PipelineSpecJson,
-  StepSpecJson,
-  TriggersJson,
-} from '@/services/cicd/typings';
+import type { StepSpecJson, TriggersJson } from '@/services/cicd/typings';
 
 /** 与 kit/cicdcontract 的校验一致 */
 export const JOB_NAME_REGEX = /^[a-z][a-z0-9_-]{0,63}$/;
@@ -32,7 +31,9 @@ export interface EditorJob {
   id: string;
   name: string;
   if?: string;
-  runs_on?: { zone?: string; labels?: string[] };
+  /** 指定的前置作业（写出为 needs）；空 = 按阶段 / 泳道自动推导。泳道里排在后面的作业不带它 */
+  needs?: string[];
+  runs_on?: { zone?: string; labels?: string[]; executor?: string };
   image?: string;
   cpu_millis?: number;
   memory_mib?: number;
@@ -40,16 +41,36 @@ export interface EditorJob {
   env?: Record<string, string>;
   timeout_s?: number;
   steps?: EditorStep[];
-  /** 平台作业 */
+  /** 平台作业 / 跨仓库引用（uses: platform/… 或 repo/…） */
   uses?: string;
   with?: Record<string, string>;
+  /** 矩阵：按取值组合展开成多条作业 */
+  strategy?: EditorMatrix;
 }
+
+export interface EditorMatrix {
+  /** 维度（按书写顺序做笛卡尔积） */
+  dims: { key: string; values: string[] }[];
+  include?: Record<string, string>[];
+  exclude?: Record<string, string>[];
+  /** 缺省 true */
+  fail_fast?: boolean;
+  /** 0 / 缺省 = 不限 */
+  max_parallel?: number;
+}
+
+export const EXECUTORS = ['docker', 'kubernetes'];
 
 export interface EditorStage {
   id: string;
   name: string;
-  jobs: EditorJob[];
+  /** 泳道之间并行，泳道内的作业按顺序串行（后一个 needs 前一个） */
+  lanes: EditorJob[][];
 }
+
+/** 阶段里的全部作业（按泳道、再按泳道内顺序） */
+export const stageJobs = (stage: EditorStage): EditorJob[] =>
+  stage.lanes.flat();
 
 export interface EditorSettings {
   name?: string;
@@ -61,106 +82,76 @@ export interface EditorSettings {
 
 export interface EditorModel extends EditorSettings {
   stages: EditorStage[];
+  /** 不属于任何阶段的作业：先后只由各自的 needs 决定 */
+  loose: EditorJob[];
 }
 
 let seq = 0;
 export const newId = (): string => `e${++seq}`;
 
-const sameSet = (a: string[], b: string[]): boolean => {
-  if (a.length !== b.length) return false;
-  const set = new Set(a);
-  return b.every((x) => set.has(x));
-};
-
-const toJob = (j: JobSpecJson): EditorJob => ({
-  id: newId(),
-  name: j.name,
-  if: j.if,
-  runs_on: j.runs_on,
-  image: j.image,
-  cpu_millis: j.resources?.cpu_millis,
-  memory_mib: j.resources?.memory_mib,
-  services: j.services,
-  env: j.env,
-  timeout_s: j.timeout_s,
-  steps: j.steps?.map((s) => ({ ...s, id: newId() })),
-  uses: j.uses,
-  with: j.with,
-});
+/** 全部作业（阶段内的在前，按阶段、泳道、泳道内顺序；不分阶段的在后） */
+export const allJobs = (model: EditorModel): EditorJob[] => [
+  ...model.stages.flatMap(stageJobs),
+  ...model.loose,
+];
 
 /**
- * 从编译后的规格推导模型；表达不了即返回 undefined。
- * 阶段顺序不在编译结果里（stages 列表只在 YAML），按「依赖链」还原：首阶段的作业没有依赖，
- * 其后每个阶段的作业都恰好依赖上一阶段的全部作业。
+ * 每个作业实际依赖哪些作业（作业名 → 前置作业名），与编译器的推导一致。
+ * 用于画布上标出依赖、以及选前置作业时排除会成环的候选。
  */
-export const fromSpec = (
-  spec: PipelineSpecJson | undefined,
-): EditorModel | undefined => {
-  if (!spec) return undefined;
-  const jobs = spec.jobs ?? [];
-  const byStage = new Map<string, JobSpecJson[]>();
-  for (const job of jobs) {
-    if (!job.stage) return undefined;
-    for (const step of job.steps ?? []) {
-      if (!STEP_IF_OPTIONS.includes((step.if ?? '').replace(/\s/g, '')))
-        return undefined;
-    }
-    const list = byStage.get(job.stage) ?? [];
-    list.push(job);
-    byStage.set(job.stage, list);
+export const effectiveNeeds = (model: EditorModel): Map<string, string[]> => {
+  const out = new Map<string, string[]>();
+  let prev: string[] = [];
+  for (const stage of model.stages) {
+    for (const lane of stage.lanes)
+      lane.forEach((job, i) => {
+        out.set(
+          job.name,
+          i > 0 ? [lane[i - 1].name] : job.needs?.length ? job.needs : prev,
+        );
+      });
+    const names = stageJobs(stage).map((j) => j.name);
+    if (names.length > 0) prev = names;
   }
-  const stageOf = new Map(jobs.map((j) => [j.name, j.stage as string]));
-  // 每个阶段依赖的上一阶段（必须唯一，且依赖集合恰为该阶段全部作业）
-  const prev = new Map<string, string | undefined>();
-  for (const [stage, list] of byStage) {
-    let p: string | undefined;
-    for (const job of list) {
-      const needs = job.needs ?? [];
-      if (needs.length === 0) continue;
-      const target = stageOf.get(needs[0]);
-      if (!target || target === stage) return undefined;
-      if (p !== undefined && p !== target) return undefined;
-      const targetJobs = (byStage.get(target) ?? []).map((j) => j.name);
-      if (!sameSet(needs, targetJobs)) return undefined;
-      p = target;
-    }
-    prev.set(stage, p);
-  }
-  // 依赖链 → 阶段顺序：恰好一个起点，每个阶段至多一个后继，覆盖全部阶段
-  const next = new Map<string, string>();
-  const roots: string[] = [];
-  for (const [stage, p] of prev) {
-    if (p === undefined) roots.push(stage);
-    else if (next.has(p)) return undefined;
-    else next.set(p, stage);
-  }
-  const order: string[] = [];
-  if (byStage.size > 0) {
-    if (roots.length !== 1) return undefined;
-    for (let s: string | undefined = roots[0]; s; s = next.get(s))
-      order.push(s);
-    if (order.length !== byStage.size) return undefined;
-  }
-  return {
-    name: spec.name,
-    on: spec.on,
-    concurrency: spec.concurrency,
-    variables: spec.variables,
-    timeout_s: spec.timeout_s,
-    stages: order.map((name) => ({
-      id: newId(),
-      name,
-      jobs: (byStage.get(name) ?? []).map(toJob),
-    })),
-  };
+  for (const job of model.loose) out.set(job.name, job.needs ?? []);
+  return out;
 };
 
-export const isStageModel = (spec: PipelineSpecJson | undefined): boolean =>
-  fromSpec(spec) !== undefined;
+/** 直接或间接依赖 name 的全部作业名（选它们做 name 的前置会成环） */
+export const dependents = (model: EditorModel, name: string): Set<string> => {
+  const needs = effectiveNeeds(model);
+  const out = new Set<string>();
+  const queue = [name];
+  while (queue.length > 0) {
+    const cur = queue.pop() as string;
+    for (const [job, list] of needs)
+      if (!out.has(job) && list.includes(cur)) {
+        out.add(job);
+        queue.push(job);
+      }
+  }
+  return out;
+};
+
+/** 依赖是否成环（改阶段、调阶段顺序、指定前置作业都可能造成） */
+export const hasCycle = (model: EditorModel): boolean => {
+  const needs = effectiveNeeds(model);
+  const state = new Map<string, 1 | 2>();
+  const visit = (name: string): boolean => {
+    if (state.get(name) === 2) return false;
+    if (state.get(name) === 1) return true;
+    state.set(name, 1);
+    for (const dep of needs.get(name) ?? [])
+      if (needs.has(dep) && visit(dep)) return true;
+    state.set(name, 2);
+    return false;
+  };
+  return [...needs.keys()].some(visit);
+};
 
 /** 所有作业名（校验唯一性用） */
 export const jobNames = (model: EditorModel): string[] =>
-  model.stages.flatMap((s) => s.jobs.map((j) => j.name));
+  allJobs(model).map((j) => j.name);
 
 /** 不与现有名字冲突的 `<base>`、`<base>-2`、… */
 export const uniqueName = (base: string, taken: string[]): string => {

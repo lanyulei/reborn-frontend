@@ -2,6 +2,7 @@ import agent from './en-US/agent';
 import cicd from './en-US/cicd';
 import cicdInsight from './en-US/cicdInsight';
 import cicdPolicy from './en-US/cicdPolicy';
+import cicdRollout from './en-US/cicdRollout';
 import cicdTrain from './en-US/cicdTrain';
 import cmdb from './en-US/cmdb';
 import common from './en-US/common';
@@ -53,6 +54,7 @@ export default {
   ...cicd,
   ...cicdPolicy,
   ...cicdTrain,
+  ...cicdRollout,
   ...cicdInsight,
   ...oncall,
   ...monitor,

@@ -1,6 +1,6 @@
 /**
  * 项目详情（/cicd/project/:id）：基本信息、环境（新建 / 编辑 / 删除 / 锁定；部署目标为 k8s 集群 + 命名空间模板或
- * 主机作业模板 + 参数映射、多目标分批与批间暂停、审批模板）、
+ * 主机作业模板 + 参数映射、多目标分批与批间暂停、发布后自动回滚、审批模板）、
  * 项目凭据、角色数据范围（在角色上设置项目档位）。
  */
 import { LockOutlined, PlusOutlined } from '@ant-design/icons';
@@ -110,6 +110,8 @@ interface EnvValues {
   targets: TargetValue[];
   batchSize?: number;
   batchPause?: boolean;
+  autoRollback?: 0 | 1 | 2;
+  autoRollbackWindowS?: number;
   variables?: KeyValue[];
 }
 
@@ -196,6 +198,8 @@ const EnvDrawer: React.FC<{
               })),
               batchSize: row.spec.batchSize ?? 0,
               batchPause: row.spec.batchPause,
+              autoRollback: row.spec.autoRollback ?? 0,
+              autoRollbackWindowS: row.spec.autoRollbackWindowS || 600,
               variables: recordToKv(row.spec.variables),
             }
           : {
@@ -203,6 +207,8 @@ const EnvDrawer: React.FC<{
               position: nextPosition,
               targets: [NEW_K8S_TARGET],
               batchSize: 0,
+              autoRollback: 0,
+              autoRollbackWindowS: 600,
             }
       }
       submitter={row ? submitter.save : submitter.create}
@@ -230,6 +236,9 @@ const EnvDrawer: React.FC<{
           ),
           batchSize: values.batchSize || undefined,
           batchPause: values.batchSize ? values.batchPause : undefined,
+          autoRollback: values.autoRollback || undefined,
+          autoRollbackWindowS:
+            values.autoRollback === 2 ? values.autoRollbackWindowS : undefined,
           variables: kvToRecord(values.variables),
         };
         if (row)
@@ -511,6 +520,52 @@ const EnvDrawer: React.FC<{
         )}
       </ProFormDependency>
       <Col span={24}>
+        <SectionTitle>{t('pages.cicd.autoRollback.title')}</SectionTitle>
+      </Col>
+      <ProFormSelect
+        name="autoRollback"
+        label={t('pages.cicd.autoRollback.mode')}
+        colProps={HALF}
+        allowClear={false}
+        options={([0, 1, 2] as const).map((v) => ({
+          value: v,
+          label: t(`pages.cicd.autoRollback.mode.${v}`),
+        }))}
+      />
+      <ProFormDependency name={['autoRollback']}>
+        {({ autoRollback }) => (
+          <>
+            {autoRollback === 2 && (
+              <ProFormDigit
+                name="autoRollbackWindowS"
+                label={t('pages.cicd.autoRollback.window')}
+                tooltip={t('pages.cicd.autoRollback.window.tooltip')}
+                colProps={HALF}
+                min={60}
+                max={7200}
+                fieldProps={{ precision: 0 }}
+                rules={[rules.required(t('pages.cicd.autoRollback.window'))]}
+              />
+            )}
+            {autoRollback > 0 && (
+              <Col span={24}>
+                <Alert
+                  type="info"
+                  showIcon
+                  title={t('pages.cicd.autoRollback.hint')}
+                  description={
+                    autoRollback === 2
+                      ? t('pages.cicd.autoRollback.hint.alert')
+                      : undefined
+                  }
+                  style={{ marginBottom: 16 }}
+                />
+              </Col>
+            )}
+          </>
+        )}
+      </ProFormDependency>
+      <Col span={24}>
         <SectionTitle>{t('pages.cicd.common.variables')}</SectionTitle>
         <Form.Item
           name="variables"
@@ -753,6 +808,11 @@ const ProjectDetailView: React.FC<{ id: string }> = ({ id }) => {
               </Tag>
             </Tooltip>
           )}
+          {(env.spec.autoRollback ?? 0) > 0 && (
+            <Tag color="orange">
+              {t(`pages.cicd.autoRollback.tag.${env.spec.autoRollback}`)}
+            </Tag>
+          )}
         </Space>
       ),
     },
@@ -845,11 +905,11 @@ const ProjectDetailView: React.FC<{ id: string }> = ({ id }) => {
     <>
       <Card variant="outlined">
         <Flex justify="space-between" align="flex-start" gap={16} wrap>
-          <div>
+          <div className={styles.headMain}>
             <Typography.Title level={4} className={styles.headTitle}>
               {project.spec.name}
             </Typography.Title>
-            <Space size={6} style={{ marginTop: 8 }}>
+            <Space size={6}>
               <Tag className={styles.code}>{project.spec.code}</Tag>
               {project.level && (
                 <Tag>
@@ -911,6 +971,7 @@ const ProjectDetailView: React.FC<{ id: string }> = ({ id }) => {
               label: t('pages.cicd.project.tab.envs'),
               children: (
                 <ProTable<CicdEnvironment>
+                  className={styles.tabTable}
                   rowKey="id"
                   search={false}
                   options={false}

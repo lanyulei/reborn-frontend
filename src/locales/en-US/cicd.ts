@@ -243,6 +243,7 @@ export default {
   'pages.cicd.app.column.lastRun': 'Last build',
   'pages.cicd.app.column.kind': 'Kind',
   'pages.cicd.app.neverBuilt': 'Never built',
+  'pages.cicd.app.currentVersion': 'Current version',
   'pages.cicd.app.neverReleased': 'Never released',
   'pages.cicd.app.pendingConfig': 'Config pending',
   'pages.cicd.app.loadFailed': 'Failed to load the application',
@@ -423,12 +424,13 @@ export default {
   'pages.cicd.pipeline.stats.title': 'Last 30 days',
   'pages.cicd.pipeline.stats.summary':
     '{total} runs, {rate} success, median {p50}, average queue {queue}',
+  'pages.cicd.pipeline.stats.brief': '{total} runs · {rate} success',
   'pages.cicd.pipeline.stats.none': 'No runs in the last 30 days',
   'pages.cicd.pipeline.tab.definition': 'Definition',
   'pages.cicd.pipeline.tab.runs': 'Runs',
   'pages.cicd.pipeline.graph': 'Structure',
   'pages.cicd.pipeline.yaml.hint':
-    'YAML and the graph above are the same definition: it is validated after you pause typing and can be saved only when valid; existing runs are unaffected',
+    'The canvas and the YAML are the same definition: it is validated after you pause typing and can be saved only when valid; existing runs are unaffected',
   'pages.cicd.pipeline.yaml.discard': 'Discard changes',
   'pages.cicd.pipeline.saveBlocked':
     'The definition is invalid; fix the reported problems first',
@@ -452,7 +454,7 @@ export default {
   'pages.cicd.pipeline.editor.canvas': 'Canvas',
   'pages.cicd.pipeline.editor.yaml': 'YAML',
   'pages.cicd.pipeline.editor.canvasUnavailable':
-    'The YAML has dependencies the stage model cannot express; edit it as YAML only',
+    'This definition cannot be edited on the canvas; edit it as YAML',
   'pages.cicd.pipeline.tab.revisions': 'History',
   'pages.cicd.pipeline.revision.version': 'Version',
   'pages.cicd.pipeline.revision.actor': 'Changed by',
@@ -507,7 +509,26 @@ export default {
   'pages.cicd.editor.trigger.input.required': 'Required',
   'pages.cicd.editor.trigger.input.default': 'Default',
   'pages.cicd.editor.trigger.input.options': 'Options',
-  'pages.cicd.editor.stage.add': 'Add stage',
+  'pages.cicd.editor.source': 'Triggers',
+  'pages.cicd.editor.stage.new': 'New stage',
+  'pages.cicd.editor.stage.insert': 'Insert a stage here',
+  'pages.cicd.editor.stage.moveLeft': 'Move left',
+  'pages.cicd.editor.stage.moveRight': 'Move right',
+  'pages.cicd.editor.job.new': 'New job',
+  'pages.cicd.editor.job.serial': 'Next job (runs after)',
+  'pages.cicd.editor.lane.moveUp': 'Move up',
+  'pages.cicd.editor.lane.moveDown': 'Move down',
+  'pages.cicd.editor.job.parallel': 'Parallel job',
+  'pages.cicd.editor.job.stepCount':
+    '{n, plural, one {# step} other {# steps}}',
+  'pages.cicd.editor.job.issue.noImage': 'No image set',
+  'pages.cicd.editor.job.issue.noSteps': 'No steps yet',
+  'pages.cicd.editor.job.issue.missing': 'Missing: {fields}',
+  'pages.cicd.editor.issues':
+    '{n, plural, one {# job is} other {# jobs are}} not fully configured',
+  'pages.cicd.editor.step.section': 'Steps',
+  'pages.cicd.editor.step.addLink': 'Add step',
+  'pages.cicd.editor.step.empty': 'No steps yet. Add one with the link above.',
   'pages.cicd.editor.stage.rename': 'Rename',
   'pages.cicd.editor.stage.empty': 'No jobs',
   'pages.cicd.editor.stage.name.rule':
@@ -515,7 +536,6 @@ export default {
   'pages.cicd.editor.stage.remove.title': 'Delete stage "{name}"?',
   'pages.cicd.editor.stage.remove.description':
     'The {n} jobs in this stage will be deleted as well.',
-  'pages.cicd.editor.job.addButton': 'Job',
   'pages.cicd.editor.job.script': 'Script job',
   'pages.cicd.editor.job.platform': 'Platform action',
   'pages.cicd.editor.job.add': 'Add {kind}',
@@ -527,6 +547,8 @@ export default {
     'Starts with a lowercase letter; lowercase letters, digits, _ and - only; at most 64 characters',
   'pages.cicd.editor.job.name.duplicate': 'A job with this name already exists',
   'pages.cicd.editor.job.image': 'Image',
+  'pages.cicd.editor.job.image.tooltip':
+    'Script steps run in this image; optional when the job has only built-in steps',
   'pages.cicd.editor.job.zone': 'Zone',
   'pages.cicd.editor.job.zone.tooltip':
     'Dispatch only to runners in this zone; empty = any',
@@ -542,12 +564,10 @@ export default {
     "Expression such as event == 'push' && branch == 'main'; empty = always run",
   'pages.cicd.editor.job.services': 'Service containers',
   'pages.cicd.editor.job.services.add': 'Add service',
-  'pages.cicd.editor.step.addButton': 'Step',
   'pages.cicd.editor.step.script': 'Script',
   'pages.cicd.editor.step.builtin': 'Builtin step',
   'pages.cicd.editor.step.add': 'Add {kind}',
   'pages.cicd.editor.step.edit': 'Edit step: {name}',
-  'pages.cicd.editor.step.remove.title': 'Delete step "{name}"?',
   'pages.cicd.editor.step.name.auto': 'Empty = first line of the script',
   'pages.cicd.editor.step.run': 'Script',
   'pages.cicd.editor.step.shell': 'Shell',
@@ -559,6 +579,77 @@ export default {
     'always(): always run; failure(): run when a previous step failed; success(): run when previous steps succeeded',
   'pages.cicd.editor.step.if.default': 'Previous steps succeeded',
   'pages.cicd.editor.step.continueOnError': 'Continue on error',
+  'pages.cicd.pipeline.editor.unavailable.syntax':
+    'The YAML has a syntax error; fix it to use the canvas',
+  'pages.cicd.pipeline.editor.unavailable.unknownKey':
+    'The canvas does not recognise {at}; edit this definition as YAML',
+  'pages.cicd.pipeline.editor.unavailable.value':
+    'The canvas cannot read the value of {at}; edit this definition as YAML',
+  'pages.cicd.pipeline.editor.unavailable.shape':
+    'The canvas cannot read the structure of {at}; edit this definition as YAML',
+  'pages.cicd.pipeline.editor.unavailable.cycle':
+    'Jobs in {at} depend on each other in a loop; fix it to use the canvas',
+  'pages.cicd.editor.comments':
+    'YAML comments are not kept once you edit on the canvas',
+  'pages.cicd.editor.cycle.title':
+    'This change would make jobs wait on each other',
+  'pages.cicd.editor.cycle.description':
+    'The change would create a dependency loop, so it was not applied. Adjust the prerequisites or stages of the jobs involved first.',
+  'pages.cicd.editor.loose': 'No stage',
+  'pages.cicd.editor.loose.tooltip':
+    'These jobs belong to no stage; their order depends only on their own prerequisites',
+  'pages.cicd.editor.job.custom': 'Other action / referenced job',
+  'pages.cicd.editor.job.uses': 'Uses',
+  'pages.cicd.editor.job.uses.tooltip':
+    'platform/name@version for a platform action, or the path of a job defined in a repository',
+  'pages.cicd.editor.job.stage': 'Stage',
+  'pages.cicd.editor.job.stage.tooltip':
+    'Moving to another stage starts a new row there; jobs with no stage are ordered only by their prerequisites',
+  'pages.cicd.editor.job.needs': 'Prerequisite jobs',
+  'pages.cicd.editor.job.needs.tooltip':
+    'Leave empty to follow the stage order. Once set, the job waits only for the selected jobs, not the rest of the previous stage',
+  'pages.cicd.editor.job.needs.auto': 'Auto: {names}',
+  'pages.cicd.editor.job.needs.none': 'Auto: none (runs first)',
+  'pages.cicd.editor.job.needs.badge': 'Prerequisites set: {names}',
+  'pages.cicd.editor.job.remove.description':
+    'These jobs list it as a prerequisite; it will be removed from them: {names}',
+  'pages.cicd.editor.job.executor': 'Executor',
+  'pages.cicd.editor.job.executor.tooltip':
+    'Dispatch only to runners using this executor; leave empty for any',
+  'pages.cicd.editor.job.executor.any': 'Any',
+  'pages.cicd.editor.job.services.env': 'Env, one KEY=value per line',
+  'pages.cicd.editor.job.services.command': 'Command, one argument per line',
+  'pages.cicd.editor.matrix': 'Matrix',
+  'pages.cicd.editor.matrix.hint':
+    'Expands into one job per combination of values; read them in scripts as matrix.NAME',
+  'pages.cicd.editor.matrix.add': 'Add dimension',
+  'pages.cicd.editor.matrix.key': 'Name',
+  'pages.cicd.editor.matrix.key.rule':
+    'Start with a letter or underscore; letters, digits and underscores only, up to 32',
+  'pages.cicd.editor.matrix.values': 'Values, press Enter after each',
+  'pages.cicd.editor.matrix.badge': 'Matrix: {dims}',
+  'pages.cicd.editor.matrixExclude': 'Exclude',
+  'pages.cicd.editor.matrixExclude.tooltip':
+    'One combination to drop per line, e.g. go=1.26, os=debian; a partial combination drops every match',
+  'pages.cicd.editor.matrixInclude': 'Include',
+  'pages.cicd.editor.matrixInclude.tooltip':
+    'One extra combination per line, e.g. go=1.27, os=alpine',
+  'pages.cicd.editor.matrix.combo.invalid':
+    'Write each line as name=value, separated by commas',
+  'pages.cicd.editor.matrix.failFast': 'Stop the rest on first failure',
+  'pages.cicd.editor.matrix.failFast.tooltip':
+    'When off, the remaining combinations keep running',
+  'pages.cicd.editor.matrix.maxParallel': 'Max parallel',
+  'pages.cicd.editor.matrix.maxParallel.tooltip':
+    'How many run at once; leave empty for no limit',
+  'pages.cicd.editor.step.custom': 'Other builtin step',
+  'pages.cicd.editor.step.uses': 'Uses',
+  'pages.cicd.editor.step.uses.tooltip':
+    'Name and version of a builtin step, e.g. builtin/name@1',
+  'pages.cicd.editor.with': 'Parameters',
+  'pages.cicd.editor.with.add': 'Add parameter',
+  'pages.cicd.editor.with.invalid':
+    'Parameter names must be non-empty and unique',
 
   // Builtin steps / platform jobs
   'pages.cicd.builtin.build-image': 'Build image',
@@ -703,6 +794,7 @@ export default {
   'pages.cicd.release.openRun': 'Open run',
   'pages.cicd.release.runJobs': 'Release pipeline',
   'pages.cicd.release.action.release': 'Release',
+  'pages.cicd.release.action.rollback': 'Roll back',
   'pages.cicd.release.action.rollback.tooltip':
     'Roll back to a previous version',
   'pages.cicd.release.action.cancel': 'Cancel release',
@@ -1002,4 +1094,151 @@ export default {
   'pages.cicd.maintenance.reason': 'Reason (shown to users)',
   'pages.cicd.maintenance.on': 'Maintenance mode is on',
   'pages.cicd.maintenance.off': 'Maintenance mode is off',
+
+  // Debug terminal (run detail)
+  'pages.cicd.debug.action': 'Debug',
+  'pages.cicd.debug.title': 'Debug terminal',
+  'pages.cicd.debug.close': 'Close',
+  'pages.cicd.debug.hint':
+    'Only the triggering user may enter; no credentials are injected into the container; the session is recorded',
+  'pages.cicd.debug.retainedUntil': 'Workspace retained until {time}',
+  'pages.cicd.debug.banner':
+    'Debugging {pipeline} / {job} (workspace retained until {time})',
+  'pages.cicd.debug.sessions': 'Debug sessions',
+  'pages.cicd.debug.sessions.empty': 'No debug sessions yet',
+  'pages.cicd.debug.column.user': 'User',
+  'pages.cicd.debug.column.startTime': 'Started',
+  'pages.cicd.debug.column.duration': 'Duration',
+  'pages.cicd.debug.column.endReason': 'End reason',
+  'pages.cicd.debug.column.traffic': 'Traffic',
+  'pages.cicd.debug.traffic': '↑ {up} ↓ {down}',
+  'pages.cicd.debug.recordTruncated': 'Recording truncated',
+  'pages.cicd.debug.status.1': 'Waiting for runner',
+  'pages.cicd.debug.status.2': 'Runner attached',
+  'pages.cicd.debug.status.3': 'Open',
+  'pages.cicd.debug.status.4': 'Ended',
+
+  // P3 流水线侧：矩阵作业 / 供应链 / 评论命令 / DORA
+  'pages.cicd.matrix.progress': '{done}/{total} succeeded',
+  'pages.cicd.matrix.count': 'Matrix ×{n}',
+  'pages.cicd.builtin.sbom': 'Generate SBOM',
+  'pages.cicd.builtin.sbom.image': 'Image',
+  'pages.cicd.builtin.sbom.image.tooltip':
+    'Leave empty to use the image built by this job (referenced by digest). Docker executor only',
+  'pages.cicd.builtin.sbom.artifact': 'Artifact name',
+  'pages.cicd.builtin.sbom.artifact.tooltip':
+    'The SBOM is stored as a run artifact (kept 7 days); the file inside the archive is sbom.cdx.json',
+  'pages.cicd.builtin.sbom.format': 'Format',
+  'pages.cicd.builtin.sign': 'Sign image',
+  'pages.cicd.builtin.sign.key': 'Signing key credential',
+  'pages.cicd.builtin.sign.key.tooltip':
+    'Name of the secret credential holding the cosign private key (full cosign.key). Mark it protected and sign in a dedicated job. Docker executor only',
+  'pages.cicd.builtin.sign.key_password': 'Key password credential',
+  'pages.cicd.builtin.sign.key_password.tooltip':
+    'Name of the credential holding the key password; empty = no password',
+  'pages.cicd.builtin.sign.image': 'Image',
+  'pages.cicd.builtin.sign.image.tooltip':
+    'Leave empty to use the image built by this job; signing is refused when no digest can be resolved',
+  'pages.cicd.builtin.sign.attest_sbom': 'Attest SBOM',
+  'pages.cicd.builtin.sign.attest_sbom.tooltip':
+    'Empty = attach automatically when an earlier step of this job generated an SBOM for the same image; true without an SBOM fails',
+  'pages.cicd.builtin.sign.attest_provenance': 'Attest provenance',
+  'pages.cicd.builtin.sign.attest_provenance.tooltip':
+    'Attach SLSA Provenance v1 to the image as an attestation',
+  'pages.cicd.builtin.sign.tlog': 'Upload to transparency log',
+  'pages.cicd.builtin.sign.tlog.tooltip':
+    'Upload to Rekor; self-hosted setups usually have none, off by default',
+  'pages.cicd.supplyChain.signed': 'Signed',
+  'pages.cicd.supplyChain.signed.tooltip':
+    'Signing key fingerprint {fingerprint}…',
+  'pages.cicd.supplyChain.sbom.tooltip': 'SBOM: {n} components',
+  'pages.cicd.supplyChain.provenance': 'Provenance',
+  'pages.cicd.supplyChain.provenance.title': 'Provenance · {name}',
+  'pages.cicd.supplyChain.statement.download': 'Download statement',
+  'pages.cicd.supplyChain.statement.hint':
+    'The downloaded statement (in-toto / SLSA Provenance v1) is an unsigned copy generated from recorded facts; the signed attestation is attached to the image in the registry by builtin/sign. Verify it with the commands above.',
+  'pages.cicd.supplyChain.statement.none':
+    'Generic artifact versions have no provenance statement.',
+  'pages.cicd.supplyChain.featureDisabled':
+    'Supply chain is turned off; ask an administrator to enable it under Delivery overview → Feature switches',
+  'pages.cicd.supplyChain.section.version': 'Version',
+  'pages.cicd.supplyChain.section.build': 'Build',
+  'pages.cicd.supplyChain.section.source': 'Source',
+  'pages.cicd.supplyChain.section.signature': 'Signature',
+  'pages.cicd.supplyChain.section.deployments': 'Deployments',
+  'pages.cicd.supplyChain.section.verify': 'Verification commands',
+  'pages.cicd.supplyChain.digest': 'Digest',
+  'pages.cicd.supplyChain.build.run': 'Run',
+  'pages.cicd.supplyChain.build.runner': 'Runner',
+  'pages.cicd.supplyChain.build.purged': 'The run record has been purged',
+  'pages.cicd.supplyChain.source.repo': 'Repository URL',
+  'pages.cicd.supplyChain.source.protected': 'Protected ref',
+  'pages.cicd.supplyChain.source.unprotected': 'Unprotected ref',
+  'pages.cicd.supplyChain.sbom.format': 'Format',
+  'pages.cicd.supplyChain.sbom.components': 'Components',
+  'pages.cicd.supplyChain.sbom.artifact': 'Artifact',
+  'pages.cicd.supplyChain.sbom.expire': 'expires {time}',
+  'pages.cicd.supplyChain.sbom.expired': 'artifact already cleaned up',
+  'pages.cicd.supplyChain.sbom.viewRun': 'View in run',
+  'pages.cicd.supplyChain.sbom.attested': 'Attached to image',
+  'pages.cicd.supplyChain.sbom.hint':
+    'The document is a run artifact (sbom.cdx.json), fetched in a pipeline with builtin/download-artifact; once attached it can be pulled from the registry',
+  'pages.cicd.supplyChain.sbom.none':
+    'No SBOM (add builtin/sbom@1 to the pipeline)',
+  'pages.cicd.supplyChain.sign.digest': 'Signed digest',
+  'pages.cicd.supplyChain.sign.match': 'Matches version digest',
+  'pages.cicd.supplyChain.sign.mismatch': 'Does not match version digest',
+  'pages.cicd.supplyChain.sign.fingerprint': 'Key fingerprint',
+  'pages.cicd.supplyChain.sign.credential': 'Credential',
+  'pages.cicd.supplyChain.sign.signedAt': 'Signed at',
+  'pages.cicd.supplyChain.sign.provenance': 'Provenance attested',
+  'pages.cicd.supplyChain.sign.none':
+    'Not signed (add builtin/sign@1 to the pipeline)',
+  'pages.cicd.supplyChain.deploy.current': 'Current',
+  'pages.cicd.supplyChain.deploy.ticket': 'Approval ticket',
+  'pages.cicd.supplyChain.deploy.time': 'Time',
+  'pages.cicd.supplyChain.verify.signature':
+    'Verify the image signature (bring your own cosign.pub)',
+  'pages.cicd.supplyChain.verify.attestation':
+    'Verify and extract the provenance attestation',
+  'pages.cicd.supplyChain.policy.envClasses.tooltip':
+    'Checked when releasing (including rollback) to these environment classes; empty = all classes',
+  'pages.cicd.supplyChain.policy.envClasses.all': 'All environment classes',
+  'pages.cicd.supplyChain.policy.require_signature.help':
+    'Image versions must be signed by builtin/sign with a digest matching the version digest; host artifact versions are exempt.',
+  'pages.cicd.supplyChain.policy.require_sbom.help':
+    'Image versions must have an SBOM generated by builtin/sbom; host artifact versions are exempt.',
+  'pages.cicd.supplyChain.policy.keyFingerprints': 'Allowed key fingerprints',
+  'pages.cicd.supplyChain.policy.keyFingerprints.tooltip':
+    'Optional. When set, the signing key fingerprint must be listed (sha256 of the public key DER, 64 hex chars, up to 20); add the new fingerprint before rotating keys',
+  'pages.cicd.supplyChain.policy.keyFingerprints.invalid':
+    'Each fingerprint must be 64 hex characters, 20 at most',
+  'pages.cicd.mrCommand.tab': 'Comment commands',
+  'pages.cicd.mrCommand.result.accepted': 'Accepted',
+  'pages.cicd.mrCommand.result.rejected': 'Rejected',
+  'pages.cicd.mrCommand.result.ignored': 'Ignored',
+  'pages.cicd.mrCommand.column.command': 'Command',
+  'pages.cicd.mrCommand.column.author': 'Author',
+  'pages.cicd.mrCommand.column.message': 'Message',
+  'pages.cicd.mrCommand.column.links': 'Run / release',
+  'pages.cicd.mrCommand.unbound': 'No bound platform account',
+  'pages.cicd.mrCommand.arg.env': 'env',
+  'pages.cicd.mrCommand.arg.app': 'app',
+  'pages.cicd.mrCommand.help.title':
+    'Comment on a merge request with the command on the first line (case-insensitive)',
+  'pages.cicd.mrCommand.help.retest':
+    'For each pipeline, take the latest run: rerun failed jobs only, or the whole run if all succeeded',
+  'pages.cicd.mrCommand.help.cancel':
+    'Cancel all active runs of the merge request',
+  'pages.cicd.mrCommand.help.deploy':
+    'Release the version produced by the latest successful run of the head commit; name the app when the repo has several',
+  'pages.cicd.mrCommand.help.help': 'Reply with the command reference',
+  'pages.cicd.mrCommand.rule.bind':
+    'Only accounts that manually bound their SCM login in personal settings can run commands; mappings matched by email or username are for notifications only.',
+  'pages.cicd.mrCommand.rule.deploy':
+    '/deploy only targets dev / test environments and follows the normal release flow (permissions, policies, approval and environment locks apply).',
+  'pages.cicd.mrCommand.rule.fork':
+    'Merge requests from forks cannot /deploy; /retest only reruns runs already approved for the head commit.',
+  'pages.cicd.mrCommand.rule.webhook':
+    'Webhooks registered earlier must enable the comment event (GitLab Comments, GitHub Issue comments, Gitea Issue Comment and Pull Request Comment, Gitee Note Hook), or be recreated from the app page.',
 };

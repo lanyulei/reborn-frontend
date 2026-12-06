@@ -662,6 +662,12 @@ export default {
   'pages.k8s.audit.action.helm_upgrade': 'Upgrade app',
   'pages.k8s.audit.action.helm_rollback': 'Roll back app',
   'pages.k8s.audit.action.helm_uninstall': 'Uninstall app',
+  'pages.k8s.audit.action.rollout_promote': 'Promote rollout',
+  'pages.k8s.audit.action.rollout_promote_full': 'Promote rollout fully',
+  'pages.k8s.audit.action.rollout_abort': 'Abort rollout',
+  'pages.k8s.audit.action.rollout_retry': 'Retry rollout',
+  'pages.k8s.error.rolloutsNotInstalled':
+    'Argo Rollouts is not installed in the cluster',
   'pages.k8s.quota.delete.title': 'Remove quota / limit range?',
   'pages.k8s.quota.delete.content':
     'The {kinds} of this namespace will be deleted and pods will no longer be constrained by it.',

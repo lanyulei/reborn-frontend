@@ -51,7 +51,7 @@ const REFRESH_MS = 30_000;
 
 const Workbench: React.FC = () => {
   const t = useT();
-  const { styles } = useCicdStyles();
+  const { styles, cx } = useCicdStyles();
   const access = useAccess();
   const has = usePermissions();
   const visible = usePageVisible();
@@ -198,7 +198,7 @@ const Workbench: React.FC = () => {
                 )}
               </Empty>
             ) : (
-              <Row gutter={[12, 12]}>
+              <Row gutter={[16, 16]}>
                 {apps.map(({ app, prodVersion, pendingConfig }) => {
                   const webhook = app.webhookState
                     ? WEBHOOK_STATE_META[app.webhookState]
@@ -290,38 +290,6 @@ const Workbench: React.FC = () => {
               )}
             </Card>
           )}
-        </Col>
-        <Col xs={24} xl={8}>
-          <Card variant="outlined" title={t('pages.cicd.workbench.pending')}>
-            {pending.length === 0 ? (
-              <Empty
-                image={Empty.PRESENTED_IMAGE_SIMPLE}
-                description={t('pages.cicd.workbench.noPending')}
-              />
-            ) : (
-              pending.map((item) => (
-                <div
-                  key={`${item.kind}-${item.url}`}
-                  className={styles.pendingItem}
-                >
-                  <span style={{ fontSize: 18 }}>{pendingIcon(item.kind)}</span>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div>
-                      {item.url ? (
-                        <Link to={item.url}>{item.title}</Link>
-                      ) : (
-                        item.title
-                      )}
-                    </div>
-                    <div className={styles.cellSub}>
-                      {item.subtitle}
-                      {item.time ? ` · ${formatAgo(item.time, now, t)}` : ''}
-                    </div>
-                  </div>
-                </div>
-              ))
-            )}
-          </Card>
           <Card
             variant="outlined"
             title={t('pages.cicd.workbench.recentReleases')}
@@ -349,6 +317,49 @@ const Workbench: React.FC = () => {
                 ),
               }}
             />
+          </Card>
+        </Col>
+        <Col xs={24} xl={8}>
+          <Card variant="outlined" title={t('pages.cicd.workbench.pending')}>
+            {pending.length === 0 ? (
+              <Empty
+                image={Empty.PRESENTED_IMAGE_SIMPLE}
+                description={t('pages.cicd.workbench.noPending')}
+              />
+            ) : (
+              <div className={styles.scrollList}>
+                {pending.map((item) => (
+                  <div
+                    key={`${item.kind}-${item.url}`}
+                    className={styles.pendingItem}
+                  >
+                    <span style={{ fontSize: 18 }}>
+                      {pendingIcon(item.kind)}
+                    </span>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div>
+                        {item.url ? (
+                          <Link to={item.url}>{item.title}</Link>
+                        ) : (
+                          item.title
+                        )}
+                      </div>
+                      <div
+                        className={cx(styles.cellSub, styles.clamp2)}
+                        title={item.subtitle}
+                      >
+                        {item.subtitle}
+                      </div>
+                      {item.time && (
+                        <div className={styles.cellSub}>
+                          {formatAgo(item.time, now, t)}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </Card>
         </Col>
       </Row>

@@ -313,6 +313,7 @@ export type ElementPermissionCode =
   | 'k8s.kubeconfig.issue'
   | 'cicd.app.create'
   | 'cicd.app.edit'
+  | 'cicd.app.gitops_external'
   | 'cicd.app.delete'
   | 'cicd.app.release'
   | 'cicd.app.lock'
@@ -326,6 +327,8 @@ export type ElementPermissionCode =
   | 'cicd.release.cancel'
   | 'cicd.release.train'
   | 'cicd.release.resume'
+  | 'cicd.release.promote'
+  | 'cicd.release.abort_rollout'
   | 'cicd.project.create'
   | 'cicd.project.edit'
   | 'cicd.project.delete'
@@ -348,6 +351,7 @@ export type ElementPermissionCode =
   | 'cicd.overview.features'
   | 'cicd.pipeline.generate'
   | 'cicd.run.explain'
+  | 'cicd.run.debug'
   | 'k8s.config.create'
   | 'k8s.config.edit'
   | 'k8s.config.delete'
@@ -663,6 +667,7 @@ export const ELEMENT_PERMISSIONS: ElementPermissionDef[] = [
   { code: 'k8s.workload.rollback', labelKey: 'permission.k8s.workload.rollback', parentCode: 'k8s.workload' },
   { code: 'cicd.app.create', labelKey: 'permission.cicd.app.create', parentCode: 'cicd.app' },
   { code: 'cicd.app.edit', labelKey: 'permission.cicd.app.edit', parentCode: 'cicd.app' },
+  { code: 'cicd.app.gitops_external', labelKey: 'permission.cicd.app.gitops_external', parentCode: 'cicd.app' },
   { code: 'cicd.app.delete', labelKey: 'permission.cicd.app.delete', parentCode: 'cicd.app' },
   { code: 'cicd.app.release', labelKey: 'permission.cicd.app.release', parentCode: 'cicd.app' },
   { code: 'cicd.app.lock', labelKey: 'permission.cicd.app.lock', parentCode: 'cicd.app' },
@@ -676,6 +681,8 @@ export const ELEMENT_PERMISSIONS: ElementPermissionDef[] = [
   { code: 'cicd.release.cancel', labelKey: 'permission.cicd.release.cancel', parentCode: 'cicd.release' },
   { code: 'cicd.release.train', labelKey: 'permission.cicd.release.train', parentCode: 'cicd.release' },
   { code: 'cicd.release.resume', labelKey: 'permission.cicd.release.resume', parentCode: 'cicd.release' },
+  { code: 'cicd.release.promote', labelKey: 'permission.cicd.release.promote', parentCode: 'cicd.release' },
+  { code: 'cicd.release.abort_rollout', labelKey: 'permission.cicd.release.abort_rollout', parentCode: 'cicd.release' },
   { code: 'cicd.project.create', labelKey: 'permission.cicd.project.create', parentCode: 'cicd.project' },
   { code: 'cicd.project.edit', labelKey: 'permission.cicd.project.edit', parentCode: 'cicd.project' },
   { code: 'cicd.project.delete', labelKey: 'permission.cicd.project.delete', parentCode: 'cicd.project' },
@@ -698,6 +705,7 @@ export const ELEMENT_PERMISSIONS: ElementPermissionDef[] = [
   { code: 'cicd.overview.features', labelKey: 'permission.cicd.overview.features', parentCode: 'cicd.overview' },
   { code: 'cicd.pipeline.generate', labelKey: 'permission.cicd.pipeline.generate', parentCode: 'cicd.pipeline' },
   { code: 'cicd.run.explain', labelKey: 'permission.cicd.run.explain', parentCode: 'cicd.run' },
+  { code: 'cicd.run.debug', labelKey: 'permission.cicd.run.debug', parentCode: 'cicd.run' },
   { code: 'k8s.workload.log', labelKey: 'permission.k8s.workload.log', parentCode: 'k8s.workload' },
   { code: 'k8s.workload.exec', labelKey: 'permission.k8s.workload.exec', parentCode: 'k8s.workload' },
   { code: 'k8s.workload.debug', labelKey: 'permission.k8s.workload.debug', parentCode: 'k8s.workload' },

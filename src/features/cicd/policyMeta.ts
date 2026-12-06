@@ -19,6 +19,8 @@ export const POLICY_KIND_META: EnumMeta<PolicyKind> = {
   release_window: { textId: 'enum.cicd.policyKind.release_window' },
   auto_deploy_scope: { textId: 'enum.cicd.policyKind.auto_deploy_scope' },
   rollback_approval: { textId: 'enum.cicd.policyKind.rollback_approval' },
+  require_signature: { textId: 'enum.cicd.policyKind.require_signature' },
+  require_sbom: { textId: 'enum.cicd.policyKind.require_sbom' },
 };
 export const POLICY_KIND_ORDER: readonly PolicyKind[] = [
   'required_step',
@@ -28,6 +30,8 @@ export const POLICY_KIND_ORDER: readonly PolicyKind[] = [
   'release_window',
   'auto_deploy_scope',
   'rollback_approval',
+  'require_signature',
+  'require_sbom',
 ];
 
 export const POLICY_SCOPE_META: EnumMeta<PolicyScope> = {
