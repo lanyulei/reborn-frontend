@@ -165,6 +165,96 @@ export default {
     'Current password is incorrect',
   'pages.account.menu.base': 'Basic settings',
   'pages.account.menu.security': 'Security settings',
+  'pages.account.menu.binding': 'Account binding',
+  'pages.account.binding.empty': 'No sign-in method is enabled yet',
+  'pages.account.binding.column.name': 'Sign-in method',
+  'pages.account.binding.column.displayName': 'External account',
+  'pages.account.binding.column.bindTime': 'Bound at',
+  'pages.account.binding.column.lastLoginTime': 'Last sign-in',
+  'pages.account.binding.bound': 'Bound',
+  'pages.account.binding.unbound': 'Not bound',
+  'pages.account.binding.action.bind': 'Bind',
+  'pages.account.binding.action.unbind': 'Unbind',
+  'pages.account.binding.unbind.title': 'Unbind "{name}"?',
+  'pages.account.binding.unbind.description':
+    'You will no longer be able to sign in to this system with that external account.',
+  'pages.account.binding.unbind.success': 'Unbound',
+  'pages.account.binding.ldap.title': 'Bind {name} account',
+  'pages.account.binding.ldap.username': 'LDAP username',
+  'pages.account.binding.ldap.password': 'LDAP password',
+  'pages.account.binding.ldap.invalid': 'Incorrect LDAP username or password',
+
+  // Sign-in methods (external identity providers)
+  'pages.system.identity.action.create': 'New sign-in method',
+  'pages.system.identity.create.title': 'New sign-in method',
+  'pages.system.identity.create.success':
+    'Created. Check the configuration, then enable it',
+  'pages.system.identity.edit.title': 'Edit sign-in method: {name}',
+  'pages.system.identity.type.oidc': 'OIDC',
+  'pages.system.identity.type.ldap': 'LDAP',
+  'pages.system.identity.type.feishu': 'Feishu',
+  'pages.system.identity.type.dingtalk': 'DingTalk',
+  'pages.system.identity.type.wecom': 'WeCom',
+  'pages.system.identity.yes': 'Yes',
+  'pages.system.identity.no': 'No',
+  'pages.system.identity.column.name': 'Name',
+  'pages.system.identity.column.code': 'Code',
+  'pages.system.identity.column.type': 'Type',
+  'pages.system.identity.column.autoCreate': 'Auto create',
+  'pages.system.identity.column.matchEmail': 'Match e-mail',
+  'pages.system.identity.column.identityCount': 'Bound accounts',
+  'pages.system.identity.disable.title': 'Disable sign-in method "{name}"?',
+  'pages.system.identity.disable.description':
+    'It disappears from the sign-in page and users can no longer sign in with it; existing bindings are kept.',
+  'pages.system.identity.delete.title': 'Delete sign-in method "{name}"?',
+  'pages.system.identity.delete.description':
+    '{count} account(s) are bound to it and will be unbound; users who can only sign in with it need an administrator to reset their password.',
+  'pages.system.identity.section.config': 'Connection',
+  'pages.system.identity.form.code.tooltip':
+    'The code cannot be changed after creation',
+  'pages.system.identity.form.code.pattern':
+    '2-32 characters, starting with a lowercase letter; lowercase letters, digits, underscores and hyphens only',
+  'pages.system.identity.form.name.tooltip':
+    'Shown on the sign-in page as the button or sign-in method name',
+  'pages.system.identity.form.sort': 'Sort',
+  'pages.system.identity.form.sort.tooltip':
+    'Order on the sign-in page, smaller first',
+  'pages.system.identity.form.autoCreate.hint':
+    'Creates a user when the external account is not bound: default roles, no usable password',
+  'pages.system.identity.form.matchEmail.hint':
+    'Links an existing user by verified e-mail when not bound; never applies to super administrators',
+  'pages.system.identity.form.secret.keep':
+    'Already set; leave empty to keep it',
+  'pages.system.identity.form.issuer.pattern': 'Must be an https:// address',
+  'pages.system.identity.form.usernameClaim': 'Username claim',
+  'pages.system.identity.form.dingtalkCorpId.hint':
+    'Only members of this organisation may sign in',
+  'pages.system.identity.form.ldapUrl': 'Server URL',
+  'pages.system.identity.form.ldapUrl.pattern':
+    'Must start with ldap:// or ldaps://',
+  'pages.system.identity.form.ldapStartTls.hint':
+    'Upgrade an ldap:// connection to TLS',
+  'pages.system.identity.form.ldapSkipVerify': 'Skip certificate verification',
+  'pages.system.identity.form.ldapSkipVerify.hint':
+    'Only for internal networks with self-signed certificates: without verification the server can be impersonated and passwords may leak',
+  'pages.system.identity.form.ldapBindDn': 'Bind DN',
+  'pages.system.identity.form.ldapBindPassword': 'Bind password',
+  'pages.system.identity.form.ldapBaseDn': 'Base DN',
+  'pages.system.identity.form.ldapUserFilter': 'User filter',
+  'pages.system.identity.form.ldapUserFilter.pattern':
+    'Must contain the placeholder {username}',
+  'pages.system.identity.form.ldapUsernameAttr': 'Username attribute',
+  'pages.system.identity.form.ldapNameAttr': 'Name attribute',
+  'pages.system.identity.form.ldapEmailAttr': 'E-mail attribute',
+  'pages.system.identity.form.callback': 'Callback URL',
+  'pages.system.identity.form.callback.hint.oidc':
+    'Register it as a redirect URI at the identity provider',
+  'pages.system.identity.form.callback.hint.feishu':
+    'Add it under 安全设置 → 重定向 URL of the app on the Feishu open platform',
+  'pages.system.identity.form.callback.hint.dingtalk':
+    'Add it under 登录与分享 → 回调域名 of the app on the DingTalk open platform',
+  'pages.system.identity.form.callback.hint.wecom':
+    "Set this domain as 可信域名 under 企业微信授权登录 of the WeCom app, and add this server's egress IP to 企业可信IP",
 
   // Login log
   'pages.system.loginLog.column.result': 'Result',

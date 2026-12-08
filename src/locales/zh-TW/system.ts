@@ -149,6 +149,89 @@ export default {
   'pages.account.security.changePassword.oldInvalid': '目前密碼不正確',
   'pages.account.menu.base': '基本設定',
   'pages.account.menu.security': '安全設定',
+  'pages.account.menu.binding': '帳號綁定',
+  'pages.account.binding.empty': '還沒有啟用任何登入方式',
+  'pages.account.binding.column.name': '登入方式',
+  'pages.account.binding.column.displayName': '外部帳號',
+  'pages.account.binding.column.bindTime': '綁定時間',
+  'pages.account.binding.column.lastLoginTime': '最近登入',
+  'pages.account.binding.bound': '已綁定',
+  'pages.account.binding.unbound': '未綁定',
+  'pages.account.binding.action.bind': '綁定',
+  'pages.account.binding.action.unbind': '解綁',
+  'pages.account.binding.unbind.title': '解除「{name}」的綁定？',
+  'pages.account.binding.unbind.description':
+    '解綁後將不能再用這個外部帳號登入本系統。',
+  'pages.account.binding.unbind.success': '已解綁',
+  'pages.account.binding.ldap.title': '綁定 {name} 帳號',
+  'pages.account.binding.ldap.username': 'LDAP 用戶名',
+  'pages.account.binding.ldap.password': 'LDAP 密碼',
+  'pages.account.binding.ldap.invalid': 'LDAP 用戶名或密碼不正確',
+
+  // 登入方式（三方登入身份源）
+  'pages.system.identity.action.create': '新建登入方式',
+  'pages.system.identity.create.title': '新建登入方式',
+  'pages.system.identity.create.success': '創建成功，核對配置後再啟用',
+  'pages.system.identity.edit.title': '編輯登入方式：{name}',
+  'pages.system.identity.type.oidc': 'OIDC',
+  'pages.system.identity.type.ldap': 'LDAP',
+  'pages.system.identity.type.feishu': '飛書',
+  'pages.system.identity.type.dingtalk': '釘釘',
+  'pages.system.identity.type.wecom': '企業微信',
+  'pages.system.identity.yes': '是',
+  'pages.system.identity.no': '否',
+  'pages.system.identity.column.name': '名稱',
+  'pages.system.identity.column.code': '編碼',
+  'pages.system.identity.column.type': '類型',
+  'pages.system.identity.column.autoCreate': '自動建號',
+  'pages.system.identity.column.matchEmail': '按郵箱關聯',
+  'pages.system.identity.column.identityCount': '已綁定帳號',
+  'pages.system.identity.disable.title': '停用登入方式「{name}」？',
+  'pages.system.identity.disable.description':
+    '停用後登入頁不再顯示它，用戶不能再用它登入；已有的綁定保留。',
+  'pages.system.identity.delete.title': '刪除登入方式「{name}」？',
+  'pages.system.identity.delete.description':
+    '已有 {count} 個帳號綁定了它，刪除後這些綁定一併解除；只靠它登入的用戶需要管理員重置密碼。',
+  'pages.system.identity.section.config': '接入配置',
+  'pages.system.identity.form.code.tooltip': '編碼創建後不可修改',
+  'pages.system.identity.form.code.pattern':
+    '2-32 位，小寫字母開頭，只含小寫字母 / 數字 / 下劃線 / 連字符',
+  'pages.system.identity.form.name.tooltip': '顯示在登入頁的按鈕或登入方式上',
+  'pages.system.identity.form.sort': '排序',
+  'pages.system.identity.form.sort.tooltip': '登入頁上的順序，小的在前',
+  'pages.system.identity.form.autoCreate.hint':
+    '外部帳號沒有綁定用戶時自動創建：賦予預設角色，沒有可用的密碼',
+  'pages.system.identity.form.matchEmail.hint':
+    '沒有綁定時按已驗證的郵箱關聯已有用戶；對超級管理員不生效',
+  'pages.system.identity.form.secret.keep': '已設置，留空則不修改',
+  'pages.system.identity.form.issuer.pattern': '須為 https:// 開頭的地址',
+  'pages.system.identity.form.usernameClaim': '用戶名聲明',
+  'pages.system.identity.form.dingtalkCorpId.hint': '只允許該組織的成員登入',
+  'pages.system.identity.form.ldapUrl': '伺服器地址',
+  'pages.system.identity.form.ldapUrl.pattern':
+    '須為 ldap:// 或 ldaps:// 開頭的地址',
+  'pages.system.identity.form.ldapStartTls.hint': '用 ldap:// 連接後升級為 TLS',
+  'pages.system.identity.form.ldapSkipVerify': '跳過證書校驗',
+  'pages.system.identity.form.ldapSkipVerify.hint':
+    '僅用於自簽證書的內網環境：不校驗證書時伺服器可能被冒充，口令有洩露風險',
+  'pages.system.identity.form.ldapBindDn': '綁定 DN',
+  'pages.system.identity.form.ldapBindPassword': '綁定密碼',
+  'pages.system.identity.form.ldapBaseDn': 'Base DN',
+  'pages.system.identity.form.ldapUserFilter': '用戶過濾條件',
+  'pages.system.identity.form.ldapUserFilter.pattern':
+    '必須包含佔位符 {username}',
+  'pages.system.identity.form.ldapUsernameAttr': '用戶名屬性',
+  'pages.system.identity.form.ldapNameAttr': '姓名屬性',
+  'pages.system.identity.form.ldapEmailAttr': '郵箱屬性',
+  'pages.system.identity.form.callback': '回調地址',
+  'pages.system.identity.form.callback.hint.oidc':
+    '在身份提供方把它登記為重定向 URI（Redirect URI）',
+  'pages.system.identity.form.callback.hint.feishu':
+    '在飛書開放平台該應用的「安全設置 → 重定向 URL」裡添加',
+  'pages.system.identity.form.callback.hint.dingtalk':
+    '在釘釘開放平台該應用的「登錄與分享 → 回調域名」裡添加',
+  'pages.system.identity.form.callback.hint.wecom':
+    '在企業微信該應用的「企業微信授權登錄」裡把這個域名設為可信域名，並把本系統服務端的出口 IP 加入「企業可信IP」',
 
   // 登入日誌
   'pages.system.loginLog.column.result': '登入結果',

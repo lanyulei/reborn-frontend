@@ -1,38 +1,43 @@
-import { LockOutlined, UserOutlined } from '@ant-design/icons';
+import {
+  DingtalkOutlined,
+  LockOutlined,
+  LoginOutlined,
+  UserOutlined,
+  WechatWorkOutlined,
+} from '@ant-design/icons';
 import { LoginForm, ProFormText } from '@ant-design/pro-components';
 import {
   FormattedMessage,
   Helmet,
-  history,
   SelectLang,
   useIntl,
   useModel,
+  useQuery,
 } from '@umijs/max';
-import { Alert, App } from 'antd';
+import { Alert, App, Button, Divider, Flex, Tabs } from 'antd';
 import { createStyles } from 'antd-style';
 import React, { useState } from 'react';
 import { Footer } from '@/components';
+import {
+  getSafeRedirectUrl,
+  startExternalAuth,
+  useEnterApp,
+} from '@/features/identity/flow';
 import { login } from '@/services/system/auth';
+import { ldapLogin, listLoginProviders } from '@/services/system/identity';
 import { getErrorMessage } from '@/services/system/request';
+import type { IdentityProviderType } from '@/services/system/typings';
 import { setTokens } from '@/utils/auth';
 import { encodeSensitive } from '@/utils/encoding';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 
-/**
- * Validate redirect URL to prevent open redirect attacks.
- * Only allow same-origin relative paths starting with '/'.
- */
-const getSafeRedirectUrl = (redirect: string | null): string => {
-  if (!redirect?.startsWith('/')) return '/';
+/** 登录方式里「密码登录」的 key；其余 key 是 LDAP 身份源的编码（编码不含冒号，不会撞） */
+const PASSWORD_METHOD = ':password';
 
-  if (redirect.startsWith('//')) return '/';
-
-  try {
-    const parsed = new URL(redirect, window.location.origin);
-    if (parsed.origin !== window.location.origin) return '/';
-    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
-  } catch {
-    return '/';
-  }
+/** 跳转授权按钮的图标：有品牌图标的用品牌图标，其余用中性图标 */
+const PROVIDER_ICONS: Partial<Record<IdentityProviderType, React.ReactNode>> = {
+  dingtalk: <DingtalkOutlined />,
+  wecom: <WechatWorkOutlined />,
 };
 
 const useStyles = createStyles(({ token }) => {
@@ -87,7 +92,10 @@ const LoginMessage: React.FC<{
 
 const Login: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState<string>('');
-  const { initialState, setInitialState } = useModel('@@initialState');
+  const [method, setMethod] = useState(PASSWORD_METHOD);
+  const [redirecting, setRedirecting] = useState<string>();
+  const { initialState } = useModel('@@initialState');
+  const enterApp = useEnterApp();
   // settings 的 logo 不在 ProSettings 类型内（见 app.tsx 合并逻辑），收窄读取；
   // 子标题仅登录页展示：直接读 systemConfig（不进 settings，避免 ProLayout
   // 向各页面页头下发 subTitle）
@@ -101,43 +109,59 @@ const Login: React.FC = () => {
   const { message } = App.useApp();
   const intl = useIntl();
 
+  // 三方登录入口：取不到或为空时登录页与只有密码登录时完全一样
+  const { data: providers = [] } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['auth', 'login-providers'],
+    queryFn: () =>
+      listLoginProviders()
+        .then((res) => res.items ?? [])
+        .catch(() => []),
+  });
+  const ldapProviders = providers.filter((item) => item.type === 'ldap');
+  const redirectProviders = providers.filter((item) => item.type !== 'ldap');
+
+  const redirectParam = () =>
+    new URL(window.location.href).searchParams.get('redirect');
+
+  /** 跳转授权：成功即整页离开；身份源的授权页自带扫码与一键授权 */
+  const handleExternal = async (provider: string) => {
+    setErrorMessage('');
+    setRedirecting(provider);
+    try {
+      await startExternalAuth('login', provider, redirectParam());
+    } catch (error) {
+      setRedirecting(undefined);
+      setErrorMessage(
+        getErrorMessage(
+          error,
+          intl.formatMessage({ id: 'pages.login.external.startFailed' }),
+        ),
+      );
+    }
+  };
+
   const handleSubmit = async (values: {
     username: string;
     password: string;
   }) => {
     setErrorMessage('');
     try {
-      const result = await login({
+      const credentials = {
         username: values.username,
         password: encodeSensitive(values.password),
-      });
+      };
+      const result =
+        method === PASSWORD_METHOD
+          ? await login(credentials)
+          : await ldapLogin({ provider: method, ...credentials });
       setTokens(result.accessToken, result.refreshToken, result.expiresIn);
       const defaultLoginSuccessMessage = intl.formatMessage({
         id: 'pages.login.success',
         defaultMessage: '登录成功！',
       });
       message.success(defaultLoginSuccessMessage);
-      const urlParams = new URL(window.location.href).searchParams;
-      const redirectUrl = getSafeRedirectUrl(urlParams.get('redirect'));
-      const profile = await initialState?.fetchUserInfo?.();
-      if (!profile?.user) {
-        // 登录态拉取遇到暂时性故障：整页重载，由 getInitialState 给出重试页
-        window.location.href = redirectUrl;
-        return;
-      }
-      // 已拿到完整登录态：直接写入 initialState 后站内跳转，不再整页重载重复拉 /me
-      // （与 getInitialState 的字段一一对应；同一事件内的状态更新与路由切换合并为一次渲染）
-      setInitialState((s) => ({
-        ...s,
-        currentUser: profile.user,
-        roles: profile.roles,
-        menus: profile.menus ?? [],
-        elements: profile.elements ?? [],
-        bizScope: profile.bizScope ?? [],
-        bizUnrestricted: profile.bizUnrestricted,
-        profileError: false,
-      }));
-      history.replace(redirectUrl);
+      await enterApp(getSafeRedirectUrl(redirectParam()));
     } catch (error) {
       setErrorMessage(
         getErrorMessage(
@@ -187,7 +211,52 @@ const Login: React.FC = () => {
               values as { username: string; password: string },
             );
           }}
+          actions={
+            redirectProviders.length > 0 && (
+              <>
+                <Divider plain>
+                  {intl.formatMessage({ id: 'pages.login.external.title' })}
+                </Divider>
+                <Flex vertical gap={8}>
+                  {redirectProviders.map((item) => (
+                    <Button
+                      key={item.code}
+                      block
+                      icon={PROVIDER_ICONS[item.type] ?? <LoginOutlined />}
+                      loading={redirecting === item.code}
+                      disabled={!!redirecting && redirecting !== item.code}
+                      onClick={() => handleExternal(item.code)}
+                    >
+                      {item.name}
+                    </Button>
+                  ))}
+                </Flex>
+              </>
+            )
+          }
         >
+          {ldapProviders.length > 0 && (
+            <Tabs
+              centered
+              activeKey={method}
+              onChange={(key) => {
+                setMethod(key);
+                setErrorMessage('');
+              }}
+              items={[
+                {
+                  key: PASSWORD_METHOD,
+                  label: intl.formatMessage({
+                    id: 'pages.login.method.password',
+                  }),
+                },
+                ...ldapProviders.map((item) => ({
+                  key: item.code,
+                  label: item.name,
+                })),
+              ]}
+            />
+          )}
           {errorMessage && <LoginMessage content={errorMessage} />}
           <ProFormText
             name="username"

@@ -9,6 +9,8 @@ const Settings: ProLayoutProps & {
   navTheme: 'light',
   colorPrimary: '#1677ff',
   layout: 'mix',
+  // 顶栏显示一级分组，侧栏显示当前分组下的菜单（分组见 src/features/layout/menuGroups.ts）
+  splitMenus: true,
   contentWidth: 'Fluid',
   fixedHeader: false,
   fixSiderbar: true,

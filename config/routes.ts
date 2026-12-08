@@ -8,6 +8,11 @@ export default [
         path: '/user/login',
         component: './user/login',
       },
+      {
+        // 三方登录回调页：身份源授权后浏览器回到这里（免登录）
+        path: '/user/login/callback',
+        component: './user/login/callback',
+      },
     ],
   },
   {
@@ -1404,6 +1409,13 @@ export default [
         hideInMenu: true,
         component: './system/role/permission',
         access: 'canSystemRole',
+      },
+      {
+        // 登录方式：三方登录身份源（OIDC / LDAP / 飞书 / 钉钉 / 企业微信）
+        path: '/system/identity',
+        name: 'identity',
+        component: './system/identity',
+        access: 'canSystemIdentity',
       },
       {
         // 系统状态：依赖与数据面是否就绪、可选能力、数据库结构版本与上手清单（只读）

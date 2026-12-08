@@ -102,6 +102,7 @@ export default function access(
     canSystemUser: has('system.user'),
     canSystemDept: has('system.dept'),
     canSystemRole: has('system.role'),
+    canSystemIdentity: has('system.identity'),
     canSystemLoginLog: has('audit.login_log'),
     canSystemOperationLog: has('audit.operation_log'),
     canSystemStatus: has('system.status'),

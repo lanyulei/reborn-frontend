@@ -23,6 +23,7 @@ import {
   LangDropdown,
   OfflineBanner,
 } from '@/components';
+import { groupMenuData, menuGroupTarget } from '@/features/layout/menuGroups';
 import type { LoginProfile } from '@/services/system/auth';
 import { getSystemConfig } from '@/services/system/config';
 import { authRequest, isClientRejection } from '@/services/system/request';
@@ -41,8 +42,12 @@ import { errorConfig } from './requestErrorConfig';
 const loginPath = '/user/login';
 /** 免登录的公共页面前缀（如公共值班日历）：不拉取登录态、不跳转登录页 */
 const publicPathPrefix = '/public/';
+/** 三方登录回调页：授权后带着授权码回到这里，此时还没有登录态 */
+const externalCallbackPath = '/user/login/callback';
 const isAnonymousPath = (pathname: string) =>
-  pathname === loginPath || pathname.startsWith(publicPathPrefix);
+  pathname === loginPath ||
+  pathname === externalCallbackPath ||
+  pathname.startsWith(publicPathPrefix);
 
 // 别的标签页登出或换了账号：本页的身份、菜单与权限还是旧账号的，而之后的请求会带上新令牌。
 // 整页重新加载，按当前令牌重新取登录态（没有令牌则回登录页）；匿名页面不依赖登录态，不处理
@@ -164,7 +169,12 @@ export const layout: RunTimeLayoutConfig = ({
   return {
     // 侧边菜单宽度：默认 256，调小 20% 后约 205
     siderWidth: 205,
+    // 一级模块按场景归组：顶栏显示分组，侧栏显示当前分组下的模块（见 @/features/layout/menuGroups）
+    menuDataRender: groupMenuData,
     menuItemRender: (item, dom) => {
+      // 分组不是路由：点它进组里第一个可见模块
+      const groupTarget = menuGroupTarget(item);
+      if (groupTarget) return <Link to={groupTarget}>{dom}</Link>;
       if (item.path) {
         return (
           <Link to={item.path} prefetch>

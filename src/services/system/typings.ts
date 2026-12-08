@@ -192,3 +192,80 @@ export interface PagedResult<T> {
   total: string;
 }
 
+
+/** 身份源类型：ldap 走账号口令表单，其余走跳转授权 */
+export type IdentityProviderType =
+  | 'oidc'
+  | 'ldap'
+  | 'feishu'
+  | 'dingtalk'
+  | 'wecom';
+
+/** IdentityProviderConfig 身份源的非密钥配置；各类型只用到其中一部分字段 */
+export interface IdentityProviderConfig {
+  /** OIDC 的 client_id、飞书的 App ID、钉钉的 Client ID */
+  clientId?: string;
+  /** OIDC 签发方地址（https://…） */
+  issuer?: string;
+  /** OIDC 申请的范围，空格分隔；缺省 openid profile email */
+  scopes?: string;
+  /** OIDC 自动建号时取登录名的声明；缺省 preferred_username */
+  usernameClaim?: string;
+  /** 企业微信的 CorpID、钉钉的 CorpId */
+  corpId?: string;
+  /** 企业微信自建应用的 AgentId */
+  agentId?: string;
+  /** ldap://host:389 或 ldaps://host:636 */
+  ldapUrl?: string;
+  ldapStartTls?: boolean;
+  /** 不校验服务器证书（有被中间人冒充的风险） */
+  ldapSkipVerify?: boolean;
+  ldapBindDn?: string;
+  ldapBaseDn?: string;
+  /** 必须含占位符 {username} */
+  ldapUserFilter?: string;
+  ldapUsernameAttr?: string;
+  ldapNameAttr?: string;
+  ldapEmailAttr?: string;
+}
+
+/** IdentityProvider 身份源实体（出参）；密钥不返回，只有 hasSecret */
+export interface IdentityProvider {
+  id: string;
+  code: string;
+  name: string;
+  type: IdentityProviderType;
+  enabled: boolean;
+  /** 登录页上的排序，小的在前 */
+  sort: number;
+  /** 外部账号没有绑定本地用户时是否自动建号 */
+  autoCreate: boolean;
+  /** 没有绑定时是否按已验证的邮箱关联已有本地用户 */
+  matchEmail: boolean;
+  config?: IdentityProviderConfig;
+  hasSecret: boolean;
+  /** 已绑定的账号数（int64 字符串） */
+  identityCount?: string;
+  createTime?: string;
+  updateTime?: string;
+}
+
+/** LoginProvider 登录页上的一个身份源（匿名可读） */
+export interface LoginProvider {
+  code: string;
+  name: string;
+  type: IdentityProviderType;
+}
+
+/** MyIdentity 当前用户在一个身份源下的绑定情况 */
+export interface MyIdentity {
+  /** 身份源编码 */
+  provider: string;
+  name: string;
+  type: IdentityProviderType;
+  bound: boolean;
+  /** 已绑定的外部账号显示名；未绑定为空 */
+  displayName?: string;
+  bindTime?: string;
+  lastLoginTime?: string;
+}

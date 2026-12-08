@@ -26,6 +26,8 @@ All `max` scripts carry `DID_YOU_KNOW=none` (official preset-umi switch) to sile
 
 **Config**: `config/config.ts` (defineConfig), `config/routes.ts` (declarative routes). Route `name` → `menu.xxx` i18n key; `access` field gates visibility. Adding a page means touching routes, `src/access.ts` and the three locale files — `src/access.test.ts` fails if a route references an undefined access key or a menu route lacks a title in any locale.
 
+**Top navigation groups**: the header shows five groups and the sidebar only the modules of the active one (`splitMenus` + `menuDataRender`, see `src/features/layout/menuGroups.ts`). Grouping is presentation only — routes, URLs and `access` are untouched. A new top-level module must be added to `MENU_GROUPS` there (keyed by the first path segment) and, for a new group, `menu.group.<key>` in the three locales; a module missing from the list shows up as its own header item.
+
 **Convention files** (`src/`): `app.tsx` (runtime config + `getInitialState`), `access.ts` (permissions), `global.tsx` (side effects), `loading.tsx`, `typings.d.ts`.
 
 **Auth**: real Go Kratos backend (`/api/v1/*`, spec: `../backend/core/api/openapi.swagger.json`). `POST /api/v1/login` → accessToken + refreshToken stored in localStorage (`src/utils/auth.ts`). `getInitialState()` → `GET /api/v1/me`; 401 → single-flight refresh via `POST /api/v1/token/refresh` (`src/services/system/request.ts`) → retry → login redirect. `access.ts`: `canAdmin = currentUser.isAdmin === true` (gates `/system`). Dev proxy `/api/` → `http://127.0.0.1:8010`. System pages: `src/pages/system/{user,role}`.

@@ -78,6 +78,7 @@ export type MenuPermissionCode =
   | 'system.user'
   | 'system.dept'
   | 'system.role'
+  | 'system.identity'
   | 'audit.operation_log'
   | 'audit.login_log'
   | 'audit.cmdb'
@@ -174,6 +175,10 @@ export type ElementPermissionCode =
   | 'system.role.edit'
   | 'system.role.delete'
   | 'system.role.grant'
+  | 'system.identity.create'
+  | 'system.identity.edit'
+  | 'system.identity.status'
+  | 'system.identity.delete'
   | 'system.plugin.create'
   | 'system.plugin.edit'
   | 'system.plugin.toggle'
@@ -409,6 +414,7 @@ export const MENU_PERMISSIONS: MenuPermissionDef[] = [
   { code: 'system.user', labelKey: 'menu.system.user', parentKey: 'menu.system' },
   { code: 'system.dept', labelKey: 'menu.system.dept', parentKey: 'menu.system' },
   { code: 'system.role', labelKey: 'menu.system.role', parentKey: 'menu.system' },
+  { code: 'system.identity', labelKey: 'menu.system.identity', parentKey: 'menu.system' },
   { code: 'audit.operation_log', labelKey: 'menu.audit.operation-log', parentKey: 'menu.audit' },
   { code: 'audit.login_log', labelKey: 'menu.audit.login-log', parentKey: 'menu.audit' },
   { code: 'audit.cmdb', labelKey: 'menu.audit.cmdb', parentKey: 'menu.audit' },
@@ -539,6 +545,10 @@ export const ELEMENT_PERMISSIONS: ElementPermissionDef[] = [
   { code: 'system.role.edit', labelKey: 'permission.system.role.edit', parentCode: 'system.role' },
   { code: 'system.role.grant', labelKey: 'permission.system.role.grant', parentCode: 'system.role' },
   { code: 'system.role.delete', labelKey: 'permission.system.role.delete', parentCode: 'system.role' },
+  { code: 'system.identity.create', labelKey: 'permission.system.identity.create', parentCode: 'system.identity' },
+  { code: 'system.identity.edit', labelKey: 'permission.system.identity.edit', parentCode: 'system.identity' },
+  { code: 'system.identity.status', labelKey: 'permission.system.identity.status', parentCode: 'system.identity' },
+  { code: 'system.identity.delete', labelKey: 'permission.system.identity.delete', parentCode: 'system.identity' },
   { code: 'system.plugin.create', labelKey: 'permission.system.plugin.create', parentCode: 'system.plugin' },
   { code: 'system.plugin.edit', labelKey: 'permission.system.plugin.edit', parentCode: 'system.plugin' },
   { code: 'system.plugin.toggle', labelKey: 'permission.system.plugin.toggle', parentCode: 'system.plugin' },
