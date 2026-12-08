@@ -17,7 +17,7 @@ import {
   Typography,
 } from 'antd';
 import { createStyles } from 'antd-style';
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { JsonView } from '@/components/JsonView';
 import { ConfirmLink } from '@/components/TableActions';
 import {
@@ -183,6 +183,20 @@ const RunDrawer: React.FC<{
       ? REFRESH_MS
       : false,
   });
+  // 运行刚结束时轮询随即停下，而上一次取消息可能在几秒之前：最后一批消息（往往正是最终回答）
+  // 要再补取一次。只认同一条运行由未结束变为结束，换一条运行不算
+  const running = isOpen(data?.run.status ?? run?.status);
+  const hasConversation = !!(data?.run.conversationId ?? run?.conversationId);
+  const lastRunning = useRef<{ id?: string; running: boolean }>({
+    running: false,
+  });
+  useEffect(() => {
+    const last = lastRunning.current;
+    lastRunning.current = { id, running };
+    if (id && last.id === id && last.running && !running && hasConversation) {
+      void refetchMessages();
+    }
+  }, [id, running, hasConversation, refetchMessages]);
   const [deciding, setDeciding] = useState(false);
   const [note, setNote] = useState('');
   const [distilling, setDistilling] = useState(false);
@@ -606,6 +620,7 @@ const FollowupsDrawer: React.FC<{
       />
       <ProTable<AgentFollowup>
         rowKey="id"
+        size="small"
         actionRef={actionRef}
         search={{ labelWidth: 'auto' }}
         options={false}

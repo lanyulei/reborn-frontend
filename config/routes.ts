@@ -1377,6 +1377,13 @@ export default [
         access: 'canSystemLoginLog',
       },
       {
+        // 系统状态：依赖与数据面是否就绪、可选能力、数据库结构版本与上手清单（只读）
+        path: '/system/status',
+        name: 'status',
+        component: './system/status',
+        access: 'canSystemStatus',
+      },
+      {
         // 插件管理：登记插件包（按分组由通知管道 / 资源管理数据面加载），查看各实例上的实际状态
         path: '/system/plugin',
         name: 'plugin',

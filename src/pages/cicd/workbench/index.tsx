@@ -51,7 +51,7 @@ const REFRESH_MS = 30_000;
 
 const Workbench: React.FC = () => {
   const t = useT();
-  const { styles, cx } = useCicdStyles();
+  const { styles } = useCicdStyles();
   const access = useAccess();
   const has = usePermissions();
   const visible = usePageVisible();
@@ -344,12 +344,13 @@ const Workbench: React.FC = () => {
                           item.title
                         )}
                       </div>
-                      <div
-                        className={cx(styles.cellSub, styles.clamp2)}
-                        title={item.subtitle}
+                      <Typography.Text
+                        className={styles.cellSub}
+                        style={{ display: 'block' }}
+                        ellipsis={{ tooltip: item.subtitle }}
                       >
                         {item.subtitle}
-                      </div>
+                      </Typography.Text>
                       {item.time && (
                         <div className={styles.cellSub}>
                           {formatAgo(item.time, now, t)}

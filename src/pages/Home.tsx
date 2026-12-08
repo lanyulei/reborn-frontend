@@ -2,6 +2,7 @@ import { PageContainer } from '@ant-design/pro-components';
 import { FormattedMessage, useModel } from '@umijs/max';
 import { Typography, theme } from 'antd';
 import React from 'react';
+import { OnboardingCard } from '@/features/system/OnboardingCard';
 
 const Home: React.FC = () => {
   const { token } = theme.useToken();
@@ -30,6 +31,8 @@ const Home: React.FC = () => {
           />
         </Typography.Text>
       </div>
+      {/* 上手清单：仅有「系统状态」权限且还有未完成步骤时出现，其余情况不渲染 */}
+      <OnboardingCard />
     </PageContainer>
   );
 };

@@ -12,10 +12,14 @@ let api: MessageApi | undefined;
 /** <App> 挂载前（首屏的初始化请求）发出的提示：先记下，挂载后补发 */
 const pending: string[] = [];
 
+/** 以文案为 key：并发的多个请求同时失败、给出同一句提示时合并成一条，而不是叠出一排 */
+const show = (instance: MessageApi, content: string) =>
+  instance.error({ content, key: content });
+
 export const message = {
   error(content: string) {
-    if (api) api.error(content);
-    else pending.push(content);
+    if (api) show(api, content);
+    else if (!pending.includes(content)) pending.push(content);
   },
 };
 
@@ -24,7 +28,7 @@ export const MessageHolder: React.FC = () => {
   const { message: instance } = App.useApp();
   useEffect(() => {
     api = instance;
-    for (const content of pending.splice(0)) instance.error(content);
+    for (const content of pending.splice(0)) show(instance, content);
   }, [instance]);
   return null;
 };

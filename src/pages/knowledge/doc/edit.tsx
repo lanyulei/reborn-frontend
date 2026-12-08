@@ -30,10 +30,12 @@ import {
 } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import type React from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { EditConflictModal } from '@/components/EditConflictModal';
 import {
   createDocument,
   getDocument,
+  KNOWLEDGE_DOCUMENT_CONFLICT,
   publishDocument,
   updateDocument,
 } from '@/services/knowledge/document';
@@ -42,6 +44,7 @@ import {
   getErrorMetadata,
   getErrorReason,
 } from '@/services/system/domainRequest';
+import { getErrorMessage } from '@/services/system/request';
 import { useFormRules, useT } from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { DOC_CONTENT_MAX, DOC_TAGS_MAX, docPath } from '../components/meta';
@@ -64,13 +67,19 @@ interface FormValues {
 const DocumentEdit: React.FC = () => {
   const t = useT();
   const rules = useFormRules();
-  const { message } = App.useApp();
+  const { message, modal } = App.useApp();
   const { styles } = useKnowledgeStyles();
   const { id } = useParams<{ id?: string }>();
   const [params] = useSearchParams();
   const [form] = Form.useForm<FormValues>();
   const [content, setContent] = useState('');
   const [saving, setSaving] = useState(false);
+  /** 表单或正文有未保存的修改 */
+  const [dirty, setDirty] = useState(false);
+  /** 保存时发现文档已被他人修改：记下当时点的是保存草稿还是发布，供「覆盖保存」沿用 */
+  const [conflict, setConflict] = useState<{ publish: boolean }>();
+  /** 编辑基线：表单内容所基于的文档 updateTime（回填时取，保存成功后换成新的） */
+  const baseRef = useRef<string>(undefined);
   const { initialState } = useModel('@@initialState');
   const dark = initialState?.settings?.navTheme === 'realDark';
   const isNew = !id;
@@ -82,6 +91,7 @@ const DocumentEdit: React.FC = () => {
     isPending,
     isPlaceholderData,
     isError: loadFailed,
+    refetch,
   } = useQuery({
     ...PAGE_QUERY_OPTIONS,
     queryKey: ['knowledge', 'doc-edit', id, params.toString()],
@@ -113,7 +123,45 @@ const DocumentEdit: React.FC = () => {
       ownerId: doc.ownerId,
       reviewAt: doc.reviewAt ? dayjs(doc.reviewAt) : null,
     });
+    baseRef.current = doc.updateTime;
+    setDirty(false);
   }, [doc, form]);
+
+  // 有未保存的修改时拦住离开：站内跳转（菜单、返回、取消、浏览器前进后退）弹确认，
+  // 关闭 / 刷新页面由 history.block 自带的 beforeunload 提醒
+  const unblockRef = useRef<() => void>(undefined);
+  useEffect(() => {
+    if (!dirty) return;
+    // 确认框还开着时再次触发跳转（连点返回 / 菜单）：不叠第二个确认框
+    let asking = false;
+    const unblock = history.block((tx) => {
+      if (asking) return;
+      asking = true;
+      modal.confirm({
+        title: t('common.leave.title'),
+        content: t('common.leave.content'),
+        okButtonProps: { danger: true },
+        onOk: () => {
+          unblock();
+          tx.retry();
+        },
+        afterClose: () => {
+          asking = false;
+        },
+      });
+    });
+    unblockRef.current = unblock;
+    return () => {
+      unblock();
+      unblockRef.current = undefined;
+    };
+  }, [dirty, modal, t]);
+  /** 保存成功后跳到文档页：内容已落库，先撤掉离开拦截 */
+  const leaveSaved = (docId: string) => {
+    unblockRef.current?.();
+    setDirty(false);
+    history.push(docPath(docId));
+  };
 
   const explainError = (error: unknown) => {
     if (getErrorReason(error) === 'KNOWLEDGE_SECRET_DETECTED') {
@@ -131,7 +179,8 @@ const DocumentEdit: React.FC = () => {
 
   const back = () => (id ? history.push(docPath(id)) : history.back());
 
-  const save = async (publish: boolean) => {
+  /** overwrite：冲突后选了「覆盖保存」，这次不带编辑基线 */
+  const save = async (publish: boolean, overwrite = false) => {
     const values = await form.validateFields();
     if (content.length > DOC_CONTENT_MAX) {
       message.error(t('pages.knowledge.edit.tooLarge'));
@@ -153,15 +202,33 @@ const DocumentEdit: React.FC = () => {
         });
         docId = res.document.id;
       } else if (docId) {
-        await updateDocument(docId, {
-          title: values.title.trim(),
-          content,
-          tags: { items: values.tags ?? [] },
-          summary: values.summary?.trim() ?? '',
-          ownerId: values.ownerId,
-          reviewAt: values.reviewAt ? values.reviewAt.toISOString() : undefined,
-          clearReviewAt: !values.reviewAt && !!doc?.reviewAt,
-        });
+        try {
+          const res = await updateDocument(
+            docId,
+            {
+              title: values.title.trim(),
+              content,
+              tags: { items: values.tags ?? [] },
+              summary: values.summary?.trim() ?? '',
+              ownerId: values.ownerId,
+              reviewAt: values.reviewAt
+                ? values.reviewAt.toISOString()
+                : undefined,
+              clearReviewAt: !values.reviewAt && !!doc?.reviewAt,
+              baseUpdateTime: overwrite ? undefined : baseRef.current,
+            },
+            { silent: true },
+          );
+          // 草稿已落库：随后的发布若失败，再次保存以这一版为基线
+          baseRef.current = res.document.updateTime;
+        } catch (error) {
+          if (getErrorReason(error) === KNOWLEDGE_DOCUMENT_CONFLICT) {
+            setConflict({ publish });
+          } else if (!explainError(error)) {
+            message.error(getErrorMessage(error));
+          }
+          return;
+        }
         if (publish) {
           const res = await publishDocument(docId);
           message.success(
@@ -169,12 +236,12 @@ const DocumentEdit: React.FC = () => {
               ? t('pages.knowledge.doc.publishPending')
               : t('pages.knowledge.doc.publishSuccess'),
           );
-          history.push(docPath(docId));
+          leaveSaved(docId);
           return;
         }
       }
       message.success(t('pages.knowledge.msg.saved'));
-      if (docId) history.push(docPath(docId));
+      if (docId) leaveSaved(docId);
     } catch (error) {
       // 非密钥类错误域级 request 已提示，不再向上抛
       explainError(error);
@@ -239,7 +306,11 @@ const DocumentEdit: React.FC = () => {
                 : t('pages.knowledge.edit.title', { title: doc?.title ?? '' })
             }
           >
-            <Form form={form} layout="vertical">
+            <Form
+              form={form}
+              layout="vertical"
+              onValuesChange={() => setDirty(true)}
+            >
               <Row gutter={16}>
                 <Col xs={24} md={12}>
                   <Form.Item
@@ -356,7 +427,10 @@ const DocumentEdit: React.FC = () => {
             <div data-color-mode={dark ? 'dark' : 'light'}>
               <MDEditor
                 value={content}
-                onChange={(v) => setContent(v ?? '')}
+                onChange={(v) => {
+                  setContent(v ?? '');
+                  setDirty(true);
+                }}
                 height={560}
                 preview="live"
                 // 实时预览不渲染正文里的原始 HTML（见 components/preview.ts）
@@ -370,6 +444,13 @@ const DocumentEdit: React.FC = () => {
           <Flex justify="flex-end">{actions}</Flex>
         </Flex>
       </Spin>
+      <EditConflictModal
+        open={!!conflict}
+        onClose={() => setConflict(undefined)}
+        // 重新取文档即重新回填表单与正文（回填时一并换掉编辑基线、清掉未保存标记）
+        onReload={async () => (await refetch()).isSuccess}
+        onOverwrite={() => save(conflict?.publish ?? false, true)}
+      />
     </PageContainer>
   );
 };

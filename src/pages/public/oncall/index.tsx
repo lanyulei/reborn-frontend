@@ -20,6 +20,7 @@ import {
 } from '@/features/oncall/time';
 import { getPublicCalendar } from '@/services/oncall/share';
 import type { OncallPublicShift } from '@/services/oncall/typings';
+import { isClientRejection } from '@/services/system/request';
 import { useT } from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS, useLastDefined } from '@/utils/query';
 
@@ -58,11 +59,11 @@ const PublicOncallCalendar: React.FC = () => {
   }, [data]);
   const status = (error as { response?: { status?: number } } | null)?.response
     ?.status;
-  // 4xx：地址无效 / 过期 / 作废（后端统一 404，令牌格式不对为 400）
+  // 4xx：地址无效 / 过期 / 作废（后端统一 404，令牌格式不对为 400）；限流 429 / 超时 408 按可重试处理
   // 最近一次请求的结局，加载期间不变：失败后点重试仍停在失败页，直到取到数据
   const settled = useLastDefined(
     isError
-      ? status !== undefined && status >= 400 && status < 500
+      ? isClientRejection(status)
         ? 'invalid'
         : 'error'
       : data

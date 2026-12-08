@@ -1,45 +1,14 @@
 /**
- * 监控告警 ↔ 容器平台的两处衔接（供 monitor 页面引用，改动留在 k8s 目录）：
- * - K8sRuleTemplateButton：把内置的 K8s 告警规则模板填进规则导入弹窗；
- * - K8sAlertLink：告警标签里带 cluster（及 namespace / pod / node）时，给出跳到对应资源页的链接。
+ * 监控告警 → 容器平台的衔接（供 monitor 页面引用，改动留在 k8s 目录）：
+ * K8sAlertLink：告警标签里带 cluster（及 namespace / pod / node）时，给出跳到对应资源页的链接。
+ * K8s 的告警规则模板在监控告警的「从模板创建」里（Kubernetes 模板包），这里不再另给入口。
  */
 import { Link, useAccess } from '@umijs/max';
-import { App, Button } from 'antd';
 import type React from 'react';
-import { useMemo, useState } from 'react';
-import { getAlertRuleTemplate } from '@/services/k8s/governance';
+import { useMemo } from 'react';
 import { useClusterOptions } from '@/services/k8s/useClusterOptions';
 import { useT } from '@/utils/i18n';
 import { kindPath } from './meta';
-
-export const K8sRuleTemplateButton: React.FC<{
-  onLoad: (content: string, name: string) => void;
-}> = ({ onLoad }) => {
-  const t = useT();
-  const { message } = App.useApp();
-  const [loading, setLoading] = useState(false);
-  return (
-    <Button
-      loading={loading}
-      onClick={async () => {
-        setLoading(true);
-        try {
-          const res = await getAlertRuleTemplate();
-          onLoad(res.content, 'k8s-alerts.yaml');
-          message.success(
-            t('pages.k8s.ruleTemplate.loaded', { n: res.rules ?? 0 }),
-          );
-        } catch {
-          // 失败已由请求层提示
-        } finally {
-          setLoading(false);
-        }
-      }}
-    >
-      {t('pages.k8s.ruleTemplate.use')}
-    </Button>
-  );
-};
 
 /** 集群名称 → ID 的投影：复用共享缓存（同 key 不同投影，不另立缓存） */
 const useClusterNameIndex = (): Record<string, string> => {

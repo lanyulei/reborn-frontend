@@ -64,9 +64,44 @@ const PAGE_SIZE = 200;
 /** 候选项至多取这么多页（1000 条）：再多的下拉没有意义，改为手输 */
 const MAX_PAGES = 5;
 
+/** 把某类资源的行逐页收进 rows；返回是否因达到页数上限而没取完。请求失败时抛出（已取到的留在 rows 里） */
+const collectRows = async (
+  rows: ListRow[],
+  clusterId: string,
+  gvr: GVR,
+  namespace?: string,
+  extra?: { labelSelector?: string; keyword?: string },
+): Promise<boolean> => {
+  let token: string | undefined;
+  for (let page = 1; page <= MAX_PAGES; page += 1) {
+    const res = await listResources(
+      clusterId,
+      {
+        ...gvr,
+        namespace: namespace || undefined,
+        pageSize: PAGE_SIZE,
+        sortBy: 'name',
+        ...extra,
+        // 走缓存的资源按页码翻页，其余资源用集群的 continue 令牌
+        ...(token ? { continue: token } : { page }),
+      },
+      { silent: true },
+    );
+    const batch = res.rows ?? [];
+    rows.push(...batch);
+    token = res.continue || undefined;
+    const more = res.capabilities?.cached
+      ? batch.length === PAGE_SIZE
+      : Boolean(token);
+    if (!more) return false;
+  }
+  return true;
+};
+
 /**
  * 列出某类资源的行（按名称排序，自动翻页，至多 1000 条）。namespace 为空 = 全部命名空间 / 集群级资源。
  * 失败（无权限等）返回已取到的部分（可能为空）：候选项取不到时表单仍可手输。
+ * 只用于表单候选项；展示事实数据（详情页的关联对象）用 listRowsStrict，失败与截断要让用户看到。
  */
 export const listRows = async (
   clusterId: string,
@@ -75,34 +110,36 @@ export const listRows = async (
   extra?: { labelSelector?: string; keyword?: string },
 ): Promise<ListRow[]> => {
   const rows: ListRow[] = [];
-  let token: string | undefined;
   try {
-    for (let page = 1; page <= MAX_PAGES; page += 1) {
-      const res = await listResources(
-        clusterId,
-        {
-          ...gvr,
-          namespace: namespace || undefined,
-          pageSize: PAGE_SIZE,
-          sortBy: 'name',
-          ...extra,
-          // 走缓存的资源按页码翻页，其余资源用集群的 continue 令牌
-          ...(token ? { continue: token } : { page }),
-        },
-        { silent: true },
-      );
-      const batch = res.rows ?? [];
-      rows.push(...batch);
-      token = res.continue || undefined;
-      const more = res.capabilities?.cached
-        ? batch.length === PAGE_SIZE
-        : Boolean(token);
-      if (!more) break;
-    }
+    await collectRows(rows, clusterId, gvr, namespace, extra);
   } catch {
     // 返回已取到的部分
   }
   return rows;
+};
+
+export type ListRowsResult = {
+  rows: ListRow[];
+  /** 超过 1000 条，只取回了按名称排在前面的部分 */
+  truncated: boolean;
+};
+
+/** 单次 listRows / listRowsStrict 至多取回的行数（截断提示文案用） */
+export const LIST_ROWS_LIMIT = PAGE_SIZE * MAX_PAGES;
+
+/**
+ * 与 listRows 相同的取数，但请求失败时抛出（请求本身不弹提示，由调用方展示错误并提供重试），
+ * 并告知结果是否被截断。
+ */
+export const listRowsStrict = async (
+  clusterId: string,
+  gvr: GVR,
+  namespace?: string,
+  extra?: { labelSelector?: string; keyword?: string },
+): Promise<ListRowsResult> => {
+  const rows: ListRow[] = [];
+  const truncated = await collectRows(rows, clusterId, gvr, namespace, extra);
+  return { rows, truncated };
 };
 
 /** 某类资源的名称清单 */

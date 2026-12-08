@@ -69,7 +69,7 @@ import {
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { toTableResult } from '@/utils/table';
 import { CredentialTable } from './CredentialTable';
-import { MrCommandTab } from './MrCommandTab';
+import { MrCommandHelp, MrCommandTab } from './MrCommandTab';
 
 // ---------------------------------------------------------------------------
 // 代码源
@@ -819,7 +819,12 @@ const IntegrationPage: React.FC = () => {
     },
     {
       key: 'mr-command',
-      label: t('pages.cicd.mrCommand.tab'),
+      label: (
+        <span>
+          {t('pages.cicd.mrCommand.tab')}
+          <MrCommandHelp />
+        </span>
+      ),
       children: <MrCommandTab />,
     },
   ];

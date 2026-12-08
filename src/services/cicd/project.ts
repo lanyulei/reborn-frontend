@@ -8,6 +8,7 @@ import type {
   CicdProjectOption,
   CicdProjectSpec,
   CicdRoleScopeItem,
+  ScopeLevel,
 } from './typings';
 
 type Opts = { silent?: boolean };
@@ -123,5 +124,27 @@ export async function replaceCicdRoleScope(
   return cicdRequest(`/api/v1/cicd/role-scope/${roleId}`, {
     method: 'PUT',
     data: { items },
+  });
+}
+
+/** 只设置该角色在单个项目上的档位（不影响它在其他项目的范围） */
+export async function setCicdProjectRoleScope(
+  roleId: string,
+  projectId: string,
+  level: ScopeLevel,
+): Promise<{ item?: CicdRoleScopeItem }> {
+  return cicdRequest(
+    `/api/v1/cicd/role-scope/${roleId}/project/${projectId}`,
+    { method: 'PUT', data: { level } },
+  );
+}
+
+/** 只移除该角色在单个项目上的档位 */
+export async function deleteCicdProjectRoleScope(
+  roleId: string,
+  projectId: string,
+): Promise<void> {
+  await cicdRequest(`/api/v1/cicd/role-scope/${roleId}/project/${projectId}`, {
+    method: 'DELETE',
   });
 }

@@ -409,6 +409,9 @@ export default {
     '畫布與 YAML 是同一份定義：編輯停頓後自動校驗，通過才能儲存；已建立的執行不受影響',
   'pages.cicd.pipeline.yaml.discard': '放棄修改',
   'pages.cicd.pipeline.saveBlocked': '定義有誤，請先修正校驗問題',
+  'pages.cicd.pipeline.stale.title': '流水線定義已被他人更新',
+  'pages.cicd.pipeline.stale.description':
+    '目前未儲存的編輯基於舊版本，儲存會被拒絕。請先備份你的修改，點擊「放棄修改」載入最新定義後再重新編輯。',
   'pages.cicd.pipeline.lint.issues': '{n} 個問題',
   'pages.cicd.pipeline.repoSource.hint':
     '定義來自倉庫檔案 {path}：修改請提交程式碼；這裡顯示的是最近一次執行編譯出的結構。',
@@ -419,6 +422,9 @@ export default {
   'pages.cicd.pipeline.token.title': '流水線「{name}」的呼叫權杖',
   'pages.cicd.pipeline.token.label': '呼叫權杖（Bearer）',
   'pages.cicd.pipeline.token.resetWarning': '舊權杖已立即失效',
+  'pages.cicd.pipeline.token.reset.confirm.title': '重置呼叫權杖？',
+  'pages.cicd.pipeline.token.reset.confirm.description':
+    '重置後舊權杖立即失效，使用舊權杖的外部呼叫都會失敗，需要換成新權杖。',
   'pages.cicd.pipeline.token.usage': '呼叫範例（以權杖負責人的身分執行）',
   'pages.cicd.pipeline.run.title': '執行「{name}」',
   'pages.cicd.pipeline.run.ref': '分支 / 標籤',
@@ -875,6 +881,10 @@ export default {
   'pages.cicd.scope.pickRole': '選擇角色',
   'pages.cicd.scope.noAccess': '無權限',
   'pages.cicd.scope.empty': '該角色還沒有任何專案的資料範圍',
+  'pages.cicd.scope.loadFailed': '角色的資料範圍載入失敗，暫時不能修改',
+  'pages.cicd.scope.revoke.title': '收回該角色的存取？',
+  'pages.cicd.scope.revoke.description':
+    '該角色將不能再存取專案「{project}」。',
 
   // 憑據
   'pages.cicd.credential.create': '新建憑據',

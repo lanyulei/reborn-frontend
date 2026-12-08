@@ -11,6 +11,7 @@ export default {
   'pages.monitor.rule.template.column.for': '持續時間',
   'pages.monitor.rule.template.source': '範本包：{name}（{count} 條規則）',
   'pages.monitor.rule.template.category.host': '主機',
+  'pages.monitor.rule.template.category.container': '容器',
   'pages.monitor.rule.template.category.middleware': '中介軟體',
   'pages.monitor.rule.template.category.database': '資料庫',
   'pages.monitor.rule.template.category.platform': '本平台自我監控',

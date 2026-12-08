@@ -27,6 +27,7 @@ import pages from './zh-CN/pages';
 import plugin from './zh-CN/plugin';
 import settingDrawer from './zh-CN/settingDrawer';
 import settings from './zh-CN/settings';
+import status from './zh-CN/status';
 import system from './zh-CN/system';
 import ticket from './zh-CN/ticket';
 import workflow from './zh-CN/workflow';
@@ -47,6 +48,7 @@ export default {
   ...common,
   ...enumMessages,
   ...system,
+  ...status,
   ...plugin,
   ...agent,
   ...notify,

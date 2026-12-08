@@ -11,6 +11,7 @@ export default {
   'pages.monitor.rule.template.column.for': '持续时长',
   'pages.monitor.rule.template.source': '模板包：{name}（{count} 条规则）',
   'pages.monitor.rule.template.category.host': '主机',
+  'pages.monitor.rule.template.category.container': '容器',
   'pages.monitor.rule.template.category.middleware': '中间件',
   'pages.monitor.rule.template.category.database': '数据库',
   'pages.monitor.rule.template.category.platform': '本平台自监控',

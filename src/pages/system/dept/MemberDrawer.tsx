@@ -111,6 +111,8 @@ const MemberDrawer: React.FC<{
       {dept && (
         <ProTable<DeptMember>
           rowKey="id"
+          size="small"
+          ghost
           actionRef={actionRef}
           search={false}
           options={false}

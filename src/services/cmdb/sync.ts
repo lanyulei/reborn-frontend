@@ -5,12 +5,28 @@
 import { authRequest } from '@/services/system/request';
 
 /** 内置提供方 */
-export type CmdbProvider = 'aliyun' | 'tencent' | 'aws' | 'vmware';
+export type CmdbProvider =
+  | 'aliyun'
+  | 'tencent'
+  | 'huawei'
+  | 'baidu'
+  | 'volcengine'
+  | 'ksyun'
+  | 'ctyun'
+  | 'ecloud'
+  | 'aws'
+  | 'vmware';
 
 /** 内置提供方清单（顺序即展示顺序） */
 export const CMDB_BUILTIN_PROVIDERS: readonly CmdbProvider[] = [
   'aliyun',
   'tencent',
+  'huawei',
+  'baidu',
+  'volcengine',
+  'ksyun',
+  'ctyun',
+  'ecloud',
   'aws',
   'vmware',
 ];
@@ -168,7 +184,12 @@ export async function triggerSync(id: string): Promise<{ taskId: string }> {
 
 export async function listRuns(
   id: string,
-  params: { page?: number; pageSize?: number },
+  params: {
+    page?: number;
+    pageSize?: number;
+    /** 按运行状态过滤；不传 = 全部 */
+    status?: Exclude<CmdbRunStatus, 'never'>;
+  },
 ): Promise<{ items: SyncRun[]; total: string }> {
   return authRequest<{ items: SyncRun[]; total: string }>(
     `/api/v1/cmdb/sync/source/${id}/run`,

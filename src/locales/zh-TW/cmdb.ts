@@ -274,9 +274,24 @@ export default {
   'pages.cmdb.sync.delete.description':
     '刪除後不再同步；已同步的資源保留，並在超過週期後標記為陳舊。確定刪除？',
   'pages.cmdb.sync.form.regionId': '地域',
+  'pages.cmdb.sync.form.regions.tooltip':
+    '可選擇或直接輸入，支援多個地域。多個地域依序採集，任一地域失敗本次即失敗、不做任何變更；某個地域一台都沒採到而平台裡還有它的資源時，本次不判定資源消失。確認不再採集某個地域，把它從這裡移除',
+  'pages.cmdb.sync.form.regions.rule':
+    '地域標識只能是小寫字母、數字和連字號，如 cn-hangzhou，且不超過 64 個字元',
+  'pages.cmdb.sync.form.resources': '採集資源',
+  'pages.cmdb.sync.form.resources.tooltip':
+    '依平台的資源類型選擇，括號裡是該廠商對應的產品。每類資源需要相應產品的唯讀權限：任何一類採集失敗，本次即失敗、不做任何變更。取消勾選某一類後，已採集的該類資源保持原樣、不再更新，也不會被判定消失',
+  'pages.cmdb.sync.resource.cloud_host': '雲主機',
+  'pages.cmdb.sync.resource.cloud_database': '雲資料庫',
+  'pages.cmdb.sync.resource.cloud_disk': '雲硬碟',
+  'pages.cmdb.sync.resource.cloud_vpc': '專有網路',
+  'pages.cmdb.sync.resource.cloud_subnet': '子網',
+  'pages.cmdb.sync.resource.cloud_eip': '彈性公網 IP',
+  'pages.cmdb.sync.resource.cloud_security_group': '安全組',
+  'pages.cmdb.sync.resource.separator': '、',
   'pages.cmdb.sync.form.endpoint': '接入位址',
   'pages.cmdb.sync.form.endpoint.tooltip':
-    '留空使用公網 ECS 接入點；私有化或代理環境填寫完整 URL',
+    '留空使用廠商的公網接入點（各產品、各地域各用自己的接入點）；私有化或代理環境填寫完整 URL，所有地域、所有資源類型的請求都發往該位址',
   'pages.cmdb.sync.form.accessKeySecret': 'AccessKey Secret',
   'pages.cmdb.sync.form.vcenterUrl': 'vCenter 位址',
   'pages.cmdb.sync.form.username': '使用者名稱',
@@ -293,6 +308,7 @@ export default {
   'pages.cmdb.sync.form.grace.tooltip':
     '資源在來源端消失後，超過寬限期才自動除役；0 = 立即除役',
   'pages.cmdb.sync.run.title': '執行記錄：{name}',
+  'pages.cmdb.sync.run.statusFilter': '按狀態篩選',
   'pages.cmdb.sync.run.column.startTime': '開始時間',
   'pages.cmdb.sync.run.column.counts': '對帳結果',
   'pages.cmdb.sync.run.column.error': '錯誤',
@@ -347,6 +363,18 @@ export default {
   'permission.cmdb.sync.webhook': '管理回呼權杖',
   'enum.cmdb.provider.tencent': '騰訊雲',
   'enum.cmdb.provider.aws': 'AWS',
+  'enum.cmdb.provider.huawei': '華為雲',
+  'enum.cmdb.provider.baidu': '百度智能雲',
+  'enum.cmdb.provider.volcengine': '火山引擎',
+  'enum.cmdb.provider.ksyun': '金山雲',
+  'enum.cmdb.provider.ctyun': '天翼雲',
+  'enum.cmdb.provider.ecloud': '移動雲',
+  'pages.cmdb.sync.form.regions.poolTooltip':
+    '地域填資源池 ID，在該雲廠商控制台的資源池（地域）清單裡查看；可填多個。',
+  'pages.cmdb.sync.form.endpoint.singleRegion':
+    '百度智能雲使用自訂接入位址時只能設定一個地域',
+  'pages.cmdb.sync.form.regions.cloudRule':
+    '地域只能由字母、數字和連字號組成，不超過 64 個字元',
   'pages.cmdb.field.column.indexed': '索引',
   'pages.cmdb.field.column.sensitive': '敏感',
   'pages.cmdb.field.form.indexed.tooltip':
@@ -392,7 +420,7 @@ export default {
   'pages.cmdb.sync.form.secretKey': 'SecretKey',
   'pages.cmdb.sync.form.fieldMap': '欄位對應',
   'pages.cmdb.sync.form.fieldMap.tooltip':
-    '採集器輸出鍵 → 模型欄位編碼，每行一條，如 cpu_cores=cpu；未定義的欄位會被丟棄',
+    '每行一條：採集器輸出鍵=模型欄位編碼，對該採集源採集的所有資源類型生效。只想對某一類生效時在前面加資源類型編碼，如 cloud_database.instance_type=spec；兩種寫法都有時以帶類型的為準；模型裡沒有的欄位會被丟棄',
   'pages.cmdb.audit.column.timeRange': '發生時間',
   'pages.cmdb.audit.keyword.placeholder': '資源名稱',
   // 選單（模型關聯 / 模型詳情）

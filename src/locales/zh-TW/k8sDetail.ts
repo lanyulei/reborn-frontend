@@ -337,6 +337,8 @@ export default {
     '任務的並行數量請透過「編輯 YAML」調整',
   'pages.k8s.detail.pvc.claimPodsTruncated':
     '該命名空間的容器組較多，只檢查了前 {n} 個。',
+  'pages.k8s.detail.rowsTruncated':
+    '物件數量超過 {n} 個，只取回了按名稱排在前面的部分，這裡的列表可能不全。',
   'pages.k8s.detail.netpol.noRules': '暫無 ingress/egress 規則',
   'pages.k8s.detail.noEndpoints': '暫無端點',
 };

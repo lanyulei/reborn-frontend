@@ -3,7 +3,7 @@ import { SearchOutlined } from '@ant-design/icons';
 import type { ProColumns } from '@ant-design/pro-components';
 import { ProTable } from '@ant-design/pro-components';
 import { history } from '@umijs/max';
-import { Alert, Input } from 'antd';
+import { Alert, Button, Input } from 'antd';
 import { useMemo, useState } from 'react';
 import { formatTime, StateBadge } from '@/features/k8s/cells';
 import { detailPath } from '@/features/k8s/meta';
@@ -20,6 +20,8 @@ type RowTableProps = {
   cells?: { key: string; title: string }[];
   /** 表格上方的提示 */
   notice?: string;
+  /** 取数失败的提示（带重试）：与「没有数据」区分开 */
+  error?: string;
 };
 
 const RowTable = ({
@@ -30,6 +32,7 @@ const RowTable = ({
   onReload,
   cells = [],
   notice,
+  error,
 }: RowTableProps) => {
   const t = useT();
   const [keyword, setKeyword] = useState('');
@@ -100,6 +103,21 @@ const RowTable = ({
 
   return (
     <>
+      {error && (
+        <Alert
+          type="error"
+          showIcon
+          style={{ marginBottom: 12 }}
+          title={error}
+          action={
+            onReload && (
+              <Button size="small" onClick={onReload}>
+                {t('pages.k8s.table.retry')}
+              </Button>
+            )
+          }
+        />
+      )}
       {notice && (
         <Alert
           type="info"

@@ -48,9 +48,12 @@ export async function login(body: LoginParams): Promise<LoginResult> {
 
 /** Logout 登出：吊销当前用户全部刷新令牌（身份取自 Bearer token） */
 export async function logout(): Promise<void> {
-  await request<void>('/api/v1/logout', {
+  // 走 authRequest：access token 已过期时先刷新再吊销，否则 401 被吞掉、服务端的刷新令牌还留着。
+  // 失败不提示也不跳转，调用方随后自己清令牌回登录页
+  await authRequest<void>('/api/v1/logout', {
     method: 'POST',
-    skipErrorHandler: true,
+    silent: true,
+    redirectOnInvalid: false,
   });
 }
 

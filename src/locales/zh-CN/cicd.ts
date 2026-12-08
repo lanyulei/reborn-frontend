@@ -409,6 +409,9 @@ export default {
     '画布与 YAML 是同一份定义：编辑停顿后自动校验，通过才能保存；已创建的运行不受影响',
   'pages.cicd.pipeline.yaml.discard': '放弃修改',
   'pages.cicd.pipeline.saveBlocked': '定义有误，请先修正校验问题',
+  'pages.cicd.pipeline.stale.title': '流水线定义已被他人更新',
+  'pages.cicd.pipeline.stale.description':
+    '当前未保存的编辑基于旧版本，保存会被拒绝。请先备份你的修改，点击「放弃修改」载入最新定义后再重新编辑。',
   'pages.cicd.pipeline.lint.issues': '{n} 个问题',
   'pages.cicd.pipeline.repoSource.hint':
     '定义来自仓库文件 {path}：修改请提交代码；这里显示的是最近一次运行编译出的结构。',
@@ -419,6 +422,9 @@ export default {
   'pages.cicd.pipeline.token.title': '流水线「{name}」的调用令牌',
   'pages.cicd.pipeline.token.label': '调用令牌（Bearer）',
   'pages.cicd.pipeline.token.resetWarning': '旧令牌已立即失效',
+  'pages.cicd.pipeline.token.reset.confirm.title': '重置调用令牌？',
+  'pages.cicd.pipeline.token.reset.confirm.description':
+    '重置后旧令牌立即失效，使用旧令牌的外部调用都会失败，需要换成新令牌。',
   'pages.cicd.pipeline.token.usage': '调用示例（以令牌负责人的身份运行）',
   'pages.cicd.pipeline.run.title': '运行「{name}」',
   'pages.cicd.pipeline.run.ref': '分支 / 标签',
@@ -875,6 +881,10 @@ export default {
   'pages.cicd.scope.pickRole': '选择角色',
   'pages.cicd.scope.noAccess': '无权限',
   'pages.cicd.scope.empty': '该角色还没有任何项目的数据范围',
+  'pages.cicd.scope.loadFailed': '角色的数据范围加载失败，暂时不能修改',
+  'pages.cicd.scope.revoke.title': '收回该角色的访问？',
+  'pages.cicd.scope.revoke.description':
+    '该角色将不能再访问项目「{project}」。',
 
   // 凭据
   'pages.cicd.credential.create': '新建凭据',

@@ -256,7 +256,7 @@ const StatsPage: React.FC = () => {
                 t('pages.cmdb.quality.title'),
                 <Table<CmdbQualityRow>
                   rowKey="modelCode"
-                  size="middle"
+                  size="small"
                   pagination={false}
                   dataSource={quality.items}
                   columns={[

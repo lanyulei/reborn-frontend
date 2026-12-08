@@ -285,8 +285,8 @@ export default {
     'Skill draft {name} created (disabled); review it under Skills before enabling',
   'pages.agent.run.decide.note.placeholder':
     'Optional note or extra instruction: it reaches the model as a user message',
-  'pages.agent.insight.intro':
-    'Aggregated tool calls and turn metrics. Tools with many failures or retries right after a failure have unclear descriptions and should be rewritten first; feedback and usage are grouped by turn kind and model.',
+  'pages.agent.insight.tools.hint':
+    'Tools with many failures, or many retries right after a failure, usually have unclear descriptions — rewrite those first.',
   'pages.agent.insight.days': 'Window',
   'pages.agent.insight.days.unit': 'days',
   'pages.agent.insight.tools.title': 'Tool calls',

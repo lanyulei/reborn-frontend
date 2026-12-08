@@ -311,6 +311,7 @@ export default {
   // Request errors (requestErrorConfig / request.ts)
   'app.request.httpFailed': 'Request failed (HTTP {status})',
   'app.request.retry': 'Request failed, please retry',
+  'app.request.tooFrequent': 'Too many requests. Please try again later.',
   'app.profile.loadFailed': 'Failed to load your session. Please try again.',
   'app.profile.retry': 'Reload',
   'app.request.noResponse': 'No response from server. Please retry.',

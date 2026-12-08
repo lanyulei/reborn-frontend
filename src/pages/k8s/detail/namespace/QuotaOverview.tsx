@@ -4,7 +4,7 @@ import {
   DeploymentUnitOutlined,
   HddOutlined,
 } from '@ant-design/icons';
-import { Empty, Spin } from 'antd';
+import { Alert, Button, Empty, Spin } from 'antd';
 import { useT } from '@/utils/i18n';
 import SubTitle from '../shared/SubTitle';
 import {
@@ -19,9 +19,17 @@ import useStyles from './styles';
 type QuotaOverviewProps = {
   loading: boolean;
   quotaSummary: NamespaceQuotaSummary;
+  /** 取数失败的提示：与「未设置配额」区分开 */
+  error?: string;
+  onRetry?: () => void;
 };
 
-const QuotaOverview = ({ loading, quotaSummary }: QuotaOverviewProps) => {
+const QuotaOverview = ({
+  loading,
+  quotaSummary,
+  error,
+  onRetry,
+}: QuotaOverviewProps) => {
   const t = useT();
   const { styles } = useStyles();
   const defaultQuotaItems = [
@@ -81,6 +89,22 @@ const QuotaOverview = ({ loading, quotaSummary }: QuotaOverviewProps) => {
     !loading &&
     Object.values(quotaSummary.defaultContainer).every((value) => !value) &&
     Object.values(quotaSummary.project).every((quota) => !quota.hard);
+  if (error) {
+    return (
+      <Alert
+        type="error"
+        showIcon
+        title={error}
+        action={
+          onRetry && (
+            <Button size="small" loading={loading} onClick={onRetry}>
+              {t('pages.k8s.table.retry')}
+            </Button>
+          )
+        }
+      />
+    );
+  }
   if (unset) {
     return (
       <Empty

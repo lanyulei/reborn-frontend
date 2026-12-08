@@ -274,9 +274,24 @@ export default {
   'pages.cmdb.sync.delete.description':
     '删除后不再同步；已同步的资源保留，并在超过周期后标记为陈旧。确定删除？',
   'pages.cmdb.sync.form.regionId': '地域',
+  'pages.cmdb.sync.form.regions.tooltip':
+    '可选择或直接输入，支持多个地域。多个地域依次采集，任一地域失败本次即失败、不做任何变更；某个地域一台都没采到而平台里还有它的资源时，本次不判定资源消失。确认不再采集某个地域，把它从这里移除',
+  'pages.cmdb.sync.form.regions.rule':
+    '地域标识只能是小写字母、数字和连字符，如 cn-hangzhou，且不超过 64 个字符',
+  'pages.cmdb.sync.form.resources': '采集资源',
+  'pages.cmdb.sync.form.resources.tooltip':
+    '按平台的资源类型选择，括号里是该厂商对应的产品。每类资源需要相应产品的只读权限：任何一类采集失败，本次即失败、不做任何变更。取消勾选某一类后，已采集的该类资源保持原样、不再更新，也不会被判定消失',
+  'pages.cmdb.sync.resource.cloud_host': '云主机',
+  'pages.cmdb.sync.resource.cloud_database': '云数据库',
+  'pages.cmdb.sync.resource.cloud_disk': '云硬盘',
+  'pages.cmdb.sync.resource.cloud_vpc': '专有网络',
+  'pages.cmdb.sync.resource.cloud_subnet': '子网',
+  'pages.cmdb.sync.resource.cloud_eip': '弹性公网 IP',
+  'pages.cmdb.sync.resource.cloud_security_group': '安全组',
+  'pages.cmdb.sync.resource.separator': '、',
   'pages.cmdb.sync.form.endpoint': '接入地址',
   'pages.cmdb.sync.form.endpoint.tooltip':
-    '留空使用公网 ECS 接入点；私有化或代理环境填写完整 URL',
+    '留空使用厂商的公网接入点（各产品、各地域各用自己的接入点）；私有化或代理环境填写完整 URL，所有地域、所有资源类型的请求都发往该地址',
   'pages.cmdb.sync.form.accessKeySecret': 'AccessKey Secret',
   'pages.cmdb.sync.form.vcenterUrl': 'vCenter 地址',
   'pages.cmdb.sync.form.username': '用户名',
@@ -293,6 +308,7 @@ export default {
   'pages.cmdb.sync.form.grace.tooltip':
     '资源在源端消失后，超过宽限期才自动退役；0 = 立即退役',
   'pages.cmdb.sync.run.title': '运行记录：{name}',
+  'pages.cmdb.sync.run.statusFilter': '按状态筛选',
   'pages.cmdb.sync.run.column.startTime': '开始时间',
   'pages.cmdb.sync.run.column.counts': '对账结果',
   'pages.cmdb.sync.run.column.error': '错误',
@@ -347,6 +363,18 @@ export default {
   'permission.cmdb.sync.webhook': '管理回调令牌',
   'enum.cmdb.provider.tencent': '腾讯云',
   'enum.cmdb.provider.aws': 'AWS',
+  'enum.cmdb.provider.huawei': '华为云',
+  'enum.cmdb.provider.baidu': '百度智能云',
+  'enum.cmdb.provider.volcengine': '火山引擎',
+  'enum.cmdb.provider.ksyun': '金山云',
+  'enum.cmdb.provider.ctyun': '天翼云',
+  'enum.cmdb.provider.ecloud': '移动云',
+  'pages.cmdb.sync.form.regions.poolTooltip':
+    '地域填资源池 ID，在该云厂商控制台的资源池（地域）列表里查看；可填多个。',
+  'pages.cmdb.sync.form.endpoint.singleRegion':
+    '百度智能云使用自定义接入地址时只能配置一个地域',
+  'pages.cmdb.sync.form.regions.cloudRule':
+    '地域只能由字母、数字和连字符组成，不超过 64 个字符',
   'pages.cmdb.field.column.indexed': '索引',
   'pages.cmdb.field.column.sensitive': '敏感',
   'pages.cmdb.field.form.indexed.tooltip':
@@ -392,7 +420,7 @@ export default {
   'pages.cmdb.sync.form.secretKey': 'SecretKey',
   'pages.cmdb.sync.form.fieldMap': '字段映射',
   'pages.cmdb.sync.form.fieldMap.tooltip':
-    '采集器输出键 → 模型字段编码，每行一条，如 cpu_cores=cpu；未定义的字段会被丢弃',
+    '每行一条：采集器输出键=模型字段编码，对该采集源采集的所有资源类型生效。只想对某一类生效时在前面加资源类型编码，如 cloud_database.instance_type=spec；两种写法都有时以带类型的为准；模型里没有的字段会被丢弃',
   'pages.cmdb.audit.column.timeRange': '发生时间',
   'pages.cmdb.audit.keyword.placeholder': '资源名称',
   // 菜单（模型关系 / 模型详情）

@@ -20,6 +20,8 @@ import type {
 } from './typings';
 
 type Silent = Pick<K8sRequestOptions, 'silent'>;
+/** 批量操作用：不逐条弹错误 / 变更单通知，由调用方汇总 */
+type Quiet = Pick<K8sRequestOptions, 'silent' | 'noAnnounce'>;
 
 const get = <T>(
   clusterId: string,
@@ -37,7 +39,7 @@ const post = <T>(
   clusterId: string,
   path: string,
   data: object,
-  options?: Silent,
+  options?: Quiet,
 ) =>
   k8sRequest<T>(clusterPath(clusterId, path), {
     method: 'POST',
@@ -105,7 +107,8 @@ export const applyObject = (
 export const deleteObject = (
   clusterId: string,
   body: { ref: ResourceRef; uid?: string; propagation?: string },
-) => post<void>(clusterId, '/object:delete', body);
+  options?: Quiet,
+) => post<void>(clusterId, '/object:delete', body, options);
 
 export interface ManifestBody {
   yaml: string;
@@ -138,8 +141,11 @@ export const scaleWorkload = (
   replicas: number,
 ) => post<void>(clusterId, '/workload:scale', { ref, replicas });
 
-export const restartWorkload = (clusterId: string, ref: ResourceRef) =>
-  post<void>(clusterId, '/workload:restart', { ref });
+export const restartWorkload = (
+  clusterId: string,
+  ref: ResourceRef,
+  options?: Quiet,
+) => post<void>(clusterId, '/workload:restart', { ref }, options);
 
 export const setWorkloadImage = (
   clusterId: string,

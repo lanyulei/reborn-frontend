@@ -11,7 +11,11 @@ import type { RequestOptions } from '@@/plugin-request/request';
 import { getAccessToken } from '@/utils/auth';
 import { message } from '@/utils/feedback';
 import { t } from '@/utils/i18n';
-import { authRequest, getErrorMessage } from './request';
+import {
+  authRequest,
+  getErrorMessage,
+  isPasswordChangeRequired,
+} from './request';
 
 interface ErrorLike {
   reason?: string;
@@ -129,6 +133,13 @@ export const createDomainRequest = ({
 
   const domainErrorMessage = (error: unknown, fallback?: string): string => {
     const reason = getErrorReason(error);
+    // 限流（429）且不是本域自己定义的错误码：用统一的本地化提示，而不是后端的英文原文
+    if (
+      getErrorStatus(error) === 429 &&
+      !(reason && reason in reasonsWithDetail)
+    ) {
+      return getErrorMessage(error, fallback);
+    }
     return (
       (reason &&
         reasonText(reason, getErrorDetail(error), getErrorMetadata(error))) ||
@@ -149,6 +160,8 @@ export const createDomainRequest = ({
       });
     } catch (error) {
       if (silent) throw error;
+      // 必须先修改初始密码：authRequest 已提示并跳转，这里不再弹一次
+      if (isPasswordChangeRequired(error)) throw error;
       if (getErrorStatus(error) !== 401) {
         message.error(domainErrorMessage(error));
       } else if (retryHintOn401 && getAccessToken() !== null) {

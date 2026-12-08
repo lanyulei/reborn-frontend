@@ -4,7 +4,7 @@
  * 刷新失败或重试仍 401 则清空令牌并跳转登录页。
  */
 import type { RequestOptions } from '@@/plugin-request/request';
-import { request } from '@umijs/max';
+import { history, request } from '@umijs/max';
 import { message } from '@/utils/feedback';
 import {
   clearTokens,
@@ -31,6 +31,54 @@ interface AuthRequestOptions extends RequestOptions {
 }
 
 /**
+ * 服务端是否明确拒绝了这次请求（4xx）。408 超时与 429 限流是暂时性故障，不算：
+ * 令牌仍然有效，据此清令牌 / 跳登录会在服务端过载时把在线用户成批登出。
+ */
+export const isClientRejection = (status: number | undefined): boolean =>
+  status !== undefined &&
+  status >= 400 &&
+  status < 500 &&
+  status !== 408 &&
+  status !== 429;
+
+/** 个人设置页的「安全设置」：强制改密时带 passwordChange=required 自动打开修改密码弹窗 */
+const PASSWORD_CHANGE_PATH = '/account/settings';
+const PASSWORD_CHANGE_URL = `${PASSWORD_CHANGE_PATH}?tab=security&passwordChange=required`;
+
+/**
+ * 是否「必须先修改初始密码」的拒绝：部署开启强制改密、账号仍在用预置初始口令时，除查看本人信息、
+ * 修改本人密码、登出之外的接口一律 403 + reason PASSWORD_CHANGE_REQUIRED。其余 403 不在此列。
+ */
+export const isPasswordChangeRequired = (error: unknown): boolean => {
+  const response = (
+    error as { response?: { status?: number; data?: { reason?: string } } }
+  )?.response;
+  return (
+    response?.status === 403 &&
+    response.data?.reason === 'PASSWORD_CHANGE_REQUIRED'
+  );
+};
+
+/**
+ * 处理「必须先修改初始密码」的拒绝：是则给一条说明并跳到修改密码处，返回 true（调用方不再弹通用错误）。
+ * 一个页面往往并发多个请求、个个被拒：提示以文案为 key 合并成一条；已在个人设置页就不再跳转，
+ * 这时静默请求（页面背后的辅助查询）也不提示，只有用户自己发起的操作被拒才再说明一次。
+ */
+export function handlePasswordChangeRequired(
+  error: unknown,
+  silent = false,
+): boolean {
+  if (!isPasswordChangeRequired(error)) return false;
+  if (history.location.pathname !== PASSWORD_CHANGE_PATH) {
+    message.error(t('app.passwordChangeRequired'));
+    history.push(PASSWORD_CHANGE_URL);
+  } else if (!silent) {
+    message.error(t('app.passwordChangeRequired'));
+  }
+  return true;
+}
+
+/**
  * 提取后端 Kratos Status{code,reason,message} 错误信息。
  * umi request 基于 axios：非 2xx 错误体挂在 error.response.data
  * （error.data 不存在）。HTTP 错误体没有 message 时用本地化兜底文案；
@@ -42,11 +90,14 @@ export function getErrorMessage(
 ): string {
   const err = error as
     | {
-        response?: { data?: { message?: string } };
+        response?: { status?: number; data?: { message?: string } };
         data?: { message?: string };
         message?: string;
       }
     | undefined;
+  // 限流（全局限流 / 登录、改密、刷新令牌的失败次数限制）：后端文案是英文原文，统一给本地化提示
+  if (err?.response?.status === 429) return t('app.request.tooFrequent');
+  if (isPasswordChangeRequired(error)) return t('app.passwordChangeRequired');
   const body = err?.response?.data?.message || err?.data?.message;
   if (body) return body;
   return err?.response ? fallback : err?.message || fallback;
@@ -90,8 +141,8 @@ async function doRefresh(): Promise<RefreshResult> {
   } catch (error) {
     const status = (error as { response?: { status?: number } })?.response
       ?.status;
-    // 网络错误与 5xx 保留令牌
-    if (status === undefined || status < 400 || status >= 500) return 'error';
+    // 网络错误、5xx 与限流 / 超时（429 / 408）保留令牌：这些都不说明令牌失效
+    if (!isClientRejection(status)) return 'error';
     // 4xx：令牌无效 / 已吊销——也可能是另一标签页刚用同一把刷新令牌换发成功（旧令牌随即作废）。
     // 稍等它把新令牌写进 localStorage，存储里已换成新令牌则直接沿用，否则才视为需要重新登录。
     if (rotatedElsewhere(refreshToken)) return 'ok';
@@ -177,10 +228,14 @@ export async function authRequest<T>(
         if (redirectOnInvalid) redirectToLogin();
         throw error;
       }
-      // 刷新遇到暂时性故障：不登出，按普通失败提示
+      // 刷新遇到暂时性故障：不登出，按普通失败提示。抛出的仍是原 401，打上标记让调用方
+      // （启动期的 /me）能和「令牌确被拒绝」区分开
       if (!silent) message.error(t('app.request.retry'));
+      (error as { transient?: boolean }).transient = true;
       throw error;
     }
+    // 必须先修改初始密码：无论是否静默都引导去改密（提示只出一条），不再弹通用错误
+    if (handlePasswordChangeRequired(error, silent)) throw error;
     if (!silent) message.error(getErrorMessage(error));
     throw error;
   }

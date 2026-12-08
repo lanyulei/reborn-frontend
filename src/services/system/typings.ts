@@ -33,6 +33,8 @@ export interface RoleGrant {
   elements: string[];
   /** 接口操作 code（稳定权限码，形如 system.user.list_users，取自 /system/operations）直接授权——后端接口校验只认此项 */
   apis: string[];
+  /** 角色的更新时间（仅出参）：保存授权时作为编辑基线回传，用于检测并发修改 */
+  updateTime?: string;
 }
 
 /** Operation 可授权接口操作条目（权限目录内联） */

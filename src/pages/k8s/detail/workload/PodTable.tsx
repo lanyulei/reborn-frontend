@@ -8,6 +8,7 @@ import type { ProColumns } from '@ant-design/pro-components';
 import { ProTable } from '@ant-design/pro-components';
 import { history } from '@umijs/max';
 import {
+  Alert,
   Button,
   Dropdown,
   Input,
@@ -36,6 +37,10 @@ type PodTableProps = {
   pods?: WorkloadPod[];
   /** Pod 模板里的容器名（日志 / 终端按容器进入） */
   containers?: string[];
+  /** 取数失败的提示（带重试）：与「没有容器组」区分开 */
+  error?: string;
+  /** 表格上方的说明（如结果被截断） */
+  notice?: string;
 };
 
 type ContainerActionHandler = (pod: WorkloadPod, container: string) => void;
@@ -57,6 +62,8 @@ const PodTable = ({
   onReload,
   pods = [],
   containers = [],
+  error,
+  notice,
 }: PodTableProps) => {
   const t = useT();
   const has = usePermissions();
@@ -257,6 +264,29 @@ const PodTable = ({
 
   return (
     <>
+      {error && (
+        <Alert
+          type="error"
+          showIcon
+          style={{ marginBottom: 12 }}
+          title={error}
+          action={
+            onReload && (
+              <Button size="small" onClick={onReload}>
+                {t('pages.k8s.table.retry')}
+              </Button>
+            )
+          }
+        />
+      )}
+      {notice && (
+        <Alert
+          type="info"
+          showIcon
+          style={{ marginBottom: 12 }}
+          title={notice}
+        />
+      )}
       <ProTable<WorkloadPod>
         cardBordered
         rowKey="uid"

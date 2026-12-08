@@ -137,6 +137,8 @@ const PipelineDetailView: React.FC<{ id: string }> = ({ id }) => {
   const lintSeq = useRef(0);
   // 保存成功后的那次重新加载要用服务端内容重置编辑器（其它重新加载不动未保存的编辑）
   const seedAfterSave = useRef(false);
+  // 草稿所基于的服务端定义（版本号 + YAML）：保存时发这个版本号，而不是最近一次刷新拿到的版本号
+  const [base, setBase] = useState<{ version: number; yaml: string }>();
 
   const cancelLint = () => {
     lintSeq.current += 1;
@@ -164,10 +166,22 @@ const PipelineDetailView: React.FC<{ id: string }> = ({ id }) => {
   // 首次加载、保存后重新加载时以服务端内容重置编辑器；有未保存编辑的其它刷新（收藏、令牌、改信息）不覆盖
   useEffect(() => {
     if (!query.data) return;
-    if (dirty && !seedAfterSave.current) return;
+    const serverVersion = query.data.pipeline.version;
+    const serverYaml = query.data.pipeline.spec.yaml ?? '';
+    if (dirty && !seedAfterSave.current) {
+      // 服务端定义没变（只是改了基本信息、收藏等）时草稿跟到新版本号；定义被别人改过则保留旧版本号，
+      // 保存会被乐观锁拒绝，页面同时提示
+      setBase((prev) =>
+        prev && prev.yaml === serverYaml
+          ? { version: serverVersion, yaml: serverYaml }
+          : prev,
+      );
+      return;
+    }
     seedAfterSave.current = false;
     cancelLint();
-    setYaml(query.data.pipeline.spec.yaml ?? '');
+    setBase({ version: serverVersion, yaml: serverYaml });
+    setYaml(serverYaml);
     setPreview(query.data.pipeline.specJson);
     setIssues(
       query.data.pipeline.lintError
@@ -247,7 +261,7 @@ const PipelineDetailView: React.FC<{ id: string }> = ({ id }) => {
                 )}
               </Tooltip>
             ),
-            onClick: () => void resetToken(),
+            onClick: () => resetToken(),
           },
         ]
       : []),
@@ -271,11 +285,14 @@ const PipelineDetailView: React.FC<{ id: string }> = ({ id }) => {
 
   const discard = () => {
     cancelLint();
+    setBase({ version: pipeline.version, yaml: pipeline.spec.yaml ?? '' });
     setYaml(pipeline.spec.yaml ?? '');
     setPreview(pipeline.specJson);
     setIssues([]);
     setDirty(false);
   };
+  // 有未保存编辑期间，服务端定义被别人更新过
+  const stale = dirty && !!base && base.version !== pipeline.version;
 
   const save = async () => {
     setSaving(true);
@@ -286,10 +303,12 @@ const PipelineDetailView: React.FC<{ id: string }> = ({ id }) => {
         message.error(t('pages.cicd.pipeline.saveBlocked'));
         return;
       }
-      await updateCicdPipeline(id, {
+      const saved = await updateCicdPipeline(id, {
         spec: { ...pipeline.spec, yaml },
-        version: pipeline.version,
+        version: base?.version ?? pipeline.version,
       });
+      // 基线立刻跟到刚保存的版本：紧接着的重新加载即使失败，下一次保存也不会带着旧版本号被拒绝
+      setBase({ version: saved.pipeline.version, yaml });
       message.success(t('common.msg.saved'));
       // 重新加载失败时放弃“用服务端内容重置”的标记，否则下一次无关刷新会覆盖未保存的编辑
       seedAfterSave.current = true;
@@ -297,7 +316,8 @@ const PipelineDetailView: React.FC<{ id: string }> = ({ id }) => {
       if (result.status === 'error') seedAfterSave.current = false;
     } catch {
       seedAfterSave.current = false;
-      // 已由请求层提示
+      // 已由请求层提示；重新读取服务端版本，被别人更新过时页面会给出提示
+      void query.refetch();
     } finally {
       setSaving(false);
     }
@@ -327,13 +347,26 @@ const PipelineDetailView: React.FC<{ id: string }> = ({ id }) => {
       },
     });
 
-  const resetToken = async () => {
+  const issueToken = async () => {
     try {
       const res = await resetCicdPipelineToken(id);
       setToken(res);
     } catch {
       // 已由请求层提示
     }
+  };
+  // 已有令牌时重置会让旧令牌立即失效，先确认；首次启用直接签发
+  const resetToken = () => {
+    if (!pipeline.hasToken) {
+      void issueToken();
+      return;
+    }
+    modal.confirm({
+      title: t('pages.cicd.pipeline.token.reset.confirm.title'),
+      content: t('pages.cicd.pipeline.token.reset.confirm.description'),
+      okButtonProps: { danger: true },
+      onOk: issueToken,
+    });
   };
 
   const runColumns: ProColumns<CicdRun>[] = [
@@ -571,6 +604,15 @@ const PipelineDetailView: React.FC<{ id: string }> = ({ id }) => {
                       style={{ marginBottom: 12 }}
                       title={t('pages.cicd.pipeline.lintError')}
                       description={pipeline.lintError}
+                    />
+                  )}
+                  {stale && (
+                    <Alert
+                      type="warning"
+                      showIcon
+                      style={{ marginBottom: 12 }}
+                      title={t('pages.cicd.pipeline.stale.title')}
+                      description={t('pages.cicd.pipeline.stale.description')}
                     />
                   )}
                   {platformEdited ? (

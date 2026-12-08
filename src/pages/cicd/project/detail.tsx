@@ -63,10 +63,11 @@ import { EnvClassTag } from '@/features/cicd/tags';
 import {
   createCicdEnvironment,
   deleteCicdEnvironment,
+  deleteCicdProjectRoleScope,
   getCicdProject,
   getCicdRoleScope,
   lockCicdEnvironment,
-  replaceCicdRoleScope,
+  setCicdProjectRoleScope,
   updateCicdEnvironment,
 } from '@/services/cicd/project';
 import { getCicdErrorMessage, getErrorStatus } from '@/services/cicd/request';
@@ -602,7 +603,7 @@ const ScopePanel: React.FC<{ projectId: string; projectName: string }> = ({
   projectName,
 }) => {
   const t = useT();
-  const { message } = App.useApp();
+  const { message, modal } = App.useApp();
   const levelOptions = useOptions(SCOPE_LEVEL_META, SCOPE_LEVEL_ORDER);
   const levelText = useEnumText(SCOPE_LEVEL_META);
   const { styles } = useCicdStyles();
@@ -620,21 +621,25 @@ const ScopePanel: React.FC<{ projectId: string; projectName: string }> = ({
       (await getCicdRoleScope(roleId ?? '', { silent: true })).items ?? [],
     enabled: Boolean(roleId),
   });
-  const current = scope.data?.find((it) => it.projectId === projectId);
+  const [saving, setSaving] = useState(false);
+  // 范围没有成功读到（加载中 / 失败）时选择框显示不出当前档位，不允许改
+  const scopeReady = scope.isSuccess && !scope.isFetching;
+  const current = scopeReady
+    ? scope.data?.find((it) => it.projectId === projectId)
+    : undefined;
 
   const setLevel = async (level?: ScopeLevel) => {
-    if (!roleId) return;
-    const others = (scope.data ?? []).filter(
-      (it) => it.projectId !== projectId,
-    );
+    if (!roleId || !scopeReady || saving) return;
+    setSaving(true);
     try {
-      await replaceCicdRoleScope(
-        roleId,
-        level ? [...others, { projectId, level }] : others,
-      );
+      // 只写「角色 + 本项目」这一条，该角色在其他项目的范围不经过这里
+      if (level) await setCicdProjectRoleScope(roleId, projectId, level);
+      else await deleteCicdProjectRoleScope(roleId, projectId);
       message.success(t('common.msg.saved'));
     } catch {
       // 已由请求层提示；重新读取让选择框回到服务端的值
+    } finally {
+      setSaving(false);
     }
     void scope.refetch();
   };
@@ -664,19 +669,51 @@ const ScopePanel: React.FC<{ projectId: string; projectName: string }> = ({
           <Select
             allowClear
             style={{ width: 200 }}
-            placeholder={t('pages.cicd.scope.noAccess')}
+            placeholder={
+              scopeReady ? t('pages.cicd.scope.noAccess') : undefined
+            }
             value={current?.level}
-            loading={scope.isFetching}
-            onChange={(v) => void setLevel(v)}
+            loading={scope.isFetching || saving}
+            disabled={!scopeReady || saving}
+            onChange={(v) => {
+              if (v || !current) {
+                void setLevel(v);
+                return;
+              }
+              // 清空 = 收回该角色对本项目的访问，按破坏性操作确认
+              modal.confirm({
+                title: t('pages.cicd.scope.revoke.title'),
+                content: t('pages.cicd.scope.revoke.description', {
+                  project: projectName,
+                }),
+                okButtonProps: { danger: true },
+                onOk: () => setLevel(undefined),
+              });
+            }}
             options={levelOptions}
           />
         )}
       </Space>
-      {roleId && (
+      {roleId && scope.isError && !scope.isFetching && (
+        <Alert
+          type="error"
+          showIcon
+          style={{ marginBottom: 16 }}
+          title={t('pages.cicd.scope.loadFailed')}
+          description={getCicdErrorMessage(scope.error)}
+          action={
+            <Button size="small" onClick={() => void scope.refetch()}>
+              {t('common.action.retry')}
+            </Button>
+          }
+        />
+      )}
+      {roleId && !scope.isError && (
         <Table
           size="small"
           rowKey="projectId"
           pagination={false}
+          loading={scope.isLoading}
           dataSource={scope.data ?? []}
           columns={[
             {
@@ -1053,7 +1090,7 @@ const ProjectDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   return (
     <PageContainer title={false}>
-      {id && <ProjectDetailView id={id} />}
+      {id && <ProjectDetailView key={id} id={id} />}
     </PageContainer>
   );
 };

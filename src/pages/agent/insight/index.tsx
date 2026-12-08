@@ -1,8 +1,9 @@
 import { PageContainer } from '@ant-design/pro-components';
-import { useQuery } from '@umijs/max';
-import { Alert, Card, Segmented, Space, Spin, Table, Tag } from 'antd';
+import { Link, useQuery, useSearchParams } from '@umijs/max';
+import { Card, Segmented, Space, Table, Tag, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import React, { useState } from 'react';
+import type React from 'react';
+import { useState } from 'react';
 import { getToolStats, getTurnStats } from '@/services/agent/insight';
 import type {
   EvalCandidate,
@@ -18,14 +19,18 @@ const WINDOWS = [1, 7, 30, 90];
 
 const num = (v?: string) => Number(v ?? 0);
 
-/** 百分比文本（分母为 0 显示 -）。 */
-const pct = (part: number, total: number) =>
-  total > 0 ? `${((part / total) * 100).toFixed(1)}%` : '-';
-
-/** 智能体洞察：工具调用统计（找描述不清的工具）、轮次统计（质量与成本）。只读聚合，来源数据面的审计与度量表。 */
+/**
+ * 智能体洞察：轮次统计（质量与成本）、模型用量、工具调用统计（找描述不清的工具）、评测候选。只读聚合，来源数据面的审计与度量表。
+ * 四个分区放在页头的页签里（?tab=），统计窗口在页签栏右侧，对四个分区同时生效。
+ */
 const InsightPage: React.FC = () => {
   const t = useT();
   const [days, setDays] = useState(7);
+  const [params, setParams] = useSearchParams();
+  const empty = t('common.empty');
+  /** 百分比文本（分母为 0 显示占位符）。 */
+  const pct = (part: number, total: number) =>
+    total > 0 ? `${((part / total) * 100).toFixed(1)}%` : empty;
   const tools = useQuery({
     ...PAGE_QUERY_OPTIONS,
     queryKey: ['agent', 'insight', 'tool', days],
@@ -165,7 +170,7 @@ const InsightPage: React.FC = () => {
     {
       title: t('pages.agent.insight.col.model'),
       dataIndex: 'model',
-      render: (v) => v || '-',
+      render: (v) => v || empty,
     },
     {
       title: t('pages.agent.insight.col.turns'),
@@ -184,7 +189,7 @@ const InsightPage: React.FC = () => {
       key: 'avgSteps',
       width: 100,
       render: (_, r) =>
-        num(r.turns) > 0 ? (num(r.steps) / num(r.turns)).toFixed(1) : '-',
+        num(r.turns) > 0 ? (num(r.steps) / num(r.turns)).toFixed(1) : empty,
     },
     {
       title: t('pages.agent.insight.col.avgMs'),
@@ -266,19 +271,19 @@ const InsightPage: React.FC = () => {
       title: t('pages.agent.insight.col.who'),
       key: 'who',
       width: 180,
-      render: (_, r) => r.agentName || r.userName || '-',
+      render: (_, r) => r.agentName || r.userName || empty,
     },
     {
       title: t('pages.agent.insight.col.model'),
       dataIndex: 'model',
       width: 150,
-      render: (v) => v || '-',
+      render: (v) => v || empty,
     },
     {
       title: t('pages.agent.insight.col.note'),
       dataIndex: 'feedbackNote',
       ellipsis: true,
-      render: (v) => v || '-',
+      render: (v) => v || empty,
     },
     {
       title: t('common.column.action'),
@@ -286,19 +291,97 @@ const InsightPage: React.FC = () => {
       width: 110,
       render: (_, r) =>
         r.runId ? (
-          <a href={`/agent/run?id=${r.runId}`}>
+          <Link to={`/agent/run?id=${r.runId}`}>
             {t('pages.agent.insight.action.openRun')}
-          </a>
+          </Link>
         ) : (
-          '-'
+          empty
         ),
     },
   ];
 
+  const hint = (text: string) => (
+    <Typography.Paragraph type="secondary" style={{ marginBottom: 12 }}>
+      {text}
+    </Typography.Paragraph>
+  );
+  const tabs = [
+    {
+      key: 'turns',
+      label: t('pages.agent.insight.turns.title'),
+      children: (
+        <Table<TurnKindStat>
+          rowKey="kind"
+          size="middle"
+          loading={turns.isLoading}
+          pagination={false}
+          columns={turnColumns}
+          dataSource={turns.data?.kinds ?? []}
+          scroll={{ x: 'max-content' }}
+        />
+      ),
+    },
+    {
+      key: 'models',
+      label: t('pages.agent.insight.models.title'),
+      children: (
+        <Table<ModelStat>
+          rowKey="model"
+          size="middle"
+          loading={turns.isLoading}
+          pagination={false}
+          columns={modelColumns}
+          dataSource={turns.data?.models ?? []}
+          scroll={{ x: 'max-content' }}
+        />
+      ),
+    },
+    {
+      key: 'tools',
+      label: t('pages.agent.insight.tools.title'),
+      children: (
+        <>
+          {hint(t('pages.agent.insight.tools.hint'))}
+          <Table<ToolStat>
+            rowKey="toolName"
+            size="middle"
+            loading={tools.isLoading}
+            pagination={{ pageSize: 20, hideOnSinglePage: true }}
+            columns={toolColumns}
+            dataSource={tools.data?.items ?? []}
+            scroll={{ x: 'max-content' }}
+          />
+        </>
+      ),
+    },
+    {
+      key: 'candidates',
+      label: t('pages.agent.insight.candidates.title'),
+      children: (
+        <>
+          {hint(t('pages.agent.insight.candidates.hint'))}
+          <Table<EvalCandidate>
+            rowKey="turnId"
+            size="middle"
+            loading={turns.isLoading}
+            pagination={{ pageSize: 10, hideOnSinglePage: true }}
+            columns={candidateColumns}
+            dataSource={turns.data?.candidates ?? []}
+            scroll={{ x: 'max-content' }}
+          />
+        </>
+      ),
+    },
+  ];
+  const active = tabs.find((it) => it.key === params.get('tab')) ?? tabs[0];
+
   return (
     <PageContainer
       title={false}
-      extra={
+      tabList={tabs.map((it) => ({ key: it.key, tab: it.label }))}
+      tabActiveKey={active.key}
+      onTabChange={(key) => setParams({ tab: key }, { replace: true })}
+      tabBarExtraContent={
         <Segmented<number>
           value={days}
           onChange={setDays}
@@ -309,65 +392,7 @@ const InsightPage: React.FC = () => {
         />
       }
     >
-      <Alert
-        type="info"
-        showIcon
-        style={{ marginBottom: 16 }}
-        title={t('pages.agent.insight.intro')}
-      />
-      <Space vertical size={16} style={{ width: '100%' }}>
-        <Card size="small" title={t('pages.agent.insight.turns.title')}>
-          <Spin spinning={turns.isLoading}>
-            <Table<TurnKindStat>
-              size="small"
-              rowKey="kind"
-              pagination={false}
-              columns={turnColumns}
-              dataSource={turns.data?.kinds ?? []}
-            />
-          </Spin>
-        </Card>
-        <Card size="small" title={t('pages.agent.insight.models.title')}>
-          <Spin spinning={turns.isLoading}>
-            <Table<ModelStat>
-              size="small"
-              rowKey="model"
-              pagination={false}
-              columns={modelColumns}
-              dataSource={turns.data?.models ?? []}
-              scroll={{ x: 'max-content' }}
-            />
-          </Spin>
-        </Card>
-        <Card
-          size="small"
-          title={t('pages.agent.insight.candidates.title')}
-          extra={t('pages.agent.insight.candidates.hint')}
-        >
-          <Spin spinning={turns.isLoading}>
-            <Table<EvalCandidate>
-              size="small"
-              rowKey="turnId"
-              pagination={{ pageSize: 10, hideOnSinglePage: true }}
-              columns={candidateColumns}
-              dataSource={turns.data?.candidates ?? []}
-              scroll={{ x: 'max-content' }}
-            />
-          </Spin>
-        </Card>
-        <Card size="small" title={t('pages.agent.insight.tools.title')}>
-          <Spin spinning={tools.isLoading}>
-            <Table<ToolStat>
-              size="small"
-              rowKey="toolName"
-              pagination={{ pageSize: 20, hideOnSinglePage: true }}
-              columns={toolColumns}
-              dataSource={tools.data?.items ?? []}
-              scroll={{ x: 'max-content' }}
-            />
-          </Spin>
-        </Card>
-      </Space>
+      <Card>{active.children}</Card>
     </PageContainer>
   );
 };

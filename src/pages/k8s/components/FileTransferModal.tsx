@@ -135,6 +135,9 @@ export const FileTransferModal: React.FC<{
       footer={null}
       onCancel={onClose}
       mask={{ closable: !busy }}
+      // 上传途中不可关闭（关闭会中止请求，容器里可能留下不完整的同名文件）
+      closable={busy !== 'upload'}
+      keyboard={busy !== 'upload'}
       destroyOnHidden
     >
       <Alert
@@ -232,6 +235,15 @@ export const FileTransferModal: React.FC<{
         >
           {t('pages.k8s.file.upload')}
         </Button>
+        {busy === 'upload' && (
+          // 弹窗此时关不掉：连接卡住时留一个明确的出口
+          <Button
+            style={{ marginInlineStart: 8 }}
+            onClick={() => abortRef.current?.abort()}
+          >
+            {t('common.action.cancel')}
+          </Button>
+        )}
       </Form>
     </Modal>
   );

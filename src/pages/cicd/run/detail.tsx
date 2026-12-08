@@ -78,6 +78,7 @@ const RunDetailView: React.FC<{ id: string }> = ({ id }) => {
     params.get('job') ?? undefined,
   );
   const [explaining, setExplaining] = useState(false);
+  const [rerunning, setRerunning] = useState(false);
   const [debugging, setDebugging] = useState(false);
   // 调试抽屉每关闭一次加一：会话列表据此重新取
   const [debugSeq, setDebugSeq] = useState(0);
@@ -153,12 +154,16 @@ const RunDetailView: React.FC<{ id: string }> = ({ id }) => {
     });
 
   const rerun = async (failedOnly: boolean) => {
+    if (rerunning) return;
+    setRerunning(true);
     try {
       const { runId } = await rerunCicdRun(id, failedOnly);
       message.success(t('pages.cicd.pipeline.run.started'));
       history.push(`/cicd/run/${runId}`);
     } catch {
       // 已由请求层提示
+    } finally {
+      setRerunning(false);
     }
   };
 
@@ -234,6 +239,7 @@ const RunDetailView: React.FC<{ id: string }> = ({ id }) => {
               <Space.Compact>
                 <Button
                   icon={<ReloadOutlined />}
+                  loading={rerunning}
                   onClick={() => void rerun(false)}
                 >
                   {t('pages.cicd.run.action.rerun')}
@@ -244,13 +250,13 @@ const RunDetailView: React.FC<{ id: string }> = ({ id }) => {
                       {
                         key: 'failed',
                         label: t('pages.cicd.run.action.rerunFailed'),
-                        disabled: failedJobs.length === 0,
+                        disabled: failedJobs.length === 0 || rerunning,
                         onClick: () => void rerun(true),
                       },
                     ],
                   }}
                 >
-                  <Button icon={<DownOutlined />} />
+                  <Button icon={<DownOutlined />} disabled={rerunning} />
                 </Dropdown>
               </Space.Compact>
             )}
@@ -527,7 +533,7 @@ const RunDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   return (
     <PageContainer title={false}>
-      {id && <RunDetailView id={id} />}
+      {id && <RunDetailView key={id} id={id} />}
     </PageContainer>
   );
 };

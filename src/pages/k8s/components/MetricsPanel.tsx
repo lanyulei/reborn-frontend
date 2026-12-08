@@ -360,8 +360,25 @@ export const MetricsPanel: React.FC<{
   const data = useLastDefined(query.data);
   const error = useLoadError(query);
 
-  if (error) return <Alert type="error" showIcon title={error} />;
-  if (!data) return <Spin style={{ display: 'block', margin: '48px auto' }} />;
+  // 失败提示带重试，且不替换掉工具栏与上一份图表：还能换时间范围 / 刷新再试
+  const errorAlert = error && (
+    <Alert
+      type="error"
+      showIcon
+      style={{ marginBottom: 12 }}
+      title={error}
+      action={
+        <Button size="small" loading={loading} onClick={() => void load()}>
+          {t('pages.k8s.table.retry')}
+        </Button>
+      }
+    />
+  );
+  if (!data) {
+    return (
+      errorAlert || <Spin style={{ display: 'block', margin: '48px auto' }} />
+    );
+  }
   if (!data.configured) {
     return compact ? null : (
       <Empty
@@ -374,6 +391,7 @@ export const MetricsPanel: React.FC<{
   const end = dayjs(data.end).unix();
   return (
     <Spin spinning={loading}>
+      {errorAlert}
       {!compact && (
         <Flex justify="flex-end" gap={8} style={{ marginBottom: 12 }}>
           <Segmented

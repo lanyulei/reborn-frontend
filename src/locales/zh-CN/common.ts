@@ -29,6 +29,14 @@ export default {
   'common.column.createTime': '创建时间',
   'common.column.updateTime': '更新时间',
   'common.column.timeRange': '时间范围',
+  'common.timeRange.preset.day1': '最近一天',
+  'common.timeRange.preset.day3': '最近三天',
+  'common.timeRange.preset.day7': '最近 7 天',
+  'common.timeRange.preset.day15': '最近 15 天',
+  'common.timeRange.preset.day30': '最近 30 天',
+  'common.timeRange.preset.day90': '最近 90 天',
+  'common.timeRange.preset.month6': '最近半年',
+  'common.timeRange.preset.year1': '最近一年',
   'common.column.enabled': '启用',
 
   'common.msg.created': '创建成功',
@@ -43,4 +51,16 @@ export default {
   'common.validation.passwordLength': '长度 {min}-{max} 位',
   'common.validation.maxChars': '最多 {max} 个字符',
   'common.validation.email': '邮箱格式不正确',
+  // 有未保存的修改时离开页面的确认
+  'common.leave.title': '放弃未保存的修改',
+  'common.leave.content': '当前有未保存的修改，离开后将丢失。确定离开？',
+  // 整份保存时发现内容已被他人修改（编辑基线过期）
+  'common.conflict.title': '内容已被他人修改',
+  'common.conflict.content':
+    '在你编辑期间，别人保存了这份内容。可以加载最新内容（放弃你未保存的修改），或用你正在编辑的内容覆盖对方的修改。',
+  'common.conflict.reload': '加载最新（放弃我的修改）',
+  'common.conflict.overwrite': '覆盖保存',
+  'common.conflict.overwrite.title': '覆盖他人的修改',
+  'common.conflict.overwrite.content':
+    '对方刚保存的内容将被你正在编辑的内容替换，且无法恢复。确定覆盖？',
 };

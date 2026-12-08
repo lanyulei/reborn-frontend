@@ -8,6 +8,7 @@ import type React from 'react';
 import { SEVERITY_META, STATUS_META, UPDATE_KIND_META } from '@/features/incident/meta';
 import { useIncidentStyles } from '@/features/incident/styles';
 import { getPublicIncident } from '@/services/incident/update';
+import { isClientRejection } from '@/services/system/request';
 import { formatTime } from '@/utils/format';
 import { useT } from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
@@ -23,13 +24,13 @@ const PublicIncidentPage: React.FC = () => {
     queryKey: ['public', 'incident', token],
     queryFn: () => getPublicIncident(token),
   });
-  // 取数期间（含点「重试」后）一律显示加载中；4xx 即地址无效 / 过期 / 作废
+  // 取数期间（含点「重试」后）一律显示加载中；4xx 即地址无效 / 过期 / 作废（限流 429 / 超时 408 除外，按可重试处理）
   let state: LoadState = 'ok';
   if (isFetching) {
     state = 'loading';
   } else if (isError) {
     const status = (error as { response?: { status?: number } })?.response?.status;
-    state = status !== undefined && status >= 400 && status < 500 ? 'invalid' : 'error';
+    state = isClientRejection(status) ? 'invalid' : 'error';
   }
 
   if (state === 'loading') {

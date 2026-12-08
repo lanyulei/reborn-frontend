@@ -452,7 +452,7 @@ const TrainDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   return (
     <PageContainer title={false}>
-      {id && <TrainDetailView id={id} />}
+      {id && <TrainDetailView key={id} id={id} />}
     </PageContainer>
   );
 };

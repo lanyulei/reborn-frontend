@@ -1,13 +1,24 @@
 /** 采集源的运行记录抽屉。 */
 import type { ProColumns } from '@ant-design/pro-components';
 import { ProTable } from '@ant-design/pro-components';
-import { Drawer, Space, Tag, Typography } from 'antd';
+import { Drawer, Select, Space, Tag, Typography } from 'antd';
 import type React from 'react';
+import { useState } from 'react';
 import { JsonView } from '@/components/JsonView';
-import { listRuns, type SyncRun, type SyncSource } from '@/services/cmdb/sync';
+import {
+  type CmdbRunStatus,
+  listRuns,
+  type SyncRun,
+  type SyncSource,
+} from '@/services/cmdb/sync';
 import { useT, useValueEnum } from '@/utils/i18n';
 import { toTableResult } from '@/utils/table';
 import { CMDB_RUN_STATUS_META } from './meta';
+import { useSyncStyles } from './style';
+
+/** 运行记录的状态：没有「从未运行」，那是采集源自己的状态 */
+type RunStatus = Exclude<CmdbRunStatus, 'never'>;
+const RUN_STATUSES: RunStatus[] = ['running', 'succeeded', 'failed'];
 
 /** 运行记录抽屉 */
 export const RunsDrawer: React.FC<{
@@ -15,7 +26,14 @@ export const RunsDrawer: React.FC<{
   onClose: () => void;
 }> = ({ source, onClose }) => {
   const t = useT();
+  const { styles } = useSyncStyles();
   const statusEnum = useValueEnum(CMDB_RUN_STATUS_META);
+  // 抽屉内容随关闭销毁（destroyOnHidden），但本组件不卸载：关闭时把筛选清掉，下次打开从「全部」开始
+  const [status, setStatus] = useState<RunStatus>();
+  const handleClose = () => {
+    setStatus(undefined);
+    onClose();
+  };
   const columns: ProColumns<SyncRun>[] = [
     {
       title: t('pages.cmdb.sync.run.column.startTime'),
@@ -75,16 +93,34 @@ export const RunsDrawer: React.FC<{
       }
       size={960}
       open={!!source}
-      onClose={onClose}
+      onClose={handleClose}
       destroyOnHidden
     >
       {source && (
         <ProTable<SyncRun>
+          className={styles.drawerTable}
           rowKey="id"
           search={false}
-          options={{ reload: true, density: false, setting: false }}
-          size="small"
+          // 缺省小号；用 defaultSize 而不是 size，工具栏的密度切换才能生效
+          defaultSize="small"
+          ghost
           columns={columns}
+          // 筛选变化时回到第一页重新查询
+          params={{ status }}
+          // 放在工具栏左侧（标题位）；标题位自带加粗，筛选框要显式还原成常规字重
+          headerTitle={
+            <Select<RunStatus>
+              allowClear
+              style={{ width: 160, fontWeight: 'normal' }}
+              placeholder={t('pages.cmdb.sync.run.statusFilter')}
+              value={status}
+              onChange={setStatus}
+              options={RUN_STATUSES.map((s) => ({
+                value: s,
+                label: t(CMDB_RUN_STATUS_META[s].textId),
+              }))}
+            />
+          }
           expandable={{
             rowExpandable: (r) => (r.errors?.length ?? 0) > 0,
             expandedRowRender: (r) => (
@@ -95,6 +131,7 @@ export const RunsDrawer: React.FC<{
             const result = await listRuns(source.id, {
               page: params.current,
               pageSize: params.pageSize,
+              status: params.status,
             });
             return toTableResult(result);
           }}

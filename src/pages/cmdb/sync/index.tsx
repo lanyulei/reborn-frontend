@@ -4,9 +4,13 @@
  * 凭据只写不读：新建必填，编辑留空 = 保留。
  */
 import { DownOutlined, PlayCircleOutlined } from '@ant-design/icons';
-import type { ActionType, ProColumns } from '@ant-design/pro-components';
+import type {
+  ActionType,
+  ProColumns,
+  ProFormInstance,
+} from '@ant-design/pro-components';
 import {
-  ModalForm,
+  DrawerForm,
   PageContainer,
   ProFormDependency,
   ProFormSelect,
@@ -59,6 +63,8 @@ import { RunsDrawer } from './RunsDrawer';
 import {
   buildConfig,
   CommonFields,
+  configRegions,
+  configResources,
   ProviderFields,
   type SourceFormValues,
   toFormValues,
@@ -72,6 +78,9 @@ const SyncSourcePage: React.FC = () => {
   const rules = useFormRules();
   const submitter = useSubmitter();
   const actionRef = useRef<ActionType>(null);
+  const createFormRef = useRef<ProFormInstance<SourceFormValues> | undefined>(
+    undefined,
+  );
   const builtinProviderEnum = useValueEnum(CMDB_PROVIDER_META);
   const builtinProviderOptions = useOptions(
     CMDB_PROVIDER_META,
@@ -166,10 +175,15 @@ const SyncSourcePage: React.FC = () => {
         const c = r.config as Record<string, string | undefined>;
         // vmware 用地址；云厂商用「地域 · 账号标识」（各家字段名不同）
         if (c.url) return c.url;
-        const region = c.region_id ?? c.region;
+        const region = configRegions(r.config).join(', ');
         const account = c.access_key_id ?? c.secret_id;
+        // 采集的资源类型按平台的模型称呼（各家产品名不同）
+        const resources = configResources(r.config)
+          .map((code) => t(`pages.cmdb.sync.resource.${code}`))
+          .join(t('pages.cmdb.sync.resource.separator'));
         return (
-          [region, account].filter(Boolean).join(' · ') || t('common.empty')
+          [region, account, resources].filter(Boolean).join(' · ') ||
+          t('common.empty')
         );
       },
     },
@@ -349,17 +363,29 @@ const SyncSourcePage: React.FC = () => {
           return toTableResult(result);
         }}
       />
-      <ModalForm<SourceFormValues>
+      <DrawerForm<SourceFormValues>
         key="create-source"
+        formRef={createFormRef}
+        // 换提供方时清掉与厂商相关的项：地域、接入地址各家不通用，留着上一家的值只会到采集时才报错
+        onValuesChange={(changed) => {
+          if ('provider' in changed) {
+            createFormRef.current?.setFieldsValue({
+              regions: undefined,
+              endpoint: undefined,
+              resources: ['cloud_host'],
+            });
+          }
+        }}
         title={t('pages.cmdb.sync.create.title')}
         width={720}
         grid
         rowProps={{ gutter: 16 }}
         open={createOpen}
         onOpenChange={setCreateOpen}
-        modalProps={{ destroyOnHidden: true }}
+        drawerProps={{ destroyOnHidden: true }}
         initialValues={{
           provider: 'aliyun',
+          resources: ['cloud_host'],
           intervalMinutes: 60,
           graceHours: 24,
           enabled: true,
@@ -403,9 +429,9 @@ const SyncSourcePage: React.FC = () => {
           )}
         </ProFormDependency>
         <CommonFields />
-      </ModalForm>
+      </DrawerForm>
       {editRow && (
-        <ModalForm<SourceFormValues>
+        <DrawerForm<SourceFormValues>
           key={`edit-source-${editRow.id}`}
           title={t('pages.cmdb.sync.edit.title', { name: editRow.name })}
           width={720}
@@ -415,14 +441,19 @@ const SyncSourcePage: React.FC = () => {
           onOpenChange={(open) => {
             if (!open) setEditRow(null);
           }}
-          modalProps={{ destroyOnHidden: true }}
+          drawerProps={{ destroyOnHidden: true }}
           initialValues={toFormValues(editRow)}
           submitter={submitter.save}
           onFinish={async (values) => {
             await updateSource(editRow.id, {
               version: editRow.version,
               name: values.name,
-              config: buildConfig({ ...values, provider: editRow.provider }),
+              config: buildConfig({
+                ...values,
+                provider: editRow.provider,
+                // 不是表单项，提交的值里没有：按原配置的写法补上
+                regionsAsList: toFormValues(editRow).regionsAsList,
+              }),
               credential: values.credential || undefined,
               env: values.env ?? '',
               intervalSeconds: values.intervalMinutes * 60,
@@ -452,7 +483,7 @@ const SyncSourcePage: React.FC = () => {
           />
           <ProviderFields provider={editRow.provider} editing />
           <CommonFields />
-        </ModalForm>
+        </DrawerForm>
       )}
       <RunsDrawer source={runsRow} onClose={() => setRunsRow(null)} />
       <ConflictsDrawer

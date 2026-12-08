@@ -25,13 +25,13 @@ import {
 } from '@/components';
 import type { LoginProfile } from '@/services/system/auth';
 import { getSystemConfig } from '@/services/system/config';
-import { authRequest } from '@/services/system/request';
+import { authRequest, isClientRejection } from '@/services/system/request';
 import type {
   SystemConfig,
   SystemRole,
   SystemUser,
 } from '@/services/system/typings';
-import { clearTokens } from '@/utils/auth';
+import { clearTokens, watchAccountSwitch } from '@/utils/auth';
 import { MessageHolder } from '@/utils/feedback';
 import { t } from '@/utils/i18n';
 import defaultSettings from '../config/defaultSettings';
@@ -43,6 +43,14 @@ const loginPath = '/user/login';
 const publicPathPrefix = '/public/';
 const isAnonymousPath = (pathname: string) =>
   pathname === loginPath || pathname.startsWith(publicPathPrefix);
+
+// 别的标签页登出或换了账号：本页的身份、菜单与权限还是旧账号的，而之后的请求会带上新令牌。
+// 整页重新加载，按当前令牌重新取登录态（没有令牌则回登录页）；匿名页面不依赖登录态，不处理
+if (typeof window !== 'undefined') {
+  watchAccountSwitch(() => {
+    if (!isAnonymousPath(window.location.pathname)) window.location.reload();
+  });
+}
 
 /**
  * @see https://umijs.org/docs/api/runtime-config#getinitialstate
@@ -77,9 +85,11 @@ export async function getInitialState(): Promise<{
     } catch (error) {
       const status = (error as { response?: { status?: number } })?.response
         ?.status;
-      // 仅 4xx（未登录 / 令牌失效 / 账号停用）回登录页；网络错误与 5xx 是暂时性
-      // 故障，令牌仍可能有效——留在当前页给出重试，而不是把用户踢去登录
-      if (status !== undefined && status >= 400 && status < 500) {
+      // 仅 4xx（未登录 / 令牌失效 / 账号停用）回登录页；网络错误、5xx 与限流 / 超时
+      // （429 / 408）是暂时性故障，令牌仍可能有效——留在当前页给出重试，而不是把用户踢去登录
+      // 401 后刷新令牌遇到暂时性故障（authRequest 标记 transient）同样不算令牌失效
+      const transient = (error as { transient?: boolean })?.transient === true;
+      if (!transient && isClientRejection(status)) {
         clearTokens();
         const { pathname, search, hash } = history.location;
         history.replace(

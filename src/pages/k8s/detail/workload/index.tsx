@@ -13,6 +13,7 @@ import { useT } from '@/utils/i18n';
 import { useDangerConfirm } from '../../components/confirm';
 import { RevisionsTab } from '../../components/ResourceDetail';
 import CollapsibleField from '../../forms/shared/CollapsibleField';
+import { LIST_ROWS_LIMIT } from '../../forms/shared/kube';
 import type { WorkloadKind } from '../../forms/workload/types';
 import EventTable from '../shared/EventTable';
 import Metadata from '../shared/Metadata';
@@ -91,6 +92,8 @@ const WorkloadDetail: React.FC<WorkloadDetailProps> = ({
     loading: podLoading,
     pods,
     reload: reloadPods,
+    error: podError,
+    truncated: podsTruncated,
   } = useWorkloadPods(
     clusterId,
     kind,
@@ -237,6 +240,12 @@ const WorkloadDetail: React.FC<WorkloadDetailProps> = ({
         loading={podLoading}
         onReload={() => void reloadPods()}
         pods={pods}
+        error={podError}
+        notice={
+          podsTruncated
+            ? t('pages.k8s.detail.rowsTruncated', { n: LIST_ROWS_LIMIT })
+            : undefined
+        }
       />
       <SectionTitle>{t('pages.k8s.detail.workload.revisions')}</SectionTitle>
       <div className={styles.content}>

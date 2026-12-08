@@ -282,6 +282,7 @@ export default {
   // 請求錯誤（requestErrorConfig / request.ts）
   'app.request.httpFailed': '請求失敗（HTTP {status}）',
   'app.request.retry': '請求失敗，請重試',
+  'app.request.tooFrequent': '請求過於頻繁，請稍後再試',
   'app.profile.loadFailed': '登入資訊載入失敗，請稍後重試',
   'app.profile.retry': '重新載入',
   'app.request.noResponse': '伺服器無回應，請重試',

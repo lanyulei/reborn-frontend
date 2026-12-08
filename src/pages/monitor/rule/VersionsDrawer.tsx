@@ -330,6 +330,7 @@ export const VersionsDrawer: React.FC<{
       <div className={styles.tableScope}>
         <ProTable<RuleVersion>
           rowKey="version"
+          size="small"
           actionRef={actionRef}
           search={false}
           options={false}

@@ -145,12 +145,6 @@ export const getExecRecord = (sessionId: string) =>
     durationMs?: string;
   }>(`/api/v1/k8s/exec-session/${sessionId}/record`, { method: 'GET' });
 
-export const getAlertRuleTemplate = () =>
-  k8sRequest<{ content: string; rules?: number }>(
-    '/api/v1/k8s/alert-rule-template',
-    { method: 'GET' },
-  );
-
 export interface PodFileTarget {
   namespace: string;
   pod: string;

@@ -69,6 +69,11 @@ export const getK8sErrorMessage = (error: unknown): string => {
 export interface K8sRequestOptions extends DomainRequestOptions {
   /** 中止信号：取消在途请求，也终止「缓存建立中」的等待重试（中止后不再弹错误提示） */
   signal?: AbortSignal;
+  /**
+   * 写操作被转为变更单时不派发页面通知：批量操作逐个提交，由调用方汇总成一条提示，
+   * 免得每个对象各弹一条通知。
+   */
+  noAnnounce?: boolean;
 }
 
 /** 缓存建立中的重试间隔（毫秒）；用尽后把错误交给调用方 */
@@ -96,7 +101,7 @@ export async function k8sRequest<T>(
   url: string,
   options: K8sRequestOptions = {},
 ): Promise<T> {
-  const { silent, ...rest } = options;
+  const { silent, noAnnounce, ...rest } = options;
   // 「缓存建立中」只对读请求自动重试：GET，以及只做预检 / 预览的 POST（:preview）。
   // 写操作绝不自动重试——用户确认过的危险操作不能在十几秒后悄悄执行，更不能重复执行。
   const method = String(rest.method ?? 'GET').toUpperCase();
@@ -116,7 +121,7 @@ export async function k8sRequest<T>(
       // 该集群的变更需审批：写操作已转为变更单（不是失败）。页面上的审批提示条负责展示去向，
       // 这里照常抛出，让调用方停在原处（集群没有被改动）。
       if (getErrorReason(error) === CHANGE_SUBMITTED) {
-        announceSubmitted(getErrorMetadata(error));
+        if (!noAnnounce) announceSubmitted(getErrorMetadata(error));
         throw error;
       }
       if (

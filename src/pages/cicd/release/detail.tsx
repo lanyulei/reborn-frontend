@@ -32,7 +32,11 @@ import {
 } from '@/features/cicd/format';
 import { useNow, usePageVisible } from '@/features/cicd/hooks';
 import { JobLogPanel } from '@/features/cicd/JobLogPanel';
-import { isActiveRelease, RELEASE_KIND_META } from '@/features/cicd/meta';
+import {
+  isActiveRelease,
+  isActiveRun,
+  RELEASE_KIND_META,
+} from '@/features/cicd/meta';
 import { PipelineGraph } from '@/features/cicd/PipelineGraph';
 import { useCicdStyles } from '@/features/cicd/styles';
 import {
@@ -111,8 +115,13 @@ const ReleaseDetailView: React.FC<{ id: string }> = ({ id }) => {
     queryKey: ['cicd', 'release', id, 'run', release?.runId ?? ''],
     queryFn: () => getCicdRun(release?.runId ?? '', { silent: true }),
     enabled: Boolean(release?.runId),
-    refetchInterval:
-      visible && isActiveRelease(release?.status) ? REFRESH_MS : false,
+    // 发布先于运行进入终态时，运行还要再轮询到自己的终态，否则作业状态会停在「运行中」
+    refetchInterval: (q) =>
+      visible &&
+      (isActiveRelease(release?.status) ||
+        isActiveRun(q.state.data?.run.status))
+        ? REFRESH_MS
+        : false,
   });
   const runData = useLastDefined(runQuery.data);
   const now = useNow(visible && isActiveRelease(release?.status));
@@ -258,33 +267,31 @@ const ReleaseDetailView: React.FC<{ id: string }> = ({ id }) => {
           column={{ xs: 1, md: 2, xl: 4 }}
           className={styles.headMeta}
         >
-          <Descriptions.Item label={t('pages.cicd.release.column.version')}>
-            <span className={styles.code}>
-              {release.versionName || t('common.empty')}
-            </span>
-            {release.previousVersionName && (
-              <span className={styles.cellSub}>
-                {' '}
-                {t('pages.cicd.release.from', {
-                  version: release.previousVersionName,
-                })}
-              </span>
-            )}
-          </Descriptions.Item>
           <Descriptions.Item
-            label={t('pages.cicd.release.target.image')}
+            label={t('pages.cicd.release.column.version')}
             span={2}
           >
-            {release.image ? (
-              <Typography.Text className={styles.code} copyable>
-                {release.image}
-              </Typography.Text>
-            ) : (
-              t('common.empty')
-            )}
+            <Typography.Text ellipsis={{ tooltip: true }}>
+              <span className={styles.code}>
+                {release.versionName || t('common.empty')}
+              </span>
+              {release.previousVersionName && (
+                <span className={styles.cellSub}>
+                  {'  '}
+                  {t('pages.cicd.release.from', {
+                    version: release.previousVersionName,
+                  })}
+                </span>
+              )}
+            </Typography.Text>
           </Descriptions.Item>
           <Descriptions.Item label={t('pages.cicd.release.column.actor')}>
             {release.actorName || t('common.empty')}
+          </Descriptions.Item>
+          <Descriptions.Item label={t('pages.cicd.run.column.duration')}>
+            {duration !== undefined
+              ? formatDuration(duration, t)
+              : t('common.empty')}
           </Descriptions.Item>
           <Descriptions.Item label={t('common.column.createTime')}>
             {formatTime(release.createTime)}
@@ -299,10 +306,29 @@ const ReleaseDetailView: React.FC<{ id: string }> = ({ id }) => {
               ? formatTime(release.finishTime)
               : t('common.empty')}
           </Descriptions.Item>
-          <Descriptions.Item label={t('pages.cicd.run.column.duration')}>
-            {duration !== undefined
-              ? formatDuration(duration, t)
-              : t('common.empty')}
+          {release.runId && (
+            <Descriptions.Item label={t('pages.cicd.release.column.run')}>
+              <Link to={`/cicd/run/${release.runId}`}>
+                {t('pages.cicd.release.openRun')}
+              </Link>
+            </Descriptions.Item>
+          )}
+          {/* 镜像带摘要时很长：独占一行、单行省略，悬停看全称，可复制 */}
+          <Descriptions.Item
+            label={t('pages.cicd.release.target.image')}
+            span="filled"
+          >
+            {release.image ? (
+              <Typography.Text
+                className={styles.code}
+                ellipsis={{ tooltip: release.image }}
+                copyable={{ text: release.image }}
+              >
+                {release.image}
+              </Typography.Text>
+            ) : (
+              t('common.empty')
+            )}
           </Descriptions.Item>
           {release.ticketNumber && (
             <Descriptions.Item label={t('pages.cicd.release.column.ticket')}>
@@ -352,13 +378,6 @@ const ReleaseDetailView: React.FC<{ id: string }> = ({ id }) => {
                   ),
                 )}
               </Space>
-            </Descriptions.Item>
-          )}
-          {release.runId && (
-            <Descriptions.Item label={t('pages.cicd.release.column.run')}>
-              <Link to={`/cicd/run/${release.runId}`}>
-                {t('pages.cicd.release.openRun')}
-              </Link>
             </Descriptions.Item>
           )}
           {release.trainId && (
@@ -535,7 +554,7 @@ const ReleaseDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   return (
     <PageContainer title={false}>
-      {id && <ReleaseDetailView id={id} />}
+      {id && <ReleaseDetailView key={id} id={id} />}
     </PageContainer>
   );
 };

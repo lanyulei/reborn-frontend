@@ -4,7 +4,8 @@ import { useCallback, useMemo } from 'react';
 import type { ListRow, ResourceRef } from '@/services/k8s/typings';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { usePodSelector } from '../../components/Insight';
-import { GVRS, listRows } from '../../forms/shared/kube';
+import { useLoadError } from '../../components/useLoadError';
+import { GVRS, listRows, listRowsStrict } from '../../forms/shared/kube';
 import type { WorkloadKind } from '../../forms/workload/types';
 import { matchWorkloadPod, toWorkloadPod, type WorkloadPod } from './helpers';
 
@@ -61,13 +62,16 @@ const useWorkloadPods = (
       namespace,
       labelSelector,
     ],
-    queryFn: () => listRows(clusterId, GVRS.pod, namespace, { labelSelector }),
+    // 列不出来时抛出：页面显示错误与重试，而不是「没有容器组」
+    queryFn: () =>
+      listRowsStrict(clusterId, GVRS.pod, namespace, { labelSelector }),
     enabled: listable,
     // 选择器由对象自带的换成服务端解析的那一刻，继续显示已列出的容器组
     placeholderData: (previous) => previous,
   });
   const { refetch } = query;
-  const rows = listable ? (query.data ?? NO_ROWS) : NO_ROWS;
+  const loadError = useLoadError(query);
+  const rows = listable ? (query.data?.rows ?? NO_ROWS) : NO_ROWS;
   // 选择器还不知道：保持加载中
   const loading =
     labelSelector === undefined ? true : listable && query.isFetching;
@@ -84,7 +88,13 @@ const useWorkloadPods = (
     [rows, kind, name, nodeIPs],
   );
 
-  return { loading, pods, reload };
+  return {
+    loading,
+    pods,
+    reload,
+    error: listable ? loadError : undefined,
+    truncated: listable && query.data?.truncated === true,
+  };
 };
 
 export default useWorkloadPods;

@@ -282,9 +282,24 @@ export default {
   'pages.cmdb.sync.delete.description':
     'Syncing stops; existing resources are kept and become stale after the interval. Delete?',
   'pages.cmdb.sync.form.regionId': 'Region',
+  'pages.cmdb.sync.form.regions.tooltip':
+    'Pick or type one or more regions. Regions are collected one after another; if any region fails the whole run fails and nothing is changed. When a region returns nothing while the platform still holds its resources, the run does not mark resources as gone. Remove a region here to confirm it is no longer collected',
+  'pages.cmdb.sync.form.regions.rule':
+    'A region may only contain lowercase letters, digits and hyphens, e.g. cn-hangzhou, up to 64 characters',
+  'pages.cmdb.sync.form.resources': 'Resources',
+  'pages.cmdb.sync.form.resources.tooltip':
+    'Pick by platform resource type; the vendor product is shown in brackets. Each type needs read-only access to that product: if any type fails to collect, the whole run fails and nothing is changed. After a type is unticked, resources already collected for it stay as they are; they are no longer updated and are not marked as gone',
+  'pages.cmdb.sync.resource.cloud_host': 'Cloud hosts',
+  'pages.cmdb.sync.resource.cloud_database': 'Cloud databases',
+  'pages.cmdb.sync.resource.cloud_disk': 'Cloud disks',
+  'pages.cmdb.sync.resource.cloud_vpc': 'VPCs',
+  'pages.cmdb.sync.resource.cloud_subnet': 'Subnets',
+  'pages.cmdb.sync.resource.cloud_eip': 'Elastic IPs',
+  'pages.cmdb.sync.resource.cloud_security_group': 'Security groups',
+  'pages.cmdb.sync.resource.separator': ', ',
   'pages.cmdb.sync.form.endpoint': 'Endpoint',
   'pages.cmdb.sync.form.endpoint.tooltip':
-    'Leave empty for the public ECS endpoint; set a full URL for private or proxied access',
+    'Leave empty for the vendor public endpoints (one per product and region); set a full URL for private or proxied access and requests for every region and resource type are sent there',
   'pages.cmdb.sync.form.accessKeySecret': 'AccessKey Secret',
   'pages.cmdb.sync.form.vcenterUrl': 'vCenter URL',
   'pages.cmdb.sync.form.username': 'Username',
@@ -302,6 +317,7 @@ export default {
   'pages.cmdb.sync.form.grace.tooltip':
     'Resources missing from the source are retired after the grace period; 0 = immediately',
   'pages.cmdb.sync.run.title': 'Runs: {name}',
+  'pages.cmdb.sync.run.statusFilter': 'Filter by status',
   'pages.cmdb.sync.run.column.startTime': 'Started',
   'pages.cmdb.sync.run.column.counts': 'Reconciliation',
   'pages.cmdb.sync.run.column.error': 'Error',
@@ -358,6 +374,18 @@ export default {
   'permission.cmdb.sync.webhook': 'Manage webhook token',
   'enum.cmdb.provider.tencent': 'Tencent Cloud',
   'enum.cmdb.provider.aws': 'AWS',
+  'enum.cmdb.provider.huawei': 'Huawei Cloud',
+  'enum.cmdb.provider.baidu': 'Baidu AI Cloud',
+  'enum.cmdb.provider.volcengine': 'Volcengine',
+  'enum.cmdb.provider.ksyun': 'Kingsoft Cloud',
+  'enum.cmdb.provider.ctyun': 'CTyun (China Telecom Cloud)',
+  'enum.cmdb.provider.ecloud': 'ecloud (China Mobile Cloud)',
+  'pages.cmdb.sync.form.regions.poolTooltip':
+    'Enter resource pool IDs as regions; find them in the resource pool (region) list of the vendor console. Several may be given.',
+  'pages.cmdb.sync.form.endpoint.singleRegion':
+    'With a custom endpoint, Baidu AI Cloud supports a single region only',
+  'pages.cmdb.sync.form.regions.cloudRule':
+    'A region may contain only letters, digits and hyphens, up to 64 characters',
   'pages.cmdb.field.column.indexed': 'Indexed',
   'pages.cmdb.field.column.sensitive': 'Sensitive',
   'pages.cmdb.field.form.indexed.tooltip':
@@ -404,7 +432,7 @@ export default {
   'pages.cmdb.sync.form.secretKey': 'SecretKey',
   'pages.cmdb.sync.form.fieldMap': 'Field map',
   'pages.cmdb.sync.form.fieldMap.tooltip':
-    'Collector output key → model field code, one per line, e.g. cpu_cores=cpu; undefined fields are dropped',
+    'One per line: collector key=model field code, applied to every resource type this source collects. Prefix the resource type code to apply it to one type only, e.g. cloud_database.instance_type=spec; when both forms exist the prefixed one wins; fields the model does not define are dropped',
   'pages.cmdb.audit.column.timeRange': 'Time',
   'pages.cmdb.audit.keyword.placeholder': 'Resource name',
   // menus (model relations / model detail)

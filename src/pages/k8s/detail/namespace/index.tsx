@@ -11,7 +11,8 @@ import { listResources } from '@/services/k8s/resource';
 import type { GVR, ResourceRef } from '@/services/k8s/typings';
 import { useT } from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
-import { fetchObject, listRows } from '../../forms/shared/kube';
+import { useLoadError } from '../../components/useLoadError';
+import { fetchObject, listRowsStrict } from '../../forms/shared/kube';
 import DetailShell from '../shared/DetailShell';
 import EventTable from '../shared/EventTable';
 import Metadata from '../shared/Metadata';
@@ -81,7 +82,8 @@ const fetchResourceStatus = async (
 /** 配额页签：命名空间的资源配额与默认容器配额 */
 const fetchQuotaSummary = async (clusterId: string, name: string) => {
   const objectsOf = async (gvr: GVR) => {
-    const rows = await listRows(clusterId, gvr, name);
+    // 列不出来（无权限等）时抛出：页签显示错误，而不是「未设置配额」
+    const { rows } = await listRowsStrict(clusterId, gvr, name);
     const objects = await Promise.all(
       rows.map((row) => fetchObject(clusterId, gvr, row.name, name)),
     );
@@ -113,13 +115,15 @@ const NamespaceDetail = ({
     queryFn: () => fetchResourceStatus(clusterId, name),
     placeholderData: (previous) => previous,
   });
-  const { data: quotaSummary = EMPTY_QUOTA_SUMMARY, isFetching: quotaLoading } =
-    useQuery({
-      ...PAGE_QUERY_OPTIONS,
-      queryKey: ['k8s', 'detail', 'namespace', 'quotaSummary', clusterId, name],
-      queryFn: () => fetchQuotaSummary(clusterId, name),
-      placeholderData: (previous) => previous,
-    });
+  const quotaQuery = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['k8s', 'detail', 'namespace', 'quotaSummary', clusterId, name],
+    queryFn: () => fetchQuotaSummary(clusterId, name),
+    placeholderData: (previous) => previous,
+  });
+  const quotaSummary = quotaQuery.data ?? EMPTY_QUOTA_SUMMARY;
+  const quotaLoading = quotaQuery.isFetching;
+  const quotaError = useLoadError(quotaQuery);
   const object = data?.object;
 
   const phase = object?.metadata?.deletionTimestamp
@@ -185,7 +189,12 @@ const NamespaceDetail = ({
           key: 'quota',
           label: t('pages.k8s.action.quota'),
           children: (
-            <QuotaOverview loading={quotaLoading} quotaSummary={quotaSummary} />
+            <QuotaOverview
+              loading={quotaLoading}
+              quotaSummary={quotaSummary}
+              error={quotaError}
+              onRetry={() => void quotaQuery.refetch()}
+            />
           ),
         },
         {

@@ -145,8 +145,5 @@ export default {
   'pages.k8s.inspection.check.version_skew': 'Node version skew',
   'pages.k8s.inspection.check.version_skew.desc':
     'The kubelet is two or more minor versions behind the control plane, or newer than it.',
-  'pages.k8s.ruleTemplate.use': 'Use the K8s alert rule pack',
-  'pages.k8s.ruleTemplate.loaded':
-    'Loaded {n} K8s alert rules; review them in the preview',
   'pages.k8s.alertLink': 'View the resource in Container Platform',
 };

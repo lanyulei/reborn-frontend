@@ -25,6 +25,7 @@ export default {
   'menu.system.role': '角色管理',
   'menu.system.role-permission': '角色權限',
   'menu.system.login-log': '登入日誌',
+  'menu.system.status': '系統狀態',
   'menu.system.plugin': '插件管理',
   'menu.system.config': '系統配置',
   'permission.system.user.create': '新建用戶',

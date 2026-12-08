@@ -1,6 +1,7 @@
 ﻿import type { RequestOptions } from '@@/plugin-request/request';
 import type { RequestConfig } from '@umijs/max';
 import { getIntl } from '@umijs/max';
+import { handlePasswordChangeRequired } from './services/system/request';
 import { getAccessToken } from './utils/auth';
 import { message } from './utils/feedback';
 
@@ -26,6 +27,17 @@ export const errorConfig: RequestConfig = {
           | undefined;
         if (status === 401) {
           // 未携带/失效的令牌：交给 authRequest 或登录流程处理，这里静默
+          return;
+        }
+        // 必须先修改初始密码（403 + PASSWORD_CHANGE_REQUIRED）：引导去改密，不弹通用错误
+        if (handlePasswordChangeRequired(error)) return;
+        if (status === 429) {
+          message.error(
+            getIntl().formatMessage({
+              id: 'app.request.tooFrequent',
+              defaultMessage: '请求过于频繁，请稍后再试',
+            }),
+          );
           return;
         }
         message.error(

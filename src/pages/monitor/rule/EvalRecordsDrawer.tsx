@@ -341,6 +341,7 @@ export const EvalRecordsDrawer: React.FC<{
       <div className={filterStyles.filterScope}>
         <ProTable<RuleEvalRecord>
           rowKey="id"
+          size="small"
           search={{ labelWidth: 'auto' }}
           options={false}
           columns={columns}

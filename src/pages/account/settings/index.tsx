@@ -1,4 +1,5 @@
 import { GridContent } from '@ant-design/pro-components';
+import { useSearchParams } from '@umijs/max';
 import { Menu } from 'antd';
 import React, { useState } from 'react';
 import { useT } from '@/utils/i18n';
@@ -14,7 +15,11 @@ const MENU_KEYS: SettingsStateKeys[] = ['base', 'security'];
 const Settings: React.FC = () => {
   const { styles } = useStyles();
   const t = useT();
-  const [selectKey, setSelectKey] = useState<SettingsStateKeys>('base');
+  // ?tab=security 直达安全设置（上手清单、强制修改初始密码的跳转）；缺省仍是基本设置
+  const [searchParams] = useSearchParams();
+  const [selectKey, setSelectKey] = useState<SettingsStateKeys>(
+    searchParams.get('tab') === 'security' ? 'security' : 'base',
+  );
 
   const menuLabel = (key: SettingsStateKeys) => t(`pages.account.menu.${key}`);
 

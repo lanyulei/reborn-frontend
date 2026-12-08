@@ -127,12 +127,17 @@ export const RecordPlayer: React.FC<{
     };
   }, [loading, error]);
 
-  /** 把终端推进到 target 时刻：往回拖动时先清屏重放 */
-  const advance = (target: number) => {
+  /**
+   * 把终端推进到 target 时刻：往回拖动时先清屏重放。
+   * rewind 为 false 时不做清屏重放（拖动进度条途中：每次移动都从头重放会堆满终端的写队列），
+   * 留到松手时再做。
+   */
+  const advance = (target: number, rewind = true) => {
     const x = term.current;
     if (!x) return;
     const list = frames.current;
     if (cursor.current > 0 && list[cursor.current - 1].at > target) {
+      if (!rewind) return;
       x.reset();
       cursor.current = 0;
     }
@@ -165,8 +170,8 @@ export const RecordPlayer: React.FC<{
     return () => clearInterval(timer);
   }, [playing, speed, duration]);
 
-  const seek = (value: number) => {
-    advance(value);
+  const seek = (value: number, rewind = true) => {
+    advance(value, rewind);
     setPosition(value);
   };
 
@@ -236,10 +241,12 @@ export const RecordPlayer: React.FC<{
               step={100}
               value={position}
               tooltip={{ formatter: (v) => clock(v ?? 0) }}
+              // 拖动途中：向前实时推进，向后只移动滑块；松手时才清屏重放到目标时刻
               onChange={(v) => {
                 setPlaying(false);
-                seek(v);
+                seek(v, false);
               }}
+              onChangeComplete={(v) => seek(v)}
             />
             <span>
               {clock(position)} / {clock(duration)}

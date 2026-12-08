@@ -778,31 +778,33 @@ const OncallGroupDetail: React.FC = () => {
             key: 'logs',
             label: t('pages.oncall.group.tab.logs'),
             children: (
-              <ProTable<OncallChangeLog>
-                cardBordered
-                rowKey="id"
-                actionRef={logRef}
-                search={false}
-                options={false}
-                columns={logColumns}
-                scroll={{ x: 'max-content' }}
-                pagination={{ defaultPageSize: 20 }}
-                expandable={{
-                  rowExpandable: (record) =>
-                    !!record.detail && Object.keys(record.detail).length > 0,
-                  expandedRowRender: (record) => (
-                    <JsonView value={record.detail} />
-                  ),
-                }}
-                request={async (params) => {
-                  const result = await listChangeLogs({
-                    page: params.current,
-                    pageSize: params.pageSize,
-                    groupId: id,
-                  });
-                  return toTableResult(result);
-                }}
-              />
+              // 没有工具栏的 ProTable 不带卡片：补一层卡片，与其它页签的表格同样的白底与留白
+              <Card>
+                <ProTable<OncallChangeLog>
+                  rowKey="id"
+                  actionRef={logRef}
+                  search={false}
+                  options={false}
+                  columns={logColumns}
+                  scroll={{ x: 'max-content' }}
+                  pagination={{ defaultPageSize: 20 }}
+                  expandable={{
+                    rowExpandable: (record) =>
+                      !!record.detail && Object.keys(record.detail).length > 0,
+                    expandedRowRender: (record) => (
+                      <JsonView value={record.detail} />
+                    ),
+                  }}
+                  request={async (params) => {
+                    const result = await listChangeLogs({
+                      page: params.current,
+                      pageSize: params.pageSize,
+                      groupId: id,
+                    });
+                    return toTableResult(result);
+                  }}
+                />
+              </Card>
             ),
           },
         ]}

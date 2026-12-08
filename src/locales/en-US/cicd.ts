@@ -434,6 +434,10 @@ export default {
   'pages.cicd.pipeline.yaml.discard': 'Discard changes',
   'pages.cicd.pipeline.saveBlocked':
     'The definition is invalid; fix the reported problems first',
+  'pages.cicd.pipeline.stale.title':
+    'The pipeline definition was updated by someone else',
+  'pages.cicd.pipeline.stale.description':
+    'Your unsaved edits are based on an older version and saving will be rejected. Back up your changes, click "Discard changes" to load the latest definition, then edit again.',
   'pages.cicd.pipeline.lint.issues': '{n} problems',
   'pages.cicd.pipeline.repoSource.hint':
     'The definition comes from the repository file {path}: commit code to change it; shown here is the structure compiled by the latest run.',
@@ -445,6 +449,9 @@ export default {
   'pages.cicd.pipeline.token.label': 'Trigger token (Bearer)',
   'pages.cicd.pipeline.token.resetWarning':
     'The previous token is invalid immediately',
+  'pages.cicd.pipeline.token.reset.confirm.title': 'Reset the trigger token?',
+  'pages.cicd.pipeline.token.reset.confirm.description':
+    'The old token stops working immediately; every external caller still using it will fail until switched to the new token.',
   'pages.cicd.pipeline.token.usage': 'Example call (runs as the token owner)',
   'pages.cicd.pipeline.run.title': 'Run "{name}"',
   'pages.cicd.pipeline.run.ref': 'Branch / tag',
@@ -930,6 +937,11 @@ export default {
   'pages.cicd.scope.pickRole': 'Select a role',
   'pages.cicd.scope.noAccess': 'No access',
   'pages.cicd.scope.empty': 'This role has no data scope in any project yet',
+  'pages.cicd.scope.loadFailed':
+    'Failed to load the data scope of this role; it cannot be changed for now',
+  'pages.cicd.scope.revoke.title': 'Revoke access for this role?',
+  'pages.cicd.scope.revoke.description':
+    'The role will no longer be able to access project "{project}".',
 
   // Credentials
   'pages.cicd.credential.create': 'Create credential',

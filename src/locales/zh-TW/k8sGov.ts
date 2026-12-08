@@ -139,7 +139,5 @@ export default {
   'pages.k8s.inspection.check.version_skew': '節點版本偏差',
   'pages.k8s.inspection.check.version_skew.desc':
     '節點的 kubelet 版本比控制面落後 2 個及以上次版本，或比控制面更新。',
-  'pages.k8s.ruleTemplate.use': '使用 K8s 告警規則模板',
-  'pages.k8s.ruleTemplate.loaded': '已填入 {n} 條 K8s 告警規則，可在預覽裏取捨',
   'pages.k8s.alertLink': '在容器平臺查看對應資源',
 };

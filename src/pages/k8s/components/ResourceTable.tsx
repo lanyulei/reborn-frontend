@@ -37,6 +37,14 @@ const BUILTIN_KEYS = new Set(['name', 'namespace', 'age', 'createTime']);
 const DEFAULT_PAGE_SIZE = 20;
 /** 变更通知触发的刷新至少间隔这么久 */
 const WATCH_REFRESH_MS = 1500;
+/** 变更接连不断（活跃集群）时刷新间隔逐步放宽到这个上限；安静这么久之后恢复最短间隔 */
+const WATCH_REFRESH_MAX_MS = 10_000;
+/** 连续这么多轮刷新之后仍有变更才开始放宽：零星的几次变化保持最短间隔 */
+const WATCH_BUSY_ROUNDS = 3;
+
+/** 内容没变就沿用原来的引用：自动刷新拿到相同数据时不触发整表重渲染 */
+const keepIfSame = <T,>(prev: T, next: T): T =>
+  JSON.stringify(prev) === JSON.stringify(next) ? prev : next;
 
 // 直接作为页签内容（flushToolbar）时工具栏容器的纵向内边距收紧：上 0、下 16px（与事件页签一致）
 const useStyles = createStyles(() => ({
@@ -232,12 +240,26 @@ export const ResourceTable: React.FC<ResourceTableProps> = ({
         );
         if (id !== seq.current) return;
         const list = res.rows ?? [];
-        setRows((prev) => (opts.more ? [...prev, ...list] : list));
-        setColumns(res.columns ?? []);
-        setCaps(res.capabilities);
+        // 当前页已越界（别人删除 / 缩容，或自己删掉末页最后一行）：退回末页重新取，
+        // 不显示「空表 + 非零总数」
+        if (
+          !opts.more &&
+          res.capabilities?.total &&
+          page > 1 &&
+          list.length === 0 &&
+          res.total > 0
+        ) {
+          setPage(Math.max(1, Math.ceil(res.total / pageSize)));
+          return;
+        }
+        setRows((prev) =>
+          opts.more ? [...prev, ...list] : keepIfSame(prev, list),
+        );
+        setColumns((prev) => keepIfSame(prev, res.columns ?? []));
+        setCaps((prev) => keepIfSame(prev, res.capabilities));
         setTotal(res.total);
         setNext(res.continue ?? '');
-        setPartial(res.partialNamespaces);
+        setPartial((prev) => keepIfSame(prev, res.partialNamespaces));
         setError(undefined);
         for (const extra of extraColumnsRef.current ?? []) extra.onLoaded?.();
       } catch (err) {
@@ -285,6 +307,8 @@ export const ResourceTable: React.FC<ResourceTableProps> = ({
     setWatchStopped(false);
     let timer: ReturnType<typeof setTimeout> | undefined;
     let last = 0;
+    // 连续「刚刷新完又来变更」的轮数：超过 WATCH_BUSY_ROUNDS 后间隔逐轮翻倍，直到上限
+    let busy = 0;
     const refresh = () => {
       timer = undefined;
       last = Date.now();
@@ -299,10 +323,18 @@ export const ResourceTable: React.FC<ResourceTableProps> = ({
       body: () => ({ ...gvr, namespace: namespaced ? namespace : '' }),
       onEvent: (event) => {
         if (event.event !== 'change' || timer) return;
-        timer = setTimeout(
-          refresh,
-          Math.max(0, WATCH_REFRESH_MS - (Date.now() - last)),
+        const idle = Date.now() - last;
+        // 变更间隔不超过当前刷新间隔两倍才算持续繁忙；零星变更（每隔几秒一次）保持最短间隔
+        const current = Math.min(
+          WATCH_REFRESH_MS * 2 ** Math.max(0, busy - WATCH_BUSY_ROUNDS),
+          WATCH_REFRESH_MAX_MS,
         );
+        busy = idle < current * 2 ? busy + 1 : 0;
+        const interval = Math.min(
+          WATCH_REFRESH_MS * 2 ** Math.max(0, busy - WATCH_BUSY_ROUNDS),
+          WATCH_REFRESH_MAX_MS,
+        );
+        timer = setTimeout(refresh, Math.max(0, interval - idle));
       },
       onState: (state) => {
         if (state === 'failed') setWatchStopped(true);
@@ -327,6 +359,8 @@ export const ResourceTable: React.FC<ResourceTableProps> = ({
   const sortable = caps?.sort === true;
   const hasWide = columns.some((column) => (column.priority ?? 0) > 0);
 
+  // 列定义只关心「有没有行带状态」，不随每次刷新的行数据重算
+  const rowsHaveState = useMemo(() => rows.some((row) => row.state), [rows]);
   const tableColumns = useMemo(() => {
     const sortOrder = (key: string) =>
       sort?.by === key ? (sort.desc ? 'descend' : 'ascend') : null;
@@ -400,7 +434,7 @@ export const ResourceTable: React.FC<ResourceTableProps> = ({
       });
     }
     const hasStateColumn = columns.some((column) => column.type === 'state');
-    if (!hasStateColumn && rows.some((row) => row.state)) {
+    if (!hasStateColumn && rowsHaveState) {
       list.push({
         title: t('common.column.status'),
         key: '__state',
@@ -452,7 +486,7 @@ export const ResourceTable: React.FC<ResourceTableProps> = ({
     return list;
   }, [
     columns,
-    rows,
+    rowsHaveState,
     sort,
     sortable,
     showNamespace,

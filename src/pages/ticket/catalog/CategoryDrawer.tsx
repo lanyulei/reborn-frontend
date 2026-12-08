@@ -67,6 +67,7 @@ export const CategoryDrawer: React.FC<{
       <ProTable<TicketCategory>
         className={styles.table}
         rowKey="id"
+        size="small"
         search={false}
         options={false}
         pagination={false}

@@ -22,7 +22,7 @@ import {
   Typography,
 } from 'antd';
 import type React from 'react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ACTOR_META,
   INCIDENT_LIMITS,
@@ -197,7 +197,9 @@ const Body: React.FC<{ item: TimelineItem }> = ({ item }) => {
 export const TimelinePanel: React.FC<{
   incident: Incident;
   refreshKey: number;
-}> = ({ incident, refreshKey }) => {
+  /** 有没有尚未发出的评论：父级据此在切页签时保留本面板 */
+  onDraftChange?: (hasDraft: boolean) => void;
+}> = ({ incident, refreshKey, onDraftChange }) => {
   const t = useT();
   const has = usePermissions();
   const { message } = App.useApp();
@@ -207,6 +209,12 @@ export const TimelinePanel: React.FC<{
   const [pinnedOnly, setPinnedOnly] = useState(false);
   const [comment, setComment] = useState('');
   const [posting, setPosting] = useState(false);
+  const hasDraft = comment.trim() !== '';
+  useEffect(() => {
+    onDraftChange?.(hasDraft);
+  }, [hasDraft, onDraftChange]);
+  // 卸载（换故障 / 离开页面）时草稿随之消失，告知父级
+  useEffect(() => () => onDraftChange?.(false), [onDraftChange]);
   // refreshKey 在键里：父级刷新即重新取数；评论 / 置顶之后由 load 重取当前页
   const {
     data,

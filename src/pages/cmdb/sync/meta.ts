@@ -9,6 +9,15 @@ import type { EnumMeta } from '@/utils/i18n';
 export const CMDB_PROVIDER_META: EnumMeta<CmdbProvider> = {
   aliyun: { textId: 'enum.cmdb.provider.aliyun', status: 'Processing' },
   tencent: { textId: 'enum.cmdb.provider.tencent', status: 'Processing' },
+  huawei: { textId: 'enum.cmdb.provider.huawei', status: 'Processing' },
+  baidu: { textId: 'enum.cmdb.provider.baidu', status: 'Processing' },
+  volcengine: {
+    textId: 'enum.cmdb.provider.volcengine',
+    status: 'Processing',
+  },
+  ksyun: { textId: 'enum.cmdb.provider.ksyun', status: 'Processing' },
+  ctyun: { textId: 'enum.cmdb.provider.ctyun', status: 'Processing' },
+  ecloud: { textId: 'enum.cmdb.provider.ecloud', status: 'Processing' },
   aws: { textId: 'enum.cmdb.provider.aws', status: 'Warning' },
   vmware: { textId: 'enum.cmdb.provider.vmware', status: 'Default' },
 };

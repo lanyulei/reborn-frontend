@@ -1,11 +1,13 @@
 /**
  * 合并请求评论命令（ListCicdMrCommands）：谁在哪个合并请求下发了 /retest、/cancel、/deploy，结果如何。
- * 表格上方是命令说明与规则（只认手动绑定的账号、/deploy 只到开发 / 测试类环境、派生仓库不能发布、旧 webhook 要补勾评论事件）。
+ * 命令说明与规则（只认手动绑定的账号、/deploy 只到开发 / 测试类环境、派生仓库不能发布、旧 webhook 要补勾评论事件）
+ * 内容较多，收在页签标题旁的问号里（MrCommandHelp），不占表格上方的位置。
  */
+import { QuestionCircleOutlined } from '@ant-design/icons';
 import type { ProColumns } from '@ant-design/pro-components';
 import { ProTable } from '@ant-design/pro-components';
 import { Link } from '@umijs/max';
-import { Alert, Space, Tag } from 'antd';
+import { Popover, Space, Tag } from 'antd';
 import type React from 'react';
 import { formatTime } from '@/features/cicd/format';
 import { useCicdStyles } from '@/features/cicd/styles';
@@ -25,6 +27,52 @@ const RESULT_COLOR: Record<MrCommandResult, string> = {
 const RESULTS = Object.keys(RESULT_COLOR) as MrCommandResult[];
 const COMMANDS = ['retest', 'cancel', 'deploy', 'help'];
 const RULES = ['bind', 'deploy', 'fork', 'webhook'];
+
+/** 页签标题旁的问号：悬停看可用命令与规则 */
+export const MrCommandHelp: React.FC = () => {
+  const t = useT();
+  const { styles } = useCicdStyles();
+  return (
+    <Popover
+      placement="bottomLeft"
+      title={t('pages.cicd.mrCommand.help.title')}
+      content={
+        <div style={{ maxWidth: 520 }}>
+          <ul style={{ margin: 0, paddingInlineStart: 20, listStyle: 'disc' }}>
+            {COMMANDS.map((c) => (
+              <li key={c}>
+                <span className={styles.code}>
+                  {c === 'deploy'
+                    ? `/deploy <${t('pages.cicd.mrCommand.arg.env')}> [${t('pages.cicd.mrCommand.arg.app')}]`
+                    : `/${c}`}
+                </span>
+                {' — '}
+                {t(`pages.cicd.mrCommand.help.${c}`)}
+              </li>
+            ))}
+          </ul>
+          <ul
+            className={styles.secondary}
+            style={{
+              margin: '8px 0 0',
+              paddingInlineStart: 20,
+              listStyle: 'disc',
+            }}
+          >
+            {RULES.map((r) => (
+              <li key={r}>{t(`pages.cicd.mrCommand.rule.${r}`)}</li>
+            ))}
+          </ul>
+        </div>
+      }
+    >
+      <QuestionCircleOutlined
+        className={styles.hint}
+        style={{ marginInlineStart: 6, marginInlineEnd: 0 }}
+      />
+    </Popover>
+  );
+};
 
 export const MrCommandTab: React.FC = () => {
   const t = useT();
@@ -146,53 +194,23 @@ export const MrCommandTab: React.FC = () => {
   ];
 
   return (
-    <>
-      <Alert
-        type="info"
-        showIcon
-        style={{ marginBottom: 16 }}
-        title={t('pages.cicd.mrCommand.help.title')}
-        description={
-          <>
-            <ul style={{ margin: 0, paddingInlineStart: 20 }}>
-              {COMMANDS.map((c) => (
-                <li key={c}>
-                  <span className={styles.code}>
-                    {c === 'deploy'
-                      ? `/deploy <${t('pages.cicd.mrCommand.arg.env')}> [${t('pages.cicd.mrCommand.arg.app')}]`
-                      : `/${c}`}
-                  </span>
-                  {' — '}
-                  {t(`pages.cicd.mrCommand.help.${c}`)}
-                </li>
-              ))}
-            </ul>
-            <ul style={{ margin: '8px 0 0', paddingInlineStart: 20 }}>
-              {RULES.map((r) => (
-                <li key={r}>{t(`pages.cicd.mrCommand.rule.${r}`)}</li>
-              ))}
-            </ul>
-          </>
-        }
-      />
-      <ProTable<CicdMrCommand>
-        cardBordered
-        rowKey="id"
-        search={{ labelWidth: 'auto' }}
-        columns={columns}
-        columnEmptyText={t('common.empty')}
-        scroll={{ x: 'max-content' }}
-        request={async (p) =>
-          toTableResult(
-            await listCicdMrCommands({
-              page: p.current,
-              pageSize: p.pageSize,
-              repo: p.repo || undefined,
-              result: (p.result as MrCommandResult) || undefined,
-            }),
-          )
-        }
-      />
-    </>
+    <ProTable<CicdMrCommand>
+      cardBordered
+      rowKey="id"
+      search={{ labelWidth: 'auto' }}
+      columns={columns}
+      columnEmptyText={t('common.empty')}
+      scroll={{ x: 'max-content' }}
+      request={async (p) =>
+        toTableResult(
+          await listCicdMrCommands({
+            page: p.current,
+            pageSize: p.pageSize,
+            repo: p.repo || undefined,
+            result: (p.result as MrCommandResult) || undefined,
+          }),
+        )
+      }
+    />
   );
 };

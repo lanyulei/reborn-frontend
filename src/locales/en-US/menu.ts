@@ -25,6 +25,7 @@ export default {
   'menu.system.role': 'Roles',
   'menu.system.role-permission': 'Permissions',
   'menu.system.login-log': 'Login Logs',
+  'menu.system.status': 'System Status',
   'menu.system.plugin': 'Plugins',
   'menu.system.config': 'System Config',
   'permission.system.user.create': 'Create User',

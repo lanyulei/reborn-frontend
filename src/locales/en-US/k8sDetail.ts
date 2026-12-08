@@ -354,6 +354,8 @@ export default {
     'Change the parallelism of a Job via "Edit YAML"',
   'pages.k8s.detail.pvc.claimPodsTruncated':
     'This namespace has many pods; only the first {n} were checked.',
+  'pages.k8s.detail.rowsTruncated':
+    'There are more than {n} objects; only the first ones by name were loaded, so this list may be incomplete.',
   'pages.k8s.detail.netpol.noRules': 'No ingress/egress rules',
   'pages.k8s.detail.noEndpoints': 'No endpoints',
 };

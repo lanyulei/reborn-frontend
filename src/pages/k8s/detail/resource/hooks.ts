@@ -3,7 +3,13 @@ import { useQuery } from '@umijs/max';
 import { useCallback } from 'react';
 import type { K8sObject, ListRow } from '@/services/k8s/typings';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
-import { fetchObject, GVRS, listRows } from '../../forms/shared/kube';
+import { useLoadError } from '../../components/useLoadError';
+import {
+  fetchObject,
+  GVRS,
+  listRows,
+  listRowsStrict,
+} from '../../forms/shared/kube';
 import type { ClusterServiceEndpointItem } from './types';
 
 const NO_ENDPOINTS: ClusterServiceEndpointItem[] = [];
@@ -102,7 +108,7 @@ export const useClaimPods = (
   enabled: boolean,
 ) => {
   const active = enabled && !!namespace;
-  const { data, isFetching, refetch } = useQuery({
+  const query = useQuery({
     ...PAGE_QUERY_OPTIONS,
     queryKey: [
       'k8s',
@@ -114,7 +120,8 @@ export const useClaimPods = (
       claimName,
     ],
     queryFn: async () => {
-      const rows = await listRows(clusterId, GVRS.pod, namespace);
+      // 列不出容器组时抛出：页面显示错误与重试，而不是「没有容器组在用」
+      const { rows } = await listRowsStrict(clusterId, GVRS.pod, namespace);
       const checked = rows.slice(0, CLAIM_POD_LIMIT);
       const objects = await fetchObjects(
         clusterId,
@@ -140,6 +147,8 @@ export const useClaimPods = (
     enabled: active,
     placeholderData: (previous) => previous,
   });
+  const { data, isFetching, refetch } = query;
+  const error = useLoadError(query);
 
   const reload = useCallback(async () => {
     if (active) await refetch();
@@ -147,6 +156,7 @@ export const useClaimPods = (
 
   return {
     ...(data ?? NO_CLAIM_PODS),
+    error: active ? error : undefined,
     // 需要这份数据却没有命名空间时发不出请求：与取数前一样保持加载中
     loading: enabled && (!namespace || isFetching),
     reload,
@@ -191,7 +201,7 @@ export const useStorageClassClaims = (
   storageClassName: string,
   enabled: boolean,
 ) => {
-  const { data, isFetching, refetch } = useQuery({
+  const query = useQuery({
     ...PAGE_QUERY_OPTIONS,
     queryKey: [
       'k8s',
@@ -202,16 +212,30 @@ export const useStorageClassClaims = (
       storageClassName,
     ],
     queryFn: async () => {
-      const rows = await listRows(clusterId, GVRS.pvc);
-      return rows.filter((row) => row.cells?.storageClass === storageClassName);
+      // 列表接口不能按存储类筛选，只能取回全部声明再筛；失败时抛出，截断时告知页面
+      const { rows, truncated } = await listRowsStrict(clusterId, GVRS.pvc);
+      return {
+        rows: rows.filter(
+          (row) => row.cells?.storageClass === storageClassName,
+        ),
+        truncated,
+      };
     },
     enabled,
     placeholderData: (previous) => previous,
   });
+  const { data, isFetching, refetch } = query;
+  const error = useLoadError(query);
 
   const reload = useCallback(async () => {
     if (enabled) await refetch();
   }, [enabled, refetch]);
 
-  return { rows: data ?? NO_ROWS, loading: enabled && isFetching, reload };
+  return {
+    rows: data?.rows ?? NO_ROWS,
+    truncated: data?.truncated ?? false,
+    error: enabled ? error : undefined,
+    loading: enabled && isFetching,
+    reload,
+  };
 };

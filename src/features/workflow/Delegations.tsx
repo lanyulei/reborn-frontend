@@ -94,6 +94,7 @@ export const Delegations: React.FC<{
       <ProTable<WorkflowDelegation>
         className={styles.table}
         rowKey="id"
+        size="small"
         search={false}
         options={false}
         pagination={false}

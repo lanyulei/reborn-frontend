@@ -14,8 +14,10 @@ import {
   Typography,
   theme,
 } from 'antd';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { EditConflictModal } from '@/components/EditConflictModal';
 import { K8sRoleScope } from '@/features/k8s/RoleScope';
+import { getErrorReason } from '@/services/system/domainRequest';
 import type { MenuPermissionCode } from '@/services/system/permissions';
 import {
   ELEMENT_PERMISSION_CODES,
@@ -24,10 +26,12 @@ import {
   MENU_PERMISSIONS,
   usePermissions,
 } from '@/services/system/permissions';
+import { getErrorMessage } from '@/services/system/request';
 import {
   getRole,
   getRolePermissions,
   listPermissionCatalog,
+  ROLE_GRANT_CONFLICT,
   setRolePermissions,
 } from '@/services/system/role';
 import type { CatalogMenu, Operation } from '@/services/system/typings';
@@ -108,6 +112,10 @@ const RolePermission: React.FC = () => {
   const [selectedMenu, setSelectedMenu] = useState<MenuPermissionCode>(
     MENU_PERMISSIONS[0].code,
   );
+  /** 保存时发现角色或其授权已被他人修改 */
+  const [conflict, setConflict] = useState(false);
+  /** 编辑基线：勾选状态所基于的角色更新时间（加载时取，保存成功后换成新的） */
+  const baseRef = useRef<string>(undefined);
 
   // 加载结果 → 可编辑的勾选状态（此后由用户修改，保存时全量提交）
   useEffect(() => {
@@ -144,6 +152,7 @@ const RolePermission: React.FC = () => {
     // 默认选中第一个已授权菜单，无授权时取目录首项
     const firstMenu = menuCodes[0] as MenuPermissionCode | undefined;
     if (firstMenu) setSelectedMenu(firstMenu);
+    baseRef.current = grants.updateTime;
     setSeeded(data);
   }, [data]);
 
@@ -350,8 +359,9 @@ const RolePermission: React.FC = () => {
   // 保存：菜单勾选 + 元素勾选 + 接口勾选全量覆盖（过滤分组节点），
   // 元素授权隐含菜单可见（后端 /me 按存储直授返回菜单）；
   // 接口勾选即真实授权全量保存——后端接口校验只认 apis，不随菜单/标签级联；
-  // 执行中的 loading 由确认框的确定按钮承担
-  const save = async () => {
+  // 执行中的 loading 由确认框的确定按钮承担。
+  // overwrite：冲突后选了「覆盖保存」，这次不带编辑基线
+  const save = async (overwrite = false) => {
     if (!roleId || !loaded) return;
     const menus = new Set<string>(
       menuChecked.filter((code) => MENU_PERMISSION_CODES.has(code)),
@@ -365,12 +375,30 @@ const RolePermission: React.FC = () => {
     // 前端目录未收录的既有授权原样保留
     for (const code of extraGrants.menus) menus.add(code);
     const apis = [...new Set(apiChecked)].sort();
-    await setRolePermissions(roleId, {
-      menus: [...menus].sort(),
-      elements: [...new Set([...elements, ...extraGrants.elements])].sort(),
-      apis,
-    });
-    message.success(t('pages.system.permission.saved'));
+    try {
+      const saved = await setRolePermissions(
+        roleId,
+        {
+          menus: [...menus].sort(),
+          elements: [...new Set([...elements, ...extraGrants.elements])].sort(),
+          apis,
+        },
+        {
+          baseUpdateTime: overwrite ? undefined : baseRef.current,
+          silent: true,
+        },
+      );
+      baseRef.current = saved.updateTime;
+      message.success(t('pages.system.permission.saved'));
+    } catch (error) {
+      // 冲突：确认框照常关闭，交给冲突对话框；其余失败提示后抛出（确认框保留，可重试）
+      if (getErrorReason(error) === ROLE_GRANT_CONFLICT) {
+        setConflict(true);
+        return;
+      }
+      message.error(getErrorMessage(error));
+      throw error;
+    }
   };
 
   // 面包屑：系统管理 / 角色管理（可返回列表） / 角色权限
@@ -568,7 +596,7 @@ const RolePermission: React.FC = () => {
                   modal.confirm({
                     title: t('pages.system.permission.save.title'),
                     content: t('pages.system.permission.save.content'),
-                    onOk: save,
+                    onOk: () => save(),
                   });
                 }}
               >
@@ -619,6 +647,13 @@ const RolePermission: React.FC = () => {
           <Tabs type="card" defaultActiveKey="elements" items={tabItems} />
         </div>
       </div>
+      <EditConflictModal
+        open={conflict}
+        onClose={() => setConflict(false)}
+        // 重新加载即按最新授权重新初始化勾选状态与编辑基线
+        onReload={async () => (await refetch()).isSuccess}
+        onOverwrite={() => save(true)}
+      />
     </PageContainer>
   );
 };

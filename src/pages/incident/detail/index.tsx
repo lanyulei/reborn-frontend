@@ -353,7 +353,7 @@ const IncidentDetail: React.FC = () => {
   const t = useT();
   const access = useAccess();
   const has = usePermissions();
-  const { message } = App.useApp();
+  const { message, modal } = App.useApp();
   const { styles } = useIncidentStyles();
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get('tab') as TabKey | null;
@@ -364,6 +364,9 @@ const IncidentDetail: React.FC = () => {
   const [error, setError] = useState<string>();
   const [dialog, setDialog] = useState<Dialog>(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  // 复盘正文 / 时间线评论写到一半时切到别的页签：面板保留（只是隐藏），草稿不丢
+  const [postmortemDirty, setPostmortemDirty] = useState(false);
+  const [commentDraft, setCommentDraft] = useState(false);
   const seq = useRef(0);
   /** 页面上正在展示的故障的路由 id：刷新失败时据此判断能否保留页面 */
   const shownIdRef = useRef<string | null>(null);
@@ -430,6 +433,50 @@ const IncidentDetail: React.FC = () => {
     void loadContext();
     setRefreshKey((k) => k + 1);
   };
+
+  // 复盘有未保存的修改时拦住离开：站内跳转（菜单、返回、换一条故障）弹确认，
+  // 关闭 / 刷新页面由 history.block 自带的 beforeunload 提醒
+  useEffect(() => {
+    if (!postmortemDirty) return;
+    // 确认框还开着时再次触发跳转：不叠第二个确认框
+    let asking = false;
+    let unblock = () => {};
+    let unlisten = () => {};
+    const guard = () => {
+      unblock = history.block((tx) => {
+        // 本页内切页签只改地址栏参数，草稿还在：放行后重新挂上拦截
+        if (tx.location.pathname === history.location.pathname) {
+          // 等这次跳转落地再挂回去：后退 / 前进的重试是异步的，立刻挂回会把它再拦下来
+          unblock();
+          unlisten = history.listen(() => {
+            unlisten();
+            guard();
+          });
+          tx.retry();
+          return;
+        }
+        if (asking) return;
+        asking = true;
+        modal.confirm({
+          title: t('common.leave.title'),
+          content: t('common.leave.content'),
+          okButtonProps: { danger: true },
+          onOk: () => {
+            unblock();
+            tx.retry();
+          },
+          afterClose: () => {
+            asking = false;
+          },
+        });
+      });
+    };
+    guard();
+    return () => {
+      unlisten();
+      unblock();
+    };
+  }, [postmortemDirty, modal, t]);
 
   const setTab = (key: TabKey) => {
     const params = new URLSearchParams(searchParams);
@@ -675,8 +722,15 @@ const IncidentDetail: React.FC = () => {
               }}
             />
           )}
-          {tab === 'timeline' && (
-            <TimelinePanel incident={incident} refreshKey={refreshKey} />
+          {(tab === 'timeline' || commentDraft) && (
+            <div hidden={tab !== 'timeline'}>
+              <TimelinePanel
+                key={incident.id}
+                incident={incident}
+                refreshKey={refreshKey}
+                onDraftChange={setCommentDraft}
+              />
+            </div>
           )}
           {tab === 'alerts' && (
             <AlertsPanel
@@ -702,12 +756,16 @@ const IncidentDetail: React.FC = () => {
               onChanged={refresh}
             />
           )}
-          {tab === 'postmortem' && (
-            <PostmortemPanel
-              incident={incident}
-              refreshKey={refreshKey}
-              onChanged={refresh}
-            />
+          {(tab === 'postmortem' || postmortemDirty) && (
+            <div hidden={tab !== 'postmortem'}>
+              <PostmortemPanel
+                key={incident.id}
+                incident={incident}
+                refreshKey={refreshKey}
+                onChanged={refresh}
+                onDirtyChange={setPostmortemDirty}
+              />
+            </div>
           )}
           {tab === 'overview' && access.canKnowledge && (
             <KnowledgeSidebar

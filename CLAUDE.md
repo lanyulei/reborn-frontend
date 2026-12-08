@@ -17,6 +17,7 @@ All `max` scripts carry `DID_YOU_KNOW=none` (official preset-umi switch) to sile
 - **Biome only** — no ESLint, no Prettier. Both `pnpm lint` and `npx antd lint ./src` must pass before commit
 - **Always `npx antd info <Component>` before writing antd code** — don't guess APIs from memory
 - **Destructive actions confirm with a modal, never `Popconfirm`** — delete / remove / revoke / void (作废) / reset or rotate credentials / disable. Table action links: `DeleteConfirmLink` or `ConfirmLink` from `@/components/TableActions`; buttons and menu items: `App.useApp().modal.confirm` with `okButtonProps: { danger: true }`
+- **Don't bold text casually** — in UI copy, locale messages, and rendered content (`<strong>`, `<b>`, `Typography.Text strong`, `fontWeight`, Markdown `**…**`), plain weight is the default. Bold only where the design genuinely needs emphasis (e.g. a single key figure or a destructive-action warning), and never several times in one view. The same goes for docs and comments: don't overuse it
 - **Conventional commits** required (commitlint enforced)
 - **TypeScript strict** · **Node ≥ 22** · **pnpm** with `pnpm-lock.yaml` (not npm/yarn — don't create `package-lock.json`)
 - **`.umi` dir is auto-generated** — delete `src/.umi` and restart if dev server acts up

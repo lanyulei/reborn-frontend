@@ -7,7 +7,7 @@ import {
   ProFormTextArea,
   ProTable,
 } from '@ant-design/pro-components';
-import { Alert, App, Space, Tag, Typography } from 'antd';
+import { Alert, App, Space, Tag, Tooltip, Typography } from 'antd';
 import React, { useRef, useState } from 'react';
 import {
   ConfirmLink,
@@ -111,14 +111,34 @@ const SkillList: React.FC = () => {
       title: t('pages.agent.skill.column.tools'),
       dataIndex: 'tools',
       search: false,
-      width: 220,
+      width: 400,
       render: (_, record) =>
         record.tools && record.tools.length > 0 ? (
-          <Space size={4} wrap>
-            {record.tools.map((tool) => (
-              <Tag key={tool}>{tool}</Tag>
-            ))}
-          </Space>
+          // 只露出前两个（名字过长的各自省略），其余收成「…」；悬停看全部，一行一个
+          <Tooltip
+            title={record.tools.map((tool) => <div key={tool}>{tool}</div>)}
+            styles={{ root: { maxWidth: 420 } }}
+          >
+            <Space size={4}>
+              {record.tools.slice(0, 2).map((tool) => (
+                <Tag
+                  key={tool}
+                  style={{
+                    maxWidth: 170,
+                    marginInlineEnd: 0,
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    verticalAlign: 'middle',
+                  }}
+                >
+                  {tool}
+                </Tag>
+              ))}
+              {record.tools.length > 2 && (
+                <Tag style={{ marginInlineEnd: 0 }}>…</Tag>
+              )}
+            </Space>
+          </Tooltip>
         ) : (
           <Typography.Text type="secondary">
             {t('common.empty')}

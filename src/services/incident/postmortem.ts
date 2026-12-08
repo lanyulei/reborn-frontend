@@ -22,13 +22,25 @@ export async function getPostmortem(id: string): Promise<Postmortem> {
   return postmortem;
 }
 
+/** 编辑基线：开始编辑时还没有复盘记录 */
+export const POSTMORTEM_NO_RECORD = '1970-01-01T00:00:00Z';
+
+/** 错误原因：复盘已被他人修改（保存时带的 baseUpdateTime 过期） */
+export const POSTMORTEM_CONFLICT = 'INCIDENT_VERSION_CONFLICT';
+
+/**
+ * SavePostmortem 保存复盘正文（整体替换）。baseUpdateTime：编辑所基于的 updateTime（当时还没有记录传
+ * POSTMORTEM_NO_RECORD）；带上时复盘若已被他人修改则 409，不带则直接覆盖。
+ */
 export async function savePostmortem(
   id: string,
   doc: PostmortemDoc,
+  options?: { baseUpdateTime?: string; silent?: boolean },
 ): Promise<Postmortem> {
+  const { baseUpdateTime, ...rest } = options ?? {};
   const { postmortem } = await incidentRequest<Resp>(
     `${BASE}/${id}/postmortem`,
-    { method: 'PUT', data: { doc } },
+    { method: 'PUT', data: { doc, baseUpdateTime }, ...rest },
   );
   return postmortem;
 }

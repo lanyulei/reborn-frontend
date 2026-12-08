@@ -13,6 +13,7 @@ import {
 import { usePermissions } from '@/services/system/permissions';
 import { useT } from '@/utils/i18n';
 import { CISelect } from '../components/CISelect';
+import { useSyncStyles } from './style';
 
 /** 同步冲突抽屉：该采集源当前仍未能写入的采集行与原因 */
 export const ConflictsDrawer: React.FC<{
@@ -20,6 +21,7 @@ export const ConflictsDrawer: React.FC<{
   onClose: () => void;
 }> = ({ source, onClose }) => {
   const t = useT();
+  const { styles } = useSyncStyles();
   const { message } = App.useApp();
   const has = usePermissions();
   const tableRef = useRef<ActionType>(null);
@@ -94,11 +96,13 @@ export const ConflictsDrawer: React.FC<{
             />
           )}
           <ProTable<SyncConflict>
+            className={styles.drawerTable}
             actionRef={tableRef}
             rowKey={(r) => `${r.modelCode}/${r.externalId}`}
             search={false}
-            options={{ reload: true, density: false, setting: false }}
-            size="small"
+            // 缺省小号；用 defaultSize 而不是 size，工具栏的密度切换才能生效
+            defaultSize="small"
+            ghost
             columns={columns}
             request={async (params) => {
               const result = await listConflicts(source.id, {

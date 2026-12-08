@@ -26,7 +26,12 @@ import {
   useState,
 } from 'react';
 import { elementCode, GVRS, isNamespaced, sameGVR } from '@/features/k8s/meta';
-import { isChangeSubmitted } from '@/services/k8s/request';
+import { announceSubmitted } from '@/services/k8s/approval';
+import {
+  getErrorMetadata,
+  getK8sErrorMessage,
+  isChangeSubmitted,
+} from '@/services/k8s/request';
 import {
   cordonNode,
   deleteObject,
@@ -61,6 +66,9 @@ import { NamespaceQuotaModal, NodeMetaModal } from './MetaEditors';
 import { PodResizeModal } from './PodResizeModal';
 import { RollbackModal } from './RollbackModal';
 import { useTerminal } from './Terminal';
+
+/** 批量操作的逐条请求：不各自弹错误 / 变更单通知，结束时汇总一条 */
+const BATCH_QUIET = { silent: true, noAnnounce: true } as const;
 
 export interface ActionTarget {
   namespace?: string;
@@ -628,20 +636,39 @@ export const useResourceActions = ({
         onOk: async () => {
           let failed = 0;
           let submitted = 0;
+          // 逐条请求不弹提示（BATCH_QUIET）：只在结束时汇总一条，附上第一个失败原因
+          let firstError: unknown;
+          let lastSubmitted: unknown;
           for (const row of rows) {
             try {
               await call(row);
             } catch (err) {
               // 需审批的集群：每个对象各生成一张变更单，不算失败
-              if (isChangeSubmitted(err)) submitted += 1;
-              else failed += 1;
+              if (isChangeSubmitted(err)) {
+                submitted += 1;
+                lastSubmitted = err;
+              } else {
+                failed += 1;
+                firstError ??= err;
+              }
             }
           }
+          // 只有一张变更单时照常弹出带链接的通知；多张只汇总数量
+          if (submitted === 1)
+            announceSubmitted(getErrorMetadata(lastSubmitted));
           const done = rows.length - failed - submitted;
           if (failed > 0) {
             message.warning(
-              t('pages.k8s.action.batch.partial', { done, failed }),
+              t('app.request.withDetail', {
+                text: t('pages.k8s.action.batch.partial', { done, failed }),
+                detail: getK8sErrorMessage(firstError),
+              }),
             );
+            // 多张变更单没有逐张通知，这里补上数量
+            if (submitted > 1)
+              message.info(
+                t('pages.k8s.action.batch.submitted', { n: submitted }),
+              );
           } else if (submitted > 0) {
             message.info(
               t('pages.k8s.action.batch.submitted', { n: submitted }),
@@ -662,7 +689,9 @@ export const useResourceActions = ({
         <a
           key="restart"
           onClick={() =>
-            run('restart', (row) => restartWorkload(clusterId, refOf(row)))
+            run('restart', (row) =>
+              restartWorkload(clusterId, refOf(row), BATCH_QUIET),
+            )
           }
         >
           {t('pages.k8s.action.batch.prefix', {
@@ -678,7 +707,11 @@ export const useResourceActions = ({
           style={{ color: token.colorError }}
           onClick={() =>
             run('delete', (row) =>
-              deleteObject(clusterId, { ref: refOf(row), uid: row.uid }),
+              deleteObject(
+                clusterId,
+                { ref: refOf(row), uid: row.uid },
+                BATCH_QUIET,
+              ),
             )
           }
         >

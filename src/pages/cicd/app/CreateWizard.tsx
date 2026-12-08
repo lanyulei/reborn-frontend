@@ -188,8 +188,8 @@ export const CreateWizard: React.FC<{
   // 模板按项目取：灰度中的版本只对灰度项目可见
   const templates = useTemplates(selectedProject);
 
-  const [repoOptions, setRepoOptions] = useState<CicdRepo[]>([]);
-  const [searching, setSearching] = useState(false);
+  // 仓库搜索关键字（undefined = 还没聚焦过，不搜）
+  const [repoKeyword, setRepoKeyword] = useState<string>();
   const [detection, setDetection] = useState<CicdDetection>();
   const [detecting, setDetecting] = useState(false);
   const [repoValues, setRepoValues] = useState<RepoValues>();
@@ -260,20 +260,34 @@ export const CreateWizard: React.FC<{
     ? getCicdErrorMessage(renderQuery.error)
     : undefined;
 
-  const searchRepos = async (keyword: string) => {
-    if (!selectedScm) return;
-    setSearching(true);
-    try {
-      const { items } = await searchCicdRepos(selectedScm, keyword, {
-        silent: true,
-      });
-      setRepoOptions(items ?? []);
-    } catch {
-      setRepoOptions([]);
-    } finally {
-      setSearching(false);
-    }
-  };
+  // 仓库搜索会打到上游 SCM：输入停顿 300ms 再搜；关键字与代码源都在 queryKey 里，过期响应不会覆盖新结果
+  const [debouncedKeyword, setDebouncedKeyword] = useState(repoKeyword);
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedKeyword(repoKeyword), 300);
+    return () => clearTimeout(timer);
+  }, [repoKeyword]);
+  const repoQuery = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['cicd', 'wizard', 'repos', selectedScm ?? '', debouncedKeyword],
+    queryFn: async (): Promise<CicdRepo[]> => {
+      try {
+        const { items } = await searchCicdRepos(
+          selectedScm ?? '',
+          debouncedKeyword ?? '',
+          { silent: true },
+        );
+        return items ?? [];
+      } catch {
+        return [];
+      }
+    },
+    enabled: Boolean(selectedScm) && debouncedKeyword !== undefined,
+    // 同一代码源换关键字期间保留上一次的结果；换了代码源不带旧结果
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[3] === (selectedScm ?? '') ? previous : undefined,
+  });
+  const repoOptions = repoQuery.data ?? [];
+  const searching = repoQuery.isFetching;
 
   const nextFromRepo = async () => {
     let values: RepoValues;
@@ -513,7 +527,8 @@ export const CreateWizard: React.FC<{
                   placeholder={t('pages.cicd.wizard.scm.placeholder')}
                   onChange={() => {
                     repoForm.setFieldValue('repo', '');
-                    setRepoOptions([]);
+                    setRepoKeyword(undefined);
+                    setDebouncedKeyword(undefined);
                   }}
                 />
               </Form.Item>
@@ -543,12 +558,10 @@ export const CreateWizard: React.FC<{
                     ),
                   }))}
                   showSearch={{
-                    onSearch: (v) => void searchRepos(v),
+                    onSearch: setRepoKeyword,
                     filterOption: false,
                   }}
-                  onFocus={() =>
-                    repoOptions.length === 0 && void searchRepos('')
-                  }
+                  onFocus={() => setRepoKeyword((k) => k ?? '')}
                   notFoundContent={
                     searching ? t('pages.cicd.common.loading') : undefined
                   }

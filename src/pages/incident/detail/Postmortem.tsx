@@ -30,6 +30,7 @@ import {
 } from 'antd';
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
+import { EditConflictModal } from '@/components/EditConflictModal';
 import { SectionTitle } from '@/components/SectionTitle';
 import { ConfirmLink, DeleteConfirmLink } from '@/components/TableActions';
 import { UserSelect } from '@/components/UserSelect';
@@ -55,10 +56,16 @@ import {
   generateTimeline,
   getPostmortem,
   listPostmortemVersions,
+  POSTMORTEM_CONFLICT,
+  POSTMORTEM_NO_RECORD,
   revisePostmortem,
   saveActionItem,
   savePostmortem,
 } from '@/services/incident/postmortem';
+import {
+  getErrorReason,
+  getIncidentErrorMessage,
+} from '@/services/incident/request';
 import type {
   ActionItem,
   ActionItemKind,
@@ -230,7 +237,9 @@ export const PostmortemPanel: React.FC<{
   incident: Incident;
   refreshKey: number;
   onChanged: () => void;
-}> = ({ incident, refreshKey, onChanged }) => {
+  /** 正文有未保存的修改与否：父级据此在切页签时保留本面板、在离开页面时提醒 */
+  onDirtyChange?: (dirty: boolean) => void;
+}> = ({ incident, refreshKey, onChanged, onDirtyChange }) => {
   const t = useT();
   const has = usePermissions();
   const access = useAccess();
@@ -250,6 +259,23 @@ export const PostmortemPanel: React.FC<{
   // 父级 refreshKey 触发的重载不覆盖未保存的本地编辑
   const dirtyRef = useRef(false);
   dirtyRef.current = dirty;
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
+  // 卸载（换故障 / 离开页面）时草稿随之消失，告知父级
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
+  // 编辑序号：每次修改加一。保存时记下发出去的是第几版，返回后只有期间没有新修改才算「已保存」，
+  // 否则保存途中键入的内容会被随后重新取到的服务端正文覆盖
+  const editSeq = useRef(0);
+  const markDirty = () => {
+    editSeq.current += 1;
+    setDirty(true);
+  };
+  /** 保存时发现复盘已被他人修改 */
+  const [conflict, setConflict] = useState(false);
+  // 编辑基线：编辑区正文所基于的那份复盘的 updateTime（还没有记录时为空）。不直接用 pm.updateTime：
+  // 有未保存的修改时父级刷新只换 pm、不换编辑区，这时 pm 已经是别人的新版本
+  const baseRef = useRef<string>(undefined);
   // refreshKey 在键里：父级刷新即重新取数，期间沿用上一份；行动项增删改之后由 load 重取
   const queryClient = useQueryClient();
   const queryKey = [
@@ -279,6 +305,7 @@ export const PostmortemPanel: React.FC<{
   useEffect(() => {
     if (data && !isPlaceholderData && !dirtyRef.current) {
       setDoc(data.doc ?? {});
+      baseRef.current = data.updateTime;
       setDirty(false);
     }
   }, [data, isPlaceholderData]);
@@ -287,20 +314,58 @@ export const PostmortemPanel: React.FC<{
     has('incident.list.postmortem') && pm?.canEdit === true && pm.status !== 3;
   const update = (key: keyof PostmortemDoc, value: string) => {
     setDoc((d) => ({ ...d, [key]: value }));
-    setDirty(true);
+    markDirty();
   };
 
-  const save = async () => {
-    setSaving(true);
+  /**
+   * 保存正文并换上新的编辑基线；复盘已被他人修改时打开冲突对话框并返回 undefined，
+   * 其余失败提示后照常抛出。overwrite：冲突后选了「覆盖保存」，这次不带基线。
+   */
+  const persist = async (overwrite = false) => {
     try {
-      const saved = await savePostmortem(incident.id, doc);
+      const saved = await savePostmortem(incident.id, doc, {
+        baseUpdateTime: overwrite
+          ? undefined
+          : (baseRef.current ?? POSTMORTEM_NO_RECORD),
+        silent: true,
+      });
+      baseRef.current = saved.updateTime;
+      return saved;
+    } catch (error) {
+      if (getErrorReason(error) === POSTMORTEM_CONFLICT) {
+        setConflict(true);
+        return undefined;
+      }
+      message.error(getIncidentErrorMessage(error));
+      throw error;
+    }
+  };
+
+  const save = async (overwrite = false) => {
+    setSaving(true);
+    const sent = editSeq.current;
+    try {
+      const saved = await persist(overwrite);
+      if (!saved) return;
       setPm(saved);
-      setDirty(false);
+      if (editSeq.current === sent) setDirty(false);
       message.success(t('common.msg.saved'));
       onChanged();
+    } catch {
+      // 提示已给出
     } finally {
       setSaving(false);
     }
+  };
+
+  /** 冲突处理：放弃本地修改，换上服务端最新的复盘 */
+  const reloadLatest = async () => {
+    const { data: latest, isSuccess } = await load();
+    if (!isSuccess || !latest) return false;
+    setDoc(latest.doc ?? {});
+    baseRef.current = latest.updateTime;
+    setDirty(false);
+    return true;
   };
 
   if (loading && !pm) return <Spin />;
@@ -368,7 +433,7 @@ export const PostmortemPanel: React.FC<{
                       Object.entries(d).filter(([, v]) => v),
                     ),
                   }));
-                  setDirty(true);
+                  markDirty();
                 } finally {
                   setBusy(null);
                 }
@@ -393,7 +458,7 @@ export const PostmortemPanel: React.FC<{
               type="primary"
               loading={saving}
               disabled={!dirty}
-              onClick={save}
+              onClick={() => void save()}
             >
               {t('common.action.save')}
             </Button>
@@ -403,8 +468,11 @@ export const PostmortemPanel: React.FC<{
                   title: t('pages.incident.postmortem.complete.title'),
                   content: t('pages.incident.postmortem.complete.desc'),
                   onOk: async () => {
-                    if (dirty) await savePostmortem(incident.id, doc);
-                    setPm(await completePostmortem(incident.id));
+                    // 有未保存的修改先保存；撞上他人的修改就停下，交给冲突对话框
+                    if (dirty && !(await persist())) return;
+                    const done = await completePostmortem(incident.id);
+                    baseRef.current = done.updateTime;
+                    setPm(done);
                     setDirty(false);
                     message.success(t('pages.incident.postmortem.completed'));
                     onChanged();
@@ -654,6 +722,12 @@ export const PostmortemPanel: React.FC<{
           ))
         )}
       </Drawer>
+      <EditConflictModal
+        open={conflict}
+        onClose={() => setConflict(false)}
+        onReload={reloadLatest}
+        onOverwrite={() => save(true)}
+      />
     </div>
   );
 };

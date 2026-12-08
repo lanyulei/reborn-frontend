@@ -27,6 +27,7 @@ import pages from './en-US/pages';
 import plugin from './en-US/plugin';
 import settingDrawer from './en-US/settingDrawer';
 import settings from './en-US/settings';
+import status from './en-US/status';
 import system from './en-US/system';
 import ticket from './en-US/ticket';
 import workflow from './en-US/workflow';
@@ -47,6 +48,7 @@ export default {
   ...common,
   ...enumMessages,
   ...system,
+  ...status,
   ...plugin,
   ...agent,
   ...notify,

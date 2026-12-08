@@ -19,6 +19,7 @@ import { isRbacGVR, RbacSection } from '../../components/RbacSection';
 import { DataSection } from '../../components/ResourceDetail';
 import { ResourceTable } from '../../components/ResourceTable';
 import { useTerminal } from '../../components/Terminal';
+import { LIST_ROWS_LIMIT } from '../../forms/shared/kube';
 import DetailShell, { type DetailTabItem } from '../shared/DetailShell';
 import EventTable from '../shared/EventTable';
 import Metadata from '../shared/Metadata';
@@ -464,6 +465,7 @@ const ResourceDetailPage: React.FC<ResourceDetailPageProps> = ({
             rows={claimPods.pods}
             loading={claimPods.loading}
             onReload={() => void claimPods.reload()}
+            error={claimPods.error}
             cells={[
               { key: 'node', title: t('pages.k8s.kind.Node') },
               { key: 'ip', title: t('pages.k8s.detail.ip') },
@@ -517,6 +519,12 @@ const ResourceDetailPage: React.FC<ResourceDetailPageProps> = ({
             rows={storageClassClaims.rows}
             loading={storageClassClaims.loading}
             onReload={() => void storageClassClaims.reload()}
+            error={storageClassClaims.error}
+            notice={
+              storageClassClaims.truncated
+                ? t('pages.k8s.detail.rowsTruncated', { n: LIST_ROWS_LIMIT })
+                : undefined
+            }
             cells={[{ key: 'capacity', title: t('pages.k8s.detail.capacity') }]}
           />
         ),

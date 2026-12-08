@@ -289,6 +289,7 @@ export const CredentialTable: React.FC<{
         rowKey="id"
         search={false}
         cardBordered={page}
+        ghost={!page}
         options={page ? { reload: () => void query.refetch() } : false}
         pagination={false}
         size={page ? undefined : 'small'}

@@ -1,6 +1,6 @@
 import { ModalForm, ProFormText } from '@ant-design/pro-components';
-import { useModel } from '@umijs/max';
-import { App, Button, Flex, Listy, Typography } from 'antd';
+import { useModel, useSearchParams } from '@umijs/max';
+import { Alert, App, Button, Flex, Listy, Typography } from 'antd';
 import React, { useState } from 'react';
 import { changeMyPassword } from '@/services/system/auth';
 import { getErrorReason } from '@/services/system/domainRequest';
@@ -33,7 +33,11 @@ const SecurityView: React.FC = () => {
   const t = useT();
   const rules = useFormRules();
   const { initialState } = useModel('@@initialState');
-  const [pwdOpen, setPwdOpen] = useState(false);
+  // 被「必须先修改初始密码」拦下后跳来的（见 services/system/request.ts）：说明原因并直接打开修改密码
+  const [searchParams] = useSearchParams();
+  const passwordChangeRequired =
+    searchParams.get('passwordChange') === 'required';
+  const [pwdOpen, setPwdOpen] = useState(passwordChangeRequired);
   const currentUser = initialState?.currentUser;
 
   if (!currentUser) return null;
@@ -77,6 +81,14 @@ const SecurityView: React.FC = () => {
 
   return (
     <>
+      {passwordChangeRequired && (
+        <Alert
+          type="warning"
+          showIcon
+          title={t('app.passwordChangeRequired')}
+          style={{ marginBottom: 16 }}
+        />
+      )}
       <Listy
         items={items}
         rowKey={(item) => item.key}

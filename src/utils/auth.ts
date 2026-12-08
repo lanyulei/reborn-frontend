@@ -70,3 +70,30 @@ export function clearTokens(): void {
   for (const legacy of Object.values(LEGACY_KEYS))
     localStorage.removeItem(legacy);
 }
+
+/** access token（JWT）里的用户 ID（sub）；为空或解析不了返回 null */
+function tokenSubject(token: string | null): string | null {
+  try {
+    const payload = token?.split('.')[1];
+    if (!payload) return null;
+    const json = atob(payload.replace(/-/g, '+').replace(/_/g, '/'));
+    const sub = (JSON.parse(json) as { sub?: unknown }).sub;
+    return typeof sub === 'string' && sub ? sub : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * 监听别的标签页改写令牌：本标签页原先登录的账号在别处登出或换成了另一个账号时回调。
+ * 同一账号的令牌轮换（刷新）不算。storage 事件只在「别的」标签页触发，本页自己的登录 / 登出不会进来。
+ */
+export function watchAccountSwitch(onSwitch: () => void): void {
+  window.addEventListener('storage', (event) => {
+    if (event.storageArea !== localStorage || event.key !== ACCESS_TOKEN_KEY) {
+      return;
+    }
+    const before = tokenSubject(event.oldValue);
+    if (before !== null && before !== tokenSubject(event.newValue)) onSwitch();
+  });
+}

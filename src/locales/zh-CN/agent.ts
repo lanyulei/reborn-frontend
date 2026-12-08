@@ -277,8 +277,8 @@ export default {
     '已生成技能草稿 {name}（停用），请到「技能」页复核后启用',
   'pages.agent.run.decide.note.placeholder':
     '备注或追加指令（可选）：会作为用户消息进入对话，模型据此继续',
-  'pages.agent.insight.intro':
-    '工具调用与轮次度量的聚合：失败多、失败后立即重试多的工具说明描述不清，优先改写；反馈与用量按轮次种类和模型统计。',
+  'pages.agent.insight.tools.hint':
+    '失败多、失败后立即重试多的工具，多半是说明写得不清楚，优先改写。',
   'pages.agent.insight.days': '统计窗口',
   'pages.agent.insight.days.unit': '天',
   'pages.agent.insight.tools.title': '工具调用',

@@ -19,6 +19,7 @@ import {
 import { usePermissions } from '@/services/system/permissions';
 import { useT } from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS, useLastDefined } from '@/utils/query';
+import { usePageVisible } from '@/utils/usePageVisible';
 import { useDangerConfirm } from '../components/confirm';
 import { ScopeSelects, useK8sScope } from '../components/scope';
 import { useLoadError } from '../components/useLoadError';
@@ -31,6 +32,11 @@ const NO_RELEASES: HelmRelease[] = [];
 /** 有进行中的操作（安装 / 升级 / 回滚 / 卸载尚未结束） */
 const inProgress = (release: HelmRelease) =>
   release.status.startsWith('pending') || release.status === 'uninstalling';
+/** 进行中的操作：先按这个间隔刷新 */
+const POLL_FAST_MS = 4000;
+/** 这么久之后仍在进行中（多半是 helm 中断后卡住的 pending 状态）：降到慢速刷新 */
+const POLL_FAST_WINDOW_MS = 2 * 60 * 1000;
+const POLL_SLOW_MS = 30_000;
 
 // ---------------------------------------------------------------------------
 // Release 列表
@@ -46,6 +52,8 @@ export const Releases: React.FC = () => {
   const [installing, setInstalling] = useState(false);
   const [detail, setDetail] = useState<{ namespace: string; name: string }>();
 
+  /** 最近一次看到「有进行中的操作」的起点；没有进行中的操作、或用户发起新的操作 / 刷新后清空 */
+  const pendingSince = useRef<number>(undefined);
   const query = useQuery({
     ...PAGE_QUERY_OPTIONS,
     queryKey: [
@@ -65,12 +73,21 @@ export const Releases: React.FC = () => {
         },
         { silent: true },
       ),
-    // 有进行中的操作：稍后自动刷新（标签页在后台时也照常）；请求失败后不再自动刷新，等下一次成功的加载
-    refetchInterval: (q) =>
-      q.state.status !== 'error' && q.state.data?.items?.some(inProgress)
-        ? 4000
-        : false,
-    refetchIntervalInBackground: true,
+    // 有进行中的操作：稍后自动刷新，持续一段时间仍未结束则放慢；标签页在后台时暂停，
+    // 恢复可见后补刷一次。请求失败后不再自动刷新，等下一次成功的加载
+    refetchInterval: (q) => {
+      if (
+        q.state.status === 'error' ||
+        !q.state.data?.items?.some(inProgress)
+      ) {
+        pendingSince.current = undefined;
+        return false;
+      }
+      pendingSince.current ??= Date.now();
+      return Date.now() - pendingSince.current < POLL_FAST_WINDOW_MS
+        ? POLL_FAST_MS
+        : POLL_SLOW_MS;
+    },
   });
   const { refetch } = query;
   // 换集群 / 命名空间 / 关键字期间、以及加载失败时，表格仍显示上一次的结果
@@ -86,12 +103,17 @@ export const Releases: React.FC = () => {
   const load = useCallback(
     async (quiet = false) => {
       const id = ++seq.current;
+      // 手动刷新 / 刚发起操作：重新按快速间隔跟进
+      pendingSince.current = undefined;
       if (!quiet) setReloading(true);
       await refetch();
       if (id === seq.current) setReloading(false);
     },
     [refetch],
   );
+  usePageVisible(() => {
+    if (rows.some(inProgress)) void refetch();
+  });
   // 首次加载、换条件后的加载也转圈
   const loading = query.isFetching && (query.isPending || reloading);
 

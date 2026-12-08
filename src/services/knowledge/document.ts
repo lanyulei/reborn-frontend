@@ -49,6 +49,8 @@ export interface UpdateDocumentParams {
   /** RFC3339 */
   reviewAt?: string;
   clearReviewAt?: boolean;
+  /** 编辑所基于的文档 updateTime；带上时文档若已被他人修改则 409，不带则直接保存 */
+  baseUpdateTime?: string;
 }
 
 /** ListDocuments 分页查询文档 */
@@ -83,12 +85,17 @@ export async function createDocument(
 export async function updateDocument(
   id: string,
   body: UpdateDocumentParams,
+  options?: { silent?: boolean },
 ): Promise<{ document: KnowledgeDocument }> {
   return authRequest(`/api/v1/knowledge/document/${id}`, {
     method: 'PUT',
     data: body,
+    ...options,
   });
 }
+
+/** 错误原因：文档已被他人修改（保存时带的 baseUpdateTime 过期） */
+export const KNOWLEDGE_DOCUMENT_CONFLICT = 'KNOWLEDGE_DOCUMENT_CONFLICT';
 
 /** PublishDocument 发布（空间要求审核时 pendingReview=true） */
 export async function publishDocument(

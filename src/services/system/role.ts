@@ -89,13 +89,26 @@ export async function getRolePermissions(
 /** SetRolePermissions 全量覆盖角色三类直接授权（三类全空即清空）；菜单/元素仅控前端可见性，接口校验只认 apis */
 export async function setRolePermissions(
   id: string,
-  grants: RoleGrant,
-): Promise<void> {
-  await authRequest<void>(`/api/v1/system/role/${id}/permission`, {
-    method: 'PUT',
-    data: grants,
-  });
+  grants: Pick<RoleGrant, 'menus' | 'elements' | 'apis'>,
+  /**
+   * baseUpdateTime：编辑所基于的角色更新时间（取自 getRolePermissions）；带上时角色或其授权若已被他人
+   * 修改则 409 ROLE_GRANT_CONFLICT，不带则直接覆盖。返回保存后的更新时间（下一次保存的基线）。
+   */
+  options?: { baseUpdateTime?: string; silent?: boolean },
+): Promise<{ updateTime?: string }> {
+  const { baseUpdateTime, ...rest } = options ?? {};
+  return authRequest<{ updateTime?: string }>(
+    `/api/v1/system/role/${id}/permission`,
+    {
+      method: 'PUT',
+      data: { ...grants, baseUpdateTime },
+      ...rest,
+    },
+  );
 }
+
+/** 错误原因：保存授权时带的编辑基线已过期（角色或其授权被他人改过） */
+export const ROLE_GRANT_CONFLICT = 'ROLE_GRANT_CONFLICT';
 
 /** ListPermissionCatalog 查询权限目录（菜单→元素→接口三级，供接口勾选联动与从属标记） */
 export async function listPermissionCatalog(): Promise<{

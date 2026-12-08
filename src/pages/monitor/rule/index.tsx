@@ -49,7 +49,7 @@ import { CloneModal } from './CloneModal';
 import { useRuleColumns } from './columns';
 import { EvalRecordsDrawer } from './EvalRecordsDrawer';
 import { GroupPanel } from './GroupPanel';
-import { ImportModal } from './ImportModal';
+import { ImportDrawer } from './ImportDrawer';
 import { RuleDrawer } from './RuleDrawer';
 import { TemplateModal } from './TemplateModal';
 import { VersionsDrawer } from './VersionsDrawer';
@@ -453,7 +453,7 @@ const RuleList: React.FC = () => {
       )}
 
       {importOpen && (
-        <ImportModal
+        <ImportDrawer
           groups={groups}
           datasources={datasources}
           defaultGroupId={defaultGroupId}

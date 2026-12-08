@@ -1,11 +1,20 @@
 /**
  * 从模板创建：左侧列出内置的规则模板包（按类别分组），右侧预览选中包里的规则；「导入」把该包的
- * 规则 YAML 原样交给导入弹窗（ImportModal 的 source）——目标分组、数据源范围、级别、预览、
+ * 规则 YAML 原样交给导入抽屉（ImportDrawer 的 source）——目标分组、数据源范围、级别、预览、
  * 重名处理都走已有的导入流程，这里不另做一套。
  */
 import { ReloadOutlined } from '@ant-design/icons';
 import { useQuery } from '@umijs/max';
-import { Alert, Button, Empty, Modal, Spin, Table, Tag } from 'antd';
+import {
+  Alert,
+  Button,
+  Empty,
+  Modal,
+  Spin,
+  Table,
+  Tag,
+  Typography,
+} from 'antd';
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import type { DatasourceOptionsState } from '@/features/monitor/hooks';
@@ -22,10 +31,16 @@ import type {
 } from '@/services/monitor/typings';
 import { useT } from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
-import { ImportModal } from './ImportModal';
+import { ImportDrawer } from './ImportDrawer';
 
 /** 后端约定的类别；其余取值原样显示 */
-const KNOWN_CATEGORIES = ['host', 'middleware', 'database', 'platform'];
+const KNOWN_CATEGORIES = [
+  'host',
+  'container',
+  'middleware',
+  'database',
+  'platform',
+];
 const NO_PACKS: RuleTemplatePack[] = [];
 
 export const TemplateModal: React.FC<{
@@ -173,7 +188,13 @@ export const TemplateModal: React.FC<{
                           </Tag>
                         </div>
                         {item.description && (
-                          <div className={styles.hint}>{item.description}</div>
+                          <Typography.Paragraph
+                            className={styles.hint}
+                            style={{ marginBottom: 0 }}
+                            ellipsis={{ rows: 3, tooltip: item.description }}
+                          >
+                            {item.description}
+                          </Typography.Paragraph>
                         )}
                       </button>
                     ))}
@@ -194,7 +215,13 @@ export const TemplateModal: React.FC<{
                       {pack?.name || pack?.code}
                     </div>
                     {pack?.description && (
-                      <div className={styles.hint}>{pack.description}</div>
+                      <Typography.Paragraph
+                        className={styles.hint}
+                        style={{ marginBottom: 0 }}
+                        ellipsis={{ rows: 2, tooltip: pack.description }}
+                      >
+                        {pack.description}
+                      </Typography.Paragraph>
                     )}
                   </div>
                   <Table<RuleTemplateItem & { key: number }>
@@ -236,12 +263,13 @@ export const TemplateModal: React.FC<{
                       {
                         title: t('pages.monitor.rule.column.expr'),
                         render: (_, row) => (
-                          <div
+                          <Typography.Paragraph
                             className={styles.code}
-                            style={{ maxWidth: 360 }}
+                            style={{ maxWidth: 360, marginBottom: 0 }}
+                            ellipsis={{ rows: 2, tooltip: row.expr }}
                           >
                             {row.expr}
-                          </div>
+                          </Typography.Paragraph>
                         ),
                       },
                     ]}
@@ -254,7 +282,7 @@ export const TemplateModal: React.FC<{
       </Modal>
 
       {importing && (
-        <ImportModal
+        <ImportDrawer
           groups={groups}
           datasources={datasources}
           defaultGroupId={defaultGroupId}

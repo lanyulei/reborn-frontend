@@ -1,6 +1,7 @@
 /** 采集源表单：表单值与提供方配置的互转、提供方配置字段、公共字段（新建 / 编辑共用）。 */
 import {
   ProFormDigit,
+  ProFormSelect,
   ProFormSwitch,
   ProFormText,
   ProFormTextArea,
@@ -15,6 +16,232 @@ import {
 import { useFormRules, useT } from '@/utils/i18n';
 import { PLUGIN_CONFIG_MAX_BYTES, parsePluginConfig } from './meta';
 
+/** 一个采集源最多配置的地域数、地域标识的格式与长度（与 kit/cmdbcontract 一致） */
+const MAX_REGIONS = 32;
+const REGION_MAX_LENGTH = 64;
+const REGION_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+/** 通用配置的云厂商的地域格式：多允许大写字母（移动云的资源池 ID 是大写的） */
+const CLOUD_REGION_PATTERN = /^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$/;
+
+/** 配置结构沿用至今的三朵云（各有自己的键名，单地域时写单地域键） */
+type LegacyCloud = 'aliyun' | 'tencent' | 'aws';
+/** 共用一种配置结构的云厂商（地域一律写 regions，账号标识是 access_key_id） */
+const GENERIC_CLOUDS = [
+  'huawei',
+  'baidu',
+  'volcengine',
+  'ksyun',
+  'ctyun',
+  'ecloud',
+] as const;
+type GenericCloud = (typeof GENERIC_CLOUDS)[number];
+/** 云厂商提供方（采集源上可以选地域与要采集的资源类型） */
+type CloudProvider = LegacyCloud | GenericCloud;
+
+const isGenericCloud = (provider: string): provider is GenericCloud =>
+  (GENERIC_CLOUDS as readonly string[]).includes(provider);
+const isCloudProvider = (provider: string): provider is CloudProvider =>
+  provider === 'aliyun' ||
+  provider === 'tencent' ||
+  provider === 'aws' ||
+  isGenericCloud(provider);
+
+/** 地域填的是资源池 ID 的厂商（没有通行的地域代码） */
+const POOL_REGION_PROVIDERS: readonly string[] = ['ctyun', 'ecloud'];
+
+/**
+ * 云采集源能采集的资源类型（平台的模型编码，与 kit/cmdbcontract 的 ProviderModels 一致，顺序即展示顺序）。
+ * 同一类资源各家产品名不同，平台里一律按资源类型称呼；产品名只作为选项上的提示。
+ */
+export const CLOUD_RESOURCES = [
+  'cloud_host',
+  'cloud_database',
+  'cloud_disk',
+  'cloud_vpc',
+  'cloud_subnet',
+  'cloud_eip',
+  'cloud_security_group',
+] as const;
+type CloudResource = (typeof CLOUD_RESOURCES)[number];
+
+/** 不配置时采集的资源类型（沿用至今的行为：只采云主机） */
+const DEFAULT_RESOURCES: readonly string[] = ['cloud_host'];
+
+/** 各家对应的产品名（专有名词，不翻译） */
+const RESOURCE_PRODUCTS: Record<
+  CloudProvider,
+  Partial<Record<CloudResource, string>>
+> = {
+  aliyun: {
+    cloud_host: 'ECS',
+    cloud_database: 'RDS',
+    cloud_disk: 'ECS Disk',
+    cloud_vpc: 'VPC',
+    cloud_subnet: 'vSwitch',
+    cloud_eip: 'EIP',
+    cloud_security_group: 'Security Group',
+  },
+  tencent: {
+    cloud_host: 'CVM',
+    cloud_database: 'TencentDB for MySQL',
+    cloud_disk: 'CBS',
+    cloud_vpc: 'VPC',
+    cloud_subnet: 'Subnet',
+    cloud_eip: 'EIP',
+    cloud_security_group: 'Security Group',
+  },
+  aws: {
+    cloud_host: 'EC2',
+    cloud_database: 'RDS',
+    cloud_disk: 'EBS',
+    cloud_vpc: 'VPC',
+    cloud_subnet: 'Subnet',
+    cloud_eip: 'Elastic IP',
+    cloud_security_group: 'Security Group',
+  },
+  huawei: {
+    cloud_host: 'ECS',
+    cloud_database: 'RDS',
+    cloud_disk: 'EVS',
+    cloud_vpc: 'VPC',
+    cloud_subnet: 'Subnet',
+    cloud_eip: 'EIP',
+    cloud_security_group: 'Security Group',
+  },
+  baidu: {
+    cloud_host: 'BCC',
+    cloud_database: 'RDS',
+    cloud_disk: 'CDS',
+    cloud_vpc: 'VPC',
+    cloud_subnet: 'Subnet',
+    cloud_eip: 'EIP',
+    cloud_security_group: 'Security Group',
+  },
+  volcengine: {
+    cloud_host: 'ECS',
+    cloud_database: 'RDS for MySQL',
+    cloud_disk: 'EBS',
+    cloud_vpc: 'VPC',
+    cloud_subnet: 'Subnet',
+    cloud_eip: 'EIP',
+    cloud_security_group: 'Security Group',
+  },
+  ksyun: {
+    cloud_host: 'KEC',
+    cloud_database: 'KRDS',
+    cloud_disk: 'EBS',
+    cloud_vpc: 'VPC',
+    cloud_subnet: 'Subnet',
+    cloud_eip: 'EIP',
+    cloud_security_group: 'Security Group',
+  },
+  ctyun: {
+    cloud_host: 'ECS',
+    cloud_database: 'RDS for MySQL',
+    cloud_disk: 'EBS',
+    cloud_vpc: 'VPC',
+    cloud_subnet: 'Subnet',
+    cloud_eip: 'EIP',
+    cloud_security_group: 'Security Group',
+  },
+  ecloud: {
+    cloud_host: 'ECS',
+    cloud_database: 'MySQL',
+    cloud_disk: 'EBS',
+    cloud_vpc: 'VPC',
+    cloud_subnet: 'Subnet',
+    cloud_eip: 'EIP',
+    cloud_security_group: 'Security Group',
+  },
+};
+
+/** 各云厂商的常用地域，只作下拉候选；不在其中的地域可以直接输入 */
+const REGION_OPTIONS: Record<CloudProvider, string[]> = {
+  aliyun: [
+    'cn-hangzhou',
+    'cn-shanghai',
+    'cn-beijing',
+    'cn-shenzhen',
+    'cn-guangzhou',
+    'cn-chengdu',
+    'cn-qingdao',
+    'cn-zhangjiakou',
+    'cn-huhehaote',
+    'cn-wulanchabu',
+    'cn-hongkong',
+    'ap-southeast-1',
+    'ap-northeast-1',
+    'us-west-1',
+    'us-east-1',
+    'eu-central-1',
+  ],
+  tencent: [
+    'ap-guangzhou',
+    'ap-shanghai',
+    'ap-nanjing',
+    'ap-beijing',
+    'ap-chengdu',
+    'ap-chongqing',
+    'ap-hongkong',
+    'ap-singapore',
+    'ap-tokyo',
+    'ap-seoul',
+    'na-siliconvalley',
+    'na-ashburn',
+    'eu-frankfurt',
+  ],
+  aws: [
+    'us-east-1',
+    'us-east-2',
+    'us-west-1',
+    'us-west-2',
+    'ap-southeast-1',
+    'ap-southeast-2',
+    'ap-northeast-1',
+    'ap-northeast-2',
+    'ap-south-1',
+    'eu-west-1',
+    'eu-central-1',
+    'cn-north-1',
+    'cn-northwest-1',
+  ],
+  huawei: [
+    'cn-north-4',
+    'cn-north-1',
+    'cn-north-9',
+    'cn-east-3',
+    'cn-east-2',
+    'cn-south-1',
+    'cn-southwest-2',
+    'ap-southeast-1',
+    'ap-southeast-3',
+  ],
+  baidu: ['bj', 'gz', 'su', 'bd', 'fwh', 'hkg', 'cd', 'nj'],
+  volcengine: [
+    'cn-beijing',
+    'cn-shanghai',
+    'cn-guangzhou',
+    'cn-hongkong',
+    'ap-southeast-1',
+  ],
+  ksyun: [
+    'cn-beijing-6',
+    'cn-shanghai-2',
+    'cn-guangzhou-1',
+    'cn-northwest-1',
+    'ap-singapore-1',
+  ],
+  // 天翼云、移动云的地域是资源池 ID，因账号而异，不给候选
+  ctyun: [],
+  ecloud: [],
+};
+
+/** 地域输入框的示例（没有候选的厂商给一个资源池 ID 的样子） */
+const REGION_PLACEHOLDER: Partial<Record<CloudProvider, string>> = {
+  ctyun: 'bb9fdb42056f11eda1610242ac110002',
+  ecloud: 'CIDC-RP-25',
+};
+
 /** 表单值：平铺的提供方配置 + 公共字段 */
 export interface SourceFormValues {
   name: string;
@@ -26,8 +253,12 @@ export interface SourceFormValues {
   graceHours: number;
   enabled: boolean;
   // aliyun / tencent / aws
-  region_id?: string;
-  region?: string;
+  /** 地域：一个或多个（保存时一个写成单地域键，多个写成 regions） */
+  regions?: string[];
+  /** 编辑时：原配置是不是 regions 写法（保存时保持原写法；不是表单项） */
+  regionsAsList?: boolean;
+  /** 要采集的资源类型（模型编码）；保存时只有云主机就不写（与不配置等价） */
+  resources?: string[];
   access_key_id?: string;
   secret_id?: string;
   endpoint?: string;
@@ -52,6 +283,57 @@ const parseFieldMap = (text?: string): Record<string, string> | undefined => {
   return entries.length ? Object.fromEntries(entries) : undefined;
 };
 
+/**
+ * 地域 → 配置键：只有一个地域时写成沿用至今的单地域键（配置内容与采集行为都和以前一样），
+ * 多个时写成 regions；两者后端只接受其一。
+ */
+const regionConfig = (
+  singleKey: 'region_id' | 'region',
+  regions?: string[],
+  keepList?: boolean,
+): Record<string, unknown> => {
+  const list = (regions ?? []).map((r) => r.trim()).filter(Boolean);
+  // 原来就是 regions 写法的采集源（只剩一个地域也一样）保持原样：阿里云两种写法的缺省接入地址不同
+  return list.length > 1 || (keepList && list.length === 1)
+    ? { regions: list }
+    : { [singleKey]: list[0] };
+};
+
+/**
+ * 资源类型 → 配置键：只选了云主机时不写（与不配置等价，存量采集源的配置内容不变），否则按界面顺序写 resources。
+ */
+const resourceConfig = (
+  provider: CloudProvider,
+  resources?: string[],
+): Record<string, unknown> => {
+  const picked = new Set(resources ?? []);
+  // 只保留该厂商能采集的：新建时切换过提供方的话，表单里可能留着上一个厂商的选项
+  const list = CLOUD_RESOURCES.filter(
+    (code) => picked.has(code) && RESOURCE_PRODUCTS[provider][code],
+  );
+  const isDefault =
+    list.length === 0 ||
+    (list.length === DEFAULT_RESOURCES.length &&
+      list.every((code) => DEFAULT_RESOURCES.includes(code)));
+  return isDefault ? {} : { resources: list };
+};
+
+/** 配置 → 要采集的资源类型（没有配置时是云主机）；只对云厂商有意义 */
+export const configResources = (config?: Record<string, unknown>): string[] => {
+  const list = config?.resources;
+  return Array.isArray(list) && list.length > 0
+    ? list.map(String)
+    : [...DEFAULT_RESOURCES];
+};
+
+/** 配置 → 地域列表（多地域的 regions，或单地域键） */
+export const configRegions = (config?: Record<string, unknown>): string[] => {
+  const list = config?.regions;
+  if (Array.isArray(list) && list.length > 0) return list.map(String);
+  const single = config?.region_id ?? config?.region;
+  return typeof single === 'string' && single ? [single] : [];
+};
+
 export const buildConfig = (
   values: SourceFormValues,
 ): Record<string, unknown> => {
@@ -67,24 +349,40 @@ export const buildConfig = (
   switch (values.provider) {
     case 'aliyun':
       return {
-        region_id: values.region_id,
+        ...regionConfig('region_id', values.regions, values.regionsAsList),
+        ...resourceConfig(values.provider, values.resources),
         access_key_id: values.access_key_id,
         ...extra,
       };
     case 'tencent':
-      return { region: values.region, secret_id: values.secret_id, ...extra };
+      return {
+        ...regionConfig('region', values.regions, values.regionsAsList),
+        ...resourceConfig(values.provider, values.resources),
+        secret_id: values.secret_id,
+        ...extra,
+      };
     case 'aws':
       return {
-        region: values.region,
+        ...regionConfig('region', values.regions, values.regionsAsList),
+        ...resourceConfig(values.provider, values.resources),
         access_key_id: values.access_key_id,
         ...extra,
       };
-    default:
+    case 'vmware':
       return {
         url: values.url,
         username: values.username,
         ...(values.insecure ? { insecure: true } : {}),
         ...(fieldMap ? { field_map: fieldMap } : {}),
+      };
+    default:
+      if (!isGenericCloud(values.provider)) return {};
+      // 共用配置结构的云厂商：地域一律写 regions
+      return {
+        regions: (values.regions ?? []).map((r) => r.trim()).filter(Boolean),
+        ...resourceConfig(values.provider, values.resources),
+        access_key_id: values.access_key_id,
+        ...extra,
       };
   }
 };
@@ -96,8 +394,10 @@ export const toFormValues = (src: SyncSource): SourceFormValues => ({
   intervalMinutes: Math.round(src.intervalSeconds / 60),
   graceHours: Math.round(src.gracePeriodSeconds / 3600),
   enabled: src.enabled,
-  region_id: src.config.region_id as string | undefined,
-  region: src.config.region as string | undefined,
+  regions: configRegions(src.config),
+  regionsAsList:
+    Array.isArray(src.config.regions) && src.config.regions.length > 0,
+  resources: configResources(src.config),
   access_key_id: src.config.access_key_id as string | undefined,
   secret_id: src.config.secret_id as string | undefined,
   endpoint: src.config.endpoint as string | undefined,
@@ -180,6 +480,36 @@ export const ProviderFields: React.FC<{
     <PluginProviderFields editing={editing} />
   );
 
+/** 要采集的资源类型（云厂商）：按平台的资源类型选，选项上带该厂商对应的产品名 */
+const ResourceField: React.FC<{ provider: CloudProvider }> = ({ provider }) => {
+  const t = useT();
+  const rules = useFormRules();
+  return (
+    <ProFormSelect
+      name="resources"
+      label={t('pages.cmdb.sync.form.resources')}
+      mode="multiple"
+      tooltip={t('pages.cmdb.sync.form.resources.tooltip')}
+      // 只列该厂商能采集的类型
+      options={CLOUD_RESOURCES.filter(
+        (code) => RESOURCE_PRODUCTS[provider][code],
+      ).map((code) => ({
+        value: code,
+        label: `${t(`pages.cmdb.sync.resource.${code}`)}（${RESOURCE_PRODUCTS[provider][code]}）`,
+      }))}
+      rules={[rules.required(t('pages.cmdb.sync.form.resources'))]}
+    />
+  );
+};
+
+/** 账号标识字段的名称（各家的叫法，专有名词不翻译） */
+const accountLabel = (provider: CloudProvider): string =>
+  provider === 'tencent'
+    ? 'SecretId'
+    : provider === 'aliyun'
+      ? 'AccessKey ID'
+      : 'Access Key ID';
+
 /** 内置提供方的配置字段 */
 const BuiltinProviderFields: React.FC<{
   provider: CmdbProvider;
@@ -188,7 +518,7 @@ const BuiltinProviderFields: React.FC<{
   const t = useT();
   const rules = useFormRules();
   const credentialLabel = t(
-    provider === 'aliyun' || provider === 'aws'
+    provider === 'aliyun' || provider === 'aws' || isGenericCloud(provider)
       ? 'pages.cmdb.sync.form.accessKeySecret'
       : provider === 'tencent'
         ? 'pages.cmdb.sync.form.secretKey'
@@ -196,16 +526,49 @@ const BuiltinProviderFields: React.FC<{
   );
   return (
     <>
-      {provider === 'tencent' || provider === 'aws' ? (
+      {isCloudProvider(provider) ? (
         <>
-          <ProFormText
-            name="region"
+          <ProFormSelect
+            name="regions"
             label={t('pages.cmdb.sync.form.regionId')}
             colProps={HALF}
-            placeholder={provider === 'aws' ? 'us-east-1' : 'ap-guangzhou'}
+            mode="tags"
+            tooltip={t(
+              POOL_REGION_PROVIDERS.includes(provider)
+                ? 'pages.cmdb.sync.form.regions.poolTooltip'
+                : 'pages.cmdb.sync.form.regions.tooltip',
+            )}
+            placeholder={
+              REGION_PLACEHOLDER[provider] ?? REGION_OPTIONS[provider][0]
+            }
+            options={REGION_OPTIONS[provider]}
+            fieldProps={{
+              maxCount: MAX_REGIONS,
+              tokenSeparators: [',', ' '],
+            }}
             rules={[
               rules.required(t('pages.cmdb.sync.form.regionId')),
-              rules.max(64),
+              {
+                validator: (_: unknown, value?: string[]) => {
+                  const generic = isGenericCloud(provider);
+                  const pattern = generic
+                    ? CLOUD_REGION_PATTERN
+                    : REGION_PATTERN;
+                  return (value ?? []).every(
+                    (r) => r.length <= REGION_MAX_LENGTH && pattern.test(r),
+                  )
+                    ? Promise.resolve()
+                    : Promise.reject(
+                        new Error(
+                          t(
+                            generic
+                              ? 'pages.cmdb.sync.form.regions.cloudRule'
+                              : 'pages.cmdb.sync.form.regions.rule',
+                          ),
+                        ),
+                      );
+                },
+              },
             ]}
           />
           <ProFormText
@@ -213,43 +576,31 @@ const BuiltinProviderFields: React.FC<{
             label={t('pages.cmdb.sync.form.endpoint')}
             colProps={HALF}
             tooltip={t('pages.cmdb.sync.form.endpoint.tooltip')}
-            rules={[rules.max(512)]}
-          />
-          <ProFormText
-            name={provider === 'aws' ? 'access_key_id' : 'secret_id'}
-            label={provider === 'aws' ? 'Access Key ID' : 'SecretId'}
-            colProps={HALF}
+            dependencies={['regions']}
             rules={[
-              rules.required(provider === 'aws' ? 'Access Key ID' : 'SecretId'),
-              rules.max(128),
+              rules.max(512),
+              ({ getFieldValue }) => ({
+                // 百度智能云的接口不带地域参数：自定义接入地址下分不出地域，只能配一个（与后端一致）
+                validator: (_: unknown, value?: string) =>
+                  provider === 'baidu' &&
+                  value &&
+                  ((getFieldValue('regions') as string[] | undefined) ?? [])
+                    .length > 1
+                    ? Promise.reject(
+                        new Error(
+                          t('pages.cmdb.sync.form.endpoint.singleRegion'),
+                        ),
+                      )
+                    : Promise.resolve(),
+              }),
             ]}
           />
-        </>
-      ) : provider === 'aliyun' ? (
-        <>
+          <ResourceField provider={provider} />
           <ProFormText
-            name="region_id"
-            label={t('pages.cmdb.sync.form.regionId')}
+            name={provider === 'tencent' ? 'secret_id' : 'access_key_id'}
+            label={accountLabel(provider)}
             colProps={HALF}
-            placeholder="cn-hangzhou"
-            rules={[
-              rules.required(t('pages.cmdb.sync.form.regionId')),
-              rules.max(64),
-            ]}
-          />
-          <ProFormText
-            name="endpoint"
-            label={t('pages.cmdb.sync.form.endpoint')}
-            colProps={HALF}
-            placeholder="https://ecs.aliyuncs.com"
-            tooltip={t('pages.cmdb.sync.form.endpoint.tooltip')}
-            rules={[rules.max(512)]}
-          />
-          <ProFormText
-            name="access_key_id"
-            label="AccessKey ID"
-            colProps={HALF}
-            rules={[rules.required('AccessKey ID'), rules.max(128)]}
+            rules={[rules.required(accountLabel(provider)), rules.max(128)]}
           />
         </>
       ) : (
@@ -305,7 +656,11 @@ const BuiltinProviderFields: React.FC<{
         name="field_map_text"
         label={t('pages.cmdb.sync.form.fieldMap')}
         tooltip={t('pages.cmdb.sync.form.fieldMap.tooltip')}
-        placeholder={'cpu_cores=cpu\nprimary_ip=ip'}
+        placeholder={
+          provider === 'vmware'
+            ? 'cpu_cores=cpu\nvirtual_machine.vcpu=cpu'
+            : 'cpu_cores=cpu\ncloud_database.instance_type=spec'
+        }
         fieldProps={{ rows: 2 }}
       />
     </>

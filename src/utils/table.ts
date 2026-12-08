@@ -3,7 +3,7 @@
  * 页面只保留与自身接口相关的参数拼装。
  */
 import type { ProColumns } from '@ant-design/pro-components';
-import dayjs from 'dayjs';
+import dayjs, { type Dayjs } from 'dayjs';
 import type { PagedResult } from '@/services/system/typings';
 import type { Translate } from './i18n';
 
@@ -25,6 +25,35 @@ export const parseBoolParam = (value: unknown): boolean | undefined => {
   return undefined;
 };
 
+/** 时间范围快捷项：从此刻往前推的时长（半年 / 一年按自然月、年推算） */
+const TIME_RANGE_PRESETS: {
+  key: string;
+  amount: number;
+  unit: 'day' | 'month' | 'year';
+}[] = [
+  { key: 'day1', amount: 1, unit: 'day' },
+  { key: 'day3', amount: 3, unit: 'day' },
+  { key: 'day7', amount: 7, unit: 'day' },
+  { key: 'day15', amount: 15, unit: 'day' },
+  { key: 'day30', amount: 30, unit: 'day' },
+  { key: 'day90', amount: 90, unit: 'day' },
+  { key: 'month6', amount: 6, unit: 'month' },
+  { key: 'year1', amount: 1, unit: 'year' },
+];
+
+/**
+ * 「最近 N」快捷时间范围，给按时间筛选历史数据的 RangePicker 的 presets 用（选择面板自带的快捷项）。
+ * value 是函数：点击时才取当下，页面开久了终点也不会停在打开的时刻。
+ */
+export const timeRangePresets = (t: Translate) =>
+  TIME_RANGE_PRESETS.map(({ key, amount, unit }) => ({
+    label: t(`common.timeRange.preset.${key}`),
+    value: (): [Dayjs, Dayjs] => {
+      const now = dayjs();
+      return [now.subtract(amount, unit), now];
+    },
+  }));
+
 /**
  * 「时间范围」筛选列（仅搜索表单，不入表格）：本地时间 → UTC ISO（RFC3339），
  * 映射为后端的起止查询参数名（如 createTimeStart/createTimeEnd、startTime/endTime）。
@@ -37,6 +66,7 @@ export const timeRangeColumn = <T>(
   dataIndex: 'timeRange',
   valueType: 'dateTimeRange',
   hideInTable: true,
+  fieldProps: { presets: timeRangePresets(t) },
   search: {
     transform: (value: [string, string]) => ({
       [keys.start]: value?.[0] ? dayjs(value[0]).toISOString() : undefined,

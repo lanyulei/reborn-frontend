@@ -71,14 +71,6 @@ export const useCicdStyles = createStyles(({ token, css }) => ({
     padding-inline-end: 8px;
     overflow-y: auto;
   `,
-  /** 至多两行的次要说明，长串（地址、报错）在卡片内换行 */
-  clamp2: css`
-    display: -webkit-box;
-    overflow: hidden;
-    word-break: break-all;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-  `,
   /** 列表里的两行单元格：名称 + 次要说明。名称用常规字重（列表里的数据不加粗），与下一行的次要说明靠颜色和字号区分 */
   cellTitle: css`
     font-weight: normal;

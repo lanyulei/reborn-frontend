@@ -81,6 +81,7 @@ export type MenuPermissionCode =
   | 'system.dept'
   | 'system.role'
   | 'system.login_log'
+  | 'system.status'
   | 'system.plugin'
   | 'system.config'
   | 'notify.channel'
@@ -408,6 +409,7 @@ export const MENU_PERMISSIONS: MenuPermissionDef[] = [
   { code: 'system.dept', labelKey: 'menu.system.dept', parentKey: 'menu.system' },
   { code: 'system.role', labelKey: 'menu.system.role', parentKey: 'menu.system' },
   { code: 'system.login_log', labelKey: 'menu.system.login-log', parentKey: 'menu.system' },
+  { code: 'system.status', labelKey: 'menu.system.status', parentKey: 'menu.system' },
   { code: 'system.plugin', labelKey: 'menu.system.plugin', parentKey: 'menu.system' },
   { code: 'system.config', labelKey: 'menu.system.config', parentKey: 'menu.system' },
   { code: 'notify.channel', labelKey: 'menu.notify.channel', parentKey: 'menu.notify' },

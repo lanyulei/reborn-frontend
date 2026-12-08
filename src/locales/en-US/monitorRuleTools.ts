@@ -11,6 +11,7 @@ export default {
   'pages.monitor.rule.template.column.for': 'For',
   'pages.monitor.rule.template.source': 'Template pack: {name} ({count} rules)',
   'pages.monitor.rule.template.category.host': 'Host',
+  'pages.monitor.rule.template.category.container': 'Containers',
   'pages.monitor.rule.template.category.middleware': 'Middleware',
   'pages.monitor.rule.template.category.database': 'Database',
   'pages.monitor.rule.template.category.platform': 'Platform self-monitoring',

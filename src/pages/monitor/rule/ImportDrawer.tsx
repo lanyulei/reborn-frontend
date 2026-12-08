@@ -1,9 +1,9 @@
 /**
- * 规则导入弹窗：粘贴或上传 → 填导入选项 → 预览（逐条的转换结果、重名、无法转换的原因）→
+ * 规则导入抽屉：粘贴或上传 → 填导入选项 → 预览（逐条的转换结果、重名、无法转换的原因）→
  * 选重名处理与是否立即启用 → 导入并给出逐条结果。内容可以是 Prometheus / vmalert 告警规则
  * YAML，或本系统导出的 JSON（完整内容；由后端按内容自动识别）。
  * 预览与导入用同一份选项（两次请求须一致），所以预览后改动选项需重新预览。
- * 「从模板创建」也走这个弹窗：给出 source（模板包的规则 YAML）时内容预先填好且不可改，其余步骤不变。
+ * 「从模板创建」也走这个抽屉：给出 source（模板包的规则 YAML）时内容预先填好且不可改，其余步骤不变。
  */
 import {
   DeleteOutlined,
@@ -15,9 +15,9 @@ import {
   App,
   Button,
   Checkbox,
+  Drawer,
   Form,
   Input,
-  Modal,
   Radio,
   Select,
   Space,
@@ -31,7 +31,6 @@ import { DeptSelect } from '@/components/DeptSelect';
 import { UserSelect } from '@/components/UserSelect';
 import { fetchMonitorUsers } from '@/components/UserSelect/sources';
 import { NOTIFY_SEVERITY_META } from '@/constants';
-import { K8sRuleTemplateButton } from '@/features/k8s/monitorLink';
 import { GroupTreeSelect } from '@/features/monitor/GroupTreeSelect';
 import {
   type DatasourceOptionsState,
@@ -175,7 +174,7 @@ const buildOptions = (values: ImportFormValues): ImportRulesOptions => ({
       ),
 });
 
-export const ImportModal: React.FC<{
+export const ImportDrawer: React.FC<{
   groups: readonly RuleGroup[];
   /** 全部数据源选项（页面取一次下传） */
   datasources: DatasourceOptionsState;
@@ -301,14 +300,14 @@ export const ImportModal: React.FC<{
           ];
 
   return (
-    <Modal
+    <Drawer
       title={t(`pages.monitor.rule.import.title.${step}`)}
       open
-      width={step === 'input' ? 720 : 960}
+      size={step === 'input' ? 720 : 960}
       destroyOnHidden
       mask={{ closable: false }}
-      footer={footer}
-      onCancel={() => {
+      footer={<div className="flex justify-end gap-2">{footer}</div>}
+      onClose={() => {
         if (result) onDone();
         onClose();
       }}
@@ -364,12 +363,6 @@ export const ImportModal: React.FC<{
                 <span style={{ marginInlineStart: 8 }}>{fileName}</span>
               )}
             </Upload>
-            <K8sRuleTemplateButton
-              onLoad={(content, name) => {
-                form.setFieldValue('content', content);
-                setFileName(name);
-              }}
-            />
             <Form.Item
               name="content"
               noStyle
@@ -701,8 +694,8 @@ export const ImportModal: React.FC<{
           />
         </>
       )}
-    </Modal>
+    </Drawer>
   );
 };
 
-export default ImportModal;
+export default ImportDrawer;

@@ -1036,7 +1036,7 @@ const AppDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   return (
     <PageContainer title={false}>
-      {id && <AppDetailView id={id} />}
+      {id && <AppDetailView key={id} id={id} />}
     </PageContainer>
   );
 };
