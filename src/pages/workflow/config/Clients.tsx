@@ -161,6 +161,7 @@ export const Clients: React.FC = () => {
   return (
     <>
       <ProTable<WorkflowClient>
+        columnEmptyText={t('common.empty')}
         cardBordered
         headerTitle={
           editable && (

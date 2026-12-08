@@ -785,7 +785,6 @@ export default {
     '超過上限的目標不能提交；0 表示用系統上限 {max}',
   'pages.job.policy.global.updated': '{name} 更新於 {time}',
 
-  'pages.job.stats.days': '統計最近（天）',
   'pages.job.stats.total': '總執行數',
   'pages.job.stats.successRate': '成功率',
   'pages.job.stats.avgDuration': '平均耗時',

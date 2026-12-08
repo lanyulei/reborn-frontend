@@ -26,7 +26,7 @@ const useStyles = createStyles(({ token }) => ({
   statusSectionTitle: {
     marginBottom: token.marginXS,
     color: token.colorText,
-    fontSize: 14,
+    fontSize: token.fontSize,
     fontWeight: 600,
     lineHeight: 1.5,
   },
@@ -84,14 +84,14 @@ const useStyles = createStyles(({ token }) => ({
   },
   healthTitle: {
     color: token.colorText,
-    fontSize: 14,
-    fontWeight: 600,
+    fontSize: token.fontSize,
+    fontWeight: 500,
     lineHeight: 1.5,
   },
   healthDesc: {
     marginTop: 2,
     color: token.colorTextTertiary,
-    fontSize: 13,
+    fontSize: token.fontSizeSM,
     lineHeight: 1.5,
     overflow: 'hidden',
     textOverflow: 'ellipsis',
@@ -183,11 +183,10 @@ const isConditionHealthy = (type: string, status?: string) => {
   return status === 'False';
 };
 
-const getTaintValue = (value?: string) => value || '-';
-
 const RunningStatus = ({ node }: RunningStatusProps) => {
   const t = useT();
   const { styles } = useStyles();
+  const getTaintValue = (value?: string) => value || t('common.empty');
 
   if (!node) {
     return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} />;

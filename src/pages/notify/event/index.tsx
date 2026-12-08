@@ -121,6 +121,7 @@ const EventList: React.FC = () => {
 
   return (
     <ProTable<NotifyEvent>
+      columnEmptyText={t('common.empty')}
       cardBordered
       rowKey="id"
       search={{ labelWidth: 'auto' }}

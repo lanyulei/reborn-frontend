@@ -577,7 +577,7 @@ export const FieldsEditor: React.FC<{
           title={t(
             editingField ? 'pages.ticket.field.edit' : 'pages.ticket.field.add',
           )}
-          width={600}
+          width={640}
           grid
           rowProps={{ gutter: 16 }}
           open

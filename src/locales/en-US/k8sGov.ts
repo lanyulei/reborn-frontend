@@ -4,7 +4,7 @@ export default {
   'menu.k8s.kubeconfig': 'Access Tokens',
   'permission.k8s.workload.debug': 'Debug container',
   'permission.k8s.workload.file': 'File transfer',
-  'permission.k8s.audit.replay': 'Replay terminal recordings',
+  'permission.audit.k8s.replay': 'Replay terminal recordings',
   'permission.k8s.inspection.run': 'Run inspection',
   'permission.k8s.kubeconfig.issue': 'Issue kubeconfig',
   'pages.k8s.action.debug': 'Debug',

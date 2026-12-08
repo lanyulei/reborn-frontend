@@ -23,7 +23,6 @@ export type MenuPermissionCode =
   | 'cmdb.model'
   | 'cmdb.ci'
   | 'cmdb.sync'
-  | 'cmdb.audit'
   | 'oncall.calendar'
   | 'oncall.group'
   | 'monitor.alert'
@@ -64,7 +63,6 @@ export type MenuPermissionCode =
   | 'k8s.config'
   | 'k8s.resource'
   | 'k8s.app'
-  | 'k8s.audit'
   | 'k8s.change'
   | 'k8s.overview'
   | 'k8s.event'
@@ -80,7 +78,10 @@ export type MenuPermissionCode =
   | 'system.user'
   | 'system.dept'
   | 'system.role'
-  | 'system.login_log'
+  | 'audit.operation_log'
+  | 'audit.login_log'
+  | 'audit.cmdb'
+  | 'audit.k8s'
   | 'system.status'
   | 'system.plugin'
   | 'system.config'
@@ -307,7 +308,7 @@ export type ElementPermissionCode =
   | 'k8s.workload.exec'
   | 'k8s.workload.debug'
   | 'k8s.workload.file'
-  | 'k8s.audit.replay'
+  | 'audit.k8s.replay'
   | 'k8s.change.cancel'
   | 'k8s.change.bypass'
   | 'k8s.inspection.run'
@@ -408,7 +409,10 @@ export const MENU_PERMISSIONS: MenuPermissionDef[] = [
   { code: 'system.user', labelKey: 'menu.system.user', parentKey: 'menu.system' },
   { code: 'system.dept', labelKey: 'menu.system.dept', parentKey: 'menu.system' },
   { code: 'system.role', labelKey: 'menu.system.role', parentKey: 'menu.system' },
-  { code: 'system.login_log', labelKey: 'menu.system.login-log', parentKey: 'menu.system' },
+  { code: 'audit.operation_log', labelKey: 'menu.audit.operation-log', parentKey: 'menu.audit' },
+  { code: 'audit.login_log', labelKey: 'menu.audit.login-log', parentKey: 'menu.audit' },
+  { code: 'audit.cmdb', labelKey: 'menu.audit.cmdb', parentKey: 'menu.audit' },
+  { code: 'audit.k8s', labelKey: 'menu.audit.k8s', parentKey: 'menu.audit' },
   { code: 'system.status', labelKey: 'menu.system.status', parentKey: 'menu.system' },
   { code: 'system.plugin', labelKey: 'menu.system.plugin', parentKey: 'menu.system' },
   { code: 'system.config', labelKey: 'menu.system.config', parentKey: 'menu.system' },
@@ -425,7 +429,6 @@ export const MENU_PERMISSIONS: MenuPermissionDef[] = [
   { code: 'cmdb.model', labelKey: 'menu.cmdb.model', parentKey: 'menu.cmdb' },
   { code: 'cmdb.ci', labelKey: 'menu.cmdb.ci', parentKey: 'menu.cmdb' },
   { code: 'cmdb.sync', labelKey: 'menu.cmdb.sync', parentKey: 'menu.cmdb' },
-  { code: 'cmdb.audit', labelKey: 'menu.cmdb.audit', parentKey: 'menu.cmdb' },
   { code: 'oncall.calendar', labelKey: 'menu.oncall.calendar', parentKey: 'menu.oncall' },
   { code: 'oncall.group', labelKey: 'menu.oncall.group', parentKey: 'menu.oncall' },
   { code: 'monitor.alert', labelKey: 'menu.monitor.alert', parentKey: 'menu.monitor' },
@@ -471,7 +474,6 @@ export const MENU_PERMISSIONS: MenuPermissionDef[] = [
   { code: 'k8s.inspection', labelKey: 'menu.k8s.inspection', parentKey: 'menu.k8s' },
   { code: 'k8s.kubeconfig', labelKey: 'menu.k8s.kubeconfig', parentKey: 'menu.k8s' },
   { code: 'k8s.change', labelKey: 'menu.k8s.change', parentKey: 'menu.k8s' },
-  { code: 'k8s.audit', labelKey: 'menu.k8s.audit', parentKey: 'menu.k8s' },
   { code: 'agent.agent', labelKey: 'menu.agent.definition', parentKey: 'menu.agent' },
   { code: 'agent.run', labelKey: 'menu.agent.run', parentKey: 'menu.agent' },
   { code: 'agent.skill', labelKey: 'menu.agent.skill', parentKey: 'menu.agent' },
@@ -714,7 +716,7 @@ export const ELEMENT_PERMISSIONS: ElementPermissionDef[] = [
   { code: 'k8s.workload.file', labelKey: 'permission.k8s.workload.file', parentCode: 'k8s.workload' },
   { code: 'k8s.change.cancel', labelKey: 'permission.k8s.change.cancel', parentCode: 'k8s.change' },
   { code: 'k8s.change.bypass', labelKey: 'permission.k8s.change.bypass', parentCode: 'k8s.change' },
-  { code: 'k8s.audit.replay', labelKey: 'permission.k8s.audit.replay', parentCode: 'k8s.audit' },
+  { code: 'audit.k8s.replay', labelKey: 'permission.audit.k8s.replay', parentCode: 'audit.k8s' },
   { code: 'k8s.inspection.run', labelKey: 'permission.k8s.inspection.run', parentCode: 'k8s.inspection' },
   { code: 'k8s.kubeconfig.issue', labelKey: 'permission.k8s.kubeconfig.issue', parentCode: 'k8s.kubeconfig' },
   { code: 'k8s.config.create', labelKey: 'permission.k8s.config.create', parentCode: 'k8s.config' },

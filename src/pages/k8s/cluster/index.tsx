@@ -361,6 +361,7 @@ const ClusterList: React.FC = () => {
   return (
     <>
       <ProTable<Cluster>
+        columnEmptyText={t('common.empty')}
         cardBordered
         rowKey="id"
         actionRef={actionRef}

@@ -92,7 +92,7 @@ describe('access', () => {
     // 仅授予登录日志：可见登录日志、不可见用户管理
     const result = access({
       currentUser: normalUser,
-      menus: ['system.login_log'],
+      menus: ['audit.login_log'],
     });
 
     expect(result.canSystemLoginLog).toBe(true);

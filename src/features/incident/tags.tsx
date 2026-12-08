@@ -10,7 +10,7 @@ import type {
   NamedRef,
   ReviewStatus,
 } from '@/services/incident/typings';
-import { useT } from '@/utils/i18n';
+import { t, useT } from '@/utils/i18n';
 import { REVIEW_META, SEVERITY_META, STATUS_META } from './meta';
 
 const isSeverity = (v?: number): v is IncidentSeverity =>
@@ -110,7 +110,7 @@ export const CiLink: React.FC<{ ci?: NamedRef | null; canView?: boolean }> = ({
 /** 秒数 → 可读时长（后端 int64 字符串） */
 export const formatSeconds = (s?: string | number): string => {
   const n = Number(s ?? 0);
-  if (!Number.isFinite(n) || n <= 0) return '—';
+  if (!Number.isFinite(n) || n <= 0) return t('common.empty');
   if (n < 60) return `${Math.round(n)}s`;
   if (n < 3600) return `${(n / 60).toFixed(1)}m`;
   if (n < 86400) return `${(n / 3600).toFixed(1)}h`;

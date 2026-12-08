@@ -77,7 +77,10 @@ export const RollbackModal: React.FC<{
             <Input disabled value={target.name} />
           </Form.Item>
           <Form.Item label={t('pages.k8s.detail.rollback.current')}>
-            <Input disabled value={current ? `#${current}` : '-'} />
+            <Input
+              disabled
+              value={current ? `#${current}` : t('common.empty')}
+            />
           </Form.Item>
           <Form.Item
             label={t('pages.k8s.detail.rollback.target')}

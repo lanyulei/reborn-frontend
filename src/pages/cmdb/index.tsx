@@ -9,7 +9,6 @@ const LANDINGS: Landing[] = [
   ['canCmdbCI', '/cmdb/search'],
   ['canCmdbModel', '/cmdb/model'],
   ['canCmdbSync', '/cmdb/sync'],
-  ['canCmdbAudit', '/cmdb/audit'],
   ['canCmdbStats', '/cmdb/stats'],
 ];
 

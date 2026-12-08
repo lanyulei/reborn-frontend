@@ -110,6 +110,7 @@ const Tokens: React.FC = () => {
   return (
     <>
       <ProTable<KubeToken>
+        columnEmptyText={t('common.empty')}
         cardBordered
         rowKey="id"
         actionRef={table}

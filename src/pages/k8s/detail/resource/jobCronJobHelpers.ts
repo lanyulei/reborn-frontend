@@ -91,7 +91,7 @@ export const buildJobBasicInfo = (
   const spec = getRecordValue(manifest?.spec);
 
   return {
-    namespace: metadata?.namespace || fallbackNamespace || '-',
+    namespace: metadata?.namespace || fallbackNamespace || t('common.empty'),
     status: getJobStatus(manifest),
     backoff_limit: spec?.backoffLimit,
     completions: spec?.completions,
@@ -108,7 +108,7 @@ export const buildCronJobBasicInfo = (
   const spec = getRecordValue(manifest?.spec);
 
   return {
-    namespace: metadata?.namespace || fallbackNamespace || '-',
+    namespace: metadata?.namespace || fallbackNamespace || t('common.empty'),
     status: getCronJobStatus(manifest),
     schedule: spec?.schedule,
     starting_deadline_seconds: spec?.startingDeadlineSeconds,
@@ -126,7 +126,10 @@ export const buildServiceAccountBasicInfo = (
   const metadata = getRecordValue(manifest?.metadata);
 
   return {
-    namespace: getStringValue(metadata?.namespace) || fallbackNamespace || '-',
+    namespace:
+      getStringValue(metadata?.namespace) ||
+      fallbackNamespace ||
+      t('common.empty'),
     create_time: getStringValue(metadata?.creationTimestamp),
   };
 };

@@ -834,4 +834,6 @@ export interface StatsRangeParams {
   businessId?: string;
   /** day / week */
   bucket?: string;
+  /** 趋势分桶的时区（IANA 名）；缺省 UTC */
+  timezone?: string;
 }

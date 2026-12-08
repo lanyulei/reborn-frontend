@@ -152,6 +152,7 @@ const Catalog: React.FC = () => {
     <>
       <PageContainer title={false}>
         <ProTable<Row>
+          columnEmptyText={t('common.empty')}
           cardBordered
           headerTitle={
             <Space>

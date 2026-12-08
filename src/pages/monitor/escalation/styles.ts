@@ -44,6 +44,5 @@ export const useEscalationStyles = createStyles(({ token, css }) => ({
   `,
   warn: css`
     color: ${token.colorWarning};
-    font-weight: 600;
   `,
 }));

@@ -47,7 +47,7 @@ const useStyles = createStyles(({ token }) => ({
 
 const formatRelativeTime = (t: Translate, value?: string) => {
   if (!value) {
-    return '-';
+    return t('common.empty');
   }
 
   const time = dayjs(value);
@@ -80,7 +80,7 @@ const getEventTypeLabel = (t: Translate, type?: string) => {
   if (normalizedType === 'warning') {
     return t('pages.k8s.detail.event.warning');
   }
-  return type || '-';
+  return type || t('common.empty');
 };
 
 const matchEventKeyword = (t: Translate, event: K8sEvent, keyword: string) =>
@@ -150,7 +150,7 @@ const EventTable = ({
       dataIndex: 'reason',
       width: 160,
       ellipsis: true,
-      renderText: (_, record) => record.reason || '-',
+      renderText: (_, record) => record.reason || t('common.empty'),
     },
     {
       title: t('pages.k8s.detail.event.lastTime'),
@@ -168,7 +168,7 @@ const EventTable = ({
       width: 210,
       ellipsis: true,
       render: (_, record) => {
-        const source = record.source || '-';
+        const source = record.source || t('common.empty');
 
         return (
           <Tooltip title={source} placement="topLeft">
@@ -182,7 +182,7 @@ const EventTable = ({
       dataIndex: 'message',
       ellipsis: true,
       render: (_, record) => {
-        const message = record.message || '-';
+        const message = record.message || t('common.empty');
 
         return (
           <Tooltip title={message} placement="topLeft">
@@ -204,6 +204,7 @@ const EventTable = ({
       search={false}
       loading={loading}
       columns={columns}
+      columnEmptyText={t('common.empty')}
       scroll={compact ? undefined : { x: 'max-content' }}
       dataSource={filteredItems}
       pagination={{

@@ -3,7 +3,7 @@
  * 日志 │ YAML │ 历史版本。定制资源只是多出相应的页签与要点；其余资源（含 CRD）走同一套。
  * 详情以用户身份直接读自集群（不走缓存），能否查看由集群判定。
  */
-import { ArrowLeftOutlined, ReloadOutlined } from '@ant-design/icons';
+import { LeftOutlined, ReloadOutlined } from '@ant-design/icons';
 import { useQuery } from '@umijs/max';
 import {
   Alert,
@@ -401,7 +401,7 @@ export const ResourceDetail: React.FC<{
           <Flex align="center" gap={8} style={{ minWidth: 0 }}>
             <Button
               type="text"
-              icon={<ArrowLeftOutlined />}
+              icon={<LeftOutlined />}
               onClick={onClose}
               aria-label={t('common.action.back')}
             />

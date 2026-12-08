@@ -65,6 +65,7 @@ export const CategoryDrawer: React.FC<{
       destroyOnHidden
     >
       <ProTable<TicketCategory>
+        columnEmptyText={t('common.empty')}
         className={styles.table}
         rowKey="id"
         size="small"

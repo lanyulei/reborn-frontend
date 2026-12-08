@@ -4,7 +4,7 @@
  * - create/update/transition/delete 的 diff 为 {before, after} → DiffView 字段级对比，
  *   顶层 status 枚举翻译为文案；attrs.<code> 的字段名与取值按模型字段渲染
  */
-import { Space, Tag } from 'antd';
+import { Flex, Tag } from 'antd';
 import type React from 'react';
 import { useMemo } from 'react';
 import { CMDB_CI_STATUS_META } from '@/features/cmdb/meta';
@@ -26,7 +26,9 @@ export const HistoryDiff: React.FC<{
   fields: CmdbField[];
   /** 行内摘要：只列变更字段名（完整对比由展开行渲染） */
   summary?: boolean;
-}> = ({ action, diff, fields, summary }) => {
+  /** 关联变更里两个标签之间的间距（横向与换行后的纵向），缺省 8 */
+  gap?: number;
+}> = ({ action, diff, fields, summary, gap = 8 }) => {
   const t = useT();
   const statusText = useEnumText(CMDB_CI_STATUS_META);
   const d = diff ?? {};
@@ -60,7 +62,8 @@ export const HistoryDiff: React.FC<{
   if (isRelationAction(action)) {
     const target = (d.target ?? {}) as { id?: string; name?: string };
     return (
-      <Space size={8} wrap>
+      // 用 Flex 而不是 Space：Space 给每个子项包一层，行高会让换行后的纵向间距比设定值多出 1px
+      <Flex gap={gap} wrap align="center" style={{ display: 'inline-flex' }}>
         <Tag
           color={action === 'link' ? 'blue' : 'red'}
           style={{ marginInlineEnd: 0 }}
@@ -69,13 +72,13 @@ export const HistoryDiff: React.FC<{
             action === 'link'
               ? 'pages.cmdb.detail.history.link'
               : 'pages.cmdb.detail.history.unlink',
-            { target: target.name ?? target.id ?? '—' },
+            { target: target.name ?? target.id ?? t('common.empty') },
           )}
         </Tag>
         {typeof d.relationType === 'string' && (
           <Tag style={{ marginInlineEnd: 0 }}>{d.relationType}</Tag>
         )}
-      </Space>
+      </Flex>
     );
   }
   if (summary) {

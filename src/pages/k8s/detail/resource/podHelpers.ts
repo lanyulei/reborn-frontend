@@ -78,7 +78,7 @@ const getPodStatus = (manifest?: Record<string, unknown>) => {
 
 const getContainerStatus = (status?: Record<string, unknown>) => {
   if (!status) {
-    return '-';
+    return t('common.empty');
   }
 
   const state = getRecordValue(status.state);
@@ -95,7 +95,7 @@ const getContainerStatus = (status?: Record<string, unknown>) => {
   if (terminated) {
     return getStringValue(terminated.reason) || 'Terminated';
   }
-  return '-';
+  return t('common.empty');
 };
 
 const getEnvValueFrom = (env: Record<string, unknown>) => {
@@ -172,7 +172,7 @@ const getProbeHandler = (probe: Record<string, unknown>) => {
 
   return {
     handler: t('pages.k8s.detail.probe.generic'),
-    detail: '-',
+    detail: t('common.empty'),
   };
 };
 
@@ -373,7 +373,10 @@ const buildPodBasicInfo = (
   const containers = buildPodContainers(manifest);
 
   return {
-    namespace: getStringValue(metadata?.namespace) || fallbackNamespace || '-',
+    namespace:
+      getStringValue(metadata?.namespace) ||
+      fallbackNamespace ||
+      t('common.empty'),
     status: getPodStatus(manifest),
     pod_ip: getStringValue(status?.podIP),
     node_name: getStringValue(spec?.nodeName),

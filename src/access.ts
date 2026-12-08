@@ -20,7 +20,7 @@ export default function access(
   const has = (code: MenuPermissionCode) =>
     isAdmin || (menus ?? []).includes(code);
   // cmdb 运营统计：实例或审计任一权限即可见（复用现有权限码，不新增）
-  const canCmdbStats = has('cmdb.ci') || has('cmdb.audit');
+  const canCmdbStats = has('cmdb.ci') || has('audit.cmdb');
   // 通知模块 Tab 容器页：任一子页可见即可进入容器（Tab 级再按子页权限过滤）
   const canNotifyRule =
     has('notify.route') || has('notify.silence') || has('notify.template');
@@ -74,13 +74,13 @@ export default function access(
     canCmdbModel: has('cmdb.model'),
     canCmdbCI: has('cmdb.ci'),
     canCmdbSync: has('cmdb.sync'),
-    canCmdbAudit: has('cmdb.audit'),
+    canCmdbAudit: has('audit.cmdb'),
     canCmdbStats,
     canCmdb:
       has('cmdb.model') ||
       has('cmdb.ci') ||
       has('cmdb.sync') ||
-      has('cmdb.audit'),
+      has('audit.cmdb'),
     canWorkflowDefinition: has('workflow.definition'),
     canWorkflowInstance: has('workflow.instance'),
     canWorkflowConfig: has('workflow.config'),
@@ -102,8 +102,15 @@ export default function access(
     canSystemUser: has('system.user'),
     canSystemDept: has('system.dept'),
     canSystemRole: has('system.role'),
-    canSystemLoginLog: has('system.login_log'),
+    canSystemLoginLog: has('audit.login_log'),
+    canSystemOperationLog: has('audit.operation_log'),
     canSystemStatus: has('system.status'),
+    // 审计中心菜单分组：组内任一页面可见即显示
+    canAudit:
+      has('audit.operation_log') ||
+      has('audit.login_log') ||
+      has('audit.cmdb') ||
+      has('audit.k8s'),
     canSystemPlugin: has('system.plugin'),
     canSystemConfig: has('system.config'),
     canNotifyChannel: has('notify.channel'),
@@ -213,7 +220,7 @@ export default function access(
     canK8sConfig: has('k8s.config'),
     canK8sResource: has('k8s.resource'),
     canK8sApp: has('k8s.app'),
-    canK8sAudit: has('k8s.audit'),
+    canK8sAudit: has('audit.k8s'),
     canK8sChange: has('k8s.change'),
     canK8sOverview: has('k8s.overview'),
     canK8sEvent: has('k8s.event'),
@@ -224,8 +231,7 @@ export default function access(
       has('k8s.workload') || has('k8s.config') || has('k8s.resource'),
     canK8sConfigGroup: has('k8s.config') || has('k8s.resource'),
     canK8sOps: has('k8s.event') || has('k8s.inspection'),
-    canK8sSecurity:
-      has('k8s.change') || has('k8s.kubeconfig') || has('k8s.audit'),
+    canK8sSecurity: has('k8s.change') || has('k8s.kubeconfig'),
     canK8s:
       has('k8s.cluster') ||
       has('k8s.workload') ||
@@ -236,7 +242,6 @@ export default function access(
       has('k8s.event') ||
       has('k8s.inspection') ||
       has('k8s.kubeconfig') ||
-      has('k8s.change') ||
-      has('k8s.audit'),
+      has('k8s.change'),
   };
 }

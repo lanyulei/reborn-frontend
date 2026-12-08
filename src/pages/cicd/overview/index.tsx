@@ -16,11 +16,11 @@ import {
 import type React from 'react';
 import { useState } from 'react';
 import { RouteTabsPage } from '@/components/RouteTabs';
+import { StatTile } from '@/components/Stats/StatTile';
+import { useStatsStyles } from '@/components/Stats/styles';
 import { formatDuration, num, percent } from '@/features/cicd/format';
 import { ADMIN_TABS } from '@/features/cicd/groups';
 import { usePageVisible } from '@/features/cicd/hooks';
-import { StatTile } from '@/features/monitor/stats/StatTile';
-import { useStatsStyles } from '@/features/monitor/stats/styles';
 import { getCicdFeatures } from '@/services/cicd/insight';
 import { getCicdErrorMessage } from '@/services/cicd/request';
 import { getCicdOverview, setCicdMaintenance } from '@/services/cicd/stats';

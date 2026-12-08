@@ -91,7 +91,7 @@ export const DetailDrawer: React.FC<{
       title: t('pages.system.plugin.audit.time'),
       dataIndex: 'createTime',
       width: 170,
-      render: (_, r) => formatTime(r.createTime) || '-',
+      render: (_, r) => formatTime(r.createTime) || t('common.empty'),
     },
     {
       title: t('pages.system.plugin.audit.action'),
@@ -107,13 +107,13 @@ export const DetailDrawer: React.FC<{
       dataIndex: 'operatorName',
       width: 140,
       ellipsis: true,
-      render: (_, r) => r.operatorName || r.operatorId || '-',
+      render: (_, r) => r.operatorName || r.operatorId || t('common.empty'),
     },
     {
       title: t('pages.system.plugin.audit.detail'),
       dataIndex: 'detail',
       ellipsis: true,
-      render: (_, r) => auditSummary(r) || '-',
+      render: (_, r) => auditSummary(r) || t('common.empty'),
     },
   ];
   // 列表行先顶上，详情回来后以详情为准（含最新的规格版本）
@@ -176,20 +176,20 @@ export const DetailDrawer: React.FC<{
             {r.isolation}
           </Tag>
         ) : (
-          '-'
+          t('common.empty')
         ),
     },
     {
       title: 'PID',
       dataIndex: 'pid',
       width: 64,
-      render: (_, r) => r.pid || '-',
+      render: (_, r) => r.pid || t('common.empty'),
     },
     {
       title: t('pages.system.plugin.instance.memory'),
       dataIndex: 'memoryBytes',
       width: 84,
-      render: (_, r) => formatBytes(r.memoryBytes) || '-',
+      render: (_, r) => formatBytes(r.memoryBytes) || t('common.empty'),
     },
     {
       title: t('pages.system.plugin.instance.starts'),
@@ -201,7 +201,7 @@ export const DetailDrawer: React.FC<{
       title: t('pages.system.plugin.instance.reportTime'),
       dataIndex: 'reportTime',
       width: 170,
-      render: (_, r) => formatTime(r.reportTime) || '-',
+      render: (_, r) => formatTime(r.reportTime) || t('common.empty'),
     },
   ];
 
@@ -273,7 +273,7 @@ export const DetailDrawer: React.FC<{
               {
                 key: 'updateTime',
                 label: t('common.column.updateTime'),
-                children: formatTime(current.updateTime) || '-',
+                children: formatTime(current.updateTime) || t('common.empty'),
               },
               {
                 key: 'items',
@@ -302,7 +302,7 @@ export const DetailDrawer: React.FC<{
                 key: 'remark',
                 label: t('pages.system.plugin.form.remark'),
                 span: 2,
-                children: current.remark || '-',
+                children: current.remark || t('common.empty'),
               },
             ]}
           />

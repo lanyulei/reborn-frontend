@@ -311,7 +311,7 @@ export const ImportModal: React.FC<{
         reset();
         onClose();
       }}
-      width={800}
+      width={880}
       destroyOnHidden
       footer={
         <Space>
@@ -374,6 +374,7 @@ export const ImportModal: React.FC<{
               )}
             />
             <ProTable<ImportRowResult>
+              columnEmptyText={t('common.empty')}
               rowKey="row"
               size="small"
               search={false}

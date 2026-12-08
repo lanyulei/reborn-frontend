@@ -134,7 +134,7 @@ const useStyles = createStyles(({ token }) => ({
     minWidth: 0,
     overflow: 'hidden',
     color: token.colorText,
-    fontSize: 14,
+    fontSize: token.fontSize,
     fontWeight: 500,
     lineHeight: 1.5,
     textOverflow: 'ellipsis',
@@ -178,7 +178,7 @@ const useStyles = createStyles(({ token }) => ({
     marginTop: 2,
     overflow: 'hidden',
     color: token.colorTextTertiary,
-    fontSize: 13,
+    fontSize: token.fontSizeSM,
     lineHeight: 1.5,
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
@@ -186,7 +186,7 @@ const useStyles = createStyles(({ token }) => ({
   metricValue: {
     overflow: 'hidden',
     color: token.colorText,
-    fontSize: 14,
+    fontSize: token.fontSize,
     fontWeight: 'normal',
     lineHeight: 1.5,
     textOverflow: 'ellipsis',
@@ -195,7 +195,7 @@ const useStyles = createStyles(({ token }) => ({
   metricLabel: {
     marginTop: 2,
     color: token.colorTextTertiary,
-    fontSize: 13,
+    fontSize: token.fontSizeSM,
     lineHeight: 1.5,
   },
   /* 卷一节的名称 / 来源不加粗（容器一节的同名样式是加粗的） */
@@ -279,9 +279,12 @@ type PodResourceStatusProps = {
   onTerminal?: (container: ClusterNodePodContainer) => void;
 };
 
-const formatContainerPorts = (ports?: ClusterNodePodContainerPort[]) => {
+const formatContainerPorts = (
+  t: Translate,
+  ports?: ClusterNodePodContainerPort[],
+) => {
   if (!ports || ports.length === 0) {
-    return '-';
+    return t('common.empty');
   }
 
   return ports
@@ -294,8 +297,8 @@ const formatContainerPorts = (ports?: ClusterNodePodContainerPort[]) => {
     .join('、');
 };
 
-const getVolumeSource = (volume: ClusterNodePodVolume) =>
-  volume.source_path || volume.source_name || volume.type || '-';
+const getVolumeSource = (t: Translate, volume: ClusterNodePodVolume) =>
+  volume.source_path || volume.source_name || volume.type || t('common.empty');
 
 const getVolumeMounts = (pod: ClusterNodePodItem, volumeName?: string) =>
   (pod.containers || []).flatMap((container) =>
@@ -316,7 +319,7 @@ const getResourcePair = (
   const limit = resources?.limits?.[resourceName];
 
   if (!request && !limit) {
-    return '-';
+    return t('common.empty');
   }
 
   return `${request || t('pages.k8s.detail.noRequest')} / ${
@@ -396,9 +399,9 @@ const PodResourceStatus = ({
                       </div>
                       <div className={styles.content}>
                         <div className={styles.titleRow}>
-                          <Tooltip title={container.name || '-'}>
+                          <Tooltip title={container.name || t('common.empty')}>
                             <div className={styles.name}>
-                              {container.name || '-'}
+                              {container.name || t('common.empty')}
                             </div>
                           </Tooltip>
                           {onLog && (
@@ -455,10 +458,10 @@ const PodResourceStatus = ({
                             />
                           </Tooltip>
                         </div>
-                        <Tooltip title={container.image || '-'}>
+                        <Tooltip title={container.image || t('common.empty')}>
                           <div className={styles.image}>
                             {t('pages.k8s.detail.pod.image', {
-                              image: container.image || '-',
+                              image: container.image || t('common.empty'),
                             })}
                           </div>
                         </Tooltip>
@@ -466,7 +469,7 @@ const PodResourceStatus = ({
                     </div>
                     <div>
                       <div className={styles.metricValue}>
-                        {statusLabel(container.status) || '-'}
+                        {statusLabel(container.status) || t('common.empty')}
                       </div>
                       <div className={styles.metricLabel}>
                         {t('common.column.status')}
@@ -481,9 +484,9 @@ const PodResourceStatus = ({
                       </div>
                     </div>
                     <div>
-                      <Tooltip title={formatContainerPorts(container.ports)}>
+                      <Tooltip title={formatContainerPorts(t, container.ports)}>
                         <div className={styles.metricValue}>
-                          {formatContainerPorts(container.ports)}
+                          {formatContainerPorts(t, container.ports)}
                         </div>
                       </Tooltip>
                       <div className={styles.metricLabel}>
@@ -544,7 +547,8 @@ const PodResourceStatus = ({
                       </div>
                       <div className={styles.resourceItem}>
                         <div className={styles.resourceValue}>
-                          {container.allocated_resources?.cpu || '-'}
+                          {container.allocated_resources?.cpu ||
+                            t('common.empty')}
                         </div>
                         <div className={styles.metricLabel}>
                           {t('pages.k8s.detail.pod.allocatedCpu')}
@@ -552,7 +556,8 @@ const PodResourceStatus = ({
                       </div>
                       <div className={styles.resourceItem}>
                         <div className={styles.resourceValue}>
-                          {getResizePolicy(container, 'cpu') || '-'}
+                          {getResizePolicy(container, 'cpu') ||
+                            t('common.empty')}
                         </div>
                         <div className={styles.metricLabel}>
                           {t('pages.k8s.detail.pod.cpuPolicy')}
@@ -590,7 +595,8 @@ const PodResourceStatus = ({
                       </div>
                       <div className={styles.resourceItem}>
                         <div className={styles.resourceValue}>
-                          {container.allocated_resources?.memory || '-'}
+                          {container.allocated_resources?.memory ||
+                            t('common.empty')}
                         </div>
                         <div className={styles.metricLabel}>
                           {t('pages.k8s.detail.pod.allocatedMemory')}
@@ -598,7 +604,8 @@ const PodResourceStatus = ({
                       </div>
                       <div className={styles.resourceItem}>
                         <div className={styles.resourceValue}>
-                          {getResizePolicy(container, 'memory') || '-'}
+                          {getResizePolicy(container, 'memory') ||
+                            t('common.empty')}
                         </div>
                         <div className={styles.metricLabel}>
                           {t('pages.k8s.detail.pod.memoryPolicy')}
@@ -630,9 +637,9 @@ const PodResourceStatus = ({
                     <div className={styles.volumeMain}>
                       <HddOutlined className={styles.volumeIcon} />
                       <div className={styles.content}>
-                        <Tooltip title={volume.name || '-'}>
+                        <Tooltip title={volume.name || t('common.empty')}>
                           <div className={cx(styles.name, styles.regular)}>
-                            {volume.name || '-'}
+                            {volume.name || t('common.empty')}
                           </div>
                         </Tooltip>
                         <div className={styles.image}>
@@ -643,9 +650,9 @@ const PodResourceStatus = ({
                       </div>
                     </div>
                     <div>
-                      <Tooltip title={getVolumeSource(volume)}>
+                      <Tooltip title={getVolumeSource(t, volume)}>
                         <div className={cx(styles.metricValue, styles.regular)}>
-                          {getVolumeSource(volume)}
+                          {getVolumeSource(t, volume)}
                         </div>
                       </Tooltip>
                       <div className={styles.metricLabel}>
@@ -664,11 +671,13 @@ const PodResourceStatus = ({
                         >
                           <span className={styles.mountContainer}>
                             <DatabaseOutlined />
-                            <span>{container || '-'}</span>
+                            <span>{container || t('common.empty')}</span>
                           </span>
-                          <Tooltip title={mount.mount_path || '-'}>
+                          <Tooltip
+                            title={mount.mount_path || t('common.empty')}
+                          >
                             <span className={styles.mountPath}>
-                              {mount.mount_path || '-'}
+                              {mount.mount_path || t('common.empty')}
                               {mount.read_only
                                 ? t('pages.k8s.detail.container.readOnly')
                                 : ''}

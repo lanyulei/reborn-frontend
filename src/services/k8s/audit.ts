@@ -14,6 +14,8 @@ export interface ListAuditsParams extends PageQuery {
   userId?: string;
   result?: number;
   keyword?: string;
+  /** 按请求 ID 精确匹配（= 操作日志的日志 ID） */
+  requestId?: string;
 }
 
 export async function listAudits(

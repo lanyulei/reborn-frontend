@@ -186,6 +186,7 @@ const WorkloadDetail: React.FC<WorkloadDetailProps> = ({
               <ProDescriptions<BasicInfo>
                 className={styles.description}
                 column={2}
+                emptyText={t('common.empty')}
                 dataSource={{ name, namespace }}
                 columns={[
                   {
@@ -213,12 +214,15 @@ const WorkloadDetail: React.FC<WorkloadDetailProps> = ({
                     title: t('common.column.createTime'),
                     key: 'createTime',
                     render: () =>
-                      formatTime(object?.metadata?.creationTimestamp) || '-',
+                      formatTime(object?.metadata?.creationTimestamp) ||
+                      t('common.empty'),
                   },
                   {
                     title: t('common.column.updateTime'),
                     key: 'updateTime',
-                    render: () => formatTime(workloadUpdateTime(object)) || '-',
+                    render: () =>
+                      formatTime(workloadUpdateTime(object)) ||
+                      t('common.empty'),
                   },
                 ]}
               />

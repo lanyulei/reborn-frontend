@@ -110,9 +110,9 @@ export const PROPOSAL_STATUS_META: EnumMeta<ProposalStatus> = {
 };
 
 export const RISK_META: Record<RiskLevel, { textId: string; color: string }> = {
-  1: { textId: 'enum.incident.risk.1', color: 'green' },
-  2: { textId: 'enum.incident.risk.2', color: 'orange' },
-  3: { textId: 'enum.incident.risk.3', color: 'red' },
+  1: { textId: 'enum.incident.risk.1', color: 'success' },
+  2: { textId: 'enum.incident.risk.2', color: 'warning' },
+  3: { textId: 'enum.incident.risk.3', color: 'error' },
 };
 export const RISK_ORDER: readonly RiskLevel[] = [1, 2, 3];
 

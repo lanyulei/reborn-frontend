@@ -301,7 +301,7 @@ const AppDetailView: React.FC<{ id: string }> = ({ id }) => {
                 fingerprint: (v.signKeyFingerprint ?? '').slice(0, 16),
               })}
             >
-              <Tag color="green" style={{ marginInlineStart: 8 }}>
+              <Tag color="success" style={{ marginInlineStart: 8 }}>
                 {t('pages.cicd.supplyChain.signed')}
               </Tag>
             </Tooltip>
@@ -818,7 +818,7 @@ const AppDetailView: React.FC<{ id: string }> = ({ id }) => {
                                         : t('common.empty')}
                                       {env.pendingConfig && (
                                         <Tag
-                                          color="gold"
+                                          color="warning"
                                           style={{ marginInlineEnd: 0 }}
                                         >
                                           {t('pages.cicd.app.pendingConfig')}

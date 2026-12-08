@@ -147,7 +147,7 @@ export const ReleaseDrawer: React.FC<{
                       {
                         key: 'app',
                         label: t('pages.k8s.app.appVersion'),
-                        children: release.appVersion || '-',
+                        children: release.appVersion || t('common.empty'),
                       },
                       {
                         key: 'time',
@@ -157,7 +157,7 @@ export const ReleaseDrawer: React.FC<{
                       {
                         key: 'desc',
                         label: t('pages.k8s.app.description'),
-                        children: release.description || '-',
+                        children: release.description || t('common.empty'),
                       },
                     ]}
                   />
@@ -198,7 +198,8 @@ export const ReleaseDrawer: React.FC<{
                       },
                       {
                         title: t('pages.k8s.column.namespace'),
-                        render: (_, row) => row.ref.namespace || '-',
+                        render: (_, row) =>
+                          row.ref.namespace || t('common.empty'),
                       },
                     ]}
                   />

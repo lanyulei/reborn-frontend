@@ -92,6 +92,7 @@ export const Delegations: React.FC<{
         {t('pages.workflow.delegation.desc')}
       </Typography.Paragraph>
       <ProTable<WorkflowDelegation>
+        columnEmptyText={t('common.empty')}
         className={styles.table}
         rowKey="id"
         size="small"

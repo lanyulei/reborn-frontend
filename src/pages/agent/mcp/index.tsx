@@ -21,6 +21,7 @@ import {
   Tag,
   Tooltip,
   Typography,
+  theme,
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import React, { useEffect, useRef, useState } from 'react';
@@ -70,6 +71,7 @@ const ToolsDrawer: React.FC<{
   onChanged: () => void;
 }> = ({ server, canEdit, onClose, onChanged }) => {
   const t = useT();
+  const { token } = theme.useToken();
   const { message } = App.useApp();
   const id = server?.id;
   const { data, isLoading, refetch } = useQuery({
@@ -101,7 +103,11 @@ const ToolsDrawer: React.FC<{
       render: (_, tool) => (
         <Space vertical size={0}>
           <Typography.Text strong={false}>{tool.name}</Typography.Text>
-          <Typography.Text type="secondary" copyable style={{ fontSize: 12 }}>
+          <Typography.Text
+            type="secondary"
+            copyable
+            style={{ fontSize: token.fontSizeSM }}
+          >
             {tool.toolName}
           </Typography.Text>
         </Space>
@@ -554,6 +560,7 @@ const McpList: React.FC = () => {
           title={t('pages.agent.mcp.intro')}
         />
         <ProTable<McpServer>
+          columnEmptyText={t('common.empty')}
           cardBordered
           headerTitle={
             has('agent.mcp.create') && (

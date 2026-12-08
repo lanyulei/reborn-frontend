@@ -193,7 +193,11 @@ export const RELEASE_STATUS_META: Record<
   ReleaseStatus,
   { textId: string; color: string; status: EnumMeta[PropertyKey]['status'] }
 > = {
-  1: { textId: 'enum.cicd.releaseStatus.1', color: 'gold', status: 'Warning' },
+  1: {
+    textId: 'enum.cicd.releaseStatus.1',
+    color: 'warning',
+    status: 'Warning',
+  },
   2: {
     textId: 'enum.cicd.releaseStatus.2',
     color: 'default',
@@ -237,7 +241,7 @@ export const WEBHOOK_STATE_META: Record<
 > = {
   pending: { textId: 'enum.cicd.webhookState.pending', color: 'default' },
   ok: { textId: 'enum.cicd.webhookState.ok', color: 'success' },
-  manual: { textId: 'enum.cicd.webhookState.manual', color: 'gold' },
+  manual: { textId: 'enum.cicd.webhookState.manual', color: 'warning' },
   failed: { textId: 'enum.cicd.webhookState.failed', color: 'error' },
 };
 

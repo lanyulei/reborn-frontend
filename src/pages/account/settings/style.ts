@@ -35,8 +35,8 @@ const useStyles = createStyles(({ token }) => {
     title: {
       marginBottom: '12px',
       color: token.colorTextHeading,
-      fontWeight: '500',
-      fontSize: '20px',
+      fontWeight: 600,
+      fontSize: token.fontSizeXL,
       lineHeight: '28px',
     },
     // 安全设置列表行：分割线 + 标题（Listy 语义 item 挂类名）
@@ -49,7 +49,7 @@ const useStyles = createStyles(({ token }) => {
       display: 'block',
       marginBottom: '4px',
       color: token.colorTextHeading,
-      fontSize: '14px',
+      fontSize: token.fontSize,
     },
   };
 });

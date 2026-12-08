@@ -97,7 +97,7 @@ const NodeDetail = ({ clusterId, name, tab: initialTab }: NodeDetailProps) => {
       : [],
     taints: Array.isArray(object?.spec?.taints) ? object.spec.taints : [],
   };
-  const text = (value?: string) => value || '-';
+  const text = (value?: string) => value || t('common.empty');
 
   return (
     <DetailShell
@@ -110,6 +110,7 @@ const NodeDetail = ({ clusterId, name, tab: initialTab }: NodeDetailProps) => {
       basicInfo={
         <ProDescriptions
           column={3}
+          emptyText={t('common.empty')}
           style={{ flex: 1, minWidth: 420 }}
           dataSource={{ name }}
           columns={[
@@ -174,7 +175,8 @@ const NodeDetail = ({ clusterId, name, tab: initialTab }: NodeDetailProps) => {
               title: t('common.column.createTime'),
               key: 'createTime',
               render: () =>
-                formatTime(object?.metadata?.creationTimestamp) || '-',
+                formatTime(object?.metadata?.creationTimestamp) ||
+                t('common.empty'),
             },
           ]}
         />

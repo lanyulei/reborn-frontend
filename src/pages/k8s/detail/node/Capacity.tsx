@@ -59,7 +59,7 @@ const useStyles = createStyles(({ token }) => ({
   },
   value: {
     color: token.colorText,
-    fontSize: 14,
+    fontSize: token.fontSize,
     fontWeight: 'normal',
     lineHeight: 1.5,
   },
@@ -67,7 +67,7 @@ const useStyles = createStyles(({ token }) => ({
     marginTop: 2,
     overflow: 'hidden',
     color: token.colorTextTertiary,
-    fontSize: 13,
+    fontSize: token.fontSizeSM,
     lineHeight: 1.5,
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
@@ -99,7 +99,7 @@ const useStyles = createStyles(({ token }) => ({
     display: 'flex',
     justifyContent: 'space-between',
     color: token.colorTextTertiary,
-    fontSize: 13,
+    fontSize: token.fontSizeSM,
     lineHeight: 1.5,
   },
   bar: {
@@ -140,9 +140,9 @@ const toBytes = (value?: string): number | undefined => {
 };
 
 /** 字节数量的易读写法：7.75 GiB / 512 MiB；解析不了时原样展示 */
-const formatBytes = (value?: string): string => {
+const formatBytes = (t: Translate, value?: string): string => {
   const bytes = toBytes(value);
-  if (bytes === undefined) return value || '-';
+  if (bytes === undefined) return value || t('common.empty');
   const trim = (n: number) => String(Number(n.toFixed(2)));
   if (bytes >= BINARY.Ti) return `${trim(bytes / BINARY.Ti)} TiB`;
   if (bytes >= BINARY.Gi) return `${trim(bytes / BINARY.Gi)} GiB`;
@@ -151,7 +151,7 @@ const formatBytes = (value?: string): string => {
 
 /** CPU 数量的易读写法：4 核 / 500m → 0.5 核 */
 const formatCpu = (t: Translate, value?: string): string => {
-  if (!value) return '-';
+  if (!value) return t('common.empty');
   const cores = value.endsWith('m')
     ? Number(value.slice(0, -1)) / 1000
     : Number(value);
@@ -219,17 +219,17 @@ const Capacity = ({ clusterId, name, object }: CapacityProps) => {
     {
       key: 'memory',
       icon: <DatabaseOutlined />,
-      value: formatBytes(allocatable.memory),
+      value: formatBytes(t, allocatable.memory),
       label: t('pages.k8s.detail.node.allocatableMemory', {
-        total: formatBytes(capacity.memory),
+        total: formatBytes(t, capacity.memory),
       }),
     },
     {
       key: 'storage',
       icon: <HddOutlined />,
-      value: formatBytes(allocatable['ephemeral-storage']),
+      value: formatBytes(t, allocatable['ephemeral-storage']),
       label: t('pages.k8s.detail.node.allocatableStorage', {
-        total: formatBytes(capacity['ephemeral-storage']),
+        total: formatBytes(t, capacity['ephemeral-storage']),
       }),
     },
   ];
@@ -257,13 +257,15 @@ const Capacity = ({ clusterId, name, object }: CapacityProps) => {
             <ClusterOutlined />
           </div>
           <div className={styles.content}>
-            <div className={styles.value}>{pods ?? '-'}</div>
+            <div className={styles.value}>{pods ?? t('common.empty')}</div>
             <div className={styles.label}>
               {t('pages.k8s.detail.node.scheduled')}
             </div>
           </div>
           <div className={styles.content}>
-            <div className={styles.value}>{allocatable.pods || '-'}</div>
+            <div className={styles.value}>
+              {allocatable.pods || t('common.empty')}
+            </div>
             <div className={styles.label}>{t('pages.k8s.detail.capacity')}</div>
           </div>
           <div className={styles.usage}>

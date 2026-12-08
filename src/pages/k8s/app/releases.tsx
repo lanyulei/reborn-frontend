@@ -162,6 +162,7 @@ export const Releases: React.FC = () => {
         />
       )}
       <ProTable<HelmRelease>
+        columnEmptyText={t('common.empty')}
         cardBordered
         rowKey={(row) => `${row.namespace}/${row.name}`}
         search={{ labelWidth: 'auto' }}
@@ -170,7 +171,6 @@ export const Releases: React.FC = () => {
         dataSource={rows}
         scroll={{ x: 'max-content' }}
         pagination={{
-          defaultPageSize: 20,
           showSizeChanger: true,
           pageSizeOptions: [20, 50, 100, 200],
         }}

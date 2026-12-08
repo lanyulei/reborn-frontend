@@ -107,7 +107,7 @@ export const PreviewModal: React.FC<{
   return (
     <Modal
       open
-      width={860}
+      width={880}
       title={t('pages.cicd.train.preview.title', { title })}
       footer={null}
       onCancel={onClose}

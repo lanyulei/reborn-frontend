@@ -6,7 +6,8 @@
  */
 import type { ProColumns } from '@ant-design/pro-components';
 import { PageContainer, ProTable } from '@ant-design/pro-components';
-import { history, useQuery } from '@umijs/max';
+import { history, useAccess, useQuery, useSearchParams } from '@umijs/max';
+import { App } from 'antd';
 import dayjs from 'dayjs';
 import type React from 'react';
 import { useId, useRef, useState } from 'react';
@@ -16,6 +17,10 @@ import {
   CMDB_SCHEMA_TARGET_META,
   CMDB_SCHEMA_TARGET_ORDER,
 } from '@/features/cmdb/meta';
+import {
+  OperationLogLink,
+  useOperationLogLinkable,
+} from '@/features/system/OperationLogLink';
 import { listHistory } from '@/services/cmdb/ci';
 import { listSchemaAudit } from '@/services/cmdb/insight';
 import { getModel, listAllModels } from '@/services/cmdb/model';
@@ -25,6 +30,7 @@ import type {
   CmdbSchemaAudit,
   CmdbSchemaTargetType,
 } from '@/services/cmdb/typings';
+import { requestLinkInitialValues } from '@/services/system/operationLog';
 import { useEnumText, useOptions, useT, useValueEnum } from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { timeRangePresets, toTableResult } from '@/utils/table';
@@ -75,6 +81,12 @@ const InstanceAuditTab: React.FC = () => {
   const userNames = useUserNames();
   const sourceText = useSourceText();
   const { names, ensureFields, fieldsOf, fieldsVersion } = useModelMeta();
+  const { message } = App.useApp();
+  const [searchParams] = useSearchParams();
+  // 从操作日志跳过来：地址上带请求 ID 与那次调用的时间，作为搜索表单的初始值
+  const linkInitial = requestLinkInitialValues(searchParams);
+  const { canSystemOperationLog: canOperationLog } = useAccess();
+  const linkable = useOperationLogLinkable();
 
   const columns: ProColumns<CmdbHistory>[] = [
     {
@@ -136,6 +148,33 @@ const InstanceAuditTab: React.FC = () => {
       renderText: (val) => sourceText(val),
     },
     {
+      title: t('pages.system.operationLog.requestId'),
+      dataIndex: 'requestId',
+      hideInTable: true,
+      fieldProps: {
+        placeholder: t('pages.system.operationLog.requestId.placeholder'),
+        maxLength: 64,
+      },
+    },
+    // 界面 / 接口发起的变更：跳到那次调用的操作日志。只给有「操作日志」权限的人加这一列
+    ...(canOperationLog
+      ? [
+          {
+            title: t('pages.system.operationLog.link'),
+            dataIndex: 'requestId',
+            search: false,
+            width: 90,
+            // 只有人工（界面 / 接口）变更对得上操作日志：采集同步写的变更，请求 ID 是同步任务的标识
+            render: (_: unknown, r: CmdbHistory) =>
+              (!r.source || r.source === 'manual') && linkable(r.requestId) ? (
+                <OperationLogLink requestId={r.requestId} />
+              ) : (
+                t('common.dash')
+              ),
+          },
+        ]
+      : []),
+    {
       title: t('pages.cmdb.detail.history.column.diff'),
       dataIndex: 'diff',
       search: false,
@@ -143,6 +182,7 @@ const InstanceAuditTab: React.FC = () => {
         <HistoryDiff
           key={fieldsVersion}
           summary
+          gap={5}
           action={r.action}
           diff={r.diff}
           fields={fieldsOf(r.modelCode)}
@@ -155,6 +195,7 @@ const InstanceAuditTab: React.FC = () => {
       cardBordered
       rowKey="id"
       search={{ labelWidth: 'auto' }}
+      form={{ initialValues: linkInitial }}
       columns={columns}
       expandable={{
         rowExpandable: (r) => !isRelationAction(r.action),
@@ -169,7 +210,14 @@ const InstanceAuditTab: React.FC = () => {
       }}
       request={async (params) => {
         const range = params.timeRange as [string, string] | undefined;
+        const requestId = (params.requestId as string | undefined)?.trim();
+        // 变更历史按请求 ID 查必须圈定时间（服务端没有这一列的索引，会拒绝不带时间的查询）
+        if (requestId && !(range?.[0] && range[1])) {
+          message.warning(t('pages.system.operationLog.requestId.needRange'));
+          return { data: [], total: 0, success: true };
+        }
         const result = await listHistory({
+          requestId: requestId || undefined,
           page: params.current,
           pageSize: params.pageSize,
           modelCode: params.modelCode || undefined,
@@ -195,6 +243,10 @@ const SchemaAuditTab: React.FC = () => {
   const actionEnum = useValueEnum(CMDB_SCHEMA_ACTION_META);
   const targetText = useEnumText(CMDB_SCHEMA_TARGET_META);
   const userNames = useUserNames();
+  const [searchParams] = useSearchParams();
+  const linkInitial = requestLinkInitialValues(searchParams);
+  const { canSystemOperationLog: canOperationLog } = useAccess();
+  const linkable = useOperationLogLinkable();
   const targetOptions = useOptions(
     CMDB_SCHEMA_TARGET_META,
     CMDB_SCHEMA_TARGET_ORDER,
@@ -264,6 +316,32 @@ const SchemaAuditTab: React.FC = () => {
       renderText: (val) => userNames[val ?? ''] || val,
     },
     {
+      title: t('pages.system.operationLog.requestId'),
+      dataIndex: 'requestId',
+      hideInTable: true,
+      fieldProps: {
+        placeholder: t('pages.system.operationLog.requestId.placeholder'),
+        maxLength: 64,
+      },
+    },
+    // 界面 / 接口发起的变更：跳到那次调用的操作日志。只给有「操作日志」权限的人加这一列
+    ...(canOperationLog
+      ? [
+          {
+            title: t('pages.system.operationLog.link'),
+            dataIndex: 'requestId',
+            search: false,
+            width: 90,
+            render: (_: unknown, r: { requestId?: string }) =>
+              linkable(r.requestId) ? (
+                <OperationLogLink requestId={r.requestId} />
+              ) : (
+                t('common.dash')
+              ),
+          },
+        ]
+      : []),
+    {
       title: t('pages.cmdb.detail.history.column.diff'),
       dataIndex: 'diff',
       search: false,
@@ -284,6 +362,7 @@ const SchemaAuditTab: React.FC = () => {
       cardBordered
       rowKey="id"
       search={{ labelWidth: 'auto' }}
+      form={{ initialValues: linkInitial }}
       columns={columns}
       expandable={{
         expandedRowRender: (r) => (
@@ -296,6 +375,8 @@ const SchemaAuditTab: React.FC = () => {
       request={async (params) => {
         const range = params.timeRange as [string, string] | undefined;
         const result = await listSchemaAudit({
+          requestId:
+            (params.requestId as string | undefined)?.trim() || undefined,
           page: params.current,
           pageSize: params.pageSize,
           targetType: (params.targetType as CmdbSchemaTargetType) || undefined,
@@ -315,7 +396,11 @@ const SchemaAuditTab: React.FC = () => {
 
 const AuditPage: React.FC = () => {
   const t = useT();
-  const [tab, setTab] = useState('instances');
+  const [searchParams] = useSearchParams();
+  // 地址带 tab=schema 时直接落在「模型变更」（从操作日志跳过来看模型 / 字段的变更）
+  const [tab, setTab] = useState(
+    searchParams.get('tab') === 'schema' ? 'schema' : 'instances',
+  );
   return (
     <PageContainer
       title={false}

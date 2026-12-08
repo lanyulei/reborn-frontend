@@ -99,7 +99,7 @@ const ResourceOverview = ({
                     item.active ? styles.resourceCountActive : '',
                   ].join(' ')}
                 >
-                  {item.value ?? '-'}
+                  {item.value ?? t('common.empty')}
                 </div>
                 <div className={styles.resourceLabel}>{item.label}</div>
               </div>

@@ -3,36 +3,25 @@
  * 五个接口各自加载、各自展示加载中 / 无数据 / 失败（可重试）——一块失败不影响其余几块。
  * 时间范围按事件的首次触发时间取数，至多 90 天（起点含、终点不含）；概览是当前状态，不随时间范围变化。
  */
-import { ReloadOutlined } from '@ant-design/icons';
-import { useAccess, useQuery } from '@umijs/max';
-import {
-  Alert,
-  Button,
-  Card,
-  Col,
-  DatePicker,
-  Empty,
-  Row,
-  Segmented,
-  Spin,
-  Table,
-  theme,
-} from 'antd';
+import { useAccess } from '@umijs/max';
+import { Col, DatePicker, Empty, Row, Segmented, Table, theme } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import type React from 'react';
 import { useMemo, useState } from 'react';
 import { RouteTabsPage } from '@/components/RouteTabs';
+import {
+  StatBlock,
+  type StatBlockState,
+  useStatBlock,
+} from '@/components/Stats/StatBlock';
+import { StatTile } from '@/components/Stats/StatTile';
+import { useStatsStyles } from '@/components/Stats/styles';
+import { TrendChart, type TrendSeries } from '@/components/Stats/TrendChart';
 import { NOTIFY_SEVERITY_META } from '@/constants';
 import { formatDuration } from '@/features/monitor/format';
 import { GroupTreeSelect } from '@/features/monitor/GroupTreeSelect';
 import { useRuleGroups } from '@/features/monitor/hooks';
 import { SEVERITY_ORDER } from '@/features/monitor/meta';
-import { StatTile } from '@/features/monitor/stats/StatTile';
-import { useStatsStyles } from '@/features/monitor/stats/styles';
-import {
-  TrendChart,
-  type TrendSeries,
-} from '@/features/monitor/stats/TrendChart';
 import { SeverityBar, SeverityTag } from '@/features/monitor/tags';
 import { getMonitorErrorMessage } from '@/services/monitor/request';
 import {
@@ -48,7 +37,7 @@ import type {
   MonitorSeverity,
 } from '@/services/monitor/typings';
 import { useT } from '@/utils/i18n';
-import { PAGE_QUERY_OPTIONS } from '@/utils/query';
+import { useStatRange, useUrlParams } from '@/utils/urlState';
 import { INSIGHT_TABS } from '../components/groups';
 import { useSeriesColors } from '../components/SeriesChart';
 import { localTimezone } from '../components/TimeWindowsEditor';
@@ -62,75 +51,31 @@ type Preset = (typeof PRESETS)[number] | 'custom';
 const DAY_MS = 86_400_000;
 const TOP_LIMIT = 10;
 
-/**
- * 一块统计的加载状态：换参数时保留上一份数据（只转圈），失败时给出文案供重试。
- * 展示的始终是最近一次取数的结果（数据或失败文案），换参数 / 重试期间先留着、新结果回来再换，
- * 所以失败也作为结果返回，而不是抛给 react-query。name 区分各块（有的块参数相同）。
- */
+/** 一块统计的取数状态（见 @/components/Stats/StatBlock）；deps 是这块数据依赖的全部参数 */
 const useBlock = <T,>(
   name: string,
   load: () => Promise<T>,
   deps: readonly unknown[],
-) => {
-  const {
-    data: settled,
-    isFetching: loading,
-    refetch,
-  } = useQuery({
-    ...PAGE_QUERY_OPTIONS,
-    queryKey: ['monitor', 'stats', name, ...deps],
-    placeholderData: (previous) => previous,
-    queryFn: async (): Promise<{ data?: T; error?: string }> => {
-      try {
-        return { data: await load() };
-      } catch (e) {
-        return { error: getMonitorErrorMessage(e) };
-      }
-    },
-  });
-  return { ...settled, loading, reload: () => void refetch() };
-};
+) =>
+  useStatBlock(
+    ['monitor', 'stats', name, ...deps],
+    load,
+    getMonitorErrorMessage,
+  );
 
-/** 一块统计的外框：标题 + 右上角的切换 / 说明，正文按加载状态切换 */
-const Block = <T,>({
-  title,
-  extra,
-  state,
-  children,
-}: {
+/** 一块统计的外框：失败提示带上这一块的名称 */
+const Block = <T,>(props: {
   title: string;
   extra?: React.ReactNode;
-  state: { data?: T; error?: string; loading: boolean; reload: () => void };
+  state: StatBlockState<T>;
   children: (data: T) => React.ReactNode;
 }) => {
   const t = useT();
   return (
-    <Card variant="outlined" title={title} extra={extra} className="h-full">
-      {state.error !== undefined ? (
-        <Alert
-          type="error"
-          showIcon
-          title={t('pages.monitor.stats.loadFailed', { name: title })}
-          description={state.error}
-          action={
-            <Button
-              size="small"
-              icon={<ReloadOutlined />}
-              loading={state.loading}
-              onClick={state.reload}
-            >
-              {t('pages.monitor.retry')}
-            </Button>
-          }
-        />
-      ) : state.data === undefined ? (
-        <div className="py-12 text-center">
-          <Spin />
-        </div>
-      ) : (
-        <Spin spinning={state.loading}>{children(state.data)}</Spin>
-      )}
-    </Card>
+    <StatBlock
+      {...props}
+      failedTitle={t('pages.monitor.stats.loadFailed', { name: props.title })}
+    />
   );
 };
 
@@ -146,9 +91,14 @@ const AlertStats: React.FC = () => {
   const { groups } = useRuleGroups();
   const timezone = useMemo(localTimezone, []);
 
-  const [preset, setPreset] = useState<Preset>(7);
-  const [custom, setCustom] = useState<[Dayjs, Dayjs]>();
-  const [groupId, setGroupId] = useState<string>();
+  // 时间范围与分组在地址栏（range / from / to / group）：刷新不丢，链接可分享
+  const { preset, custom, setPreset, setCustom } = useStatRange(
+    PRESETS,
+    7,
+    MAX_DAYS,
+  );
+  const [params, patch] = useUrlParams();
+  const groupId = params.get('group') ?? undefined;
   const [trendBy, setTrendBy] = useState<'severity' | 'group'>('severity');
   const [efficiencyBy, setEfficiencyBy] = useState<'group' | 'severity'>(
     'group',
@@ -275,8 +225,7 @@ const AlertStats: React.FC = () => {
           ]}
           onChange={(next) => {
             // 切到自定义时从当前生效的范围开始改
-            if (next === 'custom') setCustom([start, end.subtract(1, 'day')]);
-            setPreset(next);
+            setPreset(next, [start, end.subtract(1, 'day')]);
           }}
         />
         {preset === 'custom' && (
@@ -302,7 +251,7 @@ const AlertStats: React.FC = () => {
           value={groupId}
           style={{ width: 260 }}
           placeholder={t('pages.monitor.stats.group.placeholder')}
-          onChange={(value) => setGroupId((value as string) || undefined)}
+          onChange={(value) => patch({ group: (value as string) || undefined })}
         />
         <span className={styles.hint}>
           {t('pages.monitor.stats.range.hint', { max: MAX_DAYS })}

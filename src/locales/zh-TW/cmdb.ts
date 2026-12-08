@@ -359,7 +359,6 @@ export default {
   'pages.cmdb.search.empty': '沒有符合的資源',
   'pages.cmdb.search.column.matched': '命中欄位',
 
-  'menu.cmdb.audit': '變更稽核',
   'permission.cmdb.sync.webhook': '管理回呼權杖',
   'enum.cmdb.provider.tencent': '騰訊雲',
   'enum.cmdb.provider.aws': 'AWS',
@@ -531,8 +530,6 @@ export default {
   'pages.cmdb.audit.column.targetType': '物件類型',
   'pages.cmdb.audit.column.target': '變更物件',
   // 營運統計
-  'pages.cmdb.stats.days': '統計範圍',
-  'pages.cmdb.stats.unavailable': '統計介面不可用（舊版後端或無權限）',
   'pages.cmdb.stats.partial':
     '統計介面不可用（舊版後端或無權限），目前僅展示由模型目錄彙總的基礎統計。',
   'pages.cmdb.stats.modelCount': '模型數',

@@ -176,7 +176,7 @@ const PodTable = ({
       dataIndex: 'ip',
       width: 140,
       ellipsis: true,
-      renderText: (_, record) => record.ip || '-',
+      renderText: (_, record) => record.ip || t('common.empty'),
     },
     {
       title: t('common.column.status'),
@@ -204,7 +204,7 @@ const PodTable = ({
       title: t('pages.k8s.metrics.series.ready'),
       dataIndex: 'ready',
       width: 88,
-      renderText: (_, record) => record.ready || '-',
+      renderText: (_, record) => record.ready || t('common.empty'),
     },
     {
       title: t('pages.k8s.detail.restarts'),
@@ -216,20 +216,21 @@ const PodTable = ({
       dataIndex: 'nodeIP',
       width: 140,
       ellipsis: true,
-      renderText: (_, record) => record.nodeIP || '-',
+      renderText: (_, record) => record.nodeIP || t('common.empty'),
     },
     {
       title: t('pages.k8s.detail.pod.nodeName'),
       dataIndex: 'nodeName',
       width: 180,
       ellipsis: true,
-      renderText: (_, record) => record.nodeName || '-',
+      renderText: (_, record) => record.nodeName || t('common.empty'),
     },
     {
       title: t('common.column.createTime'),
       dataIndex: 'createTime',
       width: 180,
-      renderText: (_, record) => formatTime(record.createTime) || '-',
+      renderText: (_, record) =>
+        formatTime(record.createTime) || t('common.empty'),
     },
     ...(canLog || canExec
       ? [
@@ -293,6 +294,7 @@ const PodTable = ({
         search={false}
         loading={loading}
         columns={columns}
+        columnEmptyText={t('common.empty')}
         scroll={{ x: 'max-content' }}
         dataSource={filteredPods}
         pagination={{

@@ -157,6 +157,7 @@ const DeadLetterList: React.FC = () => {
 
   return (
     <ProTable<NotifyDeadLetter>
+      columnEmptyText={t('common.empty')}
       cardBordered
       rowKey="id"
       actionRef={actionRef}

@@ -63,19 +63,21 @@ const JobRunRecords = ({ object }: { object?: K8sObject }) => {
           title: t('pages.k8s.detail.event.message'),
           dataIndex: 'message',
           ellipsis: true,
-          render: (_, record) => record.message || '-',
+          render: (_, record) => record.message || t('common.empty'),
         },
         {
           title: t('pages.k8s.session.startTime'),
           dataIndex: 'start_time',
           width: 210,
-          render: (_, record) => formatTime(record.start_time) || '-',
+          render: (_, record) =>
+            formatTime(record.start_time) || t('common.empty'),
         },
         {
           title: t('pages.k8s.session.endTime'),
           dataIndex: 'completion_time',
           width: 210,
-          render: (_, record) => formatTime(record.completion_time) || '-',
+          render: (_, record) =>
+            formatTime(record.completion_time) || t('common.empty'),
         },
       ]}
     />

@@ -328,7 +328,7 @@ export const NodeHost: React.FC<{ clusterId: string; ip?: string }> = ({
           { title: t('pages.k8s.host.env'), dataIndex: 'env' },
           {
             title: t('pages.k8s.host.owner'),
-            render: (_, r) => r.ownerName || r.owner || '-',
+            render: (_, r) => r.ownerName || r.owner || t('common.empty'),
           },
         ]}
       />

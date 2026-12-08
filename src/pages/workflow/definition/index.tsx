@@ -185,6 +185,7 @@ const DefinitionList: React.FC = () => {
     <>
       <PageContainer title={false}>
         <ProTable<WorkflowDefinition>
+          columnEmptyText={t('common.empty')}
           cardBordered
           headerTitle={
             has('workflow.definition.create') && (
@@ -218,7 +219,7 @@ const DefinitionList: React.FC = () => {
       <ModalForm<DefinitionFormValues>
         key="create-definition"
         title={t('pages.workflow.definition.create.title')}
-        width={576}
+        width={560}
         grid
         rowProps={{ gutter: 16 }}
         open={createOpen}

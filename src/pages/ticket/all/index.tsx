@@ -148,6 +148,7 @@ const AllTickets: React.FC = () => {
   return (
     <PageContainer title={false}>
       <ProTable<Ticket>
+        columnEmptyText={t('common.empty')}
         cardBordered
         rowKey="id"
         actionRef={actionRef}

@@ -213,7 +213,7 @@ const PersistentVolumeClaimExpandDrawer = ({
               </Form.Item>
               <div className={styles.helpText}>
                 {t('pages.k8s.forms.edit.pvc.expand.help', {
-                  capacity: currentRequest || '-',
+                  capacity: currentRequest || t('common.empty'),
                 })}
               </div>
             </Form>

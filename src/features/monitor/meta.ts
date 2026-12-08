@@ -104,8 +104,8 @@ export const HANDLE_STATE_META: Record<
   MonitorHandleState,
   { textId: string; color?: string }
 > = {
-  1: { textId: 'enum.monitor.handleState.1', color: 'red' },
-  2: { textId: 'enum.monitor.handleState.2', color: 'blue' },
+  1: { textId: 'enum.monitor.handleState.1', color: 'error' },
+  2: { textId: 'enum.monitor.handleState.2', color: 'processing' },
   3: { textId: 'enum.monitor.handleState.3' },
   4: { textId: 'enum.monitor.handleState.4' },
 };
@@ -150,14 +150,17 @@ export const EVAL_STEP_META: Record<
   EvalPointStep,
   { textId: string; color?: string }
 > = {
-  pending: { textId: 'enum.monitor.evalStep.pending', color: 'gold' },
-  fired: { textId: 'enum.monitor.evalStep.fired', color: 'red' },
-  firing: { textId: 'enum.monitor.evalStep.firing', color: 'red' },
+  pending: { textId: 'enum.monitor.evalStep.pending', color: 'warning' },
+  fired: { textId: 'enum.monitor.evalStep.fired', color: 'error' },
+  firing: { textId: 'enum.monitor.evalStep.firing', color: 'error' },
   muted_event: { textId: 'enum.monitor.evalStep.muted_event' },
   muted_notify: { textId: 'enum.monitor.evalStep.muted_notify' },
   inhibited: { textId: 'enum.monitor.evalStep.inhibited' },
-  recovering: { textId: 'enum.monitor.evalStep.recovering', color: 'blue' },
-  resolved: { textId: 'enum.monitor.evalStep.resolved', color: 'green' },
+  recovering: {
+    textId: 'enum.monitor.evalStep.recovering',
+    color: 'processing',
+  },
+  resolved: { textId: 'enum.monitor.evalStep.resolved', color: 'success' },
   dropped: { textId: 'enum.monitor.evalStep.dropped' },
   out_of_scope: { textId: 'enum.monitor.evalStep.out_of_scope' },
   inhibited_rule: { textId: 'enum.monitor.evalStep.inhibited_rule' },
@@ -210,9 +213,9 @@ export const IMPORT_STATUS_META: Record<
   ImportItemStatus,
   { textId: string; color?: string }
 > = {
-  new: { textId: 'enum.monitor.importStatus.new', color: 'green' },
-  conflict: { textId: 'enum.monitor.importStatus.conflict', color: 'gold' },
-  invalid: { textId: 'enum.monitor.importStatus.invalid', color: 'red' },
+  new: { textId: 'enum.monitor.importStatus.new', color: 'success' },
+  conflict: { textId: 'enum.monitor.importStatus.conflict', color: 'warning' },
+  invalid: { textId: 'enum.monitor.importStatus.invalid', color: 'error' },
   skipped: { textId: 'enum.monitor.importStatus.skipped' },
 };
 
@@ -234,10 +237,10 @@ export const IMPORT_RESULT_META: Record<
   ImportResultAction,
   { textId: string; color?: string }
 > = {
-  created: { textId: 'enum.monitor.importResult.created', color: 'green' },
-  updated: { textId: 'enum.monitor.importResult.updated', color: 'blue' },
+  created: { textId: 'enum.monitor.importResult.created', color: 'success' },
+  updated: { textId: 'enum.monitor.importResult.updated', color: 'processing' },
   skipped: { textId: 'enum.monitor.importResult.skipped' },
-  failed: { textId: 'enum.monitor.importResult.failed', color: 'red' },
+  failed: { textId: 'enum.monitor.importResult.failed', color: 'error' },
 };
 
 /** 标签名规则（Prometheus 标签名） */

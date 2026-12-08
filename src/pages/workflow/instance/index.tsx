@@ -133,6 +133,7 @@ const InstanceMonitor: React.FC = () => {
     <>
       <PageContainer title={false}>
         <ProTable<WorkflowInstance>
+          columnEmptyText={t('common.empty')}
           cardBordered
           headerTitle={
             has('workflow.instance.handover') && (

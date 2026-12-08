@@ -136,6 +136,7 @@ export const Webhooks: React.FC = () => {
   return (
     <>
       <ProTable<WorkflowWebhook>
+        columnEmptyText={t('common.empty')}
         cardBordered
         headerTitle={
           editable && (

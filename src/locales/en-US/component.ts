@@ -1,7 +1,4 @@
 export default {
-  'component.tagSelect.expand': 'Expand',
-  'component.tagSelect.collapse': 'Collapse',
-  'component.tagSelect.all': 'All',
   'component.deptSelect.disabled': '{name} (disabled)',
   'component.userDeptTags.primary': 'Primary department',
   // 字段类型（全站统一的名称）
@@ -520,4 +517,6 @@ export default {
   'component.terminal.end.shutdown': 'service restarting',
   'component.terminal.end.error': 'error',
   'component.terminal.end.workspaceGone': 'workspace is gone',
+  'component.stats.loadFailed': 'Failed to load',
+  'component.stats.days': 'Last {n} days',
 };

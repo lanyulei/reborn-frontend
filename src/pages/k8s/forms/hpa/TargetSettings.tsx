@@ -108,7 +108,7 @@ const TargetPicker = ({
         </div>
         <div className={styles.pickerDescription}>
           {hasTarget
-            ? `${targetKind || '-'} · ${apiVersion || '-'}`
+            ? `${targetKind || t('common.empty')} · ${apiVersion || t('common.empty')}`
             : t('pages.k8s.forms.hpa.target.pick.description')}
         </div>
       </div>

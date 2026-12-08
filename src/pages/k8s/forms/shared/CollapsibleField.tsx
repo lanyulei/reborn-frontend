@@ -29,7 +29,7 @@ const useStyles = createStyles(({ token }) => ({
     display: 'block',
     color: token.colorText,
     fontSize: token.fontSizeSM,
-    fontWeight: 600,
+    fontWeight: 500,
     lineHeight: token.lineHeight,
   },
   description: {

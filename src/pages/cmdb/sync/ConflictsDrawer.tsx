@@ -96,6 +96,7 @@ export const ConflictsDrawer: React.FC<{
             />
           )}
           <ProTable<SyncConflict>
+            columnEmptyText={t('common.empty')}
             className={styles.drawerTable}
             actionRef={tableRef}
             rowKey={(r) => `${r.modelCode}/${r.externalId}`}

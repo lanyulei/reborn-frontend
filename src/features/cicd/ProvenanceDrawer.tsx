@@ -211,12 +211,12 @@ export const ProvenanceDrawer: React.FC<{
             <Descriptions.Item label={t('pages.cicd.run.column.ref')}>
               <span className={styles.code}>{source?.ref || empty}</span>{' '}
               {source?.protected === true && (
-                <Tag color="green">
+                <Tag color="success">
                   {t('pages.cicd.supplyChain.source.protected')}
                 </Tag>
               )}
               {source?.protected === false && (
-                <Tag color="orange">
+                <Tag color="warning">
                   {t('pages.cicd.supplyChain.source.unprotected')}
                 </Tag>
               )}
@@ -288,7 +288,9 @@ export const ProvenanceDrawer: React.FC<{
                 span={2}
               >
                 <CodeText value={signature.digest} copyable />{' '}
-                <Tag color={signature.verifiedDigestMatch ? 'green' : 'red'}>
+                <Tag
+                  color={signature.verifiedDigestMatch ? 'success' : 'error'}
+                >
                   {t(
                     signature.verifiedDigestMatch
                       ? 'pages.cicd.supplyChain.sign.match'

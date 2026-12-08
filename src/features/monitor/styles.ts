@@ -189,7 +189,7 @@ export const useMonitorStyles = createStyles(({ token, css }) => ({
     border: none;
     background: none;
     color: ${token.colorPrimary};
-    font-size: 12px;
+    font-size: ${token.fontSizeSM}px;
     line-height: 1;
     cursor: pointer;
     transition: color 0.3s;

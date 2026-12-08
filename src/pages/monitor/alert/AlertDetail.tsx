@@ -239,9 +239,7 @@ export const AlertDetailView: React.FC<{
     <div>
       <Flex gap={8} align="center" wrap style={{ minWidth: 0 }}>
         <SeverityTag severity={alert.severity} />
-        <Typography.Text strong ellipsis>
-          {alert.ruleName}
-        </Typography.Text>
+        <Typography.Text ellipsis>{alert.ruleName}</Typography.Text>
         <Badge status={STATUS_BADGE[status]} text={statusText(status)} />
         {alert.muted && (
           <Tag>

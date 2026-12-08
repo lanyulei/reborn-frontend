@@ -94,6 +94,7 @@ export const HistoryPanel: React.FC<{
       {/* 与用户管理页的表格保持一致：默认密度 + 工具栏（刷新 / 密度 / 列设置）；
           历史列无可筛选项，不渲染查询表单 */}
       <ProTable<CmdbHistory>
+        columnEmptyText={t('common.empty')}
         cardBordered
         key={version}
         rowKey="id"

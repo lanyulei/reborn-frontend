@@ -25,7 +25,7 @@ const useStyles = createStyles(
       gridTemplateColumns: `repeat(var(--segmented-tabs-count), minmax(0, 1fr))`,
       gap: 2,
       // padding: 2,
-      border: `1px solid #f0f0f0`,
+      border: `1px solid ${token.colorBorderSecondary}`,
       borderRadius: 6,
       background: token.colorFillQuaternary,
 
@@ -58,7 +58,7 @@ const useStyles = createStyles(
 
       '@media (max-width: 576px)': {
         borderRadius: token.borderRadiusSM,
-        fontSize: 12,
+        fontSize: token.fontSizeSM,
       },
     },
     activeTab: {

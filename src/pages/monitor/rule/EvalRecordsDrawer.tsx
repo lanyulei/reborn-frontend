@@ -353,7 +353,6 @@ export const EvalRecordsDrawer: React.FC<{
               (record.queries ?? []).length > 0 ||
               (record.points ?? []).length > 0,
           }}
-          pagination={{ defaultPageSize: 20 }}
           request={async (params) =>
             toTableResult(
               await listRuleEvalRecords(rule.id, {

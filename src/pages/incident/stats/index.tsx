@@ -3,36 +3,20 @@
  * 候选与归并、分布（业务 / 根因 / 来源 / 规则）。与告警统计同一框架：时间范围 7 / 30 / 90 天或自定义（至多 90 天），
  * 各接口各自加载、各自展示加载中 / 失败（可重试），一块失败不影响其余几块；概览是当前状态，不随时间范围变化。
  */
-import { ReloadOutlined } from '@ant-design/icons';
 import { PageContainer } from '@ant-design/pro-components';
-import { useQuery } from '@umijs/max';
-import {
-  Alert,
-  Button,
-  Card,
-  Col,
-  DatePicker,
-  Row,
-  Segmented,
-  Select,
-  Spin,
-  Table,
-  theme,
-} from 'antd';
+import { Col, DatePicker, Row, Segmented, Select, Table, theme } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import type React from 'react';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { type BarItem, BarList } from '@/components/Charts';
+import { StatBlock, useStatBlock } from '@/components/Stats/StatBlock';
+import { StatTile } from '@/components/Stats/StatTile';
+import { useStatsStyles } from '@/components/Stats/styles';
+import { TrendChart, type TrendSeries } from '@/components/Stats/TrendChart';
 import { useIncidentOptions } from '@/features/incident/hooks';
 import { SEVERITY_META, SEVERITY_ORDER } from '@/features/incident/meta';
 import { useIncidentStyles } from '@/features/incident/styles';
 import { formatSeconds, SeverityTag } from '@/features/incident/tags';
-import { StatTile } from '@/features/monitor/stats/StatTile';
-import { useStatsStyles } from '@/features/monitor/stats/styles';
-import {
-  TrendChart,
-  type TrendSeries,
-} from '@/features/monitor/stats/TrendChart';
 import zhCN from '@/locales/zh-CN';
 import { getIncidentErrorMessage } from '@/services/incident/request';
 import {
@@ -51,99 +35,30 @@ import type {
   TrendPoint,
 } from '@/services/incident/typings';
 import { useT } from '@/utils/i18n';
-import { PAGE_QUERY_OPTIONS } from '@/utils/query';
+import { useEnumParam, useStatRange, useUrlParams } from '@/utils/urlState';
 
 /** 词条是否存在：useT 缺键时返回键名本身，不能用 `||` 回退 */
 const hasText = (id: string) => id in zhCN;
+
+/** 一块统计的取数状态（见 @/components/Stats/StatBlock）；params 是这块数据依赖的全部参数 */
+const useBlock = <T,>(
+  name: string,
+  load: () => Promise<T>,
+  params: readonly unknown[],
+) =>
+  useStatBlock(
+    ['incident', 'stats', name, ...params],
+    load,
+    getIncidentErrorMessage,
+  );
+const Block = StatBlock;
 
 /** 时间范围上限（天） */
 const MAX_DAYS = 90;
 const PRESETS = [7, 30, 90] as const;
 type Preset = (typeof PRESETS)[number] | 'custom';
 type Bucket = 'day' | 'week';
-
-/**
- * 一块统计的加载状态：换参数时保留上一份数据（只转圈），失败时给出文案供重试。
- * name 区分各块（各取各的，互不合并）；params 是这块数据依赖的全部参数，任一变化即重新取数。
- */
-const useBlock = <T,>(
-  name: string,
-  load: () => Promise<T>,
-  params: readonly unknown[],
-) => {
-  // 结果与失败文案都放在查询结果里：换参数 / 重试期间沿用上一次的（数据或错误），只转圈
-  const {
-    data: state,
-    isFetching,
-    refetch,
-  } = useQuery({
-    ...PAGE_QUERY_OPTIONS,
-    queryKey: ['incident', 'stats', name, ...params],
-    queryFn: async (): Promise<{ data?: T; error?: string }> => {
-      try {
-        return { data: await load() };
-      } catch (e) {
-        return { error: getIncidentErrorMessage(e) };
-      }
-    },
-    placeholderData: (previous) => previous,
-  });
-  return {
-    data: state?.data,
-    error: state?.error,
-    loading: isFetching,
-    reload: () => void refetch(),
-  };
-};
-
-/** 一块统计的外框：标题 + 右上角的说明，正文按加载状态切换 */
-const Block = <T,>({
-  title,
-  extra,
-  state,
-  bare,
-  children,
-}: {
-  title?: string;
-  extra?: React.ReactNode;
-  state: { data?: T; error?: string; loading: boolean; reload: () => void };
-  /** 不套卡片（概览的指标卡本身带边框，直接铺在页面上） */
-  bare?: boolean;
-  children: (data: T) => React.ReactNode;
-}) => {
-  const t = useT();
-  const body =
-    state.error !== undefined ? (
-      <Alert
-        type="error"
-        showIcon
-        title={t('pages.incident.stats.failed')}
-        description={state.error}
-        action={
-          <Button
-            size="small"
-            icon={<ReloadOutlined />}
-            loading={state.loading}
-            onClick={state.reload}
-          >
-            {t('pages.incident.retry')}
-          </Button>
-        }
-      />
-    ) : state.data === undefined ? (
-      <div className="py-12 text-center">
-        <Spin />
-      </div>
-    ) : (
-      <Spin spinning={state.loading}>{children(state.data)}</Spin>
-    );
-  if (bare) return <>{body}</>;
-  return (
-    <Card variant="outlined" title={title} extra={extra} className="h-full">
-      {body}
-    </Card>
-  );
-};
+const BUCKETS: readonly Bucket[] = ['day', 'week'];
 
 /** 比率：一位小数，整数时省掉「.0」（6.1% / 72%） */
 const percent = (v?: number) =>
@@ -182,10 +97,15 @@ const IncidentStats: React.FC = () => {
   const { styles: own } = useIncidentStyles();
   const { options } = useIncidentOptions(['businesses']);
 
-  const [preset, setPreset] = useState<Preset>(30);
-  const [custom, setCustom] = useState<[Dayjs, Dayjs]>();
-  const [bucket, setBucket] = useState<Bucket>('day');
-  const [businessId, setBusinessId] = useState<string>();
+  // 时间范围与筛选都在地址栏（range / from / to / business / bucket）：刷新不丢，链接可分享
+  const { preset, custom, setPreset, setCustom } = useStatRange(
+    PRESETS,
+    30,
+    MAX_DAYS,
+  );
+  const [bucket, setBucket] = useEnumParam<Bucket>('bucket', BUCKETS, 'day');
+  const [params, patch] = useUrlParams();
+  const businessId = params.get('business') ?? undefined;
 
   // 按自然日取整，首尾两天都含；「近 N 天」含今天
   const [start, end] = useMemo<[Dayjs, Dayjs]>(() => {
@@ -203,12 +123,16 @@ const IncidentStats: React.FC = () => {
   const overview = useBlock('overview', () => getOverview(businessId), [
     businessId,
   ]);
-  const trend = useBlock('trend', () => getTrend({ ...range, bucket }), [
-    startTime,
-    endTime,
-    businessId,
-    bucket,
-  ]);
+  // 趋势按浏览器所在时区的自然日 / 周分桶，与上面按本地自然日取的时间范围同一口径
+  const timezone = useMemo(
+    () => Intl.DateTimeFormat().resolvedOptions().timeZone,
+    [],
+  );
+  const trend = useBlock(
+    'trend',
+    () => getTrend({ ...range, bucket, timezone }),
+    [startTime, endTime, businessId, bucket, timezone],
+  );
   const efficiency = useBlock('efficiency', () => getEfficiency(range), [
     startTime,
     endTime,
@@ -231,7 +155,8 @@ const IncidentStats: React.FC = () => {
   };
 
   const toTrend = (points: TrendPoint[] = []) => {
-    const days = points.map((p) => dayjs(p.bucket).format('YYYY-MM-DD'));
+    // bucket 是所选时区里桶起点的墙上时间：直接取日期部分，不再按浏览器时区换算
+    const days = points.map((p) => (p.bucket ?? '').slice(0, 10));
     const series: TrendSeries[] = SEVERITY_ORDER.map((severity) => {
       const counts = points.map(
         (p) => p.bySeverity?.find((s) => s.severity === severity)?.count ?? 0,
@@ -282,8 +207,7 @@ const IncidentStats: React.FC = () => {
           ]}
           onChange={(next) => {
             // 切到自定义时从当前生效的范围开始改
-            if (next === 'custom') setCustom([start, end]);
-            setPreset(next);
+            setPreset(next, [start, end]);
           }}
         />
         {preset === 'custom' && (
@@ -310,7 +234,7 @@ const IncidentStats: React.FC = () => {
           placeholder={t('pages.incident.stats.allBusinesses')}
           style={{ width: 220 }}
           value={businessId}
-          onChange={setBusinessId}
+          onChange={(value) => patch({ business: value })}
           options={(options.businesses ?? []).map((b) => ({
             value: b.id,
             label: b.name || b.id,

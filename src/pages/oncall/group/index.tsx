@@ -149,6 +149,7 @@ const OncallGroupList: React.FC = () => {
     <>
       <PageContainer title={false}>
         <ProTable<OncallGroup>
+          columnEmptyText={t('common.empty')}
           cardBordered
           headerTitle={
             has('oncall.group.create') && (

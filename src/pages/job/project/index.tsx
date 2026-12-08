@@ -491,6 +491,7 @@ const ProjectList: React.FC = () => {
         actionRef={actionRef}
         search={{ labelWidth: 'auto' }}
         columns={columns}
+        columnEmptyText={t('common.empty')}
         scroll={{ x: 'max-content' }}
         request={async (params) => {
           const result = await listJobProjects({

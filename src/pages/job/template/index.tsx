@@ -327,6 +327,7 @@ const TemplateList: React.FC = () => {
           initialValues: { keyword: searchParams.get('keyword') ?? undefined },
         }}
         columns={columns}
+        columnEmptyText={t('common.empty')}
         scroll={{ x: 'max-content' }}
         request={async (params) => {
           const result = await listJobTemplates({

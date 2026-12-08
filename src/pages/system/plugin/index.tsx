@@ -366,6 +366,7 @@ const PluginList: React.FC = () => {
           />
         )}
         <ProTable<PluginBundle>
+          columnEmptyText={t('common.empty')}
           cardBordered
           headerTitle={
             canRegister && (

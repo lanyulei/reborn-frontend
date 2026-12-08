@@ -199,7 +199,7 @@ const BusinessList: React.FC = () => {
               ? 'pages.incident.business.edit'
               : 'pages.incident.business.create',
           )}
-          width={600}
+          width={640}
           open
           onOpenChange={(open) => {
             if (!open) setFormRow(undefined);

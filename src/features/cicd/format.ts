@@ -1,6 +1,6 @@
 /** 持续交付域的展示格式化：时长、相对时间、提交号。 */
 import dayjs from 'dayjs';
-import type { Translate } from '@/utils/i18n';
+import { type Translate, t } from '@/utils/i18n';
 
 export { formatTime } from '@/utils/format';
 
@@ -54,4 +54,4 @@ export const num = (value?: string | number): number => Number(value ?? 0);
 
 /** 百分比文本（一位小数） */
 export const percent = (part: number, total: number): string =>
-  total > 0 ? `${((part / total) * 100).toFixed(1)}%` : '—';
+  total > 0 ? `${((part / total) * 100).toFixed(1)}%` : t('common.empty');

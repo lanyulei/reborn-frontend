@@ -55,7 +55,7 @@ export const workloadStatus = (
   kind: WorkloadKind,
   object?: K8sObject,
 ): { label: string; type: StatusType } => {
-  if (!object) return { label: '-', type: 'default' };
+  if (!object) return { label: t('common.empty'), type: 'default' };
   if (object.metadata?.deletionTimestamp) {
     return { label: t('pages.k8s.detail.deleting'), type: 'warning' };
   }
@@ -149,7 +149,7 @@ const envValue = (env: AnyRecord): string => {
     return t('pages.k8s.detail.workload.env.resource', {
       resource: String(resource.resource),
     });
-  return '-';
+  return t('common.empty');
 };
 
 const volumeInfo = (
@@ -295,7 +295,8 @@ export const matchWorkloadPod = (
   return podName === workloadName || podName.startsWith(`${workloadName}-`);
 };
 
-export const podStatusLabel = (status?: string) => statusLabel(status) || '-';
+export const podStatusLabel = (status?: string) =>
+  statusLabel(status) || t('common.empty');
 
 const STATE_TYPES: Record<string, StatusType> = {
   ok: 'success',

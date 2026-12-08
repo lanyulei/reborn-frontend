@@ -71,7 +71,7 @@ const RowTable = ({
             reason={cell.reason}
           />
         ) : (
-          '-'
+          t('common.empty')
         );
       },
     },
@@ -82,7 +82,7 @@ const RowTable = ({
       render: (_: unknown, row: ListRow) => {
         const value = row.cells?.[cell.key];
         return value === undefined || value === null || value === ''
-          ? '-'
+          ? t('common.empty')
           : String(value);
       },
     })),
@@ -91,13 +91,13 @@ const RowTable = ({
       dataIndex: 'namespace',
       width: 200,
       ellipsis: true,
-      renderText: (_, row) => row.namespace || '-',
+      renderText: (_, row) => row.namespace || t('common.empty'),
     },
     {
       title: t('common.column.createTime'),
       dataIndex: 'createTime',
       width: 180,
-      renderText: (_, row) => formatTime(row.createTime) || '-',
+      renderText: (_, row) => formatTime(row.createTime) || t('common.empty'),
     },
   ];
 
@@ -133,6 +133,7 @@ const RowTable = ({
         search={false}
         loading={loading}
         columns={columns}
+        columnEmptyText={t('common.empty')}
         dataSource={filtered}
         pagination={{ defaultPageSize: 10, showSizeChanger: true }}
         headerTitle={

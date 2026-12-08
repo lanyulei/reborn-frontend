@@ -40,7 +40,6 @@ const useStyles = createStyles(({ token }) => ({
       padding: `0 ${token.paddingSM}px`,
       background: token.colorText,
       color: token.colorBgContainer,
-      fontWeight: 600,
     },
   },
   imageSuffix: {

@@ -19,17 +19,17 @@ import {
 } from 'antd';
 import type React from 'react';
 import { DailyBars } from '@/components/Charts/DailyBars';
+import { StatTile } from '@/components/Stats/StatTile';
+import { useStatsStyles } from '@/components/Stats/styles';
 import { formatDuration } from '@/features/cicd/format';
 import { useProjectOptions } from '@/features/cicd/hooks';
 import { ENV_CLASS_META, ENV_CLASS_ORDER } from '@/features/cicd/meta';
-import { StatTile } from '@/features/monitor/stats/StatTile';
-import { useStatsStyles } from '@/features/monitor/stats/styles';
 import { listCicdApplications } from '@/services/cicd/application';
 import { getCicdDora } from '@/services/cicd/dora';
 import { getCicdErrorMessage, getErrorReason } from '@/services/cicd/request';
 import type { EnvClass } from '@/services/cicd/typings';
 import type { CicdDoraApp, DoraTier } from '@/services/cicd/typingsP3Pipeline';
-import { useOptions, useT } from '@/utils/i18n';
+import { t, useOptions, useT } from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS, useLastDefined } from '@/utils/query';
 import { LeadTimeLine } from './LeadTimeLine';
 
@@ -42,7 +42,7 @@ const TIER_COLOR: Record<Exclude<DoraTier, ''>, string> = {
 };
 
 const rate = (v?: number): string =>
-  v === undefined ? '—' : `${(v * 100).toFixed(1)}%`;
+  v === undefined ? t('common.empty') : `${(v * 100).toFixed(1)}%`;
 
 export const Dora: React.FC = () => {
   const t = useT();
@@ -98,7 +98,7 @@ export const Dora: React.FC = () => {
   const summary = data?.summary;
   const previous = data?.previous;
   const duration = (s?: number) =>
-    s === undefined ? '—' : formatDuration(s, t);
+    s === undefined ? t('common.empty') : formatDuration(s, t);
 
   const tier = (value?: DoraTier) =>
     value ? (
@@ -149,7 +149,7 @@ export const Dora: React.FC = () => {
           onChange={(v) => patch({ days: String(v) })}
           options={DAYS.map((d) => ({
             value: d,
-            label: t('pages.cicd.stats.days', { n: d }),
+            label: t('component.stats.days', { n: d }),
           }))}
         />
         <Select

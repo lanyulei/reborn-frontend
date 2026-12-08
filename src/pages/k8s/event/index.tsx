@@ -81,7 +81,7 @@ const Events: React.FC = () => {
       {
         title: t('pages.k8s.column.namespace'),
         dataIndex: 'namespace',
-        render: (_, r) => r.namespace || '-',
+        render: (_, r) => r.namespace || t('common.empty'),
       },
       {
         title: t('pages.k8s.event.kind'),
@@ -148,6 +148,7 @@ const Events: React.FC = () => {
 
   return (
     <ProTable<ClusterEvent>
+      columnEmptyText={t('common.empty')}
       cardBordered
       rowKey="id"
       search={{ labelWidth: 'auto' }}

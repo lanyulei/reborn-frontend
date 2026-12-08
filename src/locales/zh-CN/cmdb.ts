@@ -359,7 +359,6 @@ export default {
   'pages.cmdb.search.empty': '没有匹配的资源',
   'pages.cmdb.search.column.matched': '命中字段',
 
-  'menu.cmdb.audit': '变更审计',
   'permission.cmdb.sync.webhook': '管理回调令牌',
   'enum.cmdb.provider.tencent': '腾讯云',
   'enum.cmdb.provider.aws': 'AWS',
@@ -531,8 +530,6 @@ export default {
   'pages.cmdb.audit.column.targetType': '对象类型',
   'pages.cmdb.audit.column.target': '变更对象',
   // 运营统计
-  'pages.cmdb.stats.days': '统计范围',
-  'pages.cmdb.stats.unavailable': '统计接口不可用（旧版本后端或无权限）',
   'pages.cmdb.stats.partial':
     '统计接口不可用（旧版本后端或无权限），当前仅展示由模型目录汇总的基础统计。',
   'pages.cmdb.stats.modelCount': '模型数',

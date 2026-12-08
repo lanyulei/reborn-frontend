@@ -6,7 +6,7 @@ const useStyles = createStyles(({ token }) => ({
   title: {
     marginBottom: 8,
     color: token.colorTextSecondary,
-    fontSize: 12,
+    fontSize: token.fontSizeSM,
     fontWeight: 600,
     lineHeight: 1.67,
   },

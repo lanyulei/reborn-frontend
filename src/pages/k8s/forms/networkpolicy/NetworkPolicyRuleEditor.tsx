@@ -60,7 +60,7 @@ const useStyles = createStyles(({ token }) => ({
     overflow: 'hidden',
     color: token.colorText,
     fontSize: token.fontSize,
-    fontWeight: 600,
+    fontWeight: 500,
     lineHeight: token.lineHeight,
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',

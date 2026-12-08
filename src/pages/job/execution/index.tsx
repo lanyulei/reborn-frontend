@@ -343,6 +343,7 @@ const ExecutionList: React.FC = () => {
         search={{ labelWidth: 'auto' }}
         form={{ initialValues }}
         columns={columns}
+        columnEmptyText={t('common.empty')}
         scroll={{ x: 'max-content' }}
         // 有未结束的执行且页面可见时自动刷新
         polling={hasActive && visible ? REFRESH_MS : undefined}

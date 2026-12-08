@@ -190,6 +190,7 @@ export const RelationPanel: React.FC<{
   return (
     <>
       <ProTable<CmdbRelatedCI>
+        columnEmptyText={t('common.empty')}
         rowKey="relationId"
         actionRef={actionRef}
         search={false}

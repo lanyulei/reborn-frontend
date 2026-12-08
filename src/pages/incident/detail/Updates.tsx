@@ -75,7 +75,7 @@ const PublishModal: React.FC<{
   return (
     <ModalForm<{ kind: UpdateKind; content: string }>
       title={t('pages.incident.update.publish')}
-      width={600}
+      width={640}
       open
       formRef={formRef}
       onOpenChange={(open) => {

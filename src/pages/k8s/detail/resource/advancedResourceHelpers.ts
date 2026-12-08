@@ -112,7 +112,7 @@ const getMetricName = (metric?: Record<string, unknown>) => {
     getStringValue(resource?.name) ||
     getStringValue(metricRecord?.name) ||
     getStringValue(metric?.type) ||
-    '-'
+    t('common.empty')
   );
 };
 
@@ -127,14 +127,14 @@ const buildHpaRelationItems = (
     .map((item) => getRecordValue(item))
     .map((item, index) => ({
       key: `metric-${index + 1}`,
-      value: `${getStringValue(item?.type) || '-'} / ${getMetricName(item)}`,
+      value: `${getStringValue(item?.type) || t('common.empty')} / ${getMetricName(item)}`,
     }));
 
   return [
     {
       key: t('pages.k8s.detail.basic.scaleTarget'),
       path: getObjectRefDetailPath(target, namespace),
-      value: formatObjectRef(target) || '-',
+      value: formatObjectRef(target) || t('common.empty'),
     },
     ...metrics,
   ];
@@ -176,11 +176,13 @@ const buildPersistentVolumeRelationItems = (
     {
       key: t('pages.k8s.detail.basic.claimRef'),
       path: getObjectRefDetailPath(claimRef),
-      value: formatObjectRef(claimRef) || '-',
+      value: formatObjectRef(claimRef) || t('common.empty'),
     },
     {
       key: t('pages.k8s.detail.basic.nodeAffinity'),
-      value: nodeAffinity ? JSON.stringify(nodeAffinity, null, 2) : '-',
+      value: nodeAffinity
+        ? JSON.stringify(nodeAffinity, null, 2)
+        : t('common.empty'),
     },
   ];
 };
@@ -194,7 +196,10 @@ const buildNetworkPolicyBasicInfo = (
   const podSelector = getRecordValue(spec?.podSelector);
 
   return {
-    namespace: getStringValue(metadata?.namespace) || fallbackNamespace || '-',
+    namespace:
+      getStringValue(metadata?.namespace) ||
+      fallbackNamespace ||
+      t('common.empty'),
     pod_selector: getRecordValue(podSelector?.matchLabels) as
       | Record<string, string>
       | undefined,
@@ -233,7 +238,7 @@ const formatPolicyPeer = (peer?: Record<string, unknown>) => {
       ? `pod(${formatSelector(podSelector) || t('pages.k8s.detail.netpol.any')})`
       : undefined,
     ipBlock
-      ? `ipBlock(${getStringValue(ipBlock.cidr) || '-'}${
+      ? `ipBlock(${getStringValue(ipBlock.cidr) || t('common.empty')}${
           getArrayValue(ipBlock.except).length
             ? ` except ${getArrayValue(ipBlock.except).join(',')}`
             : ''

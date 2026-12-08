@@ -41,7 +41,7 @@ const useStyles = createStyles(({ token }) => ({
     gap: token.marginXS,
     color: token.colorText,
     fontSize: token.fontSizeSM,
-    fontWeight: 600,
+    fontWeight: 500,
     lineHeight: token.lineHeight,
   },
   securityHelpIcon: {

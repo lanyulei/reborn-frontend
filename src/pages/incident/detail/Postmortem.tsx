@@ -714,7 +714,9 @@ export const PostmortemPanel: React.FC<{
               </Typography.Title>
               {SECTIONS.filter((k) => v.doc?.[k]).map((k) => (
                 <div key={k}>
-                  <strong>{t(`pages.incident.postmortem.section.${k}`)}</strong>
+                  <div className={styles.fieldLabel}>
+                    {t(`pages.incident.postmortem.section.${k}`)}
+                  </div>
                   <div className={styles.pre}>{v.doc?.[k]}</div>
                 </div>
               ))}

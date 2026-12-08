@@ -236,7 +236,6 @@ export default {
   'pages.knowledge.admin.rebuildQueued': '已排队 {count} 篇文档',
   'pages.knowledge.admin.refresh': '刷新',
   'pages.knowledge.admin.stats': '统计',
-  'pages.knowledge.admin.days': '近 {days} 天',
   'pages.knowledge.admin.statsHint':
     '空间 / 文档 / 分块为全量计数，检索与反馈为所选时间范围内的数据',
   'pages.knowledge.admin.gapsCount': '共 {n} 项',

@@ -98,6 +98,7 @@ export const RunsDrawer: React.FC<{
     >
       {source && (
         <ProTable<SyncRun>
+          columnEmptyText={t('common.empty')}
           className={styles.drawerTable}
           rowKey="id"
           search={false}

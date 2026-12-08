@@ -335,6 +335,7 @@ const SilenceList: React.FC = () => {
   return (
     <>
       <ProTable<NotifySilence>
+        columnEmptyText={t('common.empty')}
         cardBordered
         headerTitle={
           has('notify.silence.create') && (

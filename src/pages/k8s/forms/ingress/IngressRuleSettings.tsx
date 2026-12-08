@@ -73,7 +73,7 @@ const useStyles = createStyles(({ token }) => ({
     overflow: 'hidden',
     color: token.colorText,
     fontSize: token.fontSize,
-    fontWeight: 600,
+    fontWeight: 500,
     lineHeight: token.lineHeight,
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
@@ -182,7 +182,7 @@ const useStyles = createStyles(({ token }) => ({
   rewriteTitle: {
     color: token.colorText,
     fontSize: token.fontSizeSM,
-    fontWeight: 600,
+    fontWeight: 500,
     lineHeight: token.lineHeight,
   },
   rewriteDescription: {
@@ -211,7 +211,7 @@ const useStyles = createStyles(({ token }) => ({
   helpIcon: {
     color: token.colorTextTertiary,
     cursor: 'help',
-    fontSize: 12,
+    fontSize: token.fontSizeSM,
   },
   rewriteTextArea: {
     width: 'min(456px, 100%)',
@@ -442,13 +442,13 @@ const IngressRuleSettings = ({
               const paths = (rule.paths || []).filter(isValidIngressPath);
               const separator = t('pages.k8s.forms.ingress.summary.separator');
               const pathSummary = paths
-                .map((path) => path.path || '-')
+                .map((path) => path.path || t('common.empty'))
                 .join(separator);
               const serviceSummary = paths
                 .map((path) =>
                   path.backend
                     ? t('pages.k8s.forms.ingress.customBackend')
-                    : `${path.serviceName || '-'}:${path.servicePort || '-'}`,
+                    : `${path.serviceName || t('common.empty')}:${path.servicePort || t('common.empty')}`,
                 )
                 .join(separator);
 
@@ -490,12 +490,12 @@ const IngressRuleSettings = ({
                   <div className={styles.summary}>
                     <span className={styles.summaryItem}>
                       {t('pages.k8s.forms.ingress.summary.paths', {
-                        paths: pathSummary || '-',
+                        paths: pathSummary || t('common.empty'),
                       })}
                     </span>
                     <span className={styles.summaryItem}>
                       {t('pages.k8s.forms.ingress.summary.services', {
-                        services: serviceSummary || '-',
+                        services: serviceSummary || t('common.empty'),
                       })}
                     </span>
                     <span className={styles.summaryItem}>

@@ -619,6 +619,7 @@ const FollowupsDrawer: React.FC<{
         title={t('pages.agent.followup.intro')}
       />
       <ProTable<AgentFollowup>
+        columnEmptyText={t('common.empty')}
         rowKey="id"
         size="small"
         actionRef={actionRef}
@@ -773,6 +774,7 @@ const RunList: React.FC = () => {
           title={t('pages.agent.run.intro')}
         />
         <ProTable<AgentRun>
+          columnEmptyText={t('common.empty')}
           cardBordered
           rowKey="id"
           headerTitle={

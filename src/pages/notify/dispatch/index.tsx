@@ -111,6 +111,7 @@ const DispatchList: React.FC = () => {
 
   return (
     <ProTable<NotifyDispatch>
+      columnEmptyText={t('common.empty')}
       cardBordered
       rowKey="id"
       actionRef={actionRef}

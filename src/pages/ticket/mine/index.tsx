@@ -203,6 +203,7 @@ const MyTickets: React.FC = () => {
       onTabChange={(key) => setView(key as View)}
     >
       <ProTable<Row>
+        columnEmptyText={t('common.empty')}
         // 切换视图时重置筛选与分页
         key={view}
         cardBordered

@@ -1,4 +1,5 @@
 import { statusLabel } from '@/features/k8s/statusText';
+import { t } from '@/utils/i18n';
 import { getRecordValue, getStringValue } from '../../forms/shared/manifest';
 
 const getArrayValue = (value: unknown) =>
@@ -9,7 +10,7 @@ const getNumberValue = (value: unknown) =>
 
 const formatValue = (value: unknown) => {
   if (value === undefined || value === null || value === '') {
-    return '-';
+    return t('common.empty');
   }
   if (typeof value === 'boolean') {
     return value ? 'true' : 'false';
@@ -17,7 +18,8 @@ const formatValue = (value: unknown) => {
   return String(value);
 };
 
-const getJobStatusLabel = (status?: string) => statusLabel(status) || '-';
+const getJobStatusLabel = (status?: string) =>
+  statusLabel(status) || t('common.empty');
 
 const getJobStatusType = (
   status?: string,

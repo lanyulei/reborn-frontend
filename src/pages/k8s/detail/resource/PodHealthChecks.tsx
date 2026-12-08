@@ -77,7 +77,7 @@ const useStyles = createStyles(({ token }) => ({
   },
   title: {
     color: token.colorText,
-    fontSize: 14,
+    fontSize: token.fontSize,
     fontWeight: 500,
     lineHeight: 1.5,
   },
@@ -85,7 +85,7 @@ const useStyles = createStyles(({ token }) => ({
     marginTop: 2,
     overflow: 'hidden',
     color: token.colorTextTertiary,
-    fontSize: 13,
+    fontSize: token.fontSizeSM,
     lineHeight: 1.5,
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
@@ -109,18 +109,18 @@ const useStyles = createStyles(({ token }) => ({
     border: `1px dashed ${token.colorBorderSecondary}`,
     borderRadius: token.borderRadius,
     color: token.colorTextTertiary,
-    fontSize: 13,
+    fontSize: token.fontSizeSM,
     lineHeight: 1.5,
   },
   paramValue: {
     color: token.colorText,
-    fontSize: 13,
+    fontSize: token.fontSize,
     fontWeight: 'normal',
     lineHeight: 1.5,
   },
   paramLabel: {
     color: token.colorTextTertiary,
-    fontSize: 12,
+    fontSize: token.fontSizeSM,
     lineHeight: 1.5,
     whiteSpace: 'nowrap',
   },
@@ -159,7 +159,7 @@ const useStyles = createStyles(({ token }) => ({
     backgroundColor: token.colorBgContainer,
     color: token.colorText,
     fontFamily: token.fontFamilyCode,
-    fontSize: 13,
+    fontSize: token.fontSize,
     lineHeight: 1.6,
     whiteSpace: 'pre-wrap',
     wordBreak: 'break-all',
@@ -185,9 +185,12 @@ const PROBES: { type: string; description: string; icon: ReactNode }[] = [
   },
 ];
 
-const seconds = (value?: number) => (value === undefined ? '-' : `${value}s`);
+const seconds = (t: Translate, value?: number) =>
+  value === undefined ? t('common.empty') : `${value}s`;
 const times = (t: Translate, value?: number) =>
-  value === undefined ? '-' : t('pages.k8s.detail.probe.times', { value });
+  value === undefined
+    ? t('common.empty')
+    : t('pages.k8s.detail.probe.times', { value });
 
 type PodHealthChecksProps = {
   pod?: ClusterNodePodItem;
@@ -235,15 +238,15 @@ const PodHealthChecks = ({ pod }: PodHealthChecksProps) => {
             {[
               [
                 t('pages.k8s.detail.probe.initialDelay'),
-                seconds(probe.initial_delay_seconds ?? 0),
+                seconds(t, probe.initial_delay_seconds ?? 0),
               ],
               [
                 t('pages.k8s.detail.probe.timeout'),
-                seconds(probe.timeout_seconds ?? 1),
+                seconds(t, probe.timeout_seconds ?? 1),
               ],
               [
                 t('pages.k8s.detail.probe.period'),
-                seconds(probe.period_seconds ?? 10),
+                seconds(t, probe.period_seconds ?? 10),
               ],
               [
                 t('pages.k8s.form.probe.success'),
@@ -276,7 +279,7 @@ const PodHealthChecks = ({ pod }: PodHealthChecksProps) => {
             <span className={styles.containerTitle}>
               <ClusterOutlined />
               {t('pages.k8s.detail.containerName', {
-                name: container.name || '-',
+                name: container.name || t('common.empty'),
               })}
             </span>
           </SubTitle>

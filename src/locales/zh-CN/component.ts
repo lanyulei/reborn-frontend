@@ -1,7 +1,4 @@
 export default {
-  'component.tagSelect.expand': '展开',
-  'component.tagSelect.collapse': '收起',
-  'component.tagSelect.all': '全部',
   'component.deptSelect.disabled': '{name}（已停用）',
   'component.userDeptTags.primary': '主部门',
   // 字段类型（全站统一的名称）
@@ -485,4 +482,6 @@ export default {
   'component.terminal.end.shutdown': '服务重启',
   'component.terminal.end.error': '出错',
   'component.terminal.end.workspaceGone': '工作区已清理',
+  'component.stats.loadFailed': '加载失败',
+  'component.stats.days': '近 {n} 天',
 };

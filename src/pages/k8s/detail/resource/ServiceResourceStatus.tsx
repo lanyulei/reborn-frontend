@@ -41,7 +41,7 @@ const useStyles = createStyles(({ token }) => ({
   },
   arrow: {
     color: token.colorTextTertiary,
-    fontSize: 13,
+    fontSize: token.fontSizeSM,
     whiteSpace: 'nowrap',
   },
   item: {
@@ -93,7 +93,7 @@ const useStyles = createStyles(({ token }) => ({
   value: {
     overflow: 'hidden',
     color: token.colorText,
-    fontSize: 14,
+    fontSize: token.fontSize,
     fontWeight: 'normal',
     lineHeight: 1.5,
     textOverflow: 'ellipsis',
@@ -102,7 +102,7 @@ const useStyles = createStyles(({ token }) => ({
   label: {
     marginTop: 3,
     color: token.colorTextTertiary,
-    fontSize: 13,
+    fontSize: token.fontSizeSM,
     lineHeight: 1.5,
   },
 }));
@@ -131,7 +131,7 @@ const ServiceResourceStatus = ({ pods, ports }: ServiceResourceStatusProps) => {
                   </span>
                   <div className={styles.content}>
                     <div className={styles.value}>
-                      {port.target_port || '-'}
+                      {port.target_port || t('common.empty')}
                     </div>
                     <div className={styles.label}>
                       {t('pages.k8s.detail.containerPorts')}
@@ -144,7 +144,9 @@ const ServiceResourceStatus = ({ pods, ports }: ServiceResourceStatusProps) => {
                     <ApiOutlined />
                   </span>
                   <div className={styles.content}>
-                    <div className={styles.value}>{port.port || '-'}</div>
+                    <div className={styles.value}>
+                      {port.port || t('common.empty')}
+                    </div>
                     <div className={styles.label}>
                       {t('pages.k8s.detail.service.port')}
                     </div>

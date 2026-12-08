@@ -227,13 +227,19 @@ export async function getTicketStats(days: number): Promise<TicketStats> {
     params: { days, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone },
     silent: true,
   }).catch(() =>
-    authRequest<Raw>(`${BASE}/stats`, { method: 'GET', params: { days } }),
+    // 失败由统计页自己展示（带重试），不再弹全局提示
+    authRequest<Raw>(`${BASE}/stats`, {
+      method: 'GET',
+      params: { days },
+      silent: true,
+    }),
   );
   const num = (v: unknown) => Number(v ?? 0) || 0;
   const counts = (items?: RawCount[]) =>
     (items ?? []).map((c) => ({ key: c.key ?? '', count: num(c.count) }));
   return {
     total: num(raw.total),
+    processing: num(raw.processing),
     byStatus: counts(raw.byStatus),
     byPriority: counts(raw.byPriority),
     byTemplate: counts(raw.byTemplate),

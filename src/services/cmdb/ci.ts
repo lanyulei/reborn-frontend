@@ -350,6 +350,8 @@ export interface ListHistoryParams {
   /** RFC3339 */
   from?: string;
   to?: string;
+  /** 按请求 ID 精确匹配（= 操作日志的日志 ID）；必须同时给 from 与 to */
+  requestId?: string;
 }
 
 /** ListHistory 全局变更审计（受数据范围约束） */

@@ -796,7 +796,6 @@ export default {
     '發布會建立一次「發布流水線」的執行：先部署（更新映像 / 套用清單 / Helm），再觀察工作負載就緒；全部以你的身分經容器平台執行，叢集開啟了變更審批時會轉為變更單。',
 
   // 統計
-  'pages.cicd.stats.days': '近 {n} 天',
   'pages.cicd.stats.allProjects': '全部專案',
   'pages.cicd.stats.allPipelines': '全部流水線',
   'pages.cicd.stats.timezone': '按天統計（{tz}）',

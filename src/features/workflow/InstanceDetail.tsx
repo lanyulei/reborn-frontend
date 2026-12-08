@@ -653,9 +653,7 @@ export const InstanceDetail: React.FC<{
                       <Flex vertical gap={8}>
                         {pendingTasks.map((task) => (
                           <Flex key={task.id} gap={8} align="center" wrap>
-                            <Typography.Text strong>
-                              {task.nodeName}
-                            </Typography.Text>
+                            <Typography.Text>{task.nodeName}</Typography.Text>
                             {(task.assignees ?? [])
                               .filter(
                                 (a) =>
@@ -720,7 +718,7 @@ export const InstanceDetail: React.FC<{
                             gap={2}
                           >
                             <Flex gap={8} align="center" wrap>
-                              <Typography.Text strong>
+                              <Typography.Text>
                                 {nodeNames.get(wait.nodeId) ?? wait.nodeId}
                               </Typography.Text>
                               {wait.status === 4 ? (

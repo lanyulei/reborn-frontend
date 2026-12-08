@@ -280,7 +280,6 @@ export default {
   'pages.agent.insight.tools.hint':
     '失敗多、失敗後立即重試多的工具，多半是說明寫得不清楚，優先改寫。',
   'pages.agent.insight.days': '統計視窗',
-  'pages.agent.insight.days.unit': '天',
   'pages.agent.insight.tools.title': '工具呼叫',
   'pages.agent.insight.turns.title': '輪次',
   'pages.agent.insight.models.title': '模型用量',

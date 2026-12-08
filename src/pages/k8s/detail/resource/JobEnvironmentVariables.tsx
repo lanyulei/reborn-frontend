@@ -52,7 +52,7 @@ const useStyles = createStyles(({ token }) => ({
     minWidth: 0,
     gap: token.marginSM,
     color: token.colorText,
-    fontSize: 14,
+    fontSize: token.fontSize,
     // fontWeight: 500,
   },
   icon: {

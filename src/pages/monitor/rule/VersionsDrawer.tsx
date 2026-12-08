@@ -43,7 +43,7 @@ const useStyles = createStyles(({ token, css }) => ({
     th {
       padding: 8px 12px;
       color: ${token.colorTextTertiary};
-      font-weight: 500;
+      font-weight: normal;
       text-align: start;
       border-bottom: 1px solid ${token.colorSplit};
     }
@@ -57,8 +57,7 @@ const useStyles = createStyles(({ token, css }) => ({
   `,
   field: css`
     width: 150px;
-    color: ${token.colorText};
-    font-weight: 500;
+    color: ${token.colorTextSecondary};
   `,
   code: css`
     font-family: ${token.fontFamilyCode};

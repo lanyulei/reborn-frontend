@@ -488,6 +488,7 @@ const RouteList: React.FC = () => {
   return (
     <>
       <ProTable<NotifyRoute>
+        columnEmptyText={t('common.empty')}
         cardBordered
         headerTitle={
           has('notify.route.create') && (

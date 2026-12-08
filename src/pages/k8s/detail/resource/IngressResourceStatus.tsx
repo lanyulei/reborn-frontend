@@ -54,7 +54,7 @@ const useStyles = createStyles(({ token }) => ({
   value: {
     overflow: 'hidden',
     color: token.colorText,
-    fontSize: 14,
+    fontSize: token.fontSize,
     fontWeight: 'normal',
     lineHeight: 1.5,
     textOverflow: 'ellipsis',
@@ -63,7 +63,7 @@ const useStyles = createStyles(({ token }) => ({
   label: {
     marginTop: 3,
     color: token.colorTextTertiary,
-    fontSize: 13,
+    fontSize: token.fontSizeSM,
     lineHeight: 1.5,
   },
   access: {
@@ -72,7 +72,7 @@ const useStyles = createStyles(({ token }) => ({
     flex: '0 0 auto',
     gap: token.marginSM,
     color: token.colorTextTertiary,
-    fontSize: 13,
+    fontSize: token.fontSizeSM,
   },
   accessHelp: {
     color: token.colorTextQuaternary,
@@ -130,7 +130,7 @@ const IngressResourceStatus = ({ rules }: IngressResourceStatusProps) => {
                       </div>
                       <div className={styles.label}>
                         {t('pages.k8s.detail.ingress.protocol', {
-                          protocol: rule.protocol || '-',
+                          protocol: rule.protocol || t('common.empty'),
                         })}
                       </div>
                     </div>

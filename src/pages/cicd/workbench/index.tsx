@@ -233,7 +233,7 @@ const Workbench: React.FC = () => {
                             </span>
                           </span>
                           {pendingConfig && (
-                            <Tag color="gold" style={{ marginInlineEnd: 0 }}>
+                            <Tag color="warning" style={{ marginInlineEnd: 0 }}>
                               {t('pages.cicd.app.pendingConfig')}
                             </Tag>
                           )}
@@ -258,7 +258,7 @@ const Workbench: React.FC = () => {
               variant="outlined"
               title={
                 <Space size={6}>
-                  <StarFilled style={{ color: '#faad14' }} />
+                  <StarFilled className={styles.favorite} />
                   {t('pages.cicd.workbench.favorites')}
                 </Space>
               }

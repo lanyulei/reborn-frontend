@@ -219,7 +219,7 @@ const useStyles = createStyles(({ token }) => ({
     gap: token.marginSM,
   },
   mountCard: {
-    border: `1px solid #f0f0f0`,
+    border: `1px solid ${token.colorBorderSecondary}`,
     borderRadius: token.borderRadiusSM,
     padding: `${token.padding}px`,
     backgroundColor: token.colorBgContainer,
@@ -248,7 +248,7 @@ const useStyles = createStyles(({ token }) => ({
     width: 36,
     height: 36,
     flex: '0 0 auto',
-    color: '#3a4b63',
+    color: token.colorTextSecondary,
     fontSize: 24,
   },
   mountContent: {
@@ -271,7 +271,7 @@ const useStyles = createStyles(({ token }) => ({
     columnGap: token.marginXL,
     rowGap: token.marginXS,
     padding: `${token.paddingSM}px ${token.padding}px`,
-    border: `1px solid #f0f0f0`,
+    border: `1px solid ${token.colorBorderSecondary}`,
     borderRadius: token.borderRadiusSM,
     backgroundColor: token.colorFillQuaternary,
 
@@ -290,7 +290,7 @@ const useStyles = createStyles(({ token }) => ({
   },
   mountRowIcon: {
     flex: '0 0 auto',
-    color: '#3a4b63',
+    color: token.colorTextSecondary,
   },
   mountPath: {
     minWidth: 0,
@@ -439,14 +439,14 @@ const ContainerStatusManagement = ({
           <CloudServerOutlined />
         </span>
         <div className={styles.itemText}>
-          <Tooltip title={container.name || '-'}>
+          <Tooltip title={container.name || t('common.empty')}>
             <Typography.Text className={styles.label} ellipsis>
-              {container.name || '-'}
+              {container.name || t('common.empty')}
             </Typography.Text>
           </Tooltip>
-          <Tooltip title={container.image || '-'}>
+          <Tooltip title={container.image || t('common.empty')}>
             <Typography.Text className={styles.description} ellipsis>
-              {container.image || '-'}
+              {container.image || t('common.empty')}
             </Typography.Text>
           </Tooltip>
         </div>
@@ -533,11 +533,13 @@ const ContainerStatusManagement = ({
                   }`}
                 >
                   <Typography.Text className={styles.portCell} ellipsis>
-                    {port.name || '-'}
+                    {port.name || t('common.empty')}
                   </Typography.Text>
-                  <div className={styles.portCell}>{port.protocol || '-'}</div>
                   <div className={styles.portCell}>
-                    {port.containerPort || '-'}
+                    {port.protocol || t('common.empty')}
+                  </div>
+                  <div className={styles.portCell}>
+                    {port.containerPort || t('common.empty')}
                   </div>
                 </div>
               ))}
@@ -559,8 +561,8 @@ const ContainerStatusManagement = ({
           <div className={styles.mountList}>
             {container.mounts.map((mount) => {
               const sourceLabel = getVolumeSourceLabel(t, mount.volumeType);
-              const sourceValue = mount.volumeSource || '-';
-              const mountPath = mount.mountPath || '-';
+              const sourceValue = mount.volumeSource || t('common.empty');
+              const mountPath = mount.mountPath || t('common.empty');
 
               return (
                 <div
@@ -573,12 +575,12 @@ const ContainerStatusManagement = ({
                         {getVolumeIcon(mount.volumeType)}
                       </span>
                       <div className={styles.mountContent}>
-                        <Tooltip title={mount.name || '-'}>
+                        <Tooltip title={mount.name || t('common.empty')}>
                           <Typography.Text
                             className={styles.mountTitle}
                             ellipsis
                           >
-                            {mount.name || '-'}
+                            {mount.name || t('common.empty')}
                           </Typography.Text>
                         </Tooltip>
                         <div className={styles.mountDescription}>
@@ -603,11 +605,11 @@ const ContainerStatusManagement = ({
                     <div className={styles.mountRow}>
                       <CloudServerOutlined className={styles.mountRowIcon} />
                       <Tooltip
-                        title={container.name || '-'}
+                        title={container.name || t('common.empty')}
                         placement="topLeft"
                       >
                         <Typography.Text className={styles.mountPath} ellipsis>
-                          {container.name || '-'}
+                          {container.name || t('common.empty')}
                         </Typography.Text>
                       </Tooltip>
                     </div>
@@ -676,7 +678,7 @@ const ContainerStatusManagement = ({
                 <div className={styles.panelHeader}>
                   <CaretDownOutlined />
                   {t('pages.k8s.detail.container.current', {
-                    name: activeContainer.name || '-',
+                    name: activeContainer.name || t('common.empty'),
                   })}
                 </div>
                 <SegmentedTabs

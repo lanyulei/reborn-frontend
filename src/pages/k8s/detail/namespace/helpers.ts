@@ -120,7 +120,7 @@ export const getNamespaceStatusLabel = (status?: string) => {
   if (normalizedStatus === 'terminating') {
     return t('pages.k8s.detail.deleting');
   }
-  return status || '-';
+  return status || t('common.empty');
 };
 
 export const getNamespaceStatusType = (

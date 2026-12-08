@@ -263,6 +263,7 @@ const ChannelList: React.FC = () => {
     <>
       <PageContainer title={false}>
         <ProTable<NotifyChannel>
+          columnEmptyText={t('common.empty')}
           cardBordered
           headerTitle={
             has('notify.channel.create') && (

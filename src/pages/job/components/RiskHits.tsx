@@ -15,7 +15,9 @@ export const RiskHits: React.FC<{ hits: readonly JobRiskHit[] }> = ({
         <div key={index} className={styles.riskHit}>
           <div>
             <RiskActionTag action={hit.action} />
-            <strong style={{ marginInlineStart: 8 }}>{hit.name}</strong>
+            <span style={{ marginInlineStart: 8, fontWeight: 500 }}>
+              {hit.name}
+            </span>
             {hit.description && (
               <span
                 className={styles.secondary}

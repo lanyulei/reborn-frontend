@@ -6,7 +6,7 @@
 import { ReloadOutlined, SearchOutlined } from '@ant-design/icons';
 import type { ProColumns } from '@ant-design/pro-components';
 import { ProTable } from '@ant-design/pro-components';
-import { Alert, Button, Flex, Input, Select, Tag, Tooltip } from 'antd';
+import { Alert, Button, Flex, Input, Select, Tag, Tooltip, theme } from 'antd';
 import { createStyles } from 'antd-style';
 import type React from 'react';
 import {
@@ -172,6 +172,7 @@ export const ResourceTable: React.FC<ResourceTableProps> = ({
 }) => {
   const t = useT();
   const { styles } = useStyles();
+  const { token } = theme.useToken();
   const [rows, setRows] = useState<ListRow[]>([]);
   const [columns, setColumns] = useState<ListColumn[]>([]);
   const [caps, setCaps] = useState<ListCapabilities>();
@@ -585,6 +586,7 @@ export const ResourceTable: React.FC<ResourceTableProps> = ({
         />
       )}
       <ProTable<ListRow>
+        columnEmptyText={t('common.empty')}
         cardBordered={!compact}
         ghost={compact}
         className={flushToolbar ? styles.tabToolbar : undefined}
@@ -649,7 +651,9 @@ export const ResourceTable: React.FC<ResourceTableProps> = ({
                 alignItems: 'center',
                 gap: 8,
                 // 工具栏标题容器带 500 字重 / 16px：页签布局下恢复筛选控件的默认字体
-                ...(tabLayout ? { fontSize: 14, fontWeight: 400 } : undefined),
+                ...(tabLayout
+                  ? { fontSize: token.fontSize, fontWeight: 400 }
+                  : undefined),
               }}
             >
               {toolbar}

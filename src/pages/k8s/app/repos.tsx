@@ -385,7 +385,7 @@ const ChartsDrawer: React.FC<{ repo: HelmRepo; onClose: () => void }> = ({
           {
             title: t('pages.k8s.repo.charts.latest'),
             width: 140,
-            render: (_, row) => row.versions?.[0]?.version ?? '-',
+            render: (_, row) => row.versions?.[0]?.version ?? t('common.empty'),
           },
           {
             title: t('pages.k8s.repo.charts.versions'),
@@ -498,6 +498,7 @@ export const Repos: React.FC = () => {
   return (
     <>
       <ProTable<HelmRepo>
+        columnEmptyText={t('common.empty')}
         cardBordered
         actionRef={actionRef}
         rowKey="id"
@@ -505,7 +506,6 @@ export const Repos: React.FC = () => {
         search={{ labelWidth: 'auto' }}
         scroll={{ x: 'max-content' }}
         pagination={{
-          defaultPageSize: 20,
           showSizeChanger: true,
           pageSizeOptions: [20, 50, 100, 200],
         }}

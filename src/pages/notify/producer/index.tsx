@@ -327,6 +327,7 @@ const ProducerList: React.FC = () => {
     <>
       <PageContainer title={false}>
         <ProTable<NotifyProducer>
+          columnEmptyText={t('common.empty')}
           cardBordered
           headerTitle={
             has('notify.producer.create') && (

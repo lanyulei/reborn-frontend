@@ -136,6 +136,8 @@ export interface K8sAudit {
   error?: string;
   emergency?: boolean;
   changeId?: string;
+  /** 请求 ID：界面 / 接口发起的写操作 = 那次调用在操作日志里的日志 ID */
+  requestId?: string;
   truncated?: boolean;
   beforeYaml?: string;
   afterYaml?: string;

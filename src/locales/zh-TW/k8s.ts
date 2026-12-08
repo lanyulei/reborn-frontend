@@ -2,7 +2,7 @@
 export default {
   'menu.k8s': '容器平台',
   'menu.k8s.ops': '事件巡檢',
-  'menu.k8s.security': '安全審計',
+  'menu.k8s.security': '變更與憑證',
   'menu.k8s.cluster': '叢集列表',
   'menu.k8s.node': '節點',
   'menu.k8s.namespaces': '命名空間',
@@ -32,7 +32,6 @@ export default {
   'menu.k8s.detail': '資源詳情',
   'menu.k8s.crd': '自訂資源',
   'menu.k8s.resource': '資源瀏覽器',
-  'menu.k8s.audit': '操作審計',
   'permission.k8s.cluster.create': '接入集群',
   'permission.k8s.cluster.edit': '編輯集群',
   'permission.k8s.cluster.delete': '移除集群',

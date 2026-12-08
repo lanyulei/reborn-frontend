@@ -4,7 +4,7 @@
  */
 import type { ProColumns } from '@ant-design/pro-components';
 import { ProTable } from '@ant-design/pro-components';
-import { useQuery } from '@umijs/max';
+import { useQuery, useSearchParams } from '@umijs/max';
 import {
   Alert,
   Badge,
@@ -18,15 +18,19 @@ import type React from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import SectionTitle from '@/components/SectionTitle';
 import { formatTime } from '@/features/k8s/cells';
+import {
+  OperationLogLink,
+  useOperationLogLinkable,
+} from '@/features/system/OperationLogLink';
 import { getAudit, listAudits, listExecSessions } from '@/services/k8s/audit';
 import type { ExecSession, K8sAudit } from '@/services/k8s/typings';
 import { useClusterOptions } from '@/services/k8s/useClusterOptions';
+import { requestLinkInitialValues } from '@/services/system/operationLog';
 import { usePermissions } from '@/services/system/permissions';
 import { formatBytes } from '@/utils/format';
 import { useT } from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { timeRangeColumn, toTableResult } from '@/utils/table';
-import { SECURITY_TABS } from '../components/groups';
 import { RecordPlayer } from '../components/RecordPlayer';
 import { K8sPage } from '../components/scope';
 import { useK8sStyles } from '../components/styles';
@@ -98,6 +102,7 @@ const AuditDetail: React.FC<{ id: string; onClose: () => void }> = ({
 }) => {
   const t = useT();
   const { styles } = useK8sStyles();
+  const linkable = useOperationLogLinkable();
   const { data: audit, isError } = useQuery({
     ...PAGE_QUERY_OPTIONS,
     queryKey: ['k8s', 'audit', 'detail', id],
@@ -190,6 +195,19 @@ const AuditDetail: React.FC<{ id: string; onClose: () => void }> = ({
                     />
                   ),
               },
+              // 界面 / 接口发起的操作：跳到那次调用的操作日志（请求参数、来源、耗时）
+              ...(linkable(audit.requestId)
+                ? [
+                    {
+                      key: 'operationLog',
+                      label: t('pages.system.operationLog.column.id'),
+                      span: 2,
+                      children: (
+                        <OperationLogLink requestId={audit.requestId} />
+                      ),
+                    },
+                  ]
+                : []),
             ]}
           />
           {audit.truncated && (
@@ -248,6 +266,9 @@ const AuditDetail: React.FC<{ id: string; onClose: () => void }> = ({
 const Audits: React.FC = () => {
   const t = useT();
   const clusterEnum = useClusterEnum();
+  const [searchParams] = useSearchParams();
+  // 从操作日志跳过来：地址上带请求 ID 与那次调用的时间，作为搜索表单的初始值
+  const linkInitial = requestLinkInitialValues(searchParams);
   const [detailId, setDetailId] = useState<string>();
 
   const actionEnum = useMemo(
@@ -266,6 +287,15 @@ const Audits: React.FC = () => {
       start: 'createTimeStart',
       end: 'createTimeEnd',
     }),
+    {
+      title: t('pages.system.operationLog.requestId'),
+      dataIndex: 'requestId',
+      hideInTable: true,
+      fieldProps: {
+        placeholder: t('pages.system.operationLog.requestId.placeholder'),
+        maxLength: 64,
+      },
+    },
     {
       title: t('common.column.keyword'),
       dataIndex: 'keyword',
@@ -359,6 +389,7 @@ const Audits: React.FC = () => {
         cardBordered
         rowKey="id"
         search={{ labelWidth: 'auto' }}
+        form={{ initialValues: linkInitial }}
         columns={columns}
         scroll={{ x: 'max-content' }}
         request={async (params) =>
@@ -375,6 +406,7 @@ const Audits: React.FC = () => {
               action: params.action || undefined,
               result: params.result ? Number(params.result) : undefined,
               keyword: params.keyword?.trim() || undefined,
+              requestId: params.requestId?.trim() || undefined,
             }),
           )
         }
@@ -494,7 +526,7 @@ const Sessions: React.FC = () => {
       key: 'action',
       search: false,
       width: 90,
-      hideInTable: !has('k8s.audit.replay'),
+      hideInTable: !has('audit.k8s.replay'),
       render: (_, row) =>
         row.recorded ? (
           <a onClick={() => setReplay(row)}>{t('pages.k8s.record.replay')}</a>
@@ -536,7 +568,6 @@ const Audit: React.FC = () => {
   const t = useT();
   return (
     <K8sPage
-      group={SECURITY_TABS}
       tabs={[
         {
           key: 'audit',

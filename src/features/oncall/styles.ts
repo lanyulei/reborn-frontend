@@ -581,8 +581,7 @@ export const useOncallStyles = createStyles(({ token, css, prefixCls }) => ({
     margin-top: 20px;
   `,
   addressLabel: css`
-    color: ${token.colorText};
-    font-weight: 500;
+    color: ${token.colorTextSecondary};
   `,
   /** 代码块：等宽字体、浅底、右上角复制 */
   codeBlock: css`

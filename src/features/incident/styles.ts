@@ -19,7 +19,7 @@ export const useIncidentStyles = createStyles(({ token, css }) => ({
   `,
   mono: css`
     font-family: ${token.fontFamilyCode};
-    font-size: 12px;
+    font-size: ${token.fontSizeSM}px;
     word-break: break-all;
   `,
   summaryBox: css`

@@ -689,7 +689,7 @@ const ResourceDetailPage: React.FC<ResourceDetailPageProps> = ({
       <ResourceBasicInfo
         columns={genericBasicInfoColumns}
         dataSource={{
-          namespace: object?.metadata?.namespace || '-',
+          namespace: object?.metadata?.namespace || t('common.empty'),
           api_version: object?.apiVersion,
           uid: data?.uid,
           create_time: object?.metadata?.creationTimestamp,

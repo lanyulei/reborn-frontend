@@ -15,7 +15,11 @@ export async function getCicdStats(
 ): Promise<CicdStats> {
   return cicdRequest('/api/v1/cicd/stats', {
     method: 'GET',
-    params,
+    // 按浏览器所在时区划自然日（窗口与按天趋势）；服务端不认识的时区名退回 Asia/Shanghai
+    params: {
+      ...params,
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    },
     silent: options?.silent,
   });
 }

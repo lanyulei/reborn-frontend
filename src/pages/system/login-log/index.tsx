@@ -69,6 +69,7 @@ const LoginLogList: React.FC = () => {
   return (
     <PageContainer title={false}>
       <ProTable<LoginLog>
+        columnEmptyText={t('common.empty')}
         cardBordered
         rowKey="id"
         // 自动布局：各列按内容自适应、以 minWidth 兜底（minWidth 仅在 auto 下生效）

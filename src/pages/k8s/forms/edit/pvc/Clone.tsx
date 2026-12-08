@@ -167,7 +167,7 @@ const PersistentVolumeClaimCloneDrawer = ({
             </Form.Item>
             <div className={styles.helpText}>
               {t('pages.k8s.forms.edit.pvc.clone.help', {
-                capacity: currentRequest || '-',
+                capacity: currentRequest || t('common.empty'),
               })}
             </div>
           </Form>

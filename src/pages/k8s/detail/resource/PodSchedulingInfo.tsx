@@ -58,7 +58,7 @@ const useStyles = createStyles(({ token }) => ({
     alignItems: 'center',
     gap: token.marginXS,
     color: token.colorText,
-    fontSize: 14,
+    fontSize: token.fontSize,
     fontWeight: 500,
     lineHeight: 1.5,
   },
@@ -70,7 +70,7 @@ const useStyles = createStyles(({ token }) => ({
     marginTop: 2,
     overflow: 'hidden',
     color: token.colorTextTertiary,
-    fontSize: 13,
+    fontSize: token.fontSizeSM,
     lineHeight: 1.5,
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
@@ -240,7 +240,9 @@ const PodSchedulingInfo = ({
             />
           </div>
           <div className={styles.resultContent}>
-            <div className={styles.title}>{statusLabel(pod.status) || '-'}</div>
+            <div className={styles.title}>
+              {statusLabel(pod.status) || t('common.empty')}
+            </div>
             <div className={styles.description}>
               {t('pages.k8s.detail.pod.currentStatus')}
             </div>

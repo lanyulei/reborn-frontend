@@ -796,7 +796,6 @@ export default {
     '发布会创建一次「发布流水线」的运行：先部署（更新镜像 / 应用清单 / Helm），再观察工作负载就绪；全部以你的身份经容器平台执行，集群开启了变更审批时会转为变更单。',
 
   // 统计
-  'pages.cicd.stats.days': '近 {n} 天',
   'pages.cicd.stats.allProjects': '全部项目',
   'pages.cicd.stats.allPipelines': '全部流水线',
   'pages.cicd.stats.timezone': '按天统计（{tz}）',

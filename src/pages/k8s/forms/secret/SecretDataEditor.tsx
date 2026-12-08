@@ -57,7 +57,7 @@ const useStyles = createStyles(({ token }) => ({
     overflow: 'hidden',
     color: token.colorText,
     fontSize: token.fontSize,
-    fontWeight: 600,
+    fontWeight: 500,
     lineHeight: token.lineHeight,
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
@@ -217,7 +217,7 @@ const SecretDataEditor = ({
                     <div>
                       <Tooltip title={item.keyName} placement="topLeft">
                         <div className={styles.title}>
-                          {item.keyName || '-'}
+                          {item.keyName || t('common.empty')}
                         </div>
                       </Tooltip>
                       <Tooltip title={valueText} placement="topLeft">

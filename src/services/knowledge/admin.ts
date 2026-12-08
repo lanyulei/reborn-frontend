@@ -39,10 +39,11 @@ export async function listSearchLogs(params: {
   });
 }
 
-/** GetStats 统计（最近 days 天） */
+/** GetStats 统计（最近 days 天）。静默：失败由统计页自己展示原因与重试 */
 export async function getStats(days?: number): Promise<KnowledgeStats> {
   return authRequest('/api/v1/knowledge/admin/stats', {
     method: 'GET',
     params: days ? { days } : undefined,
+    silent: true,
   });
 }

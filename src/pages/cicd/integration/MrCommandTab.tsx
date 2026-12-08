@@ -20,8 +20,8 @@ import { useT } from '@/utils/i18n';
 import { toTableResult } from '@/utils/table';
 
 const RESULT_COLOR: Record<MrCommandResult, string> = {
-  accepted: 'green',
-  rejected: 'red',
+  accepted: 'success',
+  rejected: 'error',
   ignored: 'default',
 };
 const RESULTS = Object.keys(RESULT_COLOR) as MrCommandResult[];

@@ -270,6 +270,8 @@ export interface TicketTrendPoint {
 /** 工单统计（数值已在服务层归一为 number） */
 export interface TicketStats {
   total: number;
+  /** 当前处理中的工单数（不限提交时间） */
+  processing: number;
   byStatus: TicketCount[];
   byPriority: TicketCount[];
   byTemplate: TicketCount[];

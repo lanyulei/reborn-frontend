@@ -8,7 +8,6 @@ import cmdb from './en-US/cmdb';
 import common from './en-US/common';
 import component from './en-US/component';
 import enumMessages from './en-US/enum';
-import globalHeader from './en-US/globalHeader';
 import incident from './en-US/incident';
 import job from './en-US/job';
 import k8s from './en-US/k8s';
@@ -23,31 +22,23 @@ import monitor from './en-US/monitor';
 import network from './en-US/network';
 import notify from './en-US/notify';
 import oncall from './en-US/oncall';
+import operationLog from './en-US/operationLog';
 import pages from './en-US/pages';
 import plugin from './en-US/plugin';
-import settingDrawer from './en-US/settingDrawer';
-import settings from './en-US/settings';
 import status from './en-US/status';
 import system from './en-US/system';
 import ticket from './en-US/ticket';
 import workflow from './en-US/workflow';
 
 export default {
-  'navBar.lang': 'Languages',
-  'layout.user.link.help': 'Help',
-  'layout.user.link.privacy': 'Privacy',
-  'layout.user.link.terms': 'Terms',
-  'app.preview.down.block': 'Download this page to your local project',
   ...pages,
-  ...globalHeader,
   ...menu,
-  ...settingDrawer,
-  ...settings,
   ...network,
   ...component,
   ...common,
   ...enumMessages,
   ...system,
+  ...operationLog,
   ...status,
   ...plugin,
   ...agent,

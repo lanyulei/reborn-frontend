@@ -1,75 +1,38 @@
 /**
- * 工单统计：统计卡（总量、处理中、平均处理时长、SLA 达成率、满意度）+ 每日趋势 +
- * 按状态 / 优先级 / 服务的分布。统计窗口 7 / 30 / 90 天（按提交时间）。
- * 图表沿用 CMDB 统计的手写 SVG 组件（统计卡、排序横条），不引图表库。
+ * 工单统计（只读）：近 N 天提交的工单的总量、SLA 达成率、评分与分布，每日提交 / 结束趋势；
+ * 「处理中」是当前积压（不限提交时间），「每日结束」按结束时间计。统计区间在地址栏（days）。
+ * 取数失败给出原因与重试；换区间期间保留上一份数据只转圈（见 @/components/Stats/StatBlock）。
  */
-import {
-  CheckCircleOutlined,
-  ClockCircleOutlined,
-  FieldTimeOutlined,
-  FileTextOutlined,
-  StarOutlined,
-  SyncOutlined,
-} from '@ant-design/icons';
 import { PageContainer } from '@ant-design/pro-components';
-import { useQuery } from '@umijs/max';
-import { Card, Col, Empty, Row, Segmented, Spin } from 'antd';
-import { createStyles } from 'antd-style';
+import { Card, Col, Row, Segmented } from 'antd';
 import dayjs from 'dayjs';
 import type React from 'react';
-import { useMemo, useState } from 'react';
-import { BarList, StatCard } from '@/components/Charts';
+import { BarList } from '@/components/Charts';
+import { StatBlock, useStatBlock } from '@/components/Stats/StatBlock';
+import { StatTile } from '@/components/Stats/StatTile';
+import { useStatsStyles } from '@/components/Stats/styles';
 import {
   formatSpan,
   TICKET_PRIORITY_META,
   TICKET_STATUS_META,
 } from '@/features/ticket/meta';
+import { getErrorMessage } from '@/services/system/request';
 import { getTicketStats } from '@/services/ticket';
 import type {
   TicketPriority,
+  TicketStats,
   TicketStatus,
   TicketTrendPoint,
 } from '@/services/ticket/typings';
-import { useEnumText, useT } from '@/utils/i18n';
-import { PAGE_QUERY_OPTIONS } from '@/utils/query';
+import { t, useEnumText, useT } from '@/utils/i18n';
+import { useDaysParam } from '@/utils/urlState';
 import { TrendChart } from './TrendChart';
 
-type Days = '7' | '30' | '90';
-const DAY_OPTIONS: readonly Days[] = ['7', '30', '90'];
-
-const useStyles = createStyles(({ token, css }) => ({
-  toolbar: css`
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    margin-bottom: 16px;
-    color: ${token.colorTextSecondary};
-  `,
-  statGrid: css`
-    display: grid;
-    /* 六张指标卡：宽屏一行，常规宽度两行三列，窄屏两列——任何宽度下每行都排满，不留孤零零的一张 */
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 16px;
-    margin-bottom: 16px;
-    @media (max-width: 1680px) {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-    @media (max-width: 768px) {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  `,
-  loading: css`
-    padding: 96px;
-    text-align: center;
-  `,
-  full: css`
-    height: 100%;
-  `,
-}));
+const DAY_OPTIONS = [7, 30, 90] as const;
 
 /** 达成率：分母为 0（没有配置时限 / 尚无结果）显示「—」 */
 const rate = (met: number, total: number): string =>
-  total > 0 ? `${Math.round((met / total) * 1000) / 10}%` : '—';
+  total > 0 ? `${Math.round((met / total) * 1000) / 10}%` : t('common.empty');
 
 /** 趋势补齐：窗口内每一天一个点（后端只返回有工单的日期） */
 const fillTrend = (
@@ -87,136 +50,122 @@ const fillTrend = (
 };
 
 const TicketStatsPage: React.FC = () => {
-  const { styles } = useStyles();
+  const { styles } = useStatsStyles();
   const t = useT();
   const statusText = useEnumText(TICKET_STATUS_META);
   const priorityText = useEnumText(TICKET_PRIORITY_META);
-  const [days, setDays] = useState<Days>('30');
-  // 换统计区间即换一份数据：取数期间整块显示加载态；失败提示由请求层统一弹出，页面显示空态
-  const { data, isFetching: loading } = useQuery({
-    ...PAGE_QUERY_OPTIONS,
-    queryKey: ['ticket', 'stats', days],
-    queryFn: () => getTicketStats(Number(days)),
-  });
-
-  const trend = useMemo(
-    () => fillTrend(data?.trend ?? [], Number(days)),
-    [data, days],
+  const [days, setDays] = useDaysParam(DAY_OPTIONS, 30);
+  const stats = useStatBlock(
+    ['ticket', 'stats', days],
+    () => getTicketStats(days),
+    getErrorMessage,
   );
 
   const panel = (title: string, children: React.ReactNode) => (
-    <Card variant="outlined" title={title} className={styles.full}>
+    <Card variant="outlined" title={title} className="h-full">
       {children}
     </Card>
   );
 
-  const processing =
-    data?.byStatus.find((c) => c.key === '1')?.count ?? undefined;
-
   return (
     <PageContainer title={false}>
       <div className={styles.toolbar}>
-        <span>{t('pages.ticket.stats.days')}</span>
         <Segmented
           value={days}
-          onChange={(v) => setDays(v as Days)}
-          options={DAY_OPTIONS.map((value) => ({ value, label: value }))}
+          onChange={setDays}
+          options={DAY_OPTIONS.map((value) => ({
+            value,
+            label: t('component.stats.days', { n: value }),
+          }))}
         />
       </div>
-      {loading ? (
-        <div className={styles.loading}>
-          <Spin />
-        </div>
-      ) : !data ? (
-        <Empty />
-      ) : (
-        <>
-          <div className={styles.statGrid}>
-            <StatCard
-              label={t('pages.ticket.stats.total')}
-              value={data.total}
-              icon={<FileTextOutlined />}
-            />
-            <StatCard
-              label={t('pages.ticket.stats.processing')}
-              value={processing ?? 0}
-              icon={<SyncOutlined />}
-            />
-            <StatCard
-              label={t('pages.ticket.stats.avgResolve')}
-              value={
-                data.avgResolveSeconds > 0
-                  ? formatSpan(data.avgResolveSeconds * 1000, t)
-                  : '—'
-              }
-              icon={<FieldTimeOutlined />}
-            />
-            <StatCard
-              label={t('pages.ticket.stats.responseSla')}
-              value={rate(data.responseSlaMet, data.responseSlaTotal)}
-              icon={<ClockCircleOutlined />}
-            />
-            <StatCard
-              label={t('pages.ticket.stats.resolveSla')}
-              value={rate(data.resolveSlaMet, data.resolveSlaTotal)}
-              icon={<CheckCircleOutlined />}
-            />
-            <StatCard
-              label={t('pages.ticket.stats.rating', { n: data.rated })}
-              value={data.rated > 0 ? data.avgRating.toFixed(1) : '—'}
-              icon={<StarOutlined />}
-            />
-          </div>
-          <Row gutter={[16, 16]}>
-            <Col span={24}>
-              {panel(
-                t('pages.ticket.stats.trend'),
-                <TrendChart points={trend} />,
-              )}
-            </Col>
-            <Col xs={24} lg={8}>
-              {panel(
-                t('pages.ticket.stats.byStatus'),
-                <BarList
-                  items={data.byStatus
-                    .filter((c) => c.count > 0)
-                    .map((c) => ({
+      <StatBlock bare state={stats}>
+        {(data: TicketStats) => (
+          <>
+            <div className={styles.tileGrid} style={{ marginBottom: 16 }}>
+              <StatTile
+                label={t('pages.ticket.stats.total')}
+                value={data.total.toLocaleString()}
+              />
+              <StatTile
+                label={t('pages.ticket.stats.processing')}
+                tooltip={t('pages.ticket.stats.processing.tip')}
+                value={data.processing.toLocaleString()}
+              />
+              <StatTile
+                label={t('pages.ticket.stats.avgResolve')}
+                value={
+                  data.avgResolveSeconds > 0
+                    ? formatSpan(data.avgResolveSeconds * 1000, t)
+                    : t('common.empty')
+                }
+              />
+              <StatTile
+                label={t('pages.ticket.stats.responseSla')}
+                value={rate(data.responseSlaMet, data.responseSlaTotal)}
+              />
+              <StatTile
+                label={t('pages.ticket.stats.resolveSla')}
+                value={rate(data.resolveSlaMet, data.resolveSlaTotal)}
+              />
+              <StatTile
+                label={t('pages.ticket.stats.rating', { n: data.rated })}
+                value={
+                  data.rated > 0 ? data.avgRating.toFixed(1) : t('common.empty')
+                }
+              />
+            </div>
+            <Row gutter={[16, 16]}>
+              <Col span={24}>
+                {panel(
+                  t('pages.ticket.stats.trend'),
+                  <TrendChart points={fillTrend(data.trend, days)} />,
+                )}
+              </Col>
+              <Col xs={24} lg={8}>
+                {panel(
+                  t('pages.ticket.stats.byStatus'),
+                  <BarList
+                    items={data.byStatus
+                      .filter((c) => c.count > 0)
+                      .map((c) => ({
+                        key: c.key,
+                        label: statusText(Number(c.key) as TicketStatus),
+                        count: c.count,
+                      }))}
+                  />,
+                )}
+              </Col>
+              <Col xs={24} lg={8}>
+                {panel(
+                  t('pages.ticket.stats.byPriority'),
+                  <BarList
+                    items={data.byPriority
+                      .filter((c) => c.count > 0)
+                      .map((c) => ({
+                        key: c.key,
+                        label: priorityText(Number(c.key) as TicketPriority),
+                        count: c.count,
+                      }))}
+                  />,
+                )}
+              </Col>
+              <Col xs={24} lg={8}>
+                {panel(
+                  t('pages.ticket.stats.byTemplate'),
+                  <BarList
+                    items={data.byTemplate.map((c) => ({
                       key: c.key,
-                      label: statusText(Number(c.key) as TicketStatus),
+                      label: c.key,
                       count: c.count,
                     }))}
-                />,
-              )}
-            </Col>
-            <Col xs={24} lg={8}>
-              {panel(
-                t('pages.ticket.stats.byPriority'),
-                <BarList
-                  items={data.byPriority
-                    .filter((c) => c.count > 0)
-                    .map((c) => ({
-                      key: c.key,
-                      label: priorityText(Number(c.key) as TicketPriority),
-                      count: c.count,
-                    }))}
-                />,
-              )}
-            </Col>
-            <Col xs={24} lg={8}>
-              {panel(
-                t('pages.ticket.stats.byTemplate'),
-                <BarList
-                  items={data.byTemplate.map((c) => ({
-                    key: c.key,
-                    label: c.key,
-                    count: c.count,
-                  }))}
-                />,
-              )}
-            </Col>
-          </Row>
-        </>
-      )}
+                  />,
+                )}
+              </Col>
+            </Row>
+          </>
+        )}
+      </StatBlock>
     </PageContainer>
   );
 };

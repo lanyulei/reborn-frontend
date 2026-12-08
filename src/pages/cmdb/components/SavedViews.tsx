@@ -174,7 +174,7 @@ export const SavedViews: React.FC<{
       </Dropdown>
       <ModalForm<{ name: string }>
         title={t('pages.cmdb.ci.views.save')}
-        width={420}
+        width={480}
         open={saveOpen}
         onOpenChange={setSaveOpen}
         modalProps={{ destroyOnHidden: true }}

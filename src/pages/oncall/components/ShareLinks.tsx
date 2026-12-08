@@ -209,6 +209,7 @@ export const ShareLinks: React.FC<{
   return (
     <>
       <ProTable<OncallShareLink>
+        columnEmptyText={t('common.empty')}
         cardBordered
         rowKey="id"
         actionRef={actionRef}
@@ -299,7 +300,7 @@ export const ShareLinks: React.FC<{
         open={!!tokenInfo}
         footer={null}
         onCancel={() => setTokenInfo(null)}
-        width={600}
+        width={640}
       >
         <Alert
           type="warning"

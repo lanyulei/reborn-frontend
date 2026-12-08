@@ -150,6 +150,7 @@ const MemoryList: React.FC = () => {
         title={t('pages.agent.memory.intro')}
       />
       <ProTable<AgentMemory>
+        columnEmptyText={t('common.empty')}
         cardBordered
         rowKey="id"
         actionRef={actionRef}

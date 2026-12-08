@@ -288,7 +288,6 @@ export default {
   'pages.agent.insight.tools.hint':
     'Tools with many failures, or many retries right after a failure, usually have unclear descriptions — rewrite those first.',
   'pages.agent.insight.days': 'Window',
-  'pages.agent.insight.days.unit': 'days',
   'pages.agent.insight.tools.title': 'Tool calls',
   'pages.agent.insight.turns.title': 'Turns',
   'pages.agent.insight.models.title': 'Model usage',

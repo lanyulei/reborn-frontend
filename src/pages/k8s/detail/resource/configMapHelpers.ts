@@ -1,3 +1,4 @@
+import { t } from '@/utils/i18n';
 import { getRecordValue, getStringValue } from './helpers';
 import type { ResourceDataItem } from './ResourceDataFields';
 
@@ -16,7 +17,10 @@ const buildConfigMapBasicInfo = (
   const metadata = getConfigMapMetadata(manifest);
 
   return {
-    namespace: getStringValue(metadata?.namespace) || fallbackNamespace || '-',
+    namespace:
+      getStringValue(metadata?.namespace) ||
+      fallbackNamespace ||
+      t('common.empty'),
     create_time: getStringValue(metadata?.creationTimestamp),
   };
 };

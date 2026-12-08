@@ -840,7 +840,7 @@ const StorageSettings = ({ form, type }: StorageSettingsProps) => {
         mask={{ closable: false }}
         open={storageModalOpen}
         title={getConfiguredStorageTitle()}
-        width={900}
+        width={960}
         onCancel={cancelStorageModal}
         onOk={confirmStorageModal}
       >

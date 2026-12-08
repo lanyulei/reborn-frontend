@@ -380,7 +380,7 @@ const CIDetailBody: React.FC<{ id: string }> = ({ id }) => {
               status={status.status?.toLowerCase() as never}
               text={statusText(ci.status)}
             />
-            {ci.stale && <Tag color="orange">{t('pages.cmdb.ci.stale')}</Tag>}
+            {ci.stale && <Tag color="warning">{t('pages.cmdb.ci.stale')}</Tag>}
           </div>
           <div className={styles.summaryMeta}>
             <span>{model.name}</span>
@@ -478,7 +478,7 @@ const CIDetailBody: React.FC<{ id: string }> = ({ id }) => {
                       <Space size={4}>
                         {ci.sourceName || ci.source}
                         {ci.sourceDeleted && (
-                          <Tag color="red">
+                          <Tag color="error">
                             {t('pages.cmdb.detail.source.deleted')}
                           </Tag>
                         )}

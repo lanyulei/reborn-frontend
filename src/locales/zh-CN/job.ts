@@ -807,7 +807,6 @@ export default {
   'pages.job.policy.global.updated': '{name} 更新于 {time}',
 
   // 二期：执行统计
-  'pages.job.stats.days': '统计最近（天）',
   'pages.job.stats.total': '总执行数',
   'pages.job.stats.successRate': '成功率',
   'pages.job.stats.avgDuration': '平均耗时',

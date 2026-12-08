@@ -141,6 +141,7 @@ const NamespaceDetail = ({
       basicInfo={
         <ProDescriptions
           column={2}
+          emptyText={t('common.empty')}
           style={{ flex: 1, minWidth: 420 }}
           dataSource={{ name }}
           columns={[
@@ -159,12 +160,17 @@ const NamespaceDetail = ({
                 />
               ),
             },
-            { title: 'UID', key: 'uid', render: () => data?.uid || '-' },
+            {
+              title: 'UID',
+              key: 'uid',
+              render: () => data?.uid || t('common.empty'),
+            },
             {
               title: t('common.column.createTime'),
               key: 'createTime',
               render: () =>
-                formatTime(object?.metadata?.creationTimestamp) || '-',
+                formatTime(object?.metadata?.creationTimestamp) ||
+                t('common.empty'),
             },
           ]}
         />

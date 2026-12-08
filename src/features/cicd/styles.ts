@@ -22,6 +22,10 @@ export const useCicdStyles = createStyles(({ token, css }) => ({
     color: ${token.colorTextTertiary};
     font-size: ${token.fontSizeSM}px;
   `,
+  /** 已收藏的星标 */
+  favorite: css`
+    color: ${token.colorWarning};
+  `,
   secondary: css`
     color: ${token.colorTextSecondary};
     font-size: ${token.fontSizeSM}px;

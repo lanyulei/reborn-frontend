@@ -110,6 +110,7 @@ const MemberDrawer: React.FC<{
     >
       {dept && (
         <ProTable<DeptMember>
+          columnEmptyText={t('common.empty')}
           rowKey="id"
           size="small"
           ghost

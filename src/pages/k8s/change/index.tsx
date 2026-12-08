@@ -483,6 +483,7 @@ const ChangePage: React.FC = () => {
   return (
     <RouteTabsPage tabs={SECURITY_TABS}>
       <ProTable<K8sChange>
+        columnEmptyText={t('common.empty')}
         cardBordered
         actionRef={table}
         rowKey="id"
@@ -519,7 +520,6 @@ const ChangePage: React.FC = () => {
             }),
           )
         }
-        pagination={{ defaultPageSize: 20 }}
       />
       {detailId && (
         <ChangeDetail

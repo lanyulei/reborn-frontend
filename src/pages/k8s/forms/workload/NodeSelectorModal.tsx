@@ -57,7 +57,7 @@ const getNodeStatus = (
     case 'unknown':
       return { statusLabel: t('pages.k8s.state.unknown'), statusType: 'error' };
     default:
-      return { statusLabel: '-', statusType: 'default' };
+      return { statusLabel: t('common.empty'), statusType: 'default' };
   }
 };
 
@@ -260,7 +260,7 @@ const NodeSelectorModal = ({
         ip:
           typeof row.cells?.internalIP === 'string' && row.cells.internalIP
             ? row.cells.internalIP
-            : '-',
+            : t('common.empty'),
         roles: Array.isArray(row.cells?.roles)
           ? row.cells.roles.map(String)
           : [],
@@ -319,7 +319,7 @@ const NodeSelectorModal = ({
           <span className={styles.roleValue}>
             {roles.length > 0
               ? roles.join(t('pages.k8s.forms.workload.listSeparator'))
-              : '-'}
+              : t('common.empty')}
           </span>
           <span className={styles.fieldLabel}>{t('pages.k8s.kind.Role')}</span>
         </span>
@@ -334,7 +334,7 @@ const NodeSelectorModal = ({
       okText={t('common.action.confirm')}
       open={open}
       title={t('pages.k8s.forms.workload.node.assign')}
-      width={600}
+      width={640}
       onCancel={onCancel}
       onOk={() => onOk(draftSelectedNodeNames)}
     >

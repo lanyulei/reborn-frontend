@@ -99,7 +99,7 @@ export const useK8sStyles = createStyles(({ token, css }) => ({
     border: 1px solid ${token.colorBorder};
     border-radius: ${token.borderRadius}px;
     .cm-editor {
-      font-size: 12px;
+      font-size: ${token.fontSizeSM}px;
     }
     .cm-editor.cm-focused {
       outline: none;
@@ -117,7 +117,7 @@ export const useK8sStyles = createStyles(({ token, css }) => ({
     padding: 8px 12px;
     color: ${TERMINAL.text};
     font-family: ${token.fontFamilyCode};
-    font-size: 12px;
+    font-size: ${token.fontSizeSM}px;
     line-height: 1.6;
     background: ${TERMINAL.bg};
     border: 1px solid ${TERMINAL.border};

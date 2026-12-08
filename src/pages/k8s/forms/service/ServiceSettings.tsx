@@ -215,7 +215,7 @@ const useStyles = createStyles(({ token }) => ({
   helpIcon: {
     color: token.colorTextTertiary,
     cursor: 'help',
-    fontSize: 12,
+    fontSize: token.fontSizeSM,
   },
   deleteButton: {
     justifySelf: 'center',

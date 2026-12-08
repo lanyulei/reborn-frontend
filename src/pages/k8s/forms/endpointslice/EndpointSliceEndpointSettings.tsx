@@ -64,9 +64,8 @@ const useStyles = createStyles(({ token }) => ({
     marginBottom: token.marginXS,
   },
   fieldSectionTitle: {
-    color: token.colorText,
+    color: token.colorTextSecondary,
     fontSize: token.fontSizeSM,
-    fontWeight: 600,
     lineHeight: token.lineHeight,
   },
   section: {
@@ -74,9 +73,8 @@ const useStyles = createStyles(({ token }) => ({
   },
   sectionTitle: {
     marginBottom: token.marginXS,
-    color: token.colorText,
+    color: token.colorTextSecondary,
     fontSize: token.fontSizeSM,
-    fontWeight: 600,
     lineHeight: token.lineHeight,
   },
   unframedContent: {

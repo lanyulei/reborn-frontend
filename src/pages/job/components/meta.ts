@@ -221,7 +221,7 @@ export const HOST_STATUS_META: Record<
 > = {
   0: { textId: 'enum.job.hostStatus.0', color: 'default' },
   1: { textId: 'enum.job.hostStatus.1', color: 'success' },
-  2: { textId: 'enum.job.hostStatus.2', color: 'gold' },
+  2: { textId: 'enum.job.hostStatus.2', color: 'warning' },
   3: { textId: 'enum.job.hostStatus.3', color: 'error' },
   4: { textId: 'enum.job.hostStatus.4', color: 'volcano' },
   5: { textId: 'enum.job.hostStatus.5', color: 'default' },

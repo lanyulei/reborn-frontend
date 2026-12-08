@@ -370,7 +370,6 @@ export default {
   'pages.cmdb.search.empty': 'No matching resources',
   'pages.cmdb.search.column.matched': 'Matched field',
 
-  'menu.cmdb.audit': 'Audit',
   'permission.cmdb.sync.webhook': 'Manage webhook token',
   'enum.cmdb.provider.tencent': 'Tencent Cloud',
   'enum.cmdb.provider.aws': 'AWS',
@@ -549,9 +548,6 @@ export default {
   'pages.cmdb.audit.column.targetType': 'Target Type',
   'pages.cmdb.audit.column.target': 'Target',
   // statistics
-  'pages.cmdb.stats.days': 'Range',
-  'pages.cmdb.stats.unavailable':
-    'Statistics API is unavailable (old backend or no permission)',
   'pages.cmdb.stats.partial':
     'Statistics API is unavailable (old backend or no permission). Showing basic figures aggregated from the model catalog only.',
   'pages.cmdb.stats.modelCount': 'Models',

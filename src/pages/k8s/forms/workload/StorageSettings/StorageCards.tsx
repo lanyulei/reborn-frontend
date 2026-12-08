@@ -112,7 +112,7 @@ const getStorageCardFields = (
     return [
       {
         label: t('pages.k8s.forms.common.storageClass'),
-        value: item.pvcStorageClassName || '-',
+        value: item.pvcStorageClassName || t('common.empty'),
       },
       {
         label: t('pages.k8s.forms.common.capacity'),
@@ -129,28 +129,28 @@ const getStorageCardFields = (
     return [
       {
         label: t('pages.k8s.forms.common.storageClass'),
-        value: item.claimStorageClassName || '-',
+        value: item.claimStorageClassName || t('common.empty'),
       },
       {
         label: t('pages.k8s.forms.common.capacity'),
-        value: item.claimCapacity || '-',
+        value: item.claimCapacity || t('common.empty'),
       },
       {
         label: t('pages.k8s.forms.common.accessMode'),
-        value: item.claimAccessModes?.join(', ') || '-',
+        value: item.claimAccessModes?.join(', ') || t('common.empty'),
       },
     ];
   }
 
   if (item.storageType === 'hostPath') {
-    return [{ label: 'HostPath', value: item.hostPath || '-' }];
+    return [{ label: 'HostPath', value: item.hostPath || t('common.empty') }];
   }
 
   if (item.storageType === 'configMap' || item.storageType === 'secret') {
     return [
       {
         label: getConfigResourceLabel(item.configResourceType, t),
-        value: item.configResourceName || '-',
+        value: item.configResourceName || t('common.empty'),
       },
     ];
   }

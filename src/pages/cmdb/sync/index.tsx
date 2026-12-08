@@ -334,6 +334,7 @@ const SyncSourcePage: React.FC = () => {
         title={t('pages.cmdb.sync.intro')}
       />
       <ProTable<SyncSource>
+        columnEmptyText={t('common.empty')}
         cardBordered
         rowKey="id"
         actionRef={actionRef}

@@ -3,8 +3,6 @@ import { createStyles } from 'antd-style';
 import type { ReactNode } from 'react';
 import { useT } from '@/utils/i18n';
 
-const defaultItemBackgroundColor = 'rgba(0, 0, 0, 0.03)';
-
 const useStyles = createStyles(({ token }) => ({
   list: {
     display: 'flex',
@@ -21,6 +19,7 @@ const useStyles = createStyles(({ token }) => ({
     border: `1px solid ${token.colorBorderSecondary}`,
     borderRadius: token.borderRadiusLG,
     color: token.colorText,
+    backgroundColor: token.colorFillQuaternary,
     lineHeight: 1.5,
 
     '@media (max-width: 768px)': {
@@ -38,13 +37,13 @@ const useStyles = createStyles(({ token }) => ({
   label: {
     flex: '0 0 auto',
     color: token.colorTextTertiary,
-    fontSize: 13,
+    fontSize: token.fontSize,
   },
   value: {
     minWidth: 0,
     overflow: 'hidden',
     color: token.colorText,
-    fontSize: 13,
+    fontSize: token.fontSize,
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
   },
@@ -86,7 +85,7 @@ const hasLabel = (label?: ReactNode) =>
 const KeyValueList = ({
   data,
   items,
-  itemBackgroundColor = defaultItemBackgroundColor,
+  itemBackgroundColor,
   keyLabel: keyLabelProp,
   keyTextColor,
   valueLabel: valueLabelProp,
@@ -107,13 +106,17 @@ const KeyValueList = ({
   return (
     <div className={styles.list}>
       {list.map((item) => {
-        const value = item.value || '-';
+        const value = item.value || t('common.empty');
 
         return (
           <div
             className={styles.item}
             key={item.key}
-            style={{ backgroundColor: itemBackgroundColor }}
+            style={
+              itemBackgroundColor
+                ? { backgroundColor: itemBackgroundColor }
+                : undefined
+            }
           >
             <div className={styles.field}>
               {showKeyLabel ? (

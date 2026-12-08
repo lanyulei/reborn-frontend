@@ -87,9 +87,11 @@ export async function setFavorite(
 
 /** GetOverview 运营概览（受数据范围约束）；days 1-90，缺省 30 */
 export async function getOverview(days?: number): Promise<CmdbOverview> {
+  // 变更趋势按浏览器所在时区分日（服务端不认识的时区名会退回服务端时区）
+  const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   return quietGet<CmdbOverview>(
     '/api/v1/cmdb/overview',
-    days ? { days } : undefined,
+    days ? { days, timezone } : { timezone },
   );
 }
 
@@ -153,6 +155,8 @@ export interface ListSchemaAuditParams {
   /** RFC3339 */
   from?: string;
   to?: string;
+  /** 按请求 ID 精确匹配（= 操作日志的日志 ID） */
+  requestId?: string;
 }
 
 /** ListSchemaAudit 模型变更审计：分组 / 模型 / 字段 / 关系类型的增删改 */

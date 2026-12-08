@@ -251,7 +251,6 @@ export default {
   'pages.knowledge.admin.rebuildQueued': 'Queued {count} documents',
   'pages.knowledge.admin.refresh': 'Refresh',
   'pages.knowledge.admin.stats': 'Statistics',
-  'pages.knowledge.admin.days': 'Last {days} days',
   'pages.knowledge.admin.statsHint':
     'Spaces / documents / chunks are total counts; searches and feedback cover the selected range',
   'pages.knowledge.admin.gapsCount': '{n} items',

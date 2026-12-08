@@ -10,7 +10,7 @@ import { formatDuration, num } from './format';
 /** 阶段 → 标签颜色；不在表里的取值原样显示 */
 const ROLLOUT_PHASE_COLOR: Record<string, string> = {
   progressing: 'processing',
-  paused: 'gold',
+  paused: 'warning',
   healthy: 'success',
   degraded: 'error',
 };

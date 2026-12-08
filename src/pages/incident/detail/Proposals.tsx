@@ -311,13 +311,17 @@ export const ProposalsPanel: React.FC<{
                 <div className={styles.pre}>
                   {row.reason && (
                     <div>
-                      <strong>{t('pages.incident.proposal.reason')}：</strong>
+                      <Typography.Text type="secondary">
+                        {t('pages.incident.proposal.reason')}：
+                      </Typography.Text>
                       {row.reason}
                     </div>
                   )}
                   {(row.evidence?.length ?? 0) > 0 && (
                     <div>
-                      <strong>{t('pages.incident.proposal.evidence')}：</strong>
+                      <Typography.Text type="secondary">
+                        {t('pages.incident.proposal.evidence')}：
+                      </Typography.Text>
                       {row.evidence?.join('；')}
                     </div>
                   )}
@@ -331,21 +335,25 @@ export const ProposalsPanel: React.FC<{
                     )}
                   {row.decisionNote && (
                     <div>
-                      <strong>
+                      <Typography.Text type="secondary">
                         {t('pages.incident.proposal.decisionNote')}：
-                      </strong>
+                      </Typography.Text>
                       {row.decisionNote}
                     </div>
                   )}
                   {row.result && (
                     <div>
-                      <strong>{t('pages.incident.proposal.result')}：</strong>
+                      <Typography.Text type="secondary">
+                        {t('pages.incident.proposal.result')}：
+                      </Typography.Text>
                       {row.result}
                     </div>
                   )}
                   {row.verifyResult && (
                     <div>
-                      <strong>{t('pages.incident.proposal.verify')}：</strong>
+                      <Typography.Text type="secondary">
+                        {t('pages.incident.proposal.verify')}：
+                      </Typography.Text>
                       {t('pages.incident.proposal.verifyText', {
                         before: row.verifyResult.alertsBefore ?? 0,
                         after: row.verifyResult.alertsAfter ?? 0,

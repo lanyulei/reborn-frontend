@@ -32,7 +32,7 @@ const useStyles = createStyles(({ token, css }) => ({
   summary: css`
     margin-top: 2px;
     color: ${token.colorTextSecondary};
-    font-size: 12px;
+    font-size: ${token.fontSizeSM}px;
   `,
 }));
 

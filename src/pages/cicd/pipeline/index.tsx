@@ -111,7 +111,7 @@ const PipelineList: React.FC = () => {
             )}
           >
             {record.favorite ? (
-              <StarFilled style={{ color: '#faad14' }} />
+              <StarFilled className={styles.favorite} />
             ) : (
               <StarOutlined className={styles.hint} />
             )}

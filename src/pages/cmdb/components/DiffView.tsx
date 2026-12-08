@@ -21,7 +21,7 @@ const useStyles = createStyles(({ token, css }) => ({
     th {
       padding: 8px 12px;
       color: ${token.colorTextTertiary};
-      font-weight: 500;
+      font-weight: normal;
       text-align: start;
       border-bottom: 1px solid ${token.colorSplit};
       white-space: nowrap;
@@ -37,8 +37,7 @@ const useStyles = createStyles(({ token, css }) => ({
     }
   `,
   field: css`
-    color: ${token.colorText};
-    font-weight: 500;
+    color: ${token.colorTextSecondary};
     white-space: nowrap;
   `,
   unchanged: css`
@@ -116,7 +115,8 @@ export const DiffSummary: React.FC<{
       );
   }, [before, after, labels]);
 
-  if (names.length === 0) return <span className={styles.unchanged}>—</span>;
+  if (names.length === 0)
+    return <span className={styles.unchanged}>{t('common.empty')}</span>;
   const shown = names.slice(0, 3).join(t('pages.cmdb.diff.summary.sep'));
   return (
     <span>
@@ -174,7 +174,7 @@ export const DiffView: React.FC<{
 
   const renderValue = (row: DiffRow, value: unknown) => {
     if (value === undefined || value === null || value === '') {
-      return <span className={styles.unchanged}>—</span>;
+      return <span className={styles.unchanged}>{t('common.empty')}</span>;
     }
     // attrs.<code> 展开行按字段 code 解析；顶层键（name/status/…）按原键解析
     const code = row.key.startsWith('attrs.') ? row.key.slice(6) : row.root;

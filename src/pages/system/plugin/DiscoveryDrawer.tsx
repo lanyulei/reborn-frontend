@@ -105,7 +105,7 @@ export const DiscoveryDrawer: React.FC<{
             </Typography.Text>
           </>
         ) : (
-          '-'
+          t('common.empty')
         ),
     },
     {

@@ -1,3 +1,4 @@
+import { t } from '@/utils/i18n';
 import {
   formatValue,
   getArrayValue,
@@ -19,7 +20,7 @@ const buildPersistentVolumeClaimBasicInfo = (
   const specRequests = getRecordValue(specResources?.requests);
 
   return {
-    namespace: metadata?.namespace || fallbackNamespace || '-',
+    namespace: metadata?.namespace || fallbackNamespace || t('common.empty'),
     status: getStringValue(status?.phase),
     capacity: statusCapacity?.storage || specRequests?.storage,
     access_modes:

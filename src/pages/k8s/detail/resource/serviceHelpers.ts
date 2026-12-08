@@ -129,7 +129,10 @@ const buildServiceBasicInfo = (
   const spec = getServiceSpec(manifest);
 
   return {
-    namespace: getStringValue(metadata?.namespace) || fallbackNamespace || '-',
+    namespace:
+      getStringValue(metadata?.namespace) ||
+      fallbackNamespace ||
+      t('common.empty'),
     type: getStringValue(spec?.type) || 'ClusterIP',
     cluster_ip: getServiceClusterIP(manifest),
     external_ip: getServiceExternalIP(manifest),

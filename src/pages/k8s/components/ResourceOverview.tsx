@@ -92,7 +92,7 @@ export const DataSection: React.FC<{
           : String(data[key]);
         return (
           <div key={key} style={{ marginBottom: 12 }}>
-            <Typography.Text strong>{key}</Typography.Text>
+            <Typography.Text type="secondary">{key}</Typography.Text>
             {binary && (
               <Tag style={{ marginInlineStart: 8 }}>
                 {t('pages.k8s.secret.binary')}

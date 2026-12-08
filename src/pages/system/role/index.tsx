@@ -237,6 +237,7 @@ const RoleList: React.FC = () => {
     <>
       <PageContainer title={false}>
         <ProTable<SystemRole>
+          columnEmptyText={t('common.empty')}
           cardBordered
           headerTitle={
             has('system.role.create') && (

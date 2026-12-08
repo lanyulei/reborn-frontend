@@ -171,5 +171,10 @@ export async function getJobStats(params: {
   days?: number;
   timezone?: string;
 }): Promise<JobStats> {
-  return jobRequest<JobStats>('/api/v1/job/stats', { method: 'GET', params });
+  // 失败由统计页自己展示（带重试），不再弹全局提示
+  return jobRequest<JobStats>('/api/v1/job/stats', {
+    method: 'GET',
+    params,
+    silent: true,
+  });
 }

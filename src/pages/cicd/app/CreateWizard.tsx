@@ -640,7 +640,7 @@ export const CreateWizard: React.FC<{
                         <span className={styles.cellSub}>v{tp.version}</span>
                       )}
                       {tp.status === 'canary' && (
-                        <Tag color="gold" style={{ marginInlineEnd: 0 }}>
+                        <Tag color="warning" style={{ marginInlineEnd: 0 }}>
                           {t('pages.cicd.template.canary')}
                         </Tag>
                       )}

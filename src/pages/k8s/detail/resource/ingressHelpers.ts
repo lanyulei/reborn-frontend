@@ -1,3 +1,4 @@
+import { t } from '@/utils/i18n';
 import {
   formatValue,
   getArrayValue,
@@ -113,7 +114,10 @@ const buildIngressBasicInfo = (
   const spec = getIngressSpec(manifest);
 
   return {
-    namespace: getStringValue(metadata?.namespace) || fallbackNamespace || '-',
+    namespace:
+      getStringValue(metadata?.namespace) ||
+      fallbackNamespace ||
+      t('common.empty'),
     gateway_address: getIngressGatewayAddress(manifest),
     ingress_class: getStringValue(spec?.ingressClassName),
     create_time: getStringValue(metadata?.creationTimestamp),

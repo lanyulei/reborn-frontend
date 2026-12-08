@@ -53,7 +53,7 @@ const useStyles = createStyles(({ token }) => ({
     overflow: 'hidden',
     color: token.colorText,
     fontSize: token.fontSize,
-    fontWeight: 600,
+    fontWeight: 500,
     lineHeight: token.lineHeight,
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
@@ -204,7 +204,9 @@ const ConfigMapDataEditor = ({
                   <KeyOutlined className={styles.icon} />
                   <div>
                     <Tooltip title={item.keyName} placement="topLeft">
-                      <div className={styles.title}>{item.keyName || '-'}</div>
+                      <div className={styles.title}>
+                        {item.keyName || t('common.empty')}
+                      </div>
                     </Tooltip>
                     <Tooltip
                       title={item.value || t('pages.k8s.forms.common.empty')}

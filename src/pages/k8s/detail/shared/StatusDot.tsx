@@ -1,6 +1,7 @@
 import { Tooltip } from 'antd';
 import { createStyles } from 'antd-style';
 import type { CSSProperties, ReactNode } from 'react';
+import { useT } from '@/utils/i18n';
 
 export type StatusType =
   | 'default'
@@ -72,8 +73,9 @@ const StatusText = ({
   style,
   type = 'default',
 }: StatusTextProps) => {
+  const t = useT();
   const { styles, cx } = useStyles();
-  const statusLabel = label || '-';
+  const statusLabel = label || t('common.empty');
   const statusDotClassMap: Record<StatusType, string> = {
     default: styles.dotDefault,
     error: styles.dotError,

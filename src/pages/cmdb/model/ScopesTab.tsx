@@ -4,7 +4,7 @@
  */
 import type { ActionType, ProColumns } from '@ant-design/pro-components';
 import { ModalForm, ProFormSelect, ProTable } from '@ant-design/pro-components';
-import { Alert, App, Button, Popconfirm, Tag, Typography } from 'antd';
+import { Alert, App, Button, Tag, Typography } from 'antd';
 import type React from 'react';
 import { useRef, useState } from 'react';
 import { listAllModels } from '@/services/cmdb/model';
@@ -22,7 +22,7 @@ const ENV_MAX_ITEMS = 100;
 
 export const ScopesTab: React.FC = () => {
   const t = useT();
-  const { message } = App.useApp();
+  const { message, modal } = App.useApp();
   const has = usePermissions();
   const submitter = useSubmitter();
   const actionRef = useRef<ActionType>(null);
@@ -98,6 +98,7 @@ export const ScopesTab: React.FC = () => {
         style={{ marginBottom: 16 }}
       />
       <ProTable<RoleScope>
+        columnEmptyText={t('common.empty')}
         cardBordered
         rowKey="roleId"
         actionRef={actionRef}
@@ -132,13 +133,20 @@ export const ScopesTab: React.FC = () => {
             // 收回：清空两个列表再保存得到的是「不限」，要让角色什么都看不到只能删掉配置
             render: (_, dom) => [
               editRow.configured && (
-                <Popconfirm
+                <Button
                   key="revoke"
-                  title={t('pages.cmdb.scope.revoke.confirm')}
-                  onConfirm={() => revoke(editRow.roleId)}
+                  danger
+                  onClick={() =>
+                    modal.confirm({
+                      title: t('pages.cmdb.scope.revoke'),
+                      content: t('pages.cmdb.scope.revoke.confirm'),
+                      okButtonProps: { danger: true },
+                      onOk: () => revoke(editRow.roleId),
+                    })
+                  }
                 >
-                  <Button danger>{t('pages.cmdb.scope.revoke')}</Button>
-                </Popconfirm>
+                  {t('pages.cmdb.scope.revoke')}
+                </Button>
               ),
               ...dom,
             ],

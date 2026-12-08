@@ -364,6 +364,7 @@ const DeptList: React.FC = () => {
     <>
       <PageContainer title={false}>
         <ProTable<TreeNode<SystemDept>>
+          columnEmptyText={t('common.empty')}
           cardBordered
           headerTitle={
             has('system.dept.create') && (

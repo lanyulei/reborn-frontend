@@ -75,12 +75,6 @@ export default [
         access: 'canCmdbSync',
       },
       {
-        path: '/cmdb/audit',
-        name: 'audit',
-        component: './cmdb/audit',
-        access: 'canCmdbAudit',
-      },
-      {
         // 运营统计：概览接口按数据范围统计，读权限即可见
         path: '/cmdb/stats',
         name: 'stats',
@@ -423,7 +417,7 @@ export default [
         access: 'canK8sInspection',
       },
       {
-        // 安全审计：变更单 / 访问凭证 / 操作审计（含终端会话页签）
+        // 变更与凭证：变更单 / 访问凭证（操作审计与终端会话在「审计中心」）
         path: '/k8s/security',
         name: 'security',
         component: './k8s/group',
@@ -446,14 +440,6 @@ export default [
         parentKeys: ['/k8s/security'],
         component: './k8s/kubeconfig',
         access: 'canK8sKubeconfig',
-      },
-      {
-        path: '/k8s/audit',
-        name: 'audit',
-        hideInMenu: true,
-        parentKeys: ['/k8s/security'],
-        component: './k8s/audit',
-        access: 'canK8sAudit',
       },
     ],
   },
@@ -1340,6 +1326,56 @@ export default [
     access: 'canAssistant',
   },
   {
+    // 审计中心：各模块审计页面的唯一入口（操作日志 / 登录日志 / 资源变更审计 / 容器操作审计）。
+    // 页面组件仍在各自模块的目录里，只是路由与菜单归到这里
+    path: '/audit',
+    name: 'audit',
+    icon: 'audit',
+    access: 'canAudit',
+    routes: [
+      {
+        // 按权限落到第一个可访问的页面（见 src/pages/audit）
+        path: '/audit',
+        hideInMenu: true,
+        component: './audit',
+      },
+      {
+        // 操作日志：接口写操作审计的查询页（append-only 只读）
+        path: '/audit/operation-log',
+        name: 'operation-log',
+        component: './system/operation-log',
+        access: 'canSystemOperationLog',
+      },
+      {
+        // 登录日志：审计查询（append-only 只读）
+        path: '/audit/login-log',
+        name: 'login-log',
+        component: './system/login-log',
+        access: 'canSystemLoginLog',
+      },
+      {
+        // 资源变更审计：实例变更 / 模型变更
+        path: '/audit/cmdb',
+        name: 'cmdb',
+        component: './cmdb/audit',
+        access: 'canCmdbAudit',
+      },
+      {
+        // 容器操作审计：变更记录 / 终端会话
+        path: '/audit/k8s',
+        name: 'k8s',
+        component: './k8s/audit',
+        access: 'canK8sAudit',
+      },
+    ],
+  },
+  // 四个审计页面原先的地址：跳到审计中心下的新地址（带上查询参数），旧书签与旧链接照常可用。
+  // 平级路由、不设权限——目标页面自己判权限
+  { path: '/system/operation-log', component: './audit' },
+  { path: '/system/login-log', component: './audit' },
+  { path: '/cmdb/audit', component: './audit' },
+  { path: '/k8s/audit', component: './audit' },
+  {
     path: '/system',
     name: 'system',
     icon: 'setting',
@@ -1368,13 +1404,6 @@ export default [
         hideInMenu: true,
         component: './system/role/permission',
         access: 'canSystemRole',
-      },
-      {
-        // 登录日志：审计查询（append-only 只读），置于角色管理之后
-        path: '/system/login-log',
-        name: 'login-log',
-        component: './system/login-log',
-        access: 'canSystemLoginLog',
       },
       {
         // 系统状态：依赖与数据面是否就绪、可选能力、数据库结构版本与上手清单（只读）

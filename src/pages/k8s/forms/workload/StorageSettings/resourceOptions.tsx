@@ -1,6 +1,6 @@
 import { KeyOutlined, ToolOutlined } from '@ant-design/icons';
 import type { ReactNode } from 'react';
-import type { Translate } from '@/utils/i18n';
+import { type Translate, useT } from '@/utils/i18n';
 import type { WorkloadConfigResourceType } from '../types';
 import useStyles from './styles';
 
@@ -32,10 +32,13 @@ export type PvcOption = {
 };
 
 export const getPvcMetrics = (item: PvcOption, t: Translate) => [
-  { label: t('pages.k8s.forms.common.capacity'), value: item.capacity || '-' },
+  {
+    label: t('pages.k8s.forms.common.capacity'),
+    value: item.capacity || t('common.empty'),
+  },
   {
     label: t('pages.k8s.forms.common.accessMode'),
-    value: item.accessModes?.join(', ') || '-',
+    value: item.accessModes?.join(', ') || t('common.empty'),
   },
 ];
 
@@ -45,6 +48,7 @@ export const ResourceOptionContent = ({
   metrics = [],
   title,
 }: ResourceOptionContentProps) => {
+  const t = useT();
   const { styles } = useStyles();
 
   return (
@@ -56,7 +60,7 @@ export const ResourceOptionContent = ({
       </div>
       {metrics.slice(0, 2).map((metric) => (
         <div className={styles.resourceMetric} key={metric.label}>
-          {metric.value || '-'}
+          {metric.value || t('common.empty')}
           <span className={styles.metricLabel}>{metric.label}</span>
         </div>
       ))}

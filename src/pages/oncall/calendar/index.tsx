@@ -600,6 +600,7 @@ const OncallCalendar: React.FC = () => {
         />
       ) : (
         <ProTable<OncallShift>
+          columnEmptyText={t('common.empty')}
           cardBordered
           rowKey={(record) =>
             record.id ??
@@ -628,7 +629,7 @@ const OncallCalendar: React.FC = () => {
             />
           }
           toolBarRender={() => [actions]}
-          pagination={{ defaultPageSize: 20, showSizeChanger: true }}
+          pagination={{ showSizeChanger: true }}
           loading={loading}
           dataSource={listData}
           columns={columns}

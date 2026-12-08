@@ -483,6 +483,7 @@ const RunnerList: React.FC = () => {
         actionRef={actionRef}
         search={{ labelWidth: 'auto' }}
         columns={columns}
+        columnEmptyText={t('common.empty')}
         scroll={{ x: 'max-content' }}
         // 页面不可见时停止轮询；恢复可见时立即刷新一次
         polling={visible ? REFRESH_MS : undefined}

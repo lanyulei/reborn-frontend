@@ -393,6 +393,7 @@ const UserList: React.FC = () => {
     <>
       <PageContainer title={false}>
         <ProTable<SystemUser>
+          columnEmptyText={t('common.empty')}
           cardBordered
           headerTitle={
             <Space>

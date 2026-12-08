@@ -72,7 +72,7 @@ export const FORK_STATUS_META: Record<
   ForkRequestStatus,
   { textId: string; color: string; status: EnumMeta[PropertyKey]['status'] }
 > = {
-  1: { textId: 'enum.cicd.forkStatus.1', color: 'gold', status: 'Warning' },
+  1: { textId: 'enum.cicd.forkStatus.1', color: 'warning', status: 'Warning' },
   2: { textId: 'enum.cicd.forkStatus.2', color: 'success', status: 'Success' },
   3: { textId: 'enum.cicd.forkStatus.3', color: 'error', status: 'Error' },
 };
@@ -83,7 +83,7 @@ export const TEMPLATE_STATUS_META: Record<
   { textId: string; color: string }
 > = {
   draft: { textId: 'enum.cicd.tplStatus.draft', color: 'default' },
-  canary: { textId: 'enum.cicd.tplStatus.canary', color: 'gold' },
+  canary: { textId: 'enum.cicd.tplStatus.canary', color: 'warning' },
   released: { textId: 'enum.cicd.tplStatus.released', color: 'success' },
   withdrawn: { textId: 'enum.cicd.tplStatus.withdrawn', color: 'default' },
 };

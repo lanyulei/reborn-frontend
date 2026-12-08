@@ -35,15 +35,15 @@ const QosClassTitle = () => {
         title={
           <div className={styles.qosTooltip}>
             <div>
-              <strong>Guaranteed：</strong>
+              <span>Guaranteed：</span>
               {t('pages.k8s.detail.qos.guaranteed')}
             </div>
             <div>
-              <strong>Burstable：</strong>
+              <span>Burstable：</span>
               {t('pages.k8s.detail.qos.burstable')}
             </div>
             <div>
-              <strong>BestEffort：</strong>
+              <span>BestEffort：</span>
               {t('pages.k8s.detail.qos.bestEffort')}
             </div>
           </div>

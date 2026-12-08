@@ -1,3 +1,4 @@
+import { t } from '@/utils/i18n';
 import { getRecordValue, getStringValue } from './helpers';
 
 type SecretBasicInfo = {
@@ -16,7 +17,10 @@ const buildSecretBasicInfo = (
   const metadata = getSecretMetadata(manifest);
 
   return {
-    namespace: getStringValue(metadata?.namespace) || fallbackNamespace || '-',
+    namespace:
+      getStringValue(metadata?.namespace) ||
+      fallbackNamespace ||
+      t('common.empty'),
     type: getStringValue(manifest?.type) || 'Opaque',
     create_time: getStringValue(metadata?.creationTimestamp),
   };

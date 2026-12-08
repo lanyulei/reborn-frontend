@@ -707,7 +707,7 @@ const DocumentDetail: React.FC = () => {
         open={!!viewing}
         onCancel={() => setViewing(undefined)}
         footer={null}
-        width={860}
+        width={880}
         destroyOnHidden
       >
         {viewing && (

@@ -395,7 +395,8 @@ const TriggersDrawer: React.FC<{
           {row.kind === 'agent' && (
             <Typography.Text type="secondary">
               {t('pages.agent.trigger.sourceText', {
-                name: row.sourceAgentName || row.sourceAgentId || '-',
+                name:
+                  row.sourceAgentName || row.sourceAgentId || t('common.empty'),
               })}
               {Object.keys(row.match ?? {}).length > 0
                 ? ` · ${formatMatch(row.match).replace(/\n/g, '，')}`
@@ -1000,6 +1001,7 @@ const AgentList: React.FC = () => {
           title={t('pages.agent.definition.intro')}
         />
         <ProTable<AgentDefinition>
+          columnEmptyText={t('common.empty')}
           cardBordered
           headerTitle={
             has('agent.agent.create') && (

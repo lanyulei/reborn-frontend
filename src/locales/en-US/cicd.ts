@@ -847,7 +847,6 @@ export default {
     'A release is a run of the release pipeline: deploy (set image / apply manifests / Helm), then observe the workload until ready; everything runs as you through the container platform, and clusters with change approval turn it into a change request.',
 
   // Statistics
-  'pages.cicd.stats.days': 'Last {n} days',
   'pages.cicd.stats.allProjects': 'All projects',
   'pages.cicd.stats.allPipelines': 'All pipelines',
   'pages.cicd.stats.timezone': 'Daily ({tz})',

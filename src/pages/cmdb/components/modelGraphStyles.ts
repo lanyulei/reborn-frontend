@@ -73,7 +73,7 @@ export const useStyles = createStyles(({ token, css }) => ({
   /** 未关联区：标题 + 分隔线 */
   sectionLabel: css`
     fill: ${token.colorTextTertiary};
-    font-size: 12px;
+    font-size: ${token.fontSizeSM}px;
     font-weight: 500;
   `,
   sectionLine: css`

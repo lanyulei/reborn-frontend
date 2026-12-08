@@ -307,7 +307,9 @@ const Chart: React.FC<{
                 style={{ background: colors[i % colors.length] }}
               />
               {seriesName(s.name)}：
-              {nearest[i] ? formatMetric(nearest[i][1], panel.unit) : '-'}
+              {nearest[i]
+                ? formatMetric(nearest[i][1], panel.unit)
+                : t('common.empty')}
             </div>
           ))}
         </div>

@@ -19,7 +19,7 @@ export const OPS_TABS: RouteTab[] = [
   },
 ];
 
-/** 安全审计：变更单 / 访问凭证 / 操作审计 / 终端会话 */
+/** 变更与凭证：变更单 / 访问凭证（操作审计、终端会话在「审计中心」） */
 export const SECURITY_TABS: RouteTab[] = [
   {
     key: 'change',
@@ -32,19 +32,6 @@ export const SECURITY_TABS: RouteTab[] = [
     path: '/k8s/kubeconfig',
     labelKey: 'menu.k8s.kubeconfig',
     accessKey: 'canK8sKubeconfig',
-  },
-  {
-    key: 'audit',
-    path: '/k8s/audit',
-    labelKey: 'menu.k8s.audit',
-    accessKey: 'canK8sAudit',
-  },
-  {
-    key: 'session',
-    path: '/k8s/audit',
-    tab: 'session',
-    labelKey: 'pages.k8s.audit.tab.session',
-    accessKey: 'canK8sAudit',
   },
 ];
 

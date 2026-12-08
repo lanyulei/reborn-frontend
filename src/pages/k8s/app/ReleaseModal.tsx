@@ -399,7 +399,7 @@ export const ReleaseModal: React.FC<{
           align="center"
           style={{ marginBottom: 8 }}
         >
-          <Typography.Text strong>values</Typography.Text>
+          <Typography.Text type="secondary">values</Typography.Text>
           <Flex gap={8}>
             {current && (
               <Button

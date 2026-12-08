@@ -199,7 +199,7 @@ export const RbacSection: React.FC<{
             title: t('pages.k8s.column.namespace'),
             dataIndex: 'namespace',
             width: 220,
-            render: (value) => value || '-',
+            render: (value) => value || t('common.empty'),
           },
         ]}
       />

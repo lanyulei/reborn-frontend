@@ -282,6 +282,7 @@ const TemplateList: React.FC = () => {
   return (
     <>
       <ProTable<NotifyTemplate>
+        columnEmptyText={t('common.empty')}
         cardBordered
         headerTitle={
           has('notify.template.create') && (

@@ -95,6 +95,7 @@ const DeliveryLogList: React.FC = () => {
 
   return (
     <ProTable<NotifyDeliveryLog>
+      columnEmptyText={t('common.empty')}
       cardBordered
       rowKey="id"
       actionRef={actionRef}

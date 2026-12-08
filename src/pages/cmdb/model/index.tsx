@@ -564,6 +564,7 @@ const RelationTypesTab: React.FC = () => {
   return (
     <>
       <ProTable<CmdbRelationType>
+        columnEmptyText={t('common.empty')}
         cardBordered
         rowKey="code"
         actionRef={actionRef}

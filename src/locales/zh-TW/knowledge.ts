@@ -236,7 +236,6 @@ export default {
   'pages.knowledge.admin.rebuildQueued': '已排隊 {count} 篇文件',
   'pages.knowledge.admin.refresh': '重新整理',
   'pages.knowledge.admin.stats': '統計',
-  'pages.knowledge.admin.days': '近 {days} 天',
   'pages.knowledge.admin.statsHint':
     '空間 / 文件 / 分塊為全量計數，檢索與回饋為所選時間範圍內的資料',
   'pages.knowledge.admin.gapsCount': '共 {n} 項',

@@ -8,7 +8,6 @@ import cmdb from './zh-TW/cmdb';
 import common from './zh-TW/common';
 import component from './zh-TW/component';
 import enumMessages from './zh-TW/enum';
-import globalHeader from './zh-TW/globalHeader';
 import incident from './zh-TW/incident';
 import job from './zh-TW/job';
 import k8s from './zh-TW/k8s';
@@ -23,31 +22,23 @@ import monitor from './zh-TW/monitor';
 import network from './zh-TW/network';
 import notify from './zh-TW/notify';
 import oncall from './zh-TW/oncall';
+import operationLog from './zh-TW/operationLog';
 import pages from './zh-TW/pages';
 import plugin from './zh-TW/plugin';
-import settingDrawer from './zh-TW/settingDrawer';
-import settings from './zh-TW/settings';
 import status from './zh-TW/status';
 import system from './zh-TW/system';
 import ticket from './zh-TW/ticket';
 import workflow from './zh-TW/workflow';
 
 export default {
-  'navBar.lang': '語言',
-  'layout.user.link.help': '幫助',
-  'layout.user.link.privacy': '隱私',
-  'layout.user.link.terms': '條款',
-  'app.preview.down.block': '下載此頁面到本地項目',
   ...pages,
-  ...globalHeader,
   ...menu,
-  ...settingDrawer,
-  ...settings,
   ...network,
   ...component,
   ...common,
   ...enumMessages,
   ...system,
+  ...operationLog,
   ...status,
   ...plugin,
   ...agent,

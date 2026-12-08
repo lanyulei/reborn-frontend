@@ -5,7 +5,7 @@
 import { Link } from '@umijs/max';
 import { Empty, Tag } from 'antd';
 import type React from 'react';
-import { useStatsStyles } from '@/features/monitor/stats/styles';
+import { useStatsStyles } from '@/components/Stats/styles';
 import { SeverityTag } from '@/features/monitor/tags';
 import type { AlertTopItem } from '@/services/monitor/typings';
 import { useT } from '@/utils/i18n';

@@ -190,7 +190,7 @@ export const persistentVolumeBasicInfoColumns: ProDescriptionsItemProps<Persiste
       render: (_, record) =>
         record.claim_path ? (
           <ClusterLink to={record.claim_path}>
-            {record.claim_ref || '-'}
+            {record.claim_ref || <Msg id="common.empty" />}
           </ClusterLink>
         ) : (
           formatValue(record.claim_ref)
@@ -220,7 +220,7 @@ export const horizontalPodAutoscalerBasicInfoColumns: ProDescriptionsItemProps<H
       render: (_, record) =>
         record.target_path ? (
           <ClusterLink to={record.target_path}>
-            {record.target || '-'}
+            {record.target || <Msg id="common.empty" />}
           </ClusterLink>
         ) : (
           formatValue(record.target)
@@ -327,7 +327,7 @@ export const endpointSliceBasicInfoColumns: ProDescriptionsItemProps<EndpointSli
       render: (_, record) =>
         record.service_path ? (
           <ClusterLink to={record.service_path}>
-            {record.service_name || '-'}
+            {record.service_name || <Msg id="common.empty" />}
           </ClusterLink>
         ) : (
           formatValue(record.service_name)

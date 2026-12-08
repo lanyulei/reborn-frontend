@@ -4,7 +4,7 @@ export default {
   'menu.k8s.kubeconfig': '访问凭证',
   'permission.k8s.workload.debug': '调试容器',
   'permission.k8s.workload.file': '文件传输',
-  'permission.k8s.audit.replay': '回放终端录制',
+  'permission.audit.k8s.replay': '回放终端录制',
   'permission.k8s.inspection.run': '立即巡检',
   'permission.k8s.kubeconfig.issue': '签发 kubeconfig',
   'pages.k8s.action.debug': '调试容器',

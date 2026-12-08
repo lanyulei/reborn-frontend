@@ -450,7 +450,7 @@ const PipelineDetailView: React.FC<{ id: string }> = ({ id }) => {
                 style={{ display: 'inline-flex', fontSize: 16 }}
               >
                 {pipeline.favorite ? (
-                  <StarFilled style={{ color: '#faad14' }} />
+                  <StarFilled className={styles.favorite} />
                 ) : (
                   <StarOutlined className={styles.hint} />
                 )}
@@ -648,7 +648,7 @@ const PipelineDetailView: React.FC<{ id: string }> = ({ id }) => {
                               : platformEdited && canvas.reason
                                 ? t(
                                     `pages.cicd.pipeline.editor.unavailable.${canvas.reason}`,
-                                    { at: canvas.detail || '-' },
+                                    { at: canvas.detail || t('common.empty') },
                                   )
                                 : t(
                                     'pages.cicd.pipeline.editor.canvasUnavailable',

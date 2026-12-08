@@ -1,7 +1,6 @@
 /**
  * 手写 SVG / CSS 轻量图表件（不引图表库，规避 utoopack 新增模块崩溃），各模块的统计页共用：
  * - useSize   容器尺寸（ResizeObserver）
- * - StatCard  统计卡（白底卡片 + value / label + 圆形图标）
  * - BarList   排序横条（单色幅度编码：条形长度即数量，值标在条端）
  * 颜色全部来自 antd 主题 token；不做多系列分类色。
  */
@@ -11,41 +10,6 @@ import type React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 const useStyles = createStyles(({ token, css }) => ({
-  statCard: css`
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 20px 24px;
-    background: ${token.colorBgContainer};
-    border: 1px solid color-mix(in srgb, ${token.colorBorder} 25%, ${token.colorBorderSecondary});
-    border-radius: ${token.borderRadiusLG}px;
-  `,
-  statLabel: css`
-    display: block;
-    margin-top: 2px;
-    color: ${token.colorTextSecondary};
-    font-size: ${token.fontSize}px;
-  `,
-  statValue: css`
-    display: block;
-    color: ${token.colorText};
-    font-size: ${token.fontSizeHeading3}px;
-    font-weight: 600;
-    line-height: ${token.lineHeightHeading3};
-    font-variant-numeric: tabular-nums;
-  `,
-  statIcon: css`
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    width: 40px;
-    height: 40px;
-    color: ${token.colorPrimary};
-    background: ${token.colorPrimaryBg};
-    border-radius: 50%;
-  `,
   barList: css`
     display: flex;
     flex-direction: column;
@@ -123,31 +87,6 @@ export const useSize = <T extends HTMLElement>() => {
     return () => ro.disconnect();
   }, [el]);
   return [ref, size] as const;
-};
-
-/** 统计卡：value + label + 右侧圆形图标（白底卡片；大数用本地化千分位） */
-export const StatCard: React.FC<{
-  label: string;
-  value?: number | string;
-  loading?: boolean;
-  icon?: React.ReactNode;
-}> = ({ label, value, loading, icon }) => {
-  const { styles } = useStyles();
-  const text =
-    loading || value === undefined || value === null
-      ? '—'
-      : typeof value === 'number'
-        ? value.toLocaleString()
-        : value;
-  return (
-    <div className={styles.statCard}>
-      <div>
-        <span className={styles.statValue}>{text}</span>
-        <span className={styles.statLabel}>{label}</span>
-      </div>
-      {icon && <span className={styles.statIcon}>{icon}</span>}
-    </div>
-  );
 };
 
 export interface BarItem {

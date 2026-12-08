@@ -5,8 +5,8 @@
  */
 import { Col, Empty, Row } from 'antd';
 import type React from 'react';
-import { StatTile } from '@/features/monitor/stats/StatTile';
-import { useStatsStyles } from '@/features/monitor/stats/styles';
+import { StatTile } from '@/components/Stats/StatTile';
+import { useStatsStyles } from '@/components/Stats/styles';
 import type { AlertNoise } from '@/services/monitor/typings';
 import { useT } from '@/utils/i18n';
 import { useSeriesColors } from '../components/SeriesChart';

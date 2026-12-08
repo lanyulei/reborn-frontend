@@ -693,6 +693,7 @@ const OncallGroupDetail: React.FC = () => {
                   />
                 )}
                 <ProTable<OncallSchedule>
+                  columnEmptyText={t('common.empty')}
                   cardBordered
                   rowKey="id"
                   search={false}
@@ -721,6 +722,7 @@ const OncallGroupDetail: React.FC = () => {
             label: t('pages.oncall.group.tab.members'),
             children: (
               <ProTable<OncallGroupMember>
+                columnEmptyText={t('common.empty')}
                 cardBordered
                 rowKey="userId"
                 search={false}
@@ -781,13 +783,13 @@ const OncallGroupDetail: React.FC = () => {
               // 没有工具栏的 ProTable 不带卡片：补一层卡片，与其它页签的表格同样的白底与留白
               <Card>
                 <ProTable<OncallChangeLog>
+                  columnEmptyText={t('common.empty')}
                   rowKey="id"
                   actionRef={logRef}
                   search={false}
                   options={false}
                   columns={logColumns}
                   scroll={{ x: 'max-content' }}
-                  pagination={{ defaultPageSize: 20 }}
                   expandable={{
                     rowExpandable: (record) =>
                       !!record.detail && Object.keys(record.detail).length > 0,

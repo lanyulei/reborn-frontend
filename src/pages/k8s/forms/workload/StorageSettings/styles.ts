@@ -84,7 +84,7 @@ const useStyles = createStyles(({ token }) => ({
   entryTitle: {
     color: token.colorText,
     fontSize: token.fontSize,
-    fontWeight: 600,
+    fontWeight: 500,
     lineHeight: token.lineHeight,
   },
   entryDescription: {
@@ -329,7 +329,7 @@ const useStyles = createStyles(({ token }) => ({
 
     '@media (max-width: 576px)': {
       borderRadius: token.borderRadiusSM,
-      fontSize: 12,
+      fontSize: token.fontSizeSM,
     },
   },
   typeTabActive: {

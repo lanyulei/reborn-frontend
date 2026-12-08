@@ -363,7 +363,7 @@ export const ScheduleDrawer: React.FC<ScheduleDrawerProps> = ({
     <Drawer
       open={open}
       onClose={onClose}
-      size={672}
+      size={720}
       destroyOnHidden
       loading={loading}
       title={

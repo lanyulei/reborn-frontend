@@ -26,6 +26,7 @@ const ResourceBasicInfo = <T extends Record<string, unknown>>({
       className={className}
       style={{ flex: 1, minWidth: 420 }}
       column={column}
+      emptyText={t('common.empty')}
       columns={
         name
           ? [

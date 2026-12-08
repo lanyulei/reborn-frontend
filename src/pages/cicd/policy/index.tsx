@@ -10,6 +10,8 @@ import type React from 'react';
 import { useRef, useState } from 'react';
 import { DailyBars } from '@/components/Charts/DailyBars';
 import { RouteTabsPage } from '@/components/RouteTabs';
+import { StatTile } from '@/components/Stats/StatTile';
+import { useStatsStyles } from '@/components/Stats/styles';
 import {
   ConfirmLink,
   CreateButton,
@@ -24,8 +26,6 @@ import {
 } from '@/features/cicd/policyMeta';
 import { PolicyModeTag, PolicyScopeText } from '@/features/cicd/policyTags';
 import { useCicdStyles } from '@/features/cicd/styles';
-import { StatTile } from '@/features/monitor/stats/StatTile';
-import { useStatsStyles } from '@/features/monitor/stats/styles';
 import {
   deleteCicdPolicy,
   getCicdPolicyStats,

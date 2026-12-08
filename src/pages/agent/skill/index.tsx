@@ -329,6 +329,7 @@ const SkillList: React.FC = () => {
           title={t('pages.agent.skill.intro')}
         />
         <ProTable<AgentSkill>
+          columnEmptyText={t('common.empty')}
           cardBordered
           headerTitle={
             has('agent.skill.create') && (

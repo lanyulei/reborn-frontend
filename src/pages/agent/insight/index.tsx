@@ -1,9 +1,8 @@
 import { PageContainer } from '@ant-design/pro-components';
-import { Link, useQuery, useSearchParams } from '@umijs/max';
+import { Link, useQuery } from '@umijs/max';
 import { Card, Segmented, Space, Table, Tag, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import type React from 'react';
-import { useState } from 'react';
 import { getToolStats, getTurnStats } from '@/services/agent/insight';
 import type {
   EvalCandidate,
@@ -14,19 +13,20 @@ import type {
 import { formatTime } from '@/utils/format';
 import { useT } from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
+import { useDaysParam, useUrlParams } from '@/utils/urlState';
 
-const WINDOWS = [1, 7, 30, 90];
+const WINDOWS = [1, 7, 30, 90] as const;
 
 const num = (v?: string) => Number(v ?? 0);
 
 /**
  * 智能体洞察：轮次统计（质量与成本）、模型用量、工具调用统计（找描述不清的工具）、评测候选。只读聚合，来源数据面的审计与度量表。
- * 四个分区放在页头的页签里（?tab=），统计窗口在页签栏右侧，对四个分区同时生效。
+ * 四个分区放在页头的页签里（?tab=），统计窗口在页签栏右侧（?days=），对四个分区同时生效。
  */
 const InsightPage: React.FC = () => {
   const t = useT();
-  const [days, setDays] = useState(7);
-  const [params, setParams] = useSearchParams();
+  const [days, setDays] = useDaysParam(WINDOWS, 7);
+  const [params, patch] = useUrlParams();
   const empty = t('common.empty');
   /** 百分比文本（分母为 0 显示占位符）。 */
   const pct = (part: number, total: number) =>
@@ -312,7 +312,6 @@ const InsightPage: React.FC = () => {
       children: (
         <Table<TurnKindStat>
           rowKey="kind"
-          size="middle"
           loading={turns.isLoading}
           pagination={false}
           columns={turnColumns}
@@ -327,7 +326,6 @@ const InsightPage: React.FC = () => {
       children: (
         <Table<ModelStat>
           rowKey="model"
-          size="middle"
           loading={turns.isLoading}
           pagination={false}
           columns={modelColumns}
@@ -344,7 +342,6 @@ const InsightPage: React.FC = () => {
           {hint(t('pages.agent.insight.tools.hint'))}
           <Table<ToolStat>
             rowKey="toolName"
-            size="middle"
             loading={tools.isLoading}
             pagination={{ pageSize: 20, hideOnSinglePage: true }}
             columns={toolColumns}
@@ -362,7 +359,6 @@ const InsightPage: React.FC = () => {
           {hint(t('pages.agent.insight.candidates.hint'))}
           <Table<EvalCandidate>
             rowKey="turnId"
-            size="middle"
             loading={turns.isLoading}
             pagination={{ pageSize: 10, hideOnSinglePage: true }}
             columns={candidateColumns}
@@ -380,13 +376,13 @@ const InsightPage: React.FC = () => {
       title={false}
       tabList={tabs.map((it) => ({ key: it.key, tab: it.label }))}
       tabActiveKey={active.key}
-      onTabChange={(key) => setParams({ tab: key }, { replace: true })}
+      onTabChange={(key) => patch({ tab: key })}
       tabBarExtraContent={
-        <Segmented<number>
+        <Segmented
           value={days}
           onChange={setDays}
           options={WINDOWS.map((d) => ({
-            label: `${d} ${t('pages.agent.insight.days.unit')}`,
+            label: t('component.stats.days', { n: d }),
             value: d,
           }))}
         />

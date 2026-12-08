@@ -272,7 +272,7 @@ const CIListPage: React.FC = () => {
           <div style={{ maxHeight: 320, overflow: 'auto' }}>
             {failures.map((r) => (
               <div key={r.id} style={{ padding: '4px 0' }}>
-                <Typography.Text strong>{r.name || r.id}</Typography.Text>
+                <Typography.Text>{r.name || r.id}</Typography.Text>
                 <Typography.Text type="secondary">
                   {' — '}
                   {r.message}
@@ -390,7 +390,7 @@ const CIListPage: React.FC = () => {
           <a onClick={() => history.push(`/cmdb/ci/${r.id}`)}>
             {r.name}
             {r.stale && (
-              <Tag color="orange" style={{ marginInlineStart: 8 }}>
+              <Tag color="warning" style={{ marginInlineStart: 8 }}>
                 {t('pages.cmdb.ci.stale')}
               </Tag>
             )}
@@ -557,6 +557,7 @@ const CIListPage: React.FC = () => {
           )}
           {activeModel && (
             <ProTable<CmdbCI>
+              columnEmptyText={t('common.empty')}
               cardBordered
               key={`${activeModel.code}-${recycle ? 'bin' : 'live'}-${issue ?? ''}`}
               rowKey="id"

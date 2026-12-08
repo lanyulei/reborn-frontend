@@ -843,7 +843,6 @@ export default {
     'Targets above the limit cannot be submitted; 0 = system limit {max}',
   'pages.job.policy.global.updated': 'Updated by {name} at {time}',
 
-  'pages.job.stats.days': 'Last (days)',
   'pages.job.stats.total': 'Executions',
   'pages.job.stats.successRate': 'Success rate',
   'pages.job.stats.avgDuration': 'Avg duration',

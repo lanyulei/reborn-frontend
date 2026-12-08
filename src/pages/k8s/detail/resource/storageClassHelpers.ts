@@ -129,7 +129,7 @@ const applyStorageClassVolumeOperations = (
 
 const formatStorageClassBoolean = (value: unknown) => {
   if (typeof value !== 'boolean') {
-    return '-';
+    return t('common.empty');
   }
 
   return value ? t('pages.k8s.yes') : t('pages.k8s.no');

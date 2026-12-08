@@ -114,7 +114,7 @@ export const FileTransferModal: React.FC<{
     confirm({
       title: t('pages.k8s.file.upload.confirm.title'),
       content: t('pages.k8s.file.upload.confirm.content', {
-        container: container || '-',
+        container: container || t('common.empty'),
         path: `${uploadDir.replace(/\/$/, '')}/${file.name}`,
       }),
       name: pod,

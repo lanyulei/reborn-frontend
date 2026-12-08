@@ -518,7 +518,7 @@ const DefinitionDesign: React.FC = () => {
                       ? t(`component.flow.panel.${target.node.kind}`)
                       : t('component.flow.panel.branch')
                   }
-                  size={600}
+                  size={640}
                   open={!!(target.node || target.branch)}
                   onClose={() => setSelectedId(undefined)}
                   mask={false}

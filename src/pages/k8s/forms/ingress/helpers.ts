@@ -463,7 +463,10 @@ export const getServicePortOptions = (
       const items: IngressServicePortOption[] = [];
 
       if (name) {
-        items.push({ label: `${name} (${number || '-'})`, value: name });
+        items.push({
+          label: `${name} (${number || t('common.empty')})`,
+          value: name,
+        });
       }
       if (number) {
         items.push({ label: String(number), value: number });

@@ -145,8 +145,8 @@ const getBackendSummary = (t: Translate, backend?: Record<string, unknown>) => {
 
   return resource && typeof resource === 'object'
     ? t('pages.k8s.forms.ingress.resourceBackend', {
-        kind: String(resource.kind ?? '-'),
-        name: String(resource.name ?? '-'),
+        kind: String(resource.kind ?? t('common.empty')),
+        name: String(resource.name ?? t('common.empty')),
       })
     : t('pages.k8s.forms.ingress.customBackend');
 };

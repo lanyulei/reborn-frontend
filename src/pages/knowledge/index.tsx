@@ -13,7 +13,7 @@ import { Button, Card, Col, Empty, Flex, Input, Row, Space, Tag } from 'antd';
 import type React from 'react';
 import { useState } from 'react';
 import { askAssistant } from '@/components/GlobalChat/ask';
-import { StatTile } from '@/features/monitor/stats/StatTile';
+import { StatTile } from '@/components/Stats/StatTile';
 import { getOverview } from '@/services/knowledge/document';
 import type { KnowledgeDocument } from '@/services/knowledge/typings';
 import { formatTime } from '@/utils/format';

@@ -358,6 +358,7 @@ export const RiskRules: React.FC = () => {
         dataSource={items}
         pagination={false}
         scroll={{ x: 'max-content' }}
+        columnEmptyText={t('common.empty')}
         columns={[
           {
             title: t('pages.job.common.name'),

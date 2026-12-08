@@ -330,9 +330,9 @@ export const RunModal: React.FC<{
               }}
               aria-label={t('pages.job.run.check')}
             />
-            <strong style={{ marginInlineStart: 12 }}>
+            <span style={{ marginInlineStart: 12 }}>
               {t('pages.job.run.check')}
-            </strong>
+            </span>
             <div className={styles.hint} style={{ marginTop: 4 }}>
               {t('pages.job.run.check.hint')}
             </div>

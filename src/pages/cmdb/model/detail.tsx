@@ -595,6 +595,7 @@ const ModelDetailPage: React.FC = () => {
             label: t('pages.cmdb.modelDetail.tab.relations'),
             children: (
               <ProTable<CmdbRelationType>
+                columnEmptyText={t('common.empty')}
                 cardBordered
                 rowKey="code"
                 search={false}

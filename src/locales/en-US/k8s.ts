@@ -2,7 +2,7 @@
 export default {
   'menu.k8s': 'Kubernetes',
   'menu.k8s.ops': 'Events & Inspection',
-  'menu.k8s.security': 'Security & Audit',
+  'menu.k8s.security': 'Changes & Credentials',
   'menu.k8s.cluster': 'Clusters',
   'menu.k8s.node': 'Nodes',
   'menu.k8s.namespaces': 'Namespaces',
@@ -32,7 +32,6 @@ export default {
   'menu.k8s.detail': 'Resource detail',
   'menu.k8s.crd': 'Custom resources',
   'menu.k8s.resource': 'Resource Browser',
-  'menu.k8s.audit': 'Audit',
   'permission.k8s.cluster.create': 'Add cluster',
   'permission.k8s.cluster.edit': 'Edit cluster',
   'permission.k8s.cluster.delete': 'Remove cluster',

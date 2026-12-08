@@ -9,7 +9,7 @@ export const useKnowledgeStyles = createStyles(({ token, css }) => ({
     padding: 16px 20px;
   `,
   hitTitle: css`
-    font-size: 16px;
+    font-size: ${token.fontSizeLG}px;
     font-weight: 600;
     color: ${token.colorText};
     &:hover {
@@ -38,7 +38,7 @@ export const useKnowledgeStyles = createStyles(({ token, css }) => ({
     word-break: break-word;
     max-height: 160px;
     overflow: auto;
-    font-size: 13px;
+    font-size: ${token.fontSize}px;
   `,
   meta: css`
     display: flex;
@@ -46,7 +46,7 @@ export const useKnowledgeStyles = createStyles(({ token, css }) => ({
     gap: 8px 16px;
     margin-top: 8px;
     color: ${token.colorTextTertiary};
-    font-size: 12px;
+    font-size: ${token.fontSizeSM}px;
   `,
   /** 阅读页：左侧目录吸顶 */
   outline: css`
@@ -58,7 +58,7 @@ export const useKnowledgeStyles = createStyles(({ token, css }) => ({
     background: ${token.colorBgContainer};
     border: 1px solid color-mix(in srgb, ${token.colorBorder} 25%, ${token.colorBorderSecondary});
     border-radius: ${token.borderRadiusLG}px;
-    font-size: 13px;
+    font-size: ${token.fontSize}px;
     a {
       display: block;
       padding: 3px 0;
@@ -80,9 +80,9 @@ export const useKnowledgeStyles = createStyles(({ token, css }) => ({
       font-weight: 600;
       line-height: 1.4;
     }
-    h1 { font-size: 24px; }
-    h2 { font-size: 20px; padding-bottom: 6px; border-bottom: 1px solid ${token.colorBorderSecondary}; }
-    h3 { font-size: 17px; }
+    h1 { font-size: ${token.fontSizeHeading3}px; }
+    h2 { font-size: ${token.fontSizeHeading4}px; padding-bottom: 6px; border-bottom: 1px solid ${token.colorBorderSecondary}; }
+    h3 { font-size: ${token.fontSizeLG}px; }
     pre {
       padding: 12px 14px;
       background: ${token.colorFillQuaternary};
@@ -91,7 +91,7 @@ export const useKnowledgeStyles = createStyles(({ token, css }) => ({
     }
     code {
       font-family: ${token.fontFamilyCode};
-      font-size: 13px;
+      font-size: ${token.fontSizeSM}px;
     }
     blockquote {
       margin: 12px 0;
