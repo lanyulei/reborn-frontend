@@ -8,6 +8,9 @@ export default {
   'pages.login.password.placeholder': 'Enter your password',
   'pages.login.password.required': 'Please input your password!',
   'pages.login.method.password': 'Password',
+  'pages.login.username.label': 'Username',
+  'pages.login.password.label': 'Password',
+  'pages.login.submit': 'Sign in',
   'pages.login.external.title': 'Other sign-in methods',
   'pages.login.external.startFailed':
     'Could not start the sign-in, please try again later',
