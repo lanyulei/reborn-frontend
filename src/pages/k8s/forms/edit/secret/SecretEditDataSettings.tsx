@@ -7,7 +7,7 @@ import { Alert, Col, Form, Input, Row, Select, Space } from 'antd';
 import { createStyles } from 'antd-style';
 import { useMemo } from 'react';
 import type { Translate } from '@/utils/i18n';
-import { useT } from '@/utils/i18n';
+import { selectPlaceholder, useT } from '@/utils/i18n';
 import {
   BINARY_VALUE_TEXT_ID,
   DOCKER_CONFIG_JSON_KEY,
@@ -263,6 +263,7 @@ const SecretEditDataSettings = ({
             <Space.Compact block className={styles.compactInput}>
               <Form.Item name="registryProtocol" noStyle>
                 <Select
+                  placeholder={selectPlaceholder()}
                   className={styles.registryProtocol}
                   disabled={registryDisabled}
                   options={registryProtocolOptions}

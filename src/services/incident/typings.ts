@@ -11,7 +11,7 @@ export interface NamedRef {
 
 /** 等级 1=S1 致命 2=S2 严重 3=S3 一般 4=S4 轻微（数字越小越严重） */
 export type IncidentSeverity = 1 | 2 | 3 | 4;
-/** 状态 1=待响应 2=处理中 3=已缓解 4=已解决 5=已关闭 6=已合并 */
+/** 状态 1=待响应 2=处理中 3=已缓解 4=已恢复 5=已关闭 6=已合并 */
 export type IncidentStatus = 1 | 2 | 3 | 4 | 5 | 6;
 /** 复盘状态 0=无需 1=待复盘 2=进行中 3=已完成 */
 export type ReviewStatus = 0 | 1 | 2 | 3;
@@ -197,14 +197,14 @@ export interface ListTimelineParams {
   pinnedOnly?: boolean;
 }
 
-/** 关联方式 1=规则 2=手工 3=合并 */
-export type AttachMethod = 1 | 2 | 3;
+/** 关联方式 1=规则归并 2=手工关联 4=合并带入（3 已废弃，不再产生） */
+export type AttachMethod = 1 | 2 | 4;
 
 export interface IncidentAlert {
   alertId: string;
   ruleName?: string;
   severity?: number;
-  /** 告警状态 1=告警中 2=已恢复 3=已关闭 */
+  /** 告警状态 1=告警中 2=已恢复 3=已关闭；0（省略）= 告警已不存在 */
   status?: number;
   labels?: Record<string, string>;
   ci?: NamedRef;
@@ -243,7 +243,7 @@ export interface ImpactResult {
   modelCounts?: Record<string, number>;
 }
 
-/** 变更与故障的关系 0=未标记 1=疑似原因 2=已排除 3=修复操作 */
+/** 变更与故障的关系 0=未标记 1=疑似原因 2=已确认原因 3=无关 */
 export type ChangeRelation = 0 | 1 | 2 | 3;
 
 export interface ChangeRef {
@@ -381,10 +381,13 @@ export interface RuleResponseSpec {
   groups?: string[];
 }
 
-/** 预案模式 0=不用 1=推荐 2=自动提出建议 */
-export type PlaybookMode = 0 | 1 | 2;
-/** 自动恢复 0=按设置 1=开 2=关 */
-export type AutoResolveMode = 0 | 1 | 2;
+/** 预案方式 0=未选预案（等同仅推荐） 1=仅推荐 2=自动提出动作建议（待指挥审批） 3=按预案审批策略自动执行 */
+export type PlaybookMode = 0 | 1 | 2 | 3;
+/**
+ * 关联告警全部恢复后 0=缺省（等同仅提示） 1=仅提示 2=自动缓解 3=自动恢复；
+ * S1 / S2 与设置里未允许自动恢复的等级恒按仅提示
+ */
+export type AutoResolveMode = 0 | 1 | 2 | 3;
 
 export interface RuleAction {
   playbookId?: string;
@@ -467,12 +470,12 @@ export interface BusinessSpec {
   enabled?: boolean;
 }
 
-/** 步骤审批 0=按风险 1=须指挥审批 2=可自动 */
-export type StepApproval = 0 | 1 | 2;
+/** 步骤审批 1=直接执行（可按风险自动通过） 2=指挥批准后执行 3=走既有审批（保留值：判定同 1，表单不再提供）；后端不接受 0 */
+export type StepApproval = 1 | 2 | 3;
 /** 风险 1=低 2=中 3=高 */
 export type RiskLevel = 1 | 2 | 3;
-/** 执行目标 0=受影响资源 1=告警资源 2=模板自带 */
-export type TargetMode = 0 | 1 | 2;
+/** 作业靶标 1=受影响资源 2=受影响资源的上游 3=模板缺省靶标；0 由后端按 1 处理 */
+export type TargetMode = 0 | 1 | 2 | 3;
 
 export interface PlaybookStep {
   name: string;
@@ -565,7 +568,7 @@ export interface IncidentWebhook {
 export interface WebhookSpec {
   name: string;
   url: string;
-  /** 留空 = 不改 */
+  /** 新建必填（至少 16 位）；编辑时留空 = 不改 */
   secret?: string;
   events?: string[];
   enabled?: boolean;
@@ -602,7 +605,7 @@ export interface SettingsResult {
 
 // ---------- 处置建议 ----------
 
-/** 建议状态 1=待审批 2=已通过 3=已拒绝 4=执行中 5=成功 6=失败 7=已取消 8=已过期 */
+/** 建议状态 1=待审批 2=已通过 3=已拒绝 4=执行中 5=成功 6=失败 7=已过期 8=已取消 */
 export type ProposalStatus = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 
 export interface ProposalAction {
@@ -666,7 +669,7 @@ export interface CreateProposalParams {
 
 // ---------- 公告 / 分享 ----------
 
-/** 公告类型 1=进展 2=缓解 3=解决 */
+/** 公告类型 1=开启 2=进展 3=恢复 */
 export type UpdateKind = 1 | 2 | 3;
 
 export interface IncidentUpdate {
@@ -716,8 +719,8 @@ export interface PostmortemDoc {
 
 /** 改进项类型 1=修复 2=预防 3=监控 4=流程 */
 export type ActionItemKind = 1 | 2 | 3 | 4;
-/** 改进项状态 1=待办 2=进行中 3=已完成 4=已取消 */
-export type ActionItemStatus = 1 | 2 | 3 | 4;
+/** 改进项状态 1=待完成 2=已完成 */
+export type ActionItemStatus = 1 | 2;
 
 export interface ActionItem {
   id: string;
@@ -794,7 +797,8 @@ export interface TrendPoint {
 }
 
 export interface EfficiencyRow {
-  severity: IncidentSeverity;
+  /** 0（省略）= 全部等级的合计行 */
+  severity?: IncidentSeverity | 0;
   count?: number;
   mttdS?: string;
   mttaS?: string;
@@ -832,7 +836,7 @@ export interface StatsRangeParams {
   startTime?: string;
   endTime?: string;
   businessId?: string;
-  /** day / week */
+  /** day / week / month */
   bucket?: string;
   /** 趋势分桶的时区（IANA 名）；缺省 UTC */
   timezone?: string;

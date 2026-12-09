@@ -1,5 +1,5 @@
 /**
- * 故障详情里的操作弹窗：状态流转（响应 / 缓解 / 解决 / 关闭 / 重开）、改等级、改指挥官、成员、合并、
+ * 故障详情里的操作弹窗：状态流转（响应 / 缓解 / 恢复 / 关闭 / 重开）、改等级、改指挥官、成员、合并、
  * 关联告警、转工单、标记变更、编辑基本信息。成功后由调用方刷新（onDone）。
  */
 import {
@@ -63,7 +63,7 @@ interface DialogProps {
 
 const modalProps = { destroyOnHidden: true } as const;
 
-/** 状态流转：解决要选根因（可不选）并填说明；关闭时复盘未完成要勾选强制并填原因 */
+/** 状态流转：恢复要选根因（可不选）并填说明；关闭时复盘未完成要勾选强制并填原因 */
 export const TransitionModal: React.FC<
   DialogProps & { action: TransitionAction }
 > = ({ incident, action, onClose, onDone }) => {
@@ -182,7 +182,7 @@ export const SeverityModal: React.FC<DialogProps> = ({
       <ProFormTextArea
         name="note"
         label={t('pages.incident.field.note')}
-        fieldProps={{ rows: 2, maxLength: INCIDENT_LIMITS.noteMax }}
+        fieldProps={{ rows: 2, maxLength: INCIDENT_LIMITS.shortNoteMax }}
       />
     </ModalForm>
   );
@@ -228,7 +228,7 @@ export const CommanderModal: React.FC<DialogProps> = ({
       <ProFormTextArea
         name="note"
         label={t('pages.incident.field.note')}
-        fieldProps={{ rows: 2, maxLength: INCIDENT_LIMITS.noteMax }}
+        fieldProps={{ rows: 2, maxLength: INCIDENT_LIMITS.shortNoteMax }}
       />
     </ModalForm>
   );
@@ -324,7 +324,7 @@ export const MergeModal: React.FC<DialogProps> = ({
       <ProFormTextArea
         name="note"
         label={t('pages.incident.field.note')}
-        fieldProps={{ rows: 2, maxLength: INCIDENT_LIMITS.noteMax }}
+        fieldProps={{ rows: 2, maxLength: INCIDENT_LIMITS.shortNoteMax }}
       />
     </ModalForm>
   );
@@ -393,7 +393,7 @@ export const TicketModal: React.FC<DialogProps> = ({
   const rules = useFormRules();
   const { message } = App.useApp();
   const [requestId] = useState(() => randomUUID());
-  const { options } = useIncidentOptions(['ticket_templates']);
+  const { options } = useIncidentOptions(['templates']);
   const priorityOptions = useOptions(
     TICKET_PRIORITY_META,
     TICKET_PRIORITY_ORDER,

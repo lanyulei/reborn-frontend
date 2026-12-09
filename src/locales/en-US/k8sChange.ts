@@ -92,6 +92,6 @@ export default {
   'pages.k8s.changeOrder.cancel': 'Withdraw',
   'pages.k8s.changeOrder.cancel.title': 'Withdraw this change order?',
   'pages.k8s.changeOrder.cancel.desc':
-    'The approval ticket is withdrawn too and the change will not run.',
+    'Only the requester or a super admin can withdraw it. The approval ticket is withdrawn too and the change will not run.',
   'pages.k8s.changeOrder.cancel.done': 'Withdrawn',
 };

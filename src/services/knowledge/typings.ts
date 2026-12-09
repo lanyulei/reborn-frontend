@@ -79,6 +79,8 @@ export interface KnowledgeDocument {
   title: string;
   status?: KnowledgeDocStatus;
   reviewState?: 0 | 1;
+  /** 详情且有写权限：最近一次驳回的审核意见（纯文本）；再次提交 / 发布后为空 */
+  rejectNote?: string;
   /** 详情：正文（草稿状态为草稿正文；已发布为已发布正文） */
   content?: string;
   /** 详情且有写权限：待发布草稿正文 */

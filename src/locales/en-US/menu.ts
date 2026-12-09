@@ -89,6 +89,7 @@ export default {
   'permission.notify.producer.rotate': 'Rotate Token',
   'permission.notify.producer.delete': 'Delete Source',
   'menu.notify.event': 'Events',
+  'permission.notify.event.replay': 'Resend Event',
   'menu.notify.dispatch': 'Dispatches',
   'menu.notify.delivery-log': 'Delivery Logs',
   'menu.notify.dlq': 'Dead Letters',

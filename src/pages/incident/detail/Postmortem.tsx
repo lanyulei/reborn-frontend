@@ -1,5 +1,6 @@
 /**
- * 故障详情「复盘」：复盘文档（概述 / 影响 / 时间线 / 根因 / 触发 / 发现 / 处理 / 做得好 / 待改进）编辑与完成，
+ * 故障详情「复盘」：复盘文档（概述 / 影响 / 时间线 / 根因 / 触发 / 发现方式 / 处理 / 做得好 / 待改进）编辑与完成，
+ * 各段长度按后端的字节上限校验，
  * AI 起草初稿、按时间线生成时间线段、完成后只读并可修订（生成新版本）、版本历史；改进项列表（新建 / 编辑 /
  * 删除 / 转工单）。
  */
@@ -40,11 +41,14 @@ import {
   useIncidentOptions,
 } from '@/features/incident/hooks';
 import {
+  DETECTION_CODES,
   INCIDENT_LIMITS,
   ITEM_KIND_META,
   ITEM_KIND_ORDER,
   ITEM_STATUS_META,
   ITEM_STATUS_ORDER,
+  POSTMORTEM_SECTION_MAX_BYTES,
+  utf8Length,
 } from '@/features/incident/meta';
 import { useIncidentStyles } from '@/features/incident/styles';
 import { RefName, ReviewBadge } from '@/features/incident/tags';
@@ -80,7 +84,8 @@ import { formatTime } from '@/utils/format';
 import { useFormRules, useT } from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 
-const SECTIONS: readonly (keyof PostmortemDoc)[] = [
+/** 页面上的章节顺序。「发现方式」是选项（后端只接受固定取值），其余是文本 */
+const SECTIONS = [
   'summary',
   'impact',
   'timeline',
@@ -90,7 +95,8 @@ const SECTIONS: readonly (keyof PostmortemDoc)[] = [
   'handling',
   'wentWell',
   'wentWrong',
-];
+] as const;
+type TextSection = keyof typeof POSTMORTEM_SECTION_MAX_BYTES;
 
 const badge = (status?: string) =>
   (status?.toLowerCase() ?? 'default') as
@@ -196,7 +202,7 @@ const ItemTicketModal: React.FC<{
   const t = useT();
   const rules = useFormRules();
   const { message } = App.useApp();
-  const { options } = useIncidentOptions(['ticket_templates']);
+  const { options } = useIncidentOptions(['templates']);
   return (
     <ModalForm<{ templateId: string }>
       title={t('pages.incident.item.ticket')}
@@ -312,6 +318,11 @@ export const PostmortemPanel: React.FC<{
 
   const editable =
     has('incident.list.postmortem') && pm?.canEdit === true && pm.status !== 3;
+  /** 发现方式的显示名（不认识的取值按原样显示） */
+  const detectionText = (code?: string) =>
+    code && (DETECTION_CODES as readonly string[]).includes(code)
+      ? t(`pages.incident.postmortem.detection.${code}`)
+      : code;
   const update = (key: keyof PostmortemDoc, value: string) => {
     setDoc((d) => ({ ...d, [key]: value }));
     markDirty();
@@ -322,6 +333,23 @@ export const PostmortemPanel: React.FC<{
    * 其余失败提示后照常抛出。overwrite：冲突后选了「覆盖保存」，这次不带基线。
    */
   const persist = async (overwrite = false) => {
+    // 各段长度按后端的字节上限先校验一遍，超长的指明是哪一段
+    const tooLong = (
+      Object.keys(POSTMORTEM_SECTION_MAX_BYTES) as TextSection[]
+    ).find(
+      (key) => utf8Length(doc[key] ?? '') > POSTMORTEM_SECTION_MAX_BYTES[key],
+    );
+    if (tooLong) {
+      const text = `${t(`pages.incident.postmortem.section.${tooLong}`)}：${t(
+        'pages.incident.validation.maxBytes',
+        {
+          max: POSTMORTEM_SECTION_MAX_BYTES[tooLong],
+          size: utf8Length(doc[tooLong] ?? ''),
+        },
+      )}`;
+      message.error(text);
+      throw new Error(text);
+    }
     try {
       const saved = await savePostmortem(incident.id, doc, {
         baseUpdateTime: overwrite
@@ -534,12 +562,34 @@ export const PostmortemPanel: React.FC<{
           <SectionTitle>
             {t(`pages.incident.postmortem.section.${key}`)}
           </SectionTitle>
-          {editable ? (
+          {key === 'detection' ? (
+            editable ? (
+              <Select
+                allowClear
+                style={{ width: 320 }}
+                value={doc.detection || undefined}
+                onChange={(v) => update('detection', v ?? '')}
+                options={DETECTION_CODES.map((code) => ({
+                  value: code,
+                  label: t(`pages.incident.postmortem.detection.${code}`),
+                }))}
+                placeholder={t(
+                  'pages.incident.postmortem.detectionPlaceholder',
+                )}
+              />
+            ) : (
+              <div>{detectionText(doc.detection) || t('common.empty')}</div>
+            )
+          ) : editable ? (
             <Input.TextArea
               value={doc[key] ?? ''}
               onChange={(e) => update(key, e.target.value)}
               autoSize={{ minRows: 3, maxRows: 16 }}
-              maxLength={INCIDENT_LIMITS.docSectionMax}
+              count={{
+                show: true,
+                max: POSTMORTEM_SECTION_MAX_BYTES[key],
+                strategy: utf8Length,
+              }}
               placeholder={t(`pages.incident.postmortem.hint.${key}`)}
             />
           ) : (
@@ -633,7 +683,7 @@ export const PostmortemPanel: React.FC<{
             width: 150,
             render: (_, row) =>
               row.ticket?.id ? (
-                access.canTicket ? (
+                access.canTicketDetail ? (
                   <Link to={`/ticket/detail/${row.ticket.id}`}>
                     {row.ticketNumber || row.ticket.name || row.ticket.id}
                   </Link>
@@ -717,7 +767,11 @@ export const PostmortemPanel: React.FC<{
                   <div className={styles.fieldLabel}>
                     {t(`pages.incident.postmortem.section.${k}`)}
                   </div>
-                  <div className={styles.pre}>{v.doc?.[k]}</div>
+                  <div className={styles.pre}>
+                    {k === 'detection'
+                      ? detectionText(v.doc?.detection)
+                      : v.doc?.[k]}
+                  </div>
                 </div>
               ))}
             </div>

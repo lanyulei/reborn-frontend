@@ -20,10 +20,13 @@
       "!**/public",
       "!**/coverage",
       "!**/node_modules",
+      "!deploy/helm/**/templates",
       "!biome.json",
       "!tailwind.css",
       "!pnpm-lock.yaml",
-      "!**/.worktrees"
+      "!**/.worktrees",
+      "!**/src/features/help/content/zh-CN/ops",
+      "!deploy"
     ]
   },
   "formatter": {

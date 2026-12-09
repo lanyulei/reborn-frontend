@@ -24,7 +24,7 @@ import {
 } from '@/services/k8s/cluster';
 import { getK8sErrorMessage } from '@/services/k8s/request';
 import type { ScopeLevel } from '@/services/k8s/typings';
-import { useT } from '@/utils/i18n';
+import { selectPlaceholder, useT } from '@/utils/i18n';
 import { fetchAllPages } from '@/utils/paging';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { ALL_NAMESPACES, LEVELS, levelTextId, NAME_REGEX } from './meta';
@@ -194,6 +194,7 @@ export const K8sRoleScope: React.FC<{ roleId: string; readOnly?: boolean }> = ({
             render: (_, row) => (
               <Flex gap={8}>
                 <Select
+                  placeholder={selectPlaceholder()}
                   style={{ width: 150 }}
                   disabled={readOnly}
                   value={row.namespace === ALL_NAMESPACES ? 'all' : 'one'}

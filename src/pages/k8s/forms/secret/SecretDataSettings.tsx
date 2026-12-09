@@ -3,7 +3,7 @@ import { Alert, Col, Form, Input, Row, Select, Space } from 'antd';
 import { createStyles } from 'antd-style';
 import { useEffect, useMemo } from 'react';
 import type { Translate } from '@/utils/i18n';
-import { useT } from '@/utils/i18n';
+import { selectPlaceholder, useT } from '@/utils/i18n';
 import {
   createSecretDataItem,
   DOCKER_CONFIG_JSON_KEY,
@@ -290,6 +290,7 @@ const CreateSecretDataSettings = ({ form }: SecretDataSettingsProps) => {
             <Space.Compact block className={styles.compactInput}>
               <Form.Item name="registryProtocol" noStyle>
                 <Select
+                  placeholder={selectPlaceholder()}
                   className={styles.registryProtocol}
                   options={registryProtocolOptions}
                   popupMatchSelectWidth={false}
@@ -422,7 +423,11 @@ const CreateSecretDataSettings = ({ form }: SecretDataSettingsProps) => {
           },
         ]}
       >
-        <Select options={typeOptions} onChange={handleTypeChange} />
+        <Select
+          placeholder={selectPlaceholder()}
+          options={typeOptions}
+          onChange={handleTypeChange}
+        />
       </Form.Item>
       {type === 'kubernetes.io/tls' && renderTlsFields()}
       {type === 'kubernetes.io/dockerconfigjson' && renderRegistryFields()}

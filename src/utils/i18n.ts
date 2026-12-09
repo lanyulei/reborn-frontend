@@ -27,6 +27,13 @@ export const t: Translate = (id, values) =>
     values,
   ) as string;
 
+/**
+ * 输入框 / 选择框的通用提示文字（「请输入」「请选择」），给没有更具体提示可写的原生 antd 输入组件用——
+ * 与 ProForm 字段自带的缺省提示一致。有更贴切的说明时写具体文案，不要用这两个。
+ */
+export const inputPlaceholder = (): string => t('common.placeholder.input');
+export const selectPlaceholder = (): string => t('common.placeholder.select');
+
 /** 组件内使用；返回函数引用随当前语言变化，可安全作为 useMemo 依赖 */
 export const useT = (): Translate => {
   const intl = useIntl();

@@ -46,7 +46,12 @@ import type {
   ClusterSpec,
   TestClusterResult,
 } from '@/services/k8s/typings';
-import { useFormRules, useSubmitter, useT } from '@/utils/i18n';
+import {
+  selectPlaceholder,
+  useFormRules,
+  useSubmitter,
+  useT,
+} from '@/utils/i18n';
 import { ApprovalTemplateField } from '../change/requests';
 import { ClusterInsightFields } from './InsightFields';
 
@@ -162,6 +167,7 @@ const KubeconfigModal: React.FC<{
         <Flex align="center" gap={8} style={{ marginTop: 12 }}>
           <span>{t('pages.k8s.cluster.kubeconfig.context')}</span>
           <Select
+            placeholder={selectPlaceholder()}
             style={{ flex: 1 }}
             value={context}
             onChange={setContext}

@@ -21,7 +21,7 @@ import {
   updateChangeSettings,
 } from '@/services/k8s/change';
 import { listCatalog } from '@/services/ticket';
-import { useT } from '@/utils/i18n';
+import { inputPlaceholder, selectPlaceholder, useT } from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 
 const QUANTITY_REGEX = /^[0-9]+(\.[0-9]+)?(m|k|Ki|M|Mi|G|Gi|T|Ti)?$/;
@@ -301,7 +301,11 @@ export const NamespaceRequestButton: React.FC<{ clusterId: string }> = ({
             {field('defaultMemory', '512Mi')}
           </div>
           <Form.Item name="reason" label={t('pages.k8s.approval.reason')}>
-            <Input.TextArea rows={2} maxLength={500} />
+            <Input.TextArea
+              placeholder={inputPlaceholder()}
+              rows={2}
+              maxLength={500}
+            />
           </Form.Item>
         </Form>
       </Modal>
@@ -388,6 +392,7 @@ export const PermissionRequestButton: React.FC<{
             rules={[{ required: true }]}
           >
             <Select
+              placeholder={selectPlaceholder()}
               showSearch={{ optionFilterProp: 'label' }}
               options={clusters.map((item) => ({
                 value: item.id,
@@ -419,6 +424,7 @@ export const PermissionRequestButton: React.FC<{
             rules={[{ required: true }]}
           >
             <Select
+              placeholder={selectPlaceholder()}
               options={[1, 2, 3].map((level) => ({
                 value: level,
                 label: t(`pages.k8s.level.${level}`),
@@ -426,7 +432,11 @@ export const PermissionRequestButton: React.FC<{
             />
           </Form.Item>
           <Form.Item name="reason" label={t('pages.k8s.approval.reason')}>
-            <Input.TextArea rows={2} maxLength={500} />
+            <Input.TextArea
+              placeholder={inputPlaceholder()}
+              rows={2}
+              maxLength={500}
+            />
           </Form.Item>
         </Form>
       </Modal>

@@ -666,6 +666,7 @@ export type AlertTimelineType =
   | 'workflow'
   | 'ai_summary'
   | 'action_failed'
+  | 'incident'
   | 'notification';
 
 /** 时间线条目的细节：始终是对象，各类型只填用得到的字段，其余为零值 */

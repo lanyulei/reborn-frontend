@@ -316,7 +316,7 @@ export default {
   'pages.k8s.detail.view.empty': '還沒有該類資源',
   'pages.k8s.detail.view.emptyNamespaced':
     '命名空間 {namespace} 下還沒有該類資源',
-  'pages.k8s.detail.rollback.done': '工作負載已回退',
+  'pages.k8s.detail.rollback.done': '工作負載已回滾',
   'pages.k8s.detail.rollback.current': '目前修改記錄',
   'pages.k8s.detail.rollback.target': '目標修改記錄',
   'pages.k8s.detail.rollback.selectTarget': '請選擇目標修改記錄',

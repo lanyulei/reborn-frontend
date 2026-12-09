@@ -20,6 +20,16 @@ import type { NotifyChannelType } from '@/services/notify/typings';
 import { useFormRules, useT } from '@/utils/i18n';
 import { PLUGIN_CONFIG_MAX_BYTES, parsePluginChannelConfig } from './helpers';
 
+/** 不能写进 Webhook 附加请求头的凭据类键名（小写比较；后端 biz/notify sensitiveHeaderKeys） */
+const SENSITIVE_HEADER_KEYS = new Set([
+  'authorization',
+  'proxy-authorization',
+  'cookie',
+  'x-api-key',
+  'x-auth-token',
+  'api-key',
+]);
+
 /**
  * 插件渠道的字段：选插件（创建后不可改）+ 插件自己定义的配置（JSON 对象）。
  * 可选的插件来自「插件管理」里登记在通知渠道分组下的；取不到清单时下拉为空，其它类型的渠道不受影响。
@@ -150,6 +160,7 @@ export const ChannelConfigFields: React.FC<{
             placeholder="https://…"
             rules={[
               rules.required(t('pages.notify.channel.form.url')),
+              rules.max(2048),
               {
                 pattern: /^https:\/\//,
                 message: t('pages.notify.channel.form.url.https'),
@@ -174,6 +185,20 @@ export const ChannelConfigFields: React.FC<{
                 rules={[
                   rules.required(t('pages.notify.channel.form.headers.key')),
                   rules.max(128),
+                  {
+                    validator: (_: unknown, value?: string) =>
+                      SENSITIVE_HEADER_KEYS.has(
+                        (value ?? '').trim().toLowerCase(),
+                      )
+                        ? Promise.reject(
+                            new Error(
+                              t(
+                                'pages.notify.channel.form.headers.key.sensitive',
+                              ),
+                            ),
+                          )
+                        : Promise.resolve(),
+                  },
                 ]}
               />
               {/* 请求头常放令牌：密文输入、后端只写不回显；编辑时留空 = 保留原值 */}
@@ -190,7 +215,17 @@ export const ChannelConfigFields: React.FC<{
                 }
                 // 防止浏览器把保存的站点登录密码自动填进来：填进来后保存，渠道凭据就被换成了登录密码
                 fieldProps={{ autoComplete: 'new-password' }}
-                rules={[rules.max(512)]}
+                // 新建时取值必填；编辑时已有请求头留空 = 保留原值
+                rules={[
+                  ...(editing
+                    ? []
+                    : [
+                        rules.required(
+                          t('pages.notify.channel.form.headers.value'),
+                        ),
+                      ]),
+                  rules.max(512),
+                ]}
               />
             </ProForm.Group>
           </ProFormList>
@@ -289,6 +324,11 @@ export const ChannelConfigFields: React.FC<{
         name="secret"
         label={secretLabel}
         colProps={HALF}
+        tooltip={
+          editing && meta.kind === 'email'
+            ? t('pages.notify.channel.form.secret.emailEditTooltip')
+            : undefined
+        }
         placeholder={
           editing
             ? t('pages.notify.channel.form.secret.editPlaceholder')

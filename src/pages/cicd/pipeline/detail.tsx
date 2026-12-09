@@ -483,6 +483,7 @@ const PipelineDetailView: React.FC<{ id: string }> = ({ id }) => {
           </div>
           <Space>
             {has('cicd.pipeline.run') &&
+              !pipeline.isRelease &&
               pipeline.spec.enabled !== false &&
               !pipeline.lintError && (
                 <Button

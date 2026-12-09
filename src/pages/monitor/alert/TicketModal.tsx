@@ -19,7 +19,13 @@ import {
 } from '@/services/monitor/request';
 import { listRuleOptions } from '@/services/monitor/rule';
 import type { AlertTicket, MonitorAlert } from '@/services/monitor/typings';
-import { useFormRules, useOptions, useT } from '@/utils/i18n';
+import {
+  inputPlaceholder,
+  selectPlaceholder,
+  useFormRules,
+  useOptions,
+  useT,
+} from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { randomUUID } from '@/utils/uuid';
 import { ALERT_LIMITS, alertTitle } from './meta';
@@ -36,7 +42,7 @@ export const TicketLink: React.FC<{
 }> = ({ ticket }) => {
   const access = useAccess();
   const text = ticket.number || ticket.id;
-  return ticket.canView && access.canTicket ? (
+  return ticket.canView && access.canTicketDetail ? (
     <Link to={`/ticket/detail/${ticket.id}`}>{text}</Link>
   ) : (
     <span>{text}</span>
@@ -210,14 +216,20 @@ export const TicketModal: React.FC<{
                 rules.maxChars(ALERT_LIMITS.ticketTitleMax),
               ]}
             >
-              <Input maxLength={ALERT_LIMITS.ticketTitleMax} />
+              <Input
+                placeholder={inputPlaceholder()}
+                maxLength={ALERT_LIMITS.ticketTitleMax}
+              />
             </Form.Item>
             <Form.Item
               name="priority"
               label={t('pages.monitor.alert.ticket.priority')}
               rules={[rules.select(t('pages.monitor.alert.ticket.priority'))]}
             >
-              <Select options={priorityOptions} />
+              <Select
+                placeholder={selectPlaceholder()}
+                options={priorityOptions}
+              />
             </Form.Item>
             <Form.Item label={t('pages.monitor.alert.ticket.alert')}>
               <span>{alertTitle(alert)}</span>

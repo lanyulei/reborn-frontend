@@ -13,7 +13,7 @@ import {
 import { createStyles } from 'antd-style';
 import type { ReactNode } from 'react';
 import { useMemo } from 'react';
-import { useT } from '@/utils/i18n';
+import { selectPlaceholder, useT } from '@/utils/i18n';
 import { parseQuantity, STORAGE_UNITS } from './helpers';
 import type {
   CreatePersistentVolumeClaimFormValues,
@@ -281,6 +281,7 @@ const PersistentVolumeClaimStorageSettings = ({
         ]}
       >
         <Select
+          placeholder={selectPlaceholder()}
           labelRender={({ value }) => {
             const option = createModeOptions.find(
               (item) => item.value === value,
@@ -461,6 +462,7 @@ const PersistentVolumeClaimStorageSettings = ({
             </Form.Item>
             <Form.Item name="storageUnit" noStyle>
               <Select
+                placeholder={selectPlaceholder()}
                 aria-label={t('pages.k8s.forms.pvc.capacity.unit')}
                 className={styles.capacityUnit}
                 options={STORAGE_UNITS.map((unit) => ({

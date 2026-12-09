@@ -91,7 +91,7 @@ export default {
   'pages.job.error.templateDisabled':
     'This job template is disabled and cannot be run',
   'pages.job.error.targetForbidden':
-    'The target hosts are outside your CMDB data scope',
+    'The target resource model or the filtered environment is outside your CMDB data scope',
   'pages.job.error.runForbidden':
     'You are not allowed to run jobs: whoever saves this becomes its owner and jobs run as you (disabling is always allowed)',
   'pages.job.error.executionConflict':
@@ -358,7 +358,7 @@ export default {
     '{n} host(s) have address problems; fix them before running',
   'pages.job.run.noHosts': 'No hosts to run on',
   'pages.job.run.outOfScope':
-    '{n} host(s) are outside your data scope and will not be run',
+    '{n} of the hosts the template specifies are outside your data scope, no longer exist or are retired, and will not be run',
   'pages.job.run.dropped':
     '{n} of the previous hosts are no longer in the template target or in your data scope and will not be run',
   'pages.job.run.check': 'Check mode (no real changes)',
@@ -493,6 +493,7 @@ export default {
   'enum.job.triggerSource.2': 'Schedule',
   'enum.job.triggerSource.3': 'Open API',
   'enum.job.triggerSource.4': 'Alert',
+  'enum.job.triggerSource.5': 'CI/CD',
   'enum.job.riskAction.1': 'Block',
   'enum.job.riskAction.2': 'Needs approval',
   'enum.job.riskAction.3': 'Warn only',
@@ -512,7 +513,7 @@ export default {
   'pages.job.common.owner.tooltip':
     'Runs as the owner, within their CMDB data scope. Editing or toggling makes you the owner.',
   'pages.job.error.riskBlocked':
-    'The command or script matches a blocking risk rule and cannot be submitted',
+    'The submitted content (command, script, distributed file or parameter values) matches a blocking risk rule and cannot be submitted',
   'pages.job.error.approvalUnavailable':
     'This execution needs approval but no usable approval workflow is configured. Ask an administrator to set it in Security Policy.',
   'pages.job.approval.notice':
@@ -530,7 +531,7 @@ export default {
   'pages.job.options.batchSize.extra': '0 means no batching',
   'pages.job.options.maxFailPercent': 'Failure threshold',
   'pages.job.options.maxFailPercent.tooltip':
-    'After a batch, the run stops if failed and unreachable hosts exceed this share.',
+    'After each batch, counted over all hosts run so far: the run stops if failed and unreachable hosts exceed this share; remaining hosts are not run.',
   'pages.job.options.maxFailPercent.extra': '0 stops on any failure',
   'pages.job.options.maxFailPercent.disabled':
     'Only applies to rolling (batched) runs',
@@ -786,14 +787,14 @@ export default {
   'pages.job.policy.tab.rules': 'Risky-command rules',
   'pages.job.policy.tab.global': 'Global policy',
   'pages.job.policy.rule.intro':
-    'Rules match quick-run commands and scripts by regex (RE2); template playbooks are not matched.',
+    'Rules match by regex (RE2) against quick-run commands, script content and script arguments, the destination path and content of distributed files, and the parameter values entered when running a job template; the template playbook itself is not matched.',
   'pages.job.policy.rule.create.title': 'New rule',
   'pages.job.policy.rule.edit.title': 'Edit rule: {name}',
   'pages.job.policy.rule.draftName': 'Untitled rule',
   'pages.job.policy.rule.column.pattern': 'Pattern',
   'pages.job.policy.rule.column.action': 'Action',
   'pages.job.policy.rule.form.pattern.extra':
-    'RE2 syntax, searched in the command / script; no backreferences or lookarounds',
+    'RE2 syntax, searched in the checked text; no backreferences or lookarounds',
   'pages.job.policy.rule.form.action.1': 'Block: submission is not allowed',
   'pages.job.policy.rule.form.action.2':
     'Approval: runs only after the submission is approved',
@@ -819,7 +820,7 @@ export default {
   'pages.job.policy.global.workflow.extra':
     'Starts approvals; must be enabled and published. Unset = such submissions are rejected',
   'pages.job.policy.global.workflow.vars':
-    'Workflow variables: kind (1-4), name, host_count, envs, reason, check, trigger (1-4)',
+    'Workflow variables: kind (1-4), name, host_count, envs, reason, check, trigger (1-5)',
   'pages.job.policy.global.workflow.notReady':
     '{name} ({key}) · disabled or unpublished',
   'pages.job.policy.global.workflow.unset': 'No approval workflow configured',
@@ -848,7 +849,7 @@ export default {
   'pages.job.stats.avgDuration': 'Avg duration',
   'pages.job.stats.hostRuns': 'Host runs',
   'pages.job.stats.active': 'In progress',
-  'pages.job.stats.runners': 'Runners online',
+  'pages.job.stats.runners': 'Runners online / enabled',
   'pages.job.stats.trend': 'Daily trend',
   'pages.job.stats.trend.total': 'Submitted',
   'pages.job.stats.trend.success': 'Succeeded',

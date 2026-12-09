@@ -1,0 +1,18 @@
+# 校验用：持续交付引擎两副本 + S3 依赖缓存（多副本必须共享缓存）。
+cicd:
+  enabled: true
+  replicaCount: 2
+  cache:
+    driver: s3
+    s3:
+      endpoint: https://s3.example.internal
+      region: us-east-1
+      bucket: reborn-cicd-cache
+features:
+  monitorSiteUrl: https://ops.example.com
+postgresql:
+  maxConnections: 300
+secret:
+  values:
+    REBORN_ENGINE_CACHE_S3_ACCESS_KEY: exampleaccess
+    REBORN_ENGINE_CACHE_S3_SECRET_KEY: examplesecret

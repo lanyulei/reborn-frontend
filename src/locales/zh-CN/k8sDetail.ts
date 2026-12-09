@@ -316,7 +316,7 @@ export default {
   'pages.k8s.detail.view.empty': '还没有该类资源',
   'pages.k8s.detail.view.emptyNamespaced':
     '命名空间 {namespace} 下还没有该类资源',
-  'pages.k8s.detail.rollback.done': '工作负载已回退',
+  'pages.k8s.detail.rollback.done': '工作负载已回滚',
   'pages.k8s.detail.rollback.current': '当前修改记录',
   'pages.k8s.detail.rollback.target': '目标修改记录',
   'pages.k8s.detail.rollback.selectTarget': '请选择目标修改记录',
@@ -331,7 +331,7 @@ export default {
   'pages.k8s.detail.tab.persistentVolumeClaims': '持久卷声明',
   'pages.k8s.detail.tab.hpaTarget': '目标与指标',
   'pages.k8s.detail.tab.networkPolicyRules': '规则摘要',
-  'pages.k8s.detail.tab.customResources': '定制资源',
+  'pages.k8s.detail.tab.customResources': '自定义资源',
   'pages.k8s.detail.tab.rbac': '规则与绑定',
   'pages.k8s.detail.job.parallelismHint':
     '任务的并行数量请通过「编辑 YAML」调整',

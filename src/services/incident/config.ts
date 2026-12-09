@@ -137,10 +137,13 @@ export async function listPlaybooks(
   });
 }
 
-export async function getPlaybook(id: string): Promise<Playbook> {
+export async function getPlaybook(
+  id: string,
+  options?: { silent?: boolean },
+): Promise<Playbook> {
   const { playbook } = await incidentRequest<{ playbook: Playbook }>(
     `${PLAYBOOK}/${id}`,
-    { method: 'GET' },
+    { method: 'GET', silent: options?.silent },
   );
   return playbook;
 }

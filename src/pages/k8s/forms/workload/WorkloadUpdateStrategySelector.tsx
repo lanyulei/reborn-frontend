@@ -9,7 +9,7 @@ import type { NamePath } from 'antd/es/form/interface';
 import { createStyles } from 'antd-style';
 import type { CSSProperties } from 'react';
 import { useEffect, useMemo, useState } from 'react';
-import { useT } from '@/utils/i18n';
+import { inputPlaceholder, useT } from '@/utils/i18n';
 import { INT_OR_PERCENT_PATTERN } from './helpers';
 import type { WorkloadKind, WorkloadUpdateStrategyType } from './types';
 
@@ -239,7 +239,7 @@ const WorkloadUpdateStrategySelector = ({
         </Tooltip>
       </div>
       <Form.Item name={strategyName} hidden>
-        <Input />
+        <Input placeholder={inputPlaceholder()} />
       </Form.Item>
       <div className={styles.strategySelect}>
         {renderStrategyOption(selectedStrategy, true)}
@@ -339,6 +339,7 @@ const WorkloadUpdateStrategySelector = ({
                     ]}
                   >
                     <InputNumber
+                      placeholder={inputPlaceholder()}
                       className={styles.partitionInput}
                       min={0}
                       precision={0}
@@ -375,6 +376,7 @@ const WorkloadUpdateStrategySelector = ({
               ]}
             >
               <InputNumber
+                placeholder={inputPlaceholder()}
                 className={styles.partitionInput}
                 min={0}
                 precision={0}

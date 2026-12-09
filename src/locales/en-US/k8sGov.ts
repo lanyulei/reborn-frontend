@@ -56,10 +56,13 @@ export default {
   'pages.k8s.kubeconfig.ttl.hours': '{n} h',
   'pages.k8s.kubeconfig.ttl.days': '{n} d',
   'pages.k8s.kubeconfig.note': 'Note',
+  'pages.k8s.kubeconfig.note.placeholder':
+    'Optional, e.g. local troubleshooting',
+  'pages.k8s.kubeconfig.cluster.placeholder': 'Select the cluster to issue for',
   'pages.k8s.kubeconfig.once':
     'This is shown only once — save it now. Valid until {time}.',
   'pages.k8s.kubeconfig.usage':
-    'Usage: kubectl --kubeconfig <file> get pods. No port-forward / proxy; no changes on clusters that require approval.',
+    'Usage: kubectl --kubeconfig <file> get pods. No port-forward / proxy. No changes on clusters that require approval (except for super admins, whose changes are audited as emergency changes).',
   'pages.k8s.kubeconfig.saved': 'I have saved it',
   'pages.k8s.kubeconfig.copied': 'Copied',
   'pages.k8s.kubeconfig.copyFailed': 'Copy failed; select and copy manually',

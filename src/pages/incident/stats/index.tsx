@@ -57,8 +57,8 @@ const Block = StatBlock;
 const MAX_DAYS = 90;
 const PRESETS = [7, 30, 90] as const;
 type Preset = (typeof PRESETS)[number] | 'custom';
-type Bucket = 'day' | 'week';
-const BUCKETS: readonly Bucket[] = ['day', 'week'];
+type Bucket = 'day' | 'week' | 'month';
+const BUCKETS: readonly Bucket[] = ['day', 'week', 'month'];
 
 /** 比率：一位小数，整数时省掉「.0」（6.1% / 72%） */
 const percent = (v?: number) =>
@@ -155,8 +155,10 @@ const IncidentStats: React.FC = () => {
   };
 
   const toTrend = (points: TrendPoint[] = []) => {
-    // bucket 是所选时区里桶起点的墙上时间：直接取日期部分，不再按浏览器时区换算
-    const days = points.map((p) => (p.bucket ?? '').slice(0, 10));
+    // bucket 是所选时区里桶起点的墙上时间：直接取日期部分（按月只取到月份），不再按浏览器时区换算
+    const days = points.map((p) =>
+      (p.bucket ?? '').slice(0, bucket === 'month' ? 7 : 10),
+    );
     const series: TrendSeries[] = SEVERITY_ORDER.map((severity) => {
       const counts = points.map(
         (p) => p.bySeverity?.find((s) => s.severity === severity)?.count ?? 0,
@@ -333,6 +335,10 @@ const IncidentStats: React.FC = () => {
                   options={[
                     { value: 'day', label: t('pages.incident.stats.byDay') },
                     { value: 'week', label: t('pages.incident.stats.byWeek') },
+                    {
+                      value: 'month',
+                      label: t('pages.incident.stats.byMonth'),
+                    },
                   ]}
                 />
               </>
@@ -386,7 +392,7 @@ const IncidentStats: React.FC = () => {
                   />
                 </div>
                 <Table<EfficiencyRow>
-                  rowKey="severity"
+                  rowKey={(r) => r.severity ?? 0}
                   size="small"
                   pagination={false}
                   dataSource={data.rows ?? []}
@@ -395,7 +401,12 @@ const IncidentStats: React.FC = () => {
                     {
                       title: t('pages.incident.field.severity'),
                       dataIndex: 'severity',
-                      render: (_, r) => <SeverityTag severity={r.severity} />,
+                      render: (_, r) =>
+                        r.severity ? (
+                          <SeverityTag severity={r.severity} />
+                        ) : (
+                          t('pages.incident.stats.allSeverities')
+                        ),
                     },
                     {
                       title: t('pages.incident.stats.count'),

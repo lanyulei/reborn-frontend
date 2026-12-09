@@ -79,6 +79,32 @@ import {
 } from '../components/meta';
 import { useKnowledgeStyles } from '../components/styles';
 
+/**
+ * 在渲染后的正文里按标题路径找到标题节点。路径的拼法与后端分块一致：按层级维护标题栈、
+ * 跳过空缺的层级、单段至多 80 字；逐段忽略大小写与首尾空白比较。找不到返回 undefined。
+ */
+const findHeading = (root: HTMLElement, path: string): Element | undefined => {
+  const normalize = (p: string) =>
+    p
+      .split('>')
+      .map((part) => part.trim().toLowerCase())
+      .join('>');
+  const want = normalize(path);
+  const stack: string[] = [];
+  for (const node of Array.from(root.querySelectorAll('h1,h2,h3,h4,h5,h6'))) {
+    const level = Number(node.tagName.slice(1));
+    const title = Array.from(node.textContent?.trim() ?? '')
+      .slice(0, 80)
+      .join('');
+    if (!title) continue;
+    while (stack.length < level - 1) stack.push('');
+    stack.length = level - 1;
+    stack.push(title);
+    if (normalize(stack.filter(Boolean).join(' > ')) === want) return node;
+  }
+  return undefined;
+};
+
 const DocumentDetail: React.FC = () => {
   const t = useT();
   const { id = '' } = useParams<{ id: string }>();
@@ -119,9 +145,13 @@ const DocumentDetail: React.FC = () => {
     null,
   );
   const bodyRef = useRef<HTMLDivElement>(null);
-  // 引用链接 #chunk-N：详情接口不返回分块边界，先滚到正文并提示来自第 N 段
-  const { hash } = useLocation();
+  // 引用链接 #chunk-N：详情接口不返回分块边界，无法定位到具体分块。检索结果页的链接另带分块所在
+  // 章节（?heading=标题路径），能在正文里找到就滚到该章节；否则滚到正文开头，提示如实说明
+  const { hash, search } = useLocation();
   const chunkSeq = /^#chunk-(\d+)$/.exec(hash)?.[1];
+  const chunkHeading = new URLSearchParams(search).get('heading') || undefined;
+  /** 实际定位到的章节；undefined = 只滚到了正文开头 */
+  const [locatedHeading, setLocatedHeading] = useState<string>();
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -130,8 +160,12 @@ const DocumentDetail: React.FC = () => {
 
   useEffect(() => {
     if (!doc || !chunkSeq) return;
-    bodyRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, [doc, chunkSeq]);
+    const body = bodyRef.current;
+    const heading =
+      body && chunkHeading ? findHeading(body, chunkHeading) : undefined;
+    (heading ?? body)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setLocatedHeading(heading ? chunkHeading : undefined);
+  }, [doc, chunkSeq, chunkHeading]);
 
   const level = doc?.level ?? 0;
   const canWrite = has('knowledge.write') && level >= 2;
@@ -405,6 +439,16 @@ const DocumentDetail: React.FC = () => {
               style={{ marginTop: 12 }}
             />
           )}
+          {/* 最近一次驳回的审核意见：后端只返回给有写权限的人，再次提交 / 发布后为空。纯文本展示 */}
+          {doc.reviewState !== 1 && doc.rejectNote && (
+            <Alert
+              type="warning"
+              showIcon
+              title={t('pages.knowledge.doc.rejectNotice')}
+              description={doc.rejectNote}
+              style={{ marginTop: 12 }}
+            />
+          )}
           <Descriptions
             className={styles.headMeta}
             size="small"
@@ -494,7 +538,14 @@ const DocumentDetail: React.FC = () => {
                 type="info"
                 showIcon
                 closable
-                title={t('pages.knowledge.doc.chunkHint', { n: chunkSeq })}
+                title={
+                  locatedHeading
+                    ? t('pages.knowledge.doc.chunkHintSection', {
+                        n: chunkSeq,
+                        heading: locatedHeading,
+                      })
+                    : t('pages.knowledge.doc.chunkHint', { n: chunkSeq })
+                }
                 style={{ marginBottom: 12 }}
               />
             )}
@@ -677,6 +728,8 @@ const DocumentDetail: React.FC = () => {
                   </a>
                   {canWrite &&
                     doc.status !== 3 &&
+                    // 有待审核的修改时后端拒绝回滚（先处理完那次审核）
+                    doc.reviewState !== 1 &&
                     v.version !== doc.version && (
                       <ConfirmLink
                         title={t('pages.knowledge.doc.rollbackTitle', {
@@ -684,9 +737,12 @@ const DocumentDetail: React.FC = () => {
                         })}
                         description={t('pages.knowledge.doc.rollbackDesc')}
                         onConfirm={async () => {
-                          await rollbackDocument(id, v.version);
+                          const res = await rollbackDocument(id, v.version);
+                          // 空间要求审核而当前用户不是管理者时，回滚只是提交审核
                           message.success(
-                            t('pages.knowledge.doc.rollbackSuccess'),
+                            res.document.reviewState === 1
+                              ? t('pages.knowledge.doc.rollbackPending')
+                              : t('pages.knowledge.doc.rollbackSuccess'),
                           );
                           setVersionsOpen(false);
                           await load();

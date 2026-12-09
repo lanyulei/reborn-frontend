@@ -48,7 +48,6 @@ import type {
   MonitorAuthType,
   MonitorDatasource,
 } from '@/services/monitor/typings';
-import { usePermissions } from '@/services/system/permissions';
 import { useFormRules, useOptions, useSubmitter, useT } from '@/utils/i18n';
 
 const URL_REGEX = /^https?:\/\/[^\s]+$/;
@@ -185,7 +184,6 @@ export const DatasourceDrawer: React.FC<{
 }> = ({ row, onClose, onSaved }) => {
   const t = useT();
   const { message } = App.useApp();
-  const has = usePermissions();
   const rules = useFormRules();
   const submitter = useSubmitter();
   const { styles } = useMonitorStyles();
@@ -266,11 +264,11 @@ export const DatasourceDrawer: React.FC<{
       submitter={{
         ...(row ? submitter.save : submitter.create),
         render: (_, dom) => [
-          has('monitor.datasource.test') && (
-            <Button key="test" loading={testing} onClick={() => void runTest()}>
-              {t('pages.monitor.datasource.test')}
-            </Button>
-          ),
+          // 按表单内容测试（TestDatasourceConfig）随「新建 / 编辑数据源」权限开放，能打开抽屉就能用；
+          // 「测试数据源连接」权限管的是列表里对已保存数据源的测试
+          <Button key="test" loading={testing} onClick={() => void runTest()}>
+            {t('pages.monitor.datasource.test')}
+          </Button>,
           ...dom,
         ],
       }}

@@ -57,15 +57,47 @@ export const StateBadge: React.FC<{
   return tip ? <Tooltip title={tip}>{badge}</Tooltip> : badge;
 };
 
-/** 键值标签组；超过 max 个折叠为 +N（悬停显示全部）。键与值同色，标签横纵间距 6px */
+/**
+ * 键值标签组；超过 max 个折叠为 +N（悬停显示全部）。键与值同色，标签横纵间距 6px。
+ * 传 rows 时改为全部列出、最多占 rows 行，放不下的以省略号收尾，悬停显示全部。
+ */
 export const LabelTags: React.FC<{
   value?: Record<string, string> | null;
   max?: number;
-}> = ({ value, max = 3 }) => {
+  rows?: number;
+}> = ({ value, max = 3, rows }) => {
   const t = useT();
   const entries = Object.entries(value ?? {});
   if (entries.length === 0) return <>{t('common.empty')}</>;
   const text = ([k, v]: [string, string]) => (v === '' ? k : `${k}=${v}`);
+  if (rows) {
+    return (
+      <Typography.Paragraph
+        // 表格单元格默认不换行：这里要让标签折行，才谈得上「最多几行」
+        style={{
+          margin: 0,
+          minWidth: 200,
+          maxWidth: 420,
+          whiteSpace: 'normal',
+        }}
+        ellipsis={{
+          rows,
+          // 数组会被当成 Tooltip 的配置对象，要显式给 title
+          tooltip: {
+            title: entries.map((entry) => (
+              <div key={entry[0]}>{text(entry)}</div>
+            )),
+          },
+        }}
+      >
+        {entries.map((entry) => (
+          <Tag key={entry[0]} style={{ marginBlock: 2 }}>
+            {text(entry)}
+          </Tag>
+        ))}
+      </Typography.Paragraph>
+    );
+  }
   const shown = max > 0 ? entries.slice(0, max) : entries;
   const rest = entries.slice(shown.length);
   return (
@@ -127,6 +159,7 @@ export const renderCell = (
   column: ListColumn,
   value: unknown,
   empty: string,
+  labelRows?: number,
 ): React.ReactNode => {
   if (value === undefined || value === null || value === '') return empty;
   switch (column.type) {
@@ -142,7 +175,9 @@ export const renderCell = (
     case 'list':
       return <TextList value={value as string[]} />;
     case 'labels':
-      return <LabelTags value={value as Record<string, string>} />;
+      return (
+        <LabelTags value={value as Record<string, string>} rows={labelRows} />
+      );
     case 'number':
       return String(value);
     default:

@@ -139,7 +139,7 @@ export default {
     '或簽：一人同意即可；會簽：需全部同意；依次審批：按順序逐個處理',
   'component.flow.field.onEmpty': '審批人為空時',
   'component.flow.field.onEmpty.tooltip':
-    '規則解析不出任何可用使用者時的處理方式。攔住流程：流程停在該節點，不會自動通過；自動略過：略過該節點繼續，這一步審批就等於直接通過',
+    '規則解析不出任何可用使用者時的處理方式。攔住流程：流程不會進入該節點，也不會自動通過，發起或上一步的處理會失敗並提示找不到處理人；由定時到期、逾時自動處理等推進到這裡時，流程詳情的「等待中」會出現一筆「需要處理」；自動略過：略過該節點繼續，這一步審批就等於直接通過',
   'component.flow.field.rejectTo': '拒絕後',
   'component.flow.field.rejectTo.placeholder': '結束流程（已拒絕）',
   'component.flow.field.rejectTo.tooltip':
@@ -197,8 +197,10 @@ export default {
     '用於審批環節：發起人自己不能處理',
   'component.flow.rule.deptLeader.prefix': '向上第',
   'component.flow.rule.deptLeader.suffix': '級',
-  'component.flow.rule.deptLeader.direct': '直屬主管',
-  'component.flow.rule.deptLeader.text': '第 {level} 級主管',
+  'component.flow.rule.deptLeader.direct': '發起人所在部門的負責人',
+  'component.flow.rule.deptLeader.text': '向上第 {level} 級部門的負責人',
+  'component.flow.rule.deptLeader.hint':
+    '第 1 級是發起人所在部門；該級沒有負責人（或負責人就是發起人）時繼續向上找',
   'component.flow.rule.deptLeaderOf.placeholder': '選擇部門',
   'component.flow.rule.deptLeaderOf.text': '{name}負責人',
   'component.flow.rule.field.placeholder': '表單欄位',

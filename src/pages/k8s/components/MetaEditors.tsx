@@ -42,7 +42,7 @@ import {
   previewObject,
 } from '@/services/k8s/resource';
 import type { GVR, ManifestItem, PreviewResult } from '@/services/k8s/typings';
-import { useT } from '@/utils/i18n';
+import { selectPlaceholder, useT } from '@/utils/i18n';
 import { useKeyValueEditorStyles } from '../forms/shared/KeyValueEditor';
 import { ApprovalNotice } from './approval';
 import {
@@ -429,6 +429,7 @@ export const NodeMetaModal: React.FC<{
                             rules={[{ required: true, message: '' }]}
                           >
                             <Select
+                              placeholder={selectPlaceholder()}
                               options={TAINT_EFFECTS.map((value) => ({
                                 value,
                               }))}

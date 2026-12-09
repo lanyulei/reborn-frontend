@@ -1,0 +1,8 @@
+# 一个 target 管全部平台服务：systemctl start|stop|restart reborn.target。
+# 哪些实例属于它由 systemctl enable reborn@<服务> 决定（模板单元的 WantedBy=reborn.target）。
+[Unit]
+Description=Reborn platform
+After=network-online.target
+
+[Install]
+WantedBy=multi-user.target

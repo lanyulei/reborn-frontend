@@ -12,7 +12,7 @@ import {
   ProFormTextArea,
   ProTable,
 } from '@ant-design/pro-components';
-import { useQuery } from '@umijs/max';
+import { useModel, useQuery } from '@umijs/max';
 import {
   Alert,
   App,
@@ -27,7 +27,7 @@ import {
   Typography,
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import React, { useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import {
   ConfirmLink,
   CreateButton,
@@ -135,9 +135,11 @@ const fetchUsers = async (keyword: string) => {
 /** 触发器抽屉：某个 Agent 的触发器列表 + 新建 / 编辑 / 删除。 */
 const TriggersDrawer: React.FC<{
   agent: AgentDefinition | null;
+  /** 新建触发器归「新建 Agent」权限，编辑 / 删除归「编辑 Agent」（与后端的权限目录一致） */
+  canCreate: boolean;
   canEdit: boolean;
   onClose: () => void;
-}> = ({ agent, canEdit, onClose }) => {
+}> = ({ agent, canCreate, canEdit, onClose }) => {
   const t = useT();
   const { message } = App.useApp();
   const rules = useFormRules();
@@ -452,7 +454,7 @@ const TriggersDrawer: React.FC<{
       onClose={onClose}
       destroyOnHidden
       extra={
-        canEdit && (
+        canCreate && (
           <Button type="primary" onClick={() => setCreateOpen(true)}>
             {t('pages.agent.trigger.action.create')}
           </Button>
@@ -581,6 +583,29 @@ const AgentList: React.FC = () => {
   const actionRef = useRef<ActionType>(null);
   const { message } = App.useApp();
   const has = usePermissions();
+  const { initialState } = useModel('@@initialState');
+  const me = initialState?.currentUser;
+  const isSuperAdmin = me?.isAdmin === true;
+  // 机器账号候选，与后端同口径：账号须是可用的非超级管理员；只有超级管理员能把 Agent 绑到别人的账号上，
+  // 其余操作者只能绑自己的账号（绑定即取得该账号的权限）。编辑时已绑定的账号由 knownUsers 回显，不改就不受限
+  const fetchAccounts = useCallback(
+    async (keyword: string) => {
+      if (!isSuperAdmin) {
+        if (!me) return [];
+        const self = { id: me.id, label: userLabel(me) };
+        const kw = keyword.toLowerCase();
+        return !kw || self.label.toLowerCase().includes(kw) ? [self] : [];
+      }
+      const result = await listUsers(
+        { page: 1, pageSize: 20, keyword: keyword || undefined, status: 1 },
+        { silent: true },
+      );
+      return (result.items ?? [])
+        .filter((user) => !user.isAdmin)
+        .map((user) => ({ id: user.id, label: userLabel(user) }));
+    },
+    [isSuperAdmin, me],
+  );
   const t = useT();
   const rules = useFormRules();
   const submitter = useSubmitter();
@@ -799,10 +824,15 @@ const AgentList: React.FC = () => {
           name="userId"
           label={t('pages.agent.definition.column.user')}
           tooltip={t('pages.agent.definition.form.user.tooltip')}
+          extra={
+            isSuperAdmin
+              ? undefined
+              : t('pages.agent.definition.form.user.selfOnly')
+          }
           rules={[rules.select(t('pages.agent.definition.column.user'))]}
         >
           <UserSelect
-            fetchUsers={fetchUsers}
+            fetchUsers={fetchAccounts}
             style={{ width: '100%' }}
             knownUsers={
               current?.userId
@@ -1110,6 +1140,7 @@ const AgentList: React.FC = () => {
 
       <TriggersDrawer
         agent={triggersRow}
+        canCreate={has('agent.agent.create')}
         canEdit={canEdit}
         onClose={() => setTriggersRow(null)}
       />

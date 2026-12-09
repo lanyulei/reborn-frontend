@@ -11,10 +11,10 @@ import {
   Badge,
   Button,
   Drawer,
-  Flex,
   Form,
   Input,
   Modal,
+  Popover,
   Progress,
   Space,
   Tag,
@@ -22,8 +22,8 @@ import {
   Typography,
   theme,
 } from 'antd';
-import type React from 'react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { createStyles } from 'antd-style';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import SectionTitle from '@/components/SectionTitle';
 import {
   ConfirmLink,
@@ -38,11 +38,15 @@ import {
   listClusters,
   revokeAgent,
 } from '@/services/k8s/cluster';
-import { listNamespaceQuotas, type NamespaceQuota } from '@/services/k8s/helm';
+import {
+  listNamespaceQuotas,
+  type NamespaceQuota,
+  type QuotaUsage,
+} from '@/services/k8s/helm';
 import type { AgentInstall, Cluster } from '@/services/k8s/typings';
 import { CLUSTER_OPTIONS_KEY } from '@/services/k8s/useClusterOptions';
 import { usePermissions } from '@/services/system/permissions';
-import { useT } from '@/utils/i18n';
+import { inputPlaceholder, useT } from '@/utils/i18n';
 import { toTableResult } from '@/utils/table';
 import { usePageVisible } from '@/utils/usePageVisible';
 import {
@@ -54,6 +58,7 @@ import { ManifestModal } from '../components/ChangePreview';
 import { ResourceView } from '../components/ResourceView';
 import { K8sPage, useK8sScope } from '../components/scope';
 import { useK8sStyles } from '../components/styles';
+import { parseQuantity } from '../forms/workload/quantity';
 import { ClusterDrawer } from './ClusterDrawer';
 
 const STATUS_BADGE = ['default', 'success', 'error'] as const;
@@ -569,7 +574,7 @@ const NamespaceCreate: React.FC<{ onDone: () => void }> = ({ onDone }) => {
               },
             ]}
           >
-            <Input maxLength={63} />
+            <Input placeholder={inputPlaceholder()} maxLength={63} />
           </Form.Item>
           <SectionTitle style={{ margin: '0 0 12px' }}>
             {t('pages.k8s.namespace.quota')}
@@ -615,43 +620,149 @@ const NamespaceCreate: React.FC<{ onDone: () => void }> = ({ onDone }) => {
   );
 };
 
-/** 配额用量：每项资源一条进度（已用 / 上限）；没有配额的命名空间显示 - */
+/** 配额用量列里直接显示的行数：其余收进悬停卡片 */
+const QUOTA_ROWS = 2;
+
+/** 配额项的展示：短名称的文案键与数值单位 */
+const QUOTA_META: Record<
+  string,
+  { labelId: string; unit: 'cpu' | 'memory' | 'count' }
+> = {
+  'requests.cpu': { labelId: 'pages.k8s.detail.quota.cpuRequest', unit: 'cpu' },
+  'requests.memory': {
+    labelId: 'pages.k8s.detail.quota.memoryRequest',
+    unit: 'memory',
+  },
+  'limits.cpu': { labelId: 'pages.k8s.detail.quota.cpuLimit', unit: 'cpu' },
+  'limits.memory': {
+    labelId: 'pages.k8s.detail.quota.memoryLimit',
+    unit: 'memory',
+  },
+  pods: { labelId: 'pages.k8s.metrics.panel.pods', unit: 'count' },
+};
+
+/** 最多两位小数，去掉末尾的 0 */
+const trimNumber = (value: number) => String(Number(value.toFixed(2)));
+
+const MEMORY_UNITS = ['Ki', 'Mi', 'Gi', 'Ti'] as const;
+
+/**
+ * 「已用 / 上限」的文字：CPU 统一成核，内存按上限挑一个单位（两边同单位才好比较），个数原样。
+ * 数量解析不了时退回接口给的原文。
+ */
+const quotaAmount = (item: QuotaUsage, coreUnit: string): string => {
+  const raw = `${item.used} / ${item.hard}`;
+  const unit = QUOTA_META[item.resource]?.unit;
+  const used = parseQuantity(item.used);
+  const hard = parseQuantity(item.hard);
+  if (used === undefined || hard === undefined) return raw;
+  if (unit === 'cpu')
+    return `${trimNumber(used)} / ${trimNumber(hard)} ${coreUnit}`;
+  if (unit === 'memory') {
+    let index = 0;
+    while (index < MEMORY_UNITS.length - 1 && hard >= 1024 ** (index + 2))
+      index += 1;
+    const base = 1024 ** (index + 1);
+    return `${trimNumber(used / base)} / ${trimNumber(hard / base)} ${MEMORY_UNITS[index]}`;
+  }
+  return raw;
+};
+
+const useQuotaStyles = createStyles(({ token, css }) => ({
+  cell: css`
+    display: grid;
+    grid-template-columns: max-content minmax(56px, 1fr) max-content;
+    align-items: center;
+    column-gap: 8px;
+    min-width: 260px;
+    max-width: 360px;
+    font-size: ${token.fontSizeSM}px;
+    line-height: ${token.lineHeightSM};
+  `,
+  /** 悬停卡片里多一列百分比 */
+  card: css`
+    grid-template-columns: max-content 120px max-content max-content;
+    max-width: none;
+    row-gap: 6px;
+  `,
+  name: css`
+    color: ${token.colorTextSecondary};
+    white-space: nowrap;
+  `,
+  amount: css`
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  `,
+  percent: css`
+    color: ${token.colorTextTertiary};
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  `,
+  more: css`
+    margin-inline-start: 6px;
+    color: ${token.colorTextTertiary};
+  `,
+}));
+
+/**
+ * 配额用量：按使用率从高到低，直接显示最紧张的两项（名称、进度条、已用 / 上限），
+ * 其余收成 +N；悬停卡片列出全部项并带百分比。颜色三档：正常、75% 起警示、90% 起告急。
+ * 没有配额的命名空间显示 -
+ */
 const QuotaCell: React.FC<{ quota?: NamespaceQuota }> = ({ quota }) => {
+  const t = useT();
   const { token } = theme.useToken();
-  const items = (quota?.items ?? []).filter((item) =>
-    QUOTA_SHOWN.includes(item.resource),
-  );
+  const { styles, cx } = useQuotaStyles();
+  const items = (quota?.items ?? [])
+    .filter((item) => item.resource in QUOTA_META)
+    .sort((a, b) => b.ratio - a.ratio);
   if (items.length === 0) return <>-</>;
+  const coreUnit = t('pages.k8s.quota.unit.core');
+  const rest = items.length - QUOTA_ROWS;
+  const rows = (list: QuotaUsage[], card: boolean) =>
+    list.map((item, index) => {
+      const percent = Math.round(item.ratio * 100);
+      return (
+        <React.Fragment key={item.resource}>
+          <span className={styles.name}>
+            {t(QUOTA_META[item.resource].labelId)}
+          </span>
+          <Progress
+            size="small"
+            showInfo={false}
+            style={{ margin: 0 }}
+            percent={Math.min(100, percent)}
+            strokeColor={
+              item.ratio >= 0.9
+                ? token.colorError
+                : item.ratio >= 0.75
+                  ? token.colorWarning
+                  : token.colorPrimary
+            }
+          />
+          <span className={styles.amount}>
+            {quotaAmount(item, coreUnit)}
+            {!card && rest > 0 && index === list.length - 1 && (
+              <span className={styles.more}>+{rest}</span>
+            )}
+          </span>
+          {card && <span className={styles.percent}>{percent}%</span>}
+        </React.Fragment>
+      );
+    });
   return (
-    <div style={{ minWidth: 220 }}>
-      {items.map((item) => (
-        <Tooltip
-          key={item.resource}
-          title={`${item.resource}: ${item.used} / ${item.hard}`}
-        >
-          <Flex gap={8} align="center">
-            <span style={{ width: 96, fontSize: token.fontSizeSM }}>
-              {item.resource}
-            </span>
-            <Progress
-              size="small"
-              style={{ flex: 1, margin: 0 }}
-              percent={Math.min(100, Math.round(item.ratio * 100))}
-              status={item.ratio >= 0.9 ? 'exception' : 'normal'}
-            />
-          </Flex>
-        </Tooltip>
-      ))}
-    </div>
+    <Popover
+      placement="topLeft"
+      content={
+        <div className={cx(styles.cell, styles.card)}>{rows(items, true)}</div>
+      }
+    >
+      <div className={styles.cell}>
+        {rows(items.slice(0, QUOTA_ROWS), false)}
+      </div>
+    </Popover>
   );
 };
-const QUOTA_SHOWN = [
-  'requests.cpu',
-  'requests.memory',
-  'limits.cpu',
-  'limits.memory',
-  'pods',
-];
 
 const Namespaces: React.FC = () => {
   const t = useT();
@@ -698,6 +809,7 @@ const Namespaces: React.FC = () => {
       namespaced={false}
       creatable={false}
       extraColumns={extraColumns}
+      labelRows={2}
       extra={
         <Space>
           {settings.namespaceRequestTemplateId && (

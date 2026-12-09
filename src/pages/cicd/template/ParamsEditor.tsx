@@ -8,7 +8,7 @@ import type { ColumnsType } from 'antd/es/table';
 import type React from 'react';
 import { useCicdStyles } from '@/features/cicd/styles';
 import type { CicdTemplateParam } from '@/services/cicd/typings';
-import { useT } from '@/utils/i18n';
+import { inputPlaceholder, selectPlaceholder, useT } from '@/utils/i18n';
 
 const TYPES: CicdTemplateParam['type'][] = [
   'string',
@@ -78,6 +78,7 @@ export const ParamsEditor: React.FC<{
           r.name
         ) : (
           <Input
+            placeholder={inputPlaceholder()}
             value={r.name}
             maxLength={64}
             onChange={(e) => update(r.rowKey, { name: e.target.value })}
@@ -93,6 +94,7 @@ export const ParamsEditor: React.FC<{
           <Tag>{r.type}</Tag>
         ) : (
           <Select
+            placeholder={selectPlaceholder()}
             value={r.type}
             style={{ width: '100%' }}
             options={TYPES.map((type) => ({ value: type, label: type }))}
@@ -124,6 +126,7 @@ export const ParamsEditor: React.FC<{
           <span className={styles.code}>{r.default ?? t('common.empty')}</span>
         ) : (
           <Input
+            placeholder={inputPlaceholder()}
             value={r.default ?? ''}
             maxLength={255}
             onChange={(e) => update(r.rowKey, { default: e.target.value })}
@@ -141,6 +144,7 @@ export const ParamsEditor: React.FC<{
           (r.options ?? []).join(', ')
         ) : (
           <Select
+            placeholder={selectPlaceholder()}
             mode="tags"
             style={{ width: '100%' }}
             value={r.options ?? []}
@@ -158,6 +162,7 @@ export const ParamsEditor: React.FC<{
           r.description || t('common.empty')
         ) : (
           <Input
+            placeholder={inputPlaceholder()}
             value={r.description ?? ''}
             maxLength={255}
             onChange={(e) => update(r.rowKey, { description: e.target.value })}

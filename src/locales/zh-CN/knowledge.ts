@@ -133,7 +133,10 @@ export default {
   'pages.knowledge.doc.notFound': '文档不存在或无权查看',
   'pages.knowledge.doc.emptyContent': '暂无正文',
   'pages.knowledge.doc.outline': '目录',
-  'pages.knowledge.doc.chunkHint': '来自引用的第 {n} 段，已定位到正文',
+  'pages.knowledge.doc.chunkHint':
+    '来自引用的第 {n} 段。暂不支持定位到具体段落，已滚动到正文开头',
+  'pages.knowledge.doc.chunkHintSection':
+    '来自引用的第 {n} 段，已定位到它所在的章节「{heading}」',
   'pages.knowledge.doc.askPrefix': '关于文档《{title}》，',
   'pages.knowledge.doc.versions': '版本',
   'pages.knowledge.doc.noVersions': '尚未发布过版本',
@@ -148,6 +151,8 @@ export default {
   'pages.knowledge.doc.reviewNote': '审核意见',
   'pages.knowledge.doc.reviewDone': '审核已处理',
   'pages.knowledge.doc.reviewNotice': '该文档正在等待审核，通过后才会发布。',
+  'pages.knowledge.doc.rejectNotice':
+    '审核未通过，按审核意见修改后可以再次提交。',
   'pages.knowledge.doc.draftNotice': '有未发布的修改，当前展示的是已发布版本。',
   'pages.knowledge.doc.confirmReview': '确认有效',
   'pages.knowledge.doc.confirmReviewTitle': '确认文档仍然有效？',
@@ -175,8 +180,10 @@ export default {
   'pages.knowledge.doc.rollback': '回滚到此版本',
   'pages.knowledge.doc.rollbackTitle': '回滚到 v{version}？',
   'pages.knowledge.doc.rollbackDesc':
-    '以该版本正文发布为新版本，历史版本保留。',
+    '以该版本正文发布为新版本，历史版本保留。空间要求审核而你在该空间没有管理权限时，先进入待审核。',
   'pages.knowledge.doc.rollbackSuccess': '已回滚并发布新版本',
+  'pages.knowledge.doc.rollbackPending':
+    '已将该版本提交审核，通过后发布为新版本',
 
   'pages.knowledge.edit.title': '编辑：{title}',
   'pages.knowledge.edit.saveDraft': '保存草稿',
@@ -184,16 +191,21 @@ export default {
   'pages.knowledge.edit.slugPattern': '小写字母、数字或连字符',
   'pages.knowledge.edit.slugPlaceholder': '留空自动生成',
   'pages.knowledge.edit.tagsPlaceholder': '输入后回车添加，至多 10 个',
-  'pages.knowledge.edit.reviewAtTip': '留空按空间复审周期在发布时自动设置',
+  'pages.knowledge.edit.tagTooLong': '单个标签不能超过 {max} 个字符',
+  'pages.knowledge.edit.reviewAtTip':
+    '空间设有复审周期时，每次发布都会按周期重新计算复审时间，这里填的值只保留到下次发布；空间没有复审周期时以这里为准，留空 = 不复审',
   'pages.knowledge.edit.summary': '摘要',
   'pages.knowledge.edit.summaryPlaceholder': '留空时发布后由 AI 生成',
   'pages.knowledge.edit.contentPlaceholder': '使用 Markdown 编写正文…',
   'pages.knowledge.edit.secretDetected':
     '第 {line} 行疑似包含密钥 / 口令（{kind}），请移除后再保存',
-  'pages.knowledge.edit.tooLarge': '正文超过 512 KiB 上限',
+  'pages.knowledge.edit.tooLarge':
+    '正文超过 512 KiB 上限（当前 {size} KiB，按 UTF-8 字节计，一个汉字占 3 字节）',
+  'pages.knowledge.edit.contentSize': '{size} / 512 KiB',
 
   'pages.knowledge.ingest.create': '导入文件',
-  'pages.knowledge.ingest.created': '导入任务已创建，解析完成后生成文档',
+  'pages.knowledge.ingest.created':
+    '导入任务已创建，解析完成后生成文档（开启了发布时，随后发布或进入待审核）',
   'pages.knowledge.ingest.file': '文件',
   'pages.knowledge.ingest.fileHint':
     '支持 md / txt / html / pdf / docx，单文件不超过 5 MiB',
@@ -202,15 +214,20 @@ export default {
   'pages.knowledge.ingest.chooseFile': '选择文件',
   'pages.knowledge.ingest.titleTip': '留空取文件名',
   'pages.knowledge.ingest.publish': '解析后直接发布',
-  'pages.knowledge.ingest.publishTip': '空间要求审核时忽略此项，仍落为草稿',
+  'pages.knowledge.ingest.publishTip':
+    '空间要求审核而你在该空间没有管理权限时，文档不会直接发布，而是进入待审核',
   'pages.knowledge.ingest.column.filename': '文件',
   'pages.knowledge.ingest.column.result': '结果',
   'pages.knowledge.ingest.column.attempts': '尝试次数',
   'pages.knowledge.ingest.openDocument': '打开文档',
   'pages.knowledge.ingest.chunks': '{count} 个分块',
+  'pages.knowledge.ingest.unpublished': '已生成文档',
   'pages.knowledge.ingest.retry': '重试',
   'pages.knowledge.ingest.retryTitle': '重新排队该导入任务？',
   'pages.knowledge.ingest.retryQueued': '已重新排队',
+  'pages.knowledge.ingest.forbidden': '没有权限查看导入任务',
+  'pages.knowledge.ingest.forbiddenDesc':
+    '文档导入需要「编写文档」权限，请联系管理员在角色里授予。',
 
   'pages.knowledge.related.title': '相关知识',
   'pages.knowledge.related.linked': '已关联',

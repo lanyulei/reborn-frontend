@@ -38,7 +38,6 @@ const ResourceOverview = ({
       label: t('pages.k8s.kind.Deployment'),
       value: resourceStatus.deployments,
       icon: <DeploymentUnitOutlined />,
-      active: (resourceStatus.deployments ?? 0) > 0,
     },
     {
       key: 'statefulsets',
@@ -93,12 +92,7 @@ const ResourceOverview = ({
             <div className={styles.resourceItem} key={item.key}>
               <div className={styles.resourceIcon}>{item.icon}</div>
               <div className={styles.resourceContent}>
-                <div
-                  className={[
-                    styles.resourceCount,
-                    item.active ? styles.resourceCountActive : '',
-                  ].join(' ')}
-                >
+                <div className={styles.resourceCount}>
                   {item.value ?? t('common.empty')}
                 </div>
                 <div className={styles.resourceLabel}>{item.label}</div>

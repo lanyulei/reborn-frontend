@@ -17,6 +17,8 @@ export default {
   'enum.loginLogResult.3': '密碼錯誤',
   'enum.loginLogResult.4': '帳號停用',
   'enum.loginLogResult.5': '簽發權杖失敗',
+  'enum.loginLogResult.6': '登入被鎖定',
+  'enum.loginLogResult.7': '第三方登入未完成',
 
   'enum.channelType.email': '郵件（SMTP）',
   'enum.channelType.email.secretLabel': 'SMTP 密碼',
@@ -28,14 +30,15 @@ export default {
   'enum.channelType.dingtalk': '釘釘機器人',
   'enum.channelType.dingtalk.secretLabel': '機器人 Token',
   'enum.channelType.dingtalk.secretPlaceholder':
-    '釘釘群機器人 access_token，1-512 位',
+    '機器人 Webhook 位址中 access_token= 之後的值',
   'enum.channelType.wecom': '企業微信機器人',
   'enum.channelType.wecom.secretLabel': '機器人 Key',
   'enum.channelType.wecom.secretPlaceholder':
-    '企微群機器人 webhook 金鑰，1-512 位',
+    '機器人 Webhook 位址中 key= 之後的值',
   'enum.channelType.feishu': '飛書機器人',
   'enum.channelType.feishu.secretLabel': '機器人 Token',
-  'enum.channelType.feishu.secretPlaceholder': '飛書群機器人簽章金鑰，1-512 位',
+  'enum.channelType.feishu.secretPlaceholder':
+    '機器人 Webhook 位址中 /hook/ 之後的值',
 
   'enum.severity.1': '提示',
   'enum.severity.2': '警告',

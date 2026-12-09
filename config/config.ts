@@ -9,6 +9,10 @@ import routes from './routes';
 
 const { UMI_ENV = 'dev' } = process.env;
 
+// 产品版本：帮助文档里「文档对应的产品版本」显示的就是它，发版时改这里。
+// 不取 package.json 的 version——那是 Ant Design Pro 模板的版本，/pro-upgrade 靠它判断模板的大版本，不能改
+const PRODUCT_VERSION = '0.0.1';
+
 // Compute commit hash: env vars take precedence, fall back to git at build time
 const commitHash =
   process.env.COMMIT_HASH ||
@@ -211,7 +215,7 @@ const config: ReturnType<typeof defineConfig> = defineConfig({
   define: {
     'process.env.CI': process.env.CI,
     'process.env.COMMIT_HASH': commitHash,
-    __APP_VERSION__: require('./../package.json').version,
+    __APP_VERSION__: PRODUCT_VERSION,
     __UMI_VERSION__: require('@umijs/max/package.json').version,
     __UTOO_VERSION__: require('@utoo/pack/package.json').version,
   },

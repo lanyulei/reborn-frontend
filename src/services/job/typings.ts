@@ -19,8 +19,8 @@ export type JobExecutionStatus = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
 export type JobKind = 1 | 2 | 3 | 4;
 /** 快速执行的作业类型 */
 export type JobAdhocKind = 2 | 3 | 4;
-/** 触发来源：1=手动 2=定时作业 3=开放接口 4=告警 */
-export type JobTriggerSource = 1 | 2 | 3 | 4;
+/** 触发来源：1=手动 2=定时作业 3=开放接口 4=告警 5=持续交付 */
+export type JobTriggerSource = 1 | 2 | 3 | 4 | 5;
 /** 脚本解释器 */
 export type JobInterpreter = 'bash' | 'sh' | 'python3';
 /** 高危命令规则动作：1=拦截 2=须审批 3=仅提醒 */

@@ -90,6 +90,7 @@ export default {
   'pages.monitor.alert.timeline.type.ticket': '轉工單',
   'pages.monitor.alert.timeline.type.ticket_note': '工單追加恢復記錄',
   'pages.monitor.alert.timeline.type.workflow': '觸發流程',
+  'pages.monitor.alert.timeline.type.incident': '故障關聯',
   'pages.monitor.alert.timeline.type.ai_summary': '產生 AI 摘要',
   'pages.monitor.alert.timeline.type.action_failed': '事件動作失敗',
   'pages.monitor.alert.timeline.type.notification': '通知',

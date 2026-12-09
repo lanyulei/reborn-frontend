@@ -34,7 +34,7 @@ import {
 } from '@/services/k8s/helm';
 import { getK8sErrorMessage } from '@/services/k8s/request';
 import { usePermissions } from '@/services/system/permissions';
-import { useT } from '@/utils/i18n';
+import { inputPlaceholder, selectPlaceholder, useT } from '@/utils/i18n';
 import { toTableResult } from '@/utils/table';
 import { ApprovalNotice } from '../components/approval';
 
@@ -162,7 +162,7 @@ const RepoModal: React.FC<{
             style={{ flex: 1 }}
             rules={[{ required: true, whitespace: true, max: 64 }]}
           >
-            <Input maxLength={64} />
+            <Input placeholder={inputPlaceholder()} maxLength={64} />
           </Form.Item>
           <Form.Item
             name="type"
@@ -170,6 +170,7 @@ const RepoModal: React.FC<{
             style={{ width: 200 }}
           >
             <Select
+              placeholder={selectPlaceholder()}
               disabled={!!row}
               options={[
                 { value: 1, label: t('pages.k8s.repo.type.http') },
@@ -212,7 +213,11 @@ const RepoModal: React.FC<{
             label={t('pages.k8s.repo.username')}
             style={{ flex: 1 }}
           >
-            <Input maxLength={128} autoComplete="off" />
+            <Input
+              placeholder={inputPlaceholder()}
+              maxLength={128}
+              autoComplete="off"
+            />
           </Form.Item>
           <Form.Item
             name="secret"
@@ -220,7 +225,11 @@ const RepoModal: React.FC<{
             style={{ flex: 1 }}
             extra={row?.hasSecret ? t('pages.k8s.repo.secret.keep') : undefined}
           >
-            <Input.Password maxLength={16384} autoComplete="new-password" />
+            <Input.Password
+              placeholder={inputPlaceholder()}
+              maxLength={16384}
+              autoComplete="new-password"
+            />
           </Form.Item>
         </Flex>
         {row?.hasSecret && (
@@ -260,12 +269,12 @@ const RepoModal: React.FC<{
               style={{ flex: 1 }}
               extra={t('pages.k8s.repo.testChart.hint')}
             >
-              <Input maxLength={254} />
+              <Input placeholder={inputPlaceholder()} maxLength={254} />
             </Form.Item>
           )}
         </Flex>
         <Form.Item name="description" label={t('pages.k8s.repo.description')}>
-          <Input maxLength={255} />
+          <Input placeholder={inputPlaceholder()} maxLength={255} />
         </Form.Item>
       </Form>
       {test && (
@@ -414,6 +423,9 @@ export const Repos: React.FC = () => {
   );
   const [charts, setCharts] = useState<HelmRepo>();
   const canManage = has('k8s.app.repo');
+  // Chart 目录接口对「管理仓库 / 安装 / 升级」三项权限都开放（与后端权限目录一致）
+  const canBrowse =
+    canManage || has('k8s.app.install') || has('k8s.app.upgrade');
   const reload = () => actionRef.current?.reload();
 
   const columns: ProColumns<HelmRepo>[] = [
@@ -469,7 +481,7 @@ export const Repos: React.FC = () => {
       valueType: 'option',
       width: 200,
       render: (_, row) => [
-        canManage && (
+        canBrowse && (
           <a key="charts" onClick={() => setCharts(row)}>
             {t('pages.k8s.repo.charts')}
           </a>

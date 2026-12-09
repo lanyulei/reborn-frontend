@@ -66,12 +66,14 @@ export default {
   'pages.notify.channel.form.url.https': 'Must start with https://',
   'pages.notify.channel.form.headers': 'Extra headers',
   'pages.notify.channel.form.headers.tooltip':
-    'Headers (e.g. auth) sent with outbound requests, up to 16 pairs',
+    'Custom headers sent with outbound requests, up to 16 pairs. Credential headers such as Authorization, Cookie or X-API-Key are not accepted here; use the HMAC signing secret below to authenticate the sender',
   'pages.notify.channel.form.headers.add': 'Add header',
   'pages.notify.channel.form.headers.key': 'Name',
+  'pages.notify.channel.form.headers.key.sensitive':
+    'Credential headers are not accepted here; use the HMAC signing secret instead',
   'pages.notify.channel.form.headers.value': 'Value',
   'pages.notify.channel.form.headers.value.editPlaceholder':
-    'Leave blank to keep the current value',
+    'Blank keeps the current value; re-enter after changing the target host',
   'pages.notify.channel.form.timeout': 'Outbound timeout (s)',
   'pages.notify.channel.form.timeout.tooltip':
     '1-10 seconds; backend default 5',
@@ -87,9 +89,11 @@ export default {
     'Each phone number must be 5-32 characters',
   'pages.notify.channel.form.secret.editPlaceholder':
     'Leave empty to keep the current credential; enter a value to rotate',
+  'pages.notify.channel.form.secret.emailEditTooltip':
+    'Re-enter the password when you change the SMTP server or port, or turn STARTTLS off',
   'pages.notify.channel.form.signSecret': 'Signing secret',
   'pages.notify.channel.form.signSecret.tooltip':
-    'DingTalk "sign" / Feishu "signature verification" secret, optional; write-only',
+    'The DingTalk "sign" / Feishu "signature verification" secret from the bot security settings; only needed when the bot has it turned on. Write-only',
   'pages.notify.channel.form.signSecret.editPlaceholder':
     'Leave empty to keep the current secret; enter a value to rotate',
   'pages.notify.channel.form.signSecret.placeholder':
@@ -123,9 +127,16 @@ export default {
   'pages.notify.channel.test.eventTitle': 'Event title',
   'pages.notify.channel.test.recipients': 'Recipients',
   'pages.notify.channel.test.recipients.tooltip':
-    'Leave empty to let routes resolve recipients (same path as production events)',
+    'Leave empty to let routes resolve recipients (same path as production events). Allowed values: yourself (user ID, sent to your profile email) and the fixed recipients of routes bound to this channel; bot and plugin channels also accept $bot (the channel default target). Any other email or group id is rejected',
   'pages.notify.channel.test.recipients.placeholder':
-    'Email / group id, press Enter to confirm, up to 20',
+    'Empty = resolved by routes; pick yourself, or type a fixed recipient of a route and press Enter',
+  'pages.notify.channel.test.recipients.self': 'Myself ({name})',
+  'pages.notify.channel.test.recipients.bot':
+    'The channel default target ($bot)',
+  'pages.notify.channel.test.recipients.rejected':
+    'The test event was not sent. Check Recipients: only your own user ID and the fixed recipients of routes bound to this channel are allowed; bot and plugin channels also accept $bot',
+  'pages.notify.channel.test.hint':
+    'A test event is really delivered to the recipients. Each channel can be tested once every {seconds} seconds.',
   'pages.notify.channel.test.recipients.max': 'At most 20',
   'pages.notify.channel.test.payload': 'Extra payload (JSON)',
   'pages.notify.channel.test.payload.tooltip':
@@ -162,9 +173,10 @@ export default {
   'pages.notify.route.form.channels.tooltip':
     'Channel instances to fan out to (must share the route business); each enabled channel gets a dispatch',
   'pages.notify.route.form.channels.placeholder': 'Select 1-50 channels',
+  'pages.notify.route.form.channels.max': 'At most 50',
   'pages.notify.route.form.recipientFixed': 'Fixed recipients',
   'pages.notify.route.form.recipientFixed.tooltip':
-    'Email addresses / group ids. Email channels need fixed recipients or subscribers; webhook and bot channels deliver to the instance itself and may leave this empty',
+    'Addresses for email channels: when an email channel is selected, fill in fixed recipients or turn on "Add subscribers". Webhook channels post to their own URL and DingTalk / WeCom / Feishu bot channels post to the group the channel is bound to, so both ignore this; plugin channels send once per entry (or to the channel default target when empty)',
   'pages.notify.route.form.recipientFixed.placeholder.email':
     'Email channels need recipients: type and press Enter, up to 100',
   'pages.notify.route.form.recipientFixed.placeholder':
@@ -174,7 +186,7 @@ export default {
   'pages.notify.route.form.recipientFixed.max': 'At most 100',
   'pages.notify.route.form.recipientSubscription': 'Add subscribers',
   'pages.notify.route.form.recipientSubscription.tooltip':
-    'Resolves subscribers from user preferences intersected with the route channel types, deduplicated against fixed recipients',
+    'Adds users who subscribed to this kind of event with Email as recipients of email channels, deduplicated against fixed recipients. Only affects email channels',
   'pages.notify.route.form.aggregateWindow': 'Aggregation window (s)',
   'pages.notify.route.form.aggregateWindow.tooltip':
     '0 = no aggregation (default); >0 must be 30-300, events with a group key are batched',
@@ -281,7 +293,7 @@ export default {
   'pages.notify.subscription.form.pref.target': 'Specific target group',
   'pages.notify.subscription.form.target.label': '{channel} target group',
   'pages.notify.subscription.form.target.tooltip':
-    'Bot target group id, e.g. $group:ops',
+    'A group id starting with $, e.g. $group:ops. DingTalk / WeCom / Feishu bot channels always post to the group the channel is bound to; subscribing or naming a target group here does not change where messages go',
   'pages.notify.subscription.form.target.placeholder':
     'Choose "Specific target group" first',
   'pages.notify.subscription.msg.atLeastOne':
@@ -291,6 +303,9 @@ export default {
   'pages.notify.producer.create.title': 'Create source',
   'pages.notify.producer.edit.title': 'Edit source: {name}',
   'pages.notify.producer.column.name': 'Name',
+  'pages.notify.producer.column.id': 'Source ID',
+  'pages.notify.producer.column.id.tooltip':
+    'Goes into the Authorization header of external pushes: HMAC <source ID>:<signature>:<timestamp>. It is not a secret and can be copied here at any time',
   'pages.notify.producer.column.whitelist': 'Event whitelist',
   'pages.notify.producer.column.limit': 'Ingress limit',
   'pages.notify.producer.column.limit.tooltip':
@@ -324,10 +339,13 @@ export default {
     'Counted per UTC day; 0 = unlimited',
   'pages.notify.producer.form.expireTime.tooltip':
     'Leave empty for never; leaving it empty when saving clears the expiry',
+  'pages.notify.producer.form.expireTime.past':
+    'The expiry must be later than now',
   'pages.notify.producer.token.title': 'Access token: {name}',
   'pages.notify.producer.token.ok': 'I have saved it',
   'pages.notify.producer.token.warning':
     'The token is shown only once: only its hash is stored and no API can return it again. If lost, rotate to issue a new one. Save it now.',
+  'pages.notify.producer.token.id': 'Source ID: {id}',
   'pages.notify.producer.token.hint':
     'Data-plane access: Authorization: HMAC {id}:{sig}:{ts} (±5 min replay protection)',
 
@@ -349,6 +367,16 @@ export default {
     '— (resolved by route recipient policy)',
   'pages.notify.event.detail.payload': 'Payload',
   'pages.notify.event.detail.payload.empty': '— (no payload)',
+  'pages.notify.event.replay.action': 'Resend',
+  'pages.notify.event.replay.title': 'Resend event',
+  'pages.notify.event.replay.description':
+    'A new event is created from this one and goes through routing, templates and sending again, so the matching channels receive the notification once more. An event can be resent once every {seconds} seconds. Resend?',
+  'pages.notify.event.replay.success':
+    'Resent. The new event is at the top of the list',
+
+  // Backend error codes
+  'pages.notify.error.NOTIFY_TEST_TOO_FREQUENT':
+    'Too frequent: a channel can be tested, and an event resent, once every 10 seconds. Try again shortly',
 
   // Dispatches
   'pages.notify.dispatch.column.channel.placeholder': 'Target channel',

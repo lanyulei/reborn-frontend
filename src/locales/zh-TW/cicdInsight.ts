@@ -18,7 +18,7 @@ export default {
   'pages.cicd.overview.queueWait.p95': 'P95 {text}',
   'pages.cicd.overview.infraRate24h': '24 小時平台失敗率',
   'pages.cicd.overview.infraRate24h.tooltip':
-    '近 24 小時結束的作業裡基礎設施類失敗所佔比例',
+    '近 24 小時結束的作業裡基礎設施類失敗所佔比例；按作業計，不是執行數',
   'pages.cicd.overview.releaseRate7d': '7 天發布成功率',
   'pages.cicd.overview.releaseRate7d.tooltip': '近 7 天已結束發布中成功的比例',
   'pages.cicd.overview.capacityUsed': '容量使用',
@@ -29,10 +29,11 @@ export default {
   // 探針
   'pages.cicd.probe.title': '平台探針',
   'pages.cicd.probe.help':
-    '選一條極小的流水線，按間隔以其負責人身份自動執行，先於使用者發現平台問題；結果顯示在這裡。',
+    '選一條極小的、綁定了應用的流水線，按間隔以其負責人身份自動執行，先於使用者發現平台問題；結果顯示在這裡。',
   'pages.cicd.probe.enabled': '啟用探針',
   'pages.cicd.probe.pipeline': '探針流水線',
-  'pages.cicd.probe.pipeline.placeholder': '搜尋流水線（已啟用、非發布流水線）',
+  'pages.cicd.probe.pipeline.placeholder':
+    '搜尋流水線（已啟用、綁定了應用、非發布流水線）',
   'pages.cicd.probe.interval': '執行間隔（分鐘）',
   'pages.cicd.probe.lastRun': '最近一次',
   'pages.cicd.probe.noRun': '尚未執行',
@@ -64,7 +65,7 @@ export default {
   'pages.cicd.pipeline.template.upgrade.action': '升級模板',
   'pages.cicd.pipeline.template.upgrade.confirm.title': '升級到模板最新版本？',
   'pages.cicd.pipeline.template.upgrade.confirm.description':
-    '會用儲存的模板參數重新渲染並覆蓋目前定義；此前的定義可在「定義歷史」裡回看與恢復。',
+    '會用儲存的模板參數重新渲染並覆蓋目前定義；此前的定義可在「版本歷史」裡回看與恢復。',
   'pages.cicd.pipeline.template.upgraded': '已升級到模板最新版本',
   'pages.cicd.template.canary': '灰度',
 

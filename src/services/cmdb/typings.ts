@@ -172,6 +172,7 @@ export interface CmdbHistory {
     | 'transition'
     | 'delete'
     | 'restore'
+    | 'purge'
     | 'link'
     | 'unlink';
   diff?: Record<string, unknown>;

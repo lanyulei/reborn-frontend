@@ -2,13 +2,15 @@
  * 故障页面共享的数据 hook：选项（值班表 / 业务 / 根因 / 工单模板 / 预案）、用户候选、资源检索。
  */
 import { useQuery } from '@umijs/max';
-import { useId } from 'react';
+import { useCallback, useId } from 'react';
 import { userLabel } from '@/components/UserSelect';
 import { listCIs } from '@/services/cmdb/ci';
 import { listIncidentOptions } from '@/services/incident/incident';
 import type { IncidentOptions, NamedRef } from '@/services/incident/typings';
 import { listWorkflowUserCandidates } from '@/services/workflow/runtime';
+import { useT } from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
+import { utf8Length } from './meta';
 
 const NO_OPTIONS: IncidentOptions = {};
 
@@ -69,3 +71,21 @@ export const refsToKnown = (refs?: readonly NamedRef[]) =>
 /** NamedRef 列表 → Select options */
 export const refOptions = (refs?: readonly NamedRef[]) =>
   (refs ?? []).map((ref) => ({ value: ref.id, label: ref.name || ref.id }));
+
+/** 表单规则：按 UTF-8 字节数限制长度（后端按字节校验的字段用） */
+export const useMaxBytesRule = () => {
+  const t = useT();
+  return useCallback(
+    (max: number) => ({
+      validator: (_: unknown, value?: string) => {
+        const size = utf8Length(value ?? '');
+        return size <= max
+          ? Promise.resolve()
+          : Promise.reject(
+              new Error(t('pages.incident.validation.maxBytes', { max, size })),
+            );
+      },
+    }),
+    [t],
+  );
+};

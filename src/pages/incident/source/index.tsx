@@ -404,7 +404,8 @@ const SourcePage: React.FC = () => {
           <ProFormSelect
             name="defaultSeverity"
             label={t('pages.incident.source.defaultSeverity')}
-            options={SEVERITY_ORDER.map((s) => ({
+            // 接入源不得开 S1：后端只接受 S2–S4
+            options={SEVERITY_ORDER.filter((s) => s >= 2).map((s) => ({
               value: s,
               label: t(SEVERITY_META[s].textId),
             }))}
@@ -423,7 +424,7 @@ const SourcePage: React.FC = () => {
             rules={[
               {
                 validator: (_, v: string[] | undefined) =>
-                  (v ?? []).every((g) => /^\$[\w-]{1,64}$/.test(g))
+                  (v ?? []).every((g) => /^\$[A-Za-z0-9:_.-]{1,63}$/.test(g))
                     ? Promise.resolve()
                     : Promise.reject(t('pages.incident.business.groupsRule')),
               },
@@ -510,7 +511,7 @@ const SourcePage: React.FC = () => {
             rules={[
               rules.required(t('pages.incident.webhook.url')),
               {
-                pattern: /^https?:\/\/\S+$/,
+                pattern: /^https:\/\/\S+$/,
                 message: t('pages.incident.webhook.urlRule'),
               },
             ]}
@@ -520,8 +521,14 @@ const SourcePage: React.FC = () => {
             name="secret"
             label={t('pages.incident.webhook.secret')}
             fieldProps={{ autoComplete: 'new-password' }}
+            rules={[
+              ...(webhookForm
+                ? []
+                : [rules.required(t('pages.incident.webhook.secret'))]),
+              { min: 16, message: t('pages.incident.webhook.secretRule') },
+            ]}
             extra={t(
-              webhookForm?.hasSecret
+              webhookForm
                 ? 'pages.incident.webhook.secretKeep'
                 : 'pages.incident.webhook.secretHint',
             )}

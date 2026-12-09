@@ -198,7 +198,8 @@ const SettingPage: React.FC = () => {
                 ['autoCloseDays', 1, 90],
                 ['proposalTtlM', 5, 1440],
                 ['verifyWindowM', 1, 120],
-                ['changeLookbackH', 1, 168],
+                // 上限与「近期变更」查询的回看上限一致
+                ['changeLookbackH', 1, 72],
               ] as const
             ).map(([field, min, max]) => (
               <Col xs={12} md={6} key={field}>
@@ -238,7 +239,7 @@ const SettingPage: React.FC = () => {
                 rules={[
                   rules.required(t('pages.incident.setting.rootCauseCode')),
                   {
-                    pattern: /^[a-z0-9_-]{1,32}$/,
+                    pattern: /^[a-z][a-z0-9_]{0,31}$/,
                     message: t('pages.incident.setting.rootCauseCodeRule'),
                   },
                 ]}

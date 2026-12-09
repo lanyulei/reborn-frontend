@@ -120,8 +120,13 @@ export const GroupPanel: React.FC<{
           onClick: () => setScopeGroup(group),
         });
       }
-      // 内置的缺省分组不可删除
-      if (canMaintain && manage && !group.builtin) {
+      // 内置的缺省分组不可删除；顶级分组只有超级管理员能删（与后端一致）
+      if (
+        canMaintain &&
+        manage &&
+        !group.builtin &&
+        (isAdmin || !!group.parentId)
+      ) {
         items.push(
           { type: 'divider' },
           {
@@ -177,7 +182,7 @@ export const GroupPanel: React.FC<{
       };
     };
     return buildTree(groups).map(toNode);
-  }, [groups, canMaintain, canGrant, styles, cx, t]);
+  }, [groups, canMaintain, canGrant, isAdmin, styles, cx, t]);
 
   const editing = form?.mode === 'edit' ? form.group : undefined;
   /** 可访问分组（level ≥ 1）的规则总数：分组上的 ruleCount 不含下级，求和即全部规则数 */

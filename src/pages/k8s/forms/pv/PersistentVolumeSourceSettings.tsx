@@ -9,7 +9,7 @@ import { App, Col, Form, Input, Row, Select } from 'antd';
 import { createStyles } from 'antd-style';
 import type { ReactNode } from 'react';
 import { useEffect, useMemo } from 'react';
-import { useT } from '@/utils/i18n';
+import { selectPlaceholder, useT } from '@/utils/i18n';
 import KeyValueEditor from '../shared/KeyValueEditor';
 import ResourceFormSection from '../shared/ResourceFormSection';
 import type { StringListEditorItem } from '../shared/StringListEditor';
@@ -591,6 +591,7 @@ const PersistentVolumeSourceSettings = ({
         ]}
       >
         <Select
+          placeholder={selectPlaceholder()}
           labelRender={({ value }) => {
             const option = sourceOptions.find((item) => item.value === value);
             return option ? <VolumeSourceOptionLabel {...option} /> : value;

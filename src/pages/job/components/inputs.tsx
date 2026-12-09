@@ -2,7 +2,7 @@
 import { AutoComplete, InputNumber, Select, Space } from 'antd';
 import type React from 'react';
 import { useState } from 'react';
-import { useT } from '@/utils/i18n';
+import { inputPlaceholder, useT } from '@/utils/i18n';
 import { useZoneOptions } from './hooks';
 
 type DurationUnit = 's' | 'm' | 'h';
@@ -24,6 +24,7 @@ export const DurationInput: React.FC<{
   return (
     <Space.Compact style={{ width: '100%' }}>
       <InputNumber
+        placeholder={inputPlaceholder()}
         style={{ width: '100%' }}
         min={0}
         disabled={disabled}

@@ -38,7 +38,15 @@ export default {
   'pages.workflow.definition.action.design': '設計',
   'pages.workflow.definition.delete.title': '刪除流程',
   'pages.workflow.definition.delete.description':
-    '確定刪除流程「{name}」？仍有進行中的實例時無法刪除。',
+    '確定刪除流程「{name}」？仍有進行中的實例，或仍被啟用的工單範本、其他流程的子流程節點、接入憑證引用時無法刪除。',
+  'pages.workflow.definition.inUse.running':
+    '流程仍有進行中的實例，不能刪除。等它們結束，或在流程監控裡終止後再試',
+  'pages.workflow.definition.inUse.referenced':
+    '流程仍被引用，不能停用或刪除，請先解除引用：{refs}',
+  'pages.workflow.definition.inUse.ref.template': '工單範本「{name}」',
+  'pages.workflow.definition.inUse.ref.subProcess':
+    '流程「{name}」的子流程節點',
+  'pages.workflow.definition.inUse.ref.client': '接入憑證「{name}」',
   'pages.workflow.definition.form.key.tooltip':
     '業務系統按標識發起流程，建立後不可修改',
   'pages.workflow.definition.form.key.placeholder':
@@ -50,7 +58,7 @@ export default {
     '「builtin_」前綴保留給系統內建的流程，請換一個識別碼',
   'pages.workflow.definition.tag.builtin': '內建',
   'pages.workflow.definition.form.status.tooltip':
-    '停用後不能發起新的流程，進行中的流程不受影響',
+    '新建的流程預設啟用。停用後不能發起新的流程，進行中的流程不受影響；仍被啟用的工單範本、其他流程的子流程節點或接入憑證引用時不能停用',
 
   // 流程設計器頁
   'pages.workflow.design.save': '儲存草稿',
@@ -59,7 +67,7 @@ export default {
   'pages.workflow.design.settings': '流程設定',
   'pages.workflow.design.settings.admins': '流程管理員',
   'pages.workflow.design.settings.admins.extra':
-    '節點的審批人為空且設定為「轉交流程管理員」時，由這些成員處理；沒有設定流程管理員時這樣的流程不能發布，執行時沒有可用的管理員則流程停在該節點。',
+    '節點的審批人為空且設定為「轉交流程管理員」時，由這些成員處理；沒有設定流程管理員時這樣的流程不能發布，執行時沒有可用的管理員則流程被攔住，不會進入該節點。',
   'pages.workflow.design.unsaved': '有未儲存的修改',
   'pages.workflow.design.issues': '還有 {n} 處問題，解決後才能發佈',
   'pages.workflow.design.saved.issues': '草稿已儲存，還有 {n} 處問題待解決',
@@ -82,6 +90,7 @@ export default {
   'pages.workflow.column.businessType': '業務類型',
   'pages.workflow.businessType.ticket': '工單',
   'pages.workflow.businessType.none': '獨立流程',
+  'pages.workflow.businessType.other': '其他業務',
   'pages.workflow.column.node': '目前節點',
   'pages.workflow.column.initiator': '發起人',
   'pages.workflow.column.startTime': '發起時間',

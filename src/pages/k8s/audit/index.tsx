@@ -477,7 +477,7 @@ const Sessions: React.FC = () => {
       search: false,
       width: 140,
     },
-    { title: 'Pod', dataIndex: 'pod', search: false },
+    { title: t('pages.k8s.kind.Pod'), dataIndex: 'pod', search: false },
     {
       title: t('pages.k8s.column.container'),
       dataIndex: 'container',

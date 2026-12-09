@@ -21,10 +21,26 @@ export default {
   'pages.system.user.statusChange.content':
     '確定將「{name}」狀態變更為「{status}」？',
   'pages.system.user.statusChange.success': '狀態已變更',
+  'pages.system.user.statusChange.hint':
+    '停用、暫停、離職的效果相同：該帳號不能登入，已登入的工作階段隨即失效；區別只在於標記的原因。',
+  'pages.system.user.action.selfBlocked': '不能對自己的帳號執行此操作',
+  'pages.system.user.action.adminOnly': '超級管理員的帳號只能由超級管理員管理',
+  'pages.system.user.form.isAdmin.adminOnly':
+    '只有超級管理員可以授予或撤銷超級管理員',
+  'pages.system.user.form.isAdmin.self': '不能修改自己的超級管理員身分',
+  'pages.system.user.form.isAdmin.revokeHint':
+    '關閉後該使用者的登入會失效，需要重新登入',
+  'pages.system.user.reset.hint':
+    '重設後該使用者的登入會失效，需要用新密碼重新登入',
+  'pages.system.user.reset.denied':
+    '不能重設該使用者的密碼：對方持有你沒有的角色，或是超級管理員',
+  'pages.system.user.roles.ceilingHint':
+    '只能授予你自己持有的角色，其餘角色不可選；對方已綁定的角色可以保留或解除綁定',
   'pages.system.user.delete.title': '刪除使用者',
   'pages.system.user.delete.content':
     '刪除後將同時解除其全部角色綁定，確定刪除？',
   'pages.system.user.form.username.rule': '3-64 位字母/數字/底線/連字號',
+  'pages.system.user.form.phone.rule': '5-20 位數字，可帶 +',
   'pages.system.user.form.password': '密碼',
   'pages.system.user.form.password.placeholder': '8-64 位',
   'pages.system.user.form.newPassword': '新密碼',
@@ -167,6 +183,35 @@ export default {
   'pages.account.binding.ldap.username': 'LDAP 用戶名',
   'pages.account.binding.ldap.password': 'LDAP 密碼',
   'pages.account.binding.ldap.invalid': 'LDAP 用戶名或密碼不正確',
+  'pages.account.binding.code.title': '程式碼平台帳號',
+  'pages.account.binding.code.hint':
+    '綁定你在各程式碼來源（GitLab、Gitee 等）的登入名稱後，才能在合併請求下使用留言命令（/retest、/cancel、/deploy）。命令以你的平台帳號判定權限。程式碼來源設定了授權驗證時，點「前往授權綁定」到程式碼平台登入授權即可，證明帳號確屬你本人。',
+  'pages.account.binding.code.column.source': '程式碼來源',
+  'pages.account.binding.code.column.login': '登入名稱',
+  'pages.account.binding.code.auto': '自動比對，僅用於通知',
+  'pages.account.binding.code.verified': '已驗證',
+  'pages.account.binding.code.unverified': '未驗證',
+  'pages.account.binding.code.unverified.tooltip':
+    '手填的登入名稱沒有經程式碼平台驗證。這個程式碼來源設定授權驗證後，留言命令只認驗證過的綁定，需要重新「前往授權綁定」。',
+  'pages.account.binding.code.action.change': '更換',
+  'pages.account.binding.code.action.authorize': '前往授權綁定',
+  'pages.account.binding.code.action.reauthorize': '重新授權',
+  'pages.account.binding.code.verifyRequired':
+    '這個程式碼來源要求到程式碼平台登入授權後綁定，請點「前往授權綁定」',
+  'pages.account.binding.code.authFailed':
+    '授權綁定沒有完成：授權已過期、已被使用，或程式碼平台沒有回傳你的身分。請重新發起',
+  'pages.account.binding.code.authDenied': '你在程式碼平台取消了授權，沒有綁定',
+  'pages.account.binding.code.authMismatch':
+    '這次授權不是從本頁面發起的，沒有綁定。請重新點「前往授權綁定」',
+  'pages.account.binding.code.modal.title': '綁定「{name}」的登入名稱',
+  'pages.account.binding.code.modal.extra':
+    '填你在這個程式碼平台的登入名稱（使用者名稱），不是信箱或顯示名稱，大小寫與程式碼平台上的一致。只能綁定你自己的帳號。',
+  'pages.account.binding.code.login.invalid': '登入名稱不能包含空白字元',
+  'pages.account.binding.code.taken':
+    '這個登入名稱已被其他平台帳號綁定，請確認填的是你自己的登入名稱；確屬你本人時請聯絡管理員處理',
+  'pages.account.binding.code.unbind.title': '解除「{name}」的登入名稱綁定？',
+  'pages.account.binding.code.unbind.description':
+    '解綁後你在這個程式碼來源的合併請求下將不能再使用留言命令。',
 
   // 登入方式（三方登入身份源）
   'pages.system.identity.action.create': '新建登入方式',

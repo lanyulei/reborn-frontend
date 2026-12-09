@@ -2,6 +2,7 @@ import { InputNumber, Space } from 'antd';
 import type { InputNumberProps } from 'antd/es/input-number';
 import { createStyles } from 'antd-style';
 import type { ReactNode } from 'react';
+import { inputPlaceholder } from '@/utils/i18n';
 
 const useStyles = createStyles(({ token }) => ({
   compact: {
@@ -38,7 +39,11 @@ const UnitInputNumber = ({ unit, style, ...props }: UnitInputNumberProps) => {
 
   return (
     <Space.Compact block className={styles.compact}>
-      <InputNumber {...props} style={{ width: '100%', ...style }} />
+      <InputNumber
+        placeholder={inputPlaceholder()}
+        {...props}
+        style={{ width: '100%', ...style }}
+      />
       <span className={styles.unit}>{unit}</span>
     </Space.Compact>
   );

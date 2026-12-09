@@ -283,7 +283,7 @@ const ToolsDrawer: React.FC<{
  */
 const McpList: React.FC = () => {
   const actionRef = useRef<ActionType>(null);
-  const { message } = App.useApp();
+  const { message, modal } = App.useApp();
   const has = usePermissions();
   const t = useT();
   const rules = useFormRules();
@@ -294,6 +294,8 @@ const McpList: React.FC = () => {
   const [createOpen, setCreateOpen] = useState(false);
   const [editRow, setEditRow] = useState<McpServer | null>(null);
   const [toolsRow, setToolsRow] = useState<McpServer | null>(null);
+  /** 编辑表单回填时的连接目标：提交时据此判断地址 / 认证方式有没有变 */
+  const editBaseRef = useRef<{ url: string; authType: McpAuthType }>(undefined);
   const canEdit = has('agent.mcp.edit');
 
   const reload = () => actionRef.current?.reload();
@@ -629,6 +631,10 @@ const McpList: React.FC = () => {
           params={{ id: editRow.id }}
           request={async ({ id }) => {
             const { server } = await getMcpServer(id);
+            editBaseRef.current = {
+              url: server.url,
+              authType: server.authType,
+            };
             return {
               name: server.name,
               title: server.title,
@@ -641,6 +647,25 @@ const McpList: React.FC = () => {
           }}
           submitter={submitter.save}
           onFinish={async (values) => {
+            // 与后端同口径：地址或认证方式变了，后端会停用服务并撤销全部工具的批准（快照可能已不对应
+            // 新的连接目标）。这是安全属性，不绕过，但要让人在保存前知道
+            const base = editBaseRef.current;
+            const retargeted =
+              !!base &&
+              (values.url.trim() !== base.url ||
+                values.authType !== base.authType);
+            if (retargeted) {
+              const confirmed = await new Promise<boolean>((resolve) => {
+                modal.confirm({
+                  title: t('pages.agent.mcp.edit.retarget.title'),
+                  content: t('pages.agent.mcp.edit.retarget.description'),
+                  okButtonProps: { danger: true },
+                  onOk: () => resolve(true),
+                  onCancel: () => resolve(false),
+                });
+              });
+              if (!confirmed) return false;
+            }
             await updateMcpServer(editRow.id, {
               title: values.title,
               description: values.description ?? '',
@@ -651,7 +676,11 @@ const McpList: React.FC = () => {
               roleIds: values.roleIds ?? [],
               replaceRoles: true,
             });
-            message.success(t('common.msg.saved'));
+            message.success(
+              retargeted
+                ? t('pages.agent.mcp.edit.retarget.success')
+                : t('common.msg.saved'),
+            );
             reload();
             return true;
           }}

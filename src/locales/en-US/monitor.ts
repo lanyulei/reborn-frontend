@@ -254,7 +254,7 @@ export default {
   'pages.monitor.error.MONITOR_DATASOURCE_INVALID':
     'The datasource configuration is invalid',
   'pages.monitor.error.MONITOR_DATASOURCE_IN_USE':
-    'The datasource is still used by rules and cannot be deleted',
+    'The datasource is still used by alert rules or recording rules and cannot be deleted',
   'pages.monitor.error.MONITOR_DATASOURCE_DISABLED':
     'The datasource is disabled and cannot be queried',
   'pages.monitor.error.MONITOR_DATASOURCE_UNREACHABLE':
@@ -399,7 +399,7 @@ export default {
     'Siblings are ordered ascending by this value, 0-9999. A group cannot be moved under another parent.',
   'pages.monitor.scope.title': 'Role access - {name}',
   'pages.monitor.scope.notice':
-    'A granted group includes its subgroups. Read only: view rules and alerts. Manage: also maintain rules and mutes.',
+    'A granted group includes its subgroups. Read only: view rules and alerts, and acknowledge, transfer or comment on alerts. Manage: also maintain rules, mutes, inhibit rules, escalation policies and recording rules, close alerts manually and create tickets. Each action still needs its own button permission.',
   'pages.monitor.scope.role.placeholder': 'Select a role',
   'pages.monitor.scope.roleDisabled': '{name} (disabled)',
   'pages.monitor.scope.add': 'Add role',
@@ -555,7 +555,7 @@ export default {
   'pages.monitor.rule.batch.notify.hint':
     'Only the checked items are changed; notification targets are replaced as a whole',
   'pages.monitor.rule.batch.notify.targets':
-    'Notification targets (replaced as a whole; leaving all empty clears them)',
+    'Notification targets (replaced as a whole; leaving all empty clears them, and "Notify resource owner" on the rules is turned off)',
   'pages.monitor.rule.batch.nothing': 'Fill in or check at least one item',
   'pages.monitor.rule.batch.result': '{succeeded} succeeded, {failed} failed',
   'pages.monitor.rule.batch.column.result': 'Result',
@@ -752,7 +752,7 @@ export default {
     'Subscribing on behalf of other users, schedules or groups requires Manage access to the selected groups',
   'pages.monitor.subscription.form.robotGroups': 'Chat groups',
   'pages.monitor.subscription.form.robotGroups.tooltip':
-    'Group identifiers of chat-robot channels in Notifications, starting with $, e.g. $group:ops; up to 10',
+    'Group identifiers start with $, e.g. $group:ops; up to 10. They only matter for plugin channels in Notifications; DingTalk / WeCom / Feishu bot channels ignore them and always post to the group the channel is bound to',
   'pages.monitor.subscription.form.robotGroups.rule':
     'A group identifier starts with $ followed by 1-63 letters, digits or : _ . -',
   'pages.monitor.subscription.preview.summary':
@@ -772,7 +772,7 @@ export default {
   'pages.monitor.datasource.column.healthTime': 'Last probe',
   'pages.monitor.datasource.column.ruleCount': 'Rules',
   'pages.monitor.datasource.column.ruleCount.tooltip':
-    'Rules that explicitly select this datasource (all-datasource rules excluded). Cannot be deleted while above 0.',
+    'Alert rules that explicitly select this datasource (all-datasource rules excluded). Cannot be deleted while above 0 or while recording rules use it.',
   'pages.monitor.datasource.url.hint':
     'Base URL without /api/v1/query; a path prefix is allowed',
   'pages.monitor.datasource.url.example.vmSingle':
@@ -824,11 +824,11 @@ export default {
   'pages.monitor.datasource.test.failed': 'Connection failed ({ms} ms)',
   'pages.monitor.datasource.delete.title': 'Delete datasource "{name}"?',
   'pages.monitor.datasource.delete.description':
-    'It cannot be deleted while rules explicitly select it. Rules scoped to all datasources drop it automatically and their active alerts on it are closed.',
+    'It cannot be deleted while alert rules explicitly select it or recording rules use it. Rules scoped to all datasources drop it automatically and their active alerts on it are closed.',
   'pages.monitor.datasource.delete.inUse.title':
     'The datasource is still in use',
   'pages.monitor.datasource.delete.inUse.hint':
-    'Filter Alert Rules by this datasource, switch those rules to another datasource, then delete it.',
+    'Filter Alert Rules by this datasource, or find the recording rules that use it, switch them to another datasource, then delete it.',
 
   // 即时查询
   'pages.monitor.explore.datasource.placeholder': 'Select a datasource',

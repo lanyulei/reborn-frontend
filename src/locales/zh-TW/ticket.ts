@@ -87,7 +87,7 @@ export default {
   'pages.ticket.category.templates': '範本數',
   'pages.ticket.category.delete.title': '刪除分類',
   'pages.ticket.category.delete.description':
-    '確定刪除分類「{name}」嗎？分類下仍有範本時無法刪除。',
+    '確定刪除分類「{name}」嗎？分類下仍有範本（含已停用的）時無法刪除。',
 
   // 服務目錄：範本
   'pages.ticket.template.create': '新增範本',

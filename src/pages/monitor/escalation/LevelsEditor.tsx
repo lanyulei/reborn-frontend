@@ -16,7 +16,7 @@ import {
 import { useMonitorStyles } from '@/features/monitor/styles';
 import type { MonitorEscalationTrigger } from '@/services/monitor/typings';
 import type { SystemDept } from '@/services/system/typings';
-import { useOptions, useT } from '@/utils/i18n';
+import { inputPlaceholder, useOptions, useT } from '@/utils/i18n';
 import { ESCALATION_LIMITS, type LevelValue, nextLevel } from './levels';
 import { useEscalationStyles } from './styles';
 
@@ -122,6 +122,7 @@ export const LevelsEditor: React.FC<LevelsEditorProps> = ({
                   onChange={(trigger) => update(index, { trigger })}
                 />
                 <InputNumber
+                  placeholder={inputPlaceholder()}
                   style={{ width: 160 }}
                   min={ESCALATION_LIMITS.afterM.min}
                   max={ESCALATION_LIMITS.afterM.max}
@@ -300,6 +301,7 @@ export const LevelsEditor: React.FC<LevelsEditorProps> = ({
             <Field label={t('pages.monitor.escalation.level.repeat')}>
               <div className={styles.inline}>
                 <InputNumber
+                  placeholder={inputPlaceholder()}
                   style={{ width: 160 }}
                   min={0}
                   max={ESCALATION_LIMITS.repeatInterval.max}
@@ -319,6 +321,7 @@ export const LevelsEditor: React.FC<LevelsEditorProps> = ({
             <Field label={t('pages.monitor.escalation.level.maxNotify')}>
               <div className={styles.inline}>
                 <InputNumber
+                  placeholder={inputPlaceholder()}
                   style={{ width: 160 }}
                   min={ESCALATION_LIMITS.maxNotify.min}
                   max={ESCALATION_LIMITS.maxNotify.max}

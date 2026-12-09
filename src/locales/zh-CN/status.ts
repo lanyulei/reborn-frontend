@@ -1,14 +1,18 @@
-/** 系统状态页、上手清单与强制修改初始密码的提示（系统管理 → 系统状态） */
+/** 系统状态页与强制修改初始密码的提示（系统管理 → 系统状态） */
 export default {
   'app.passwordChangeRequired':
     '当前账号仍在使用初始密码，请先修改密码，修改后才能继续使用其他功能',
+  'enum.system.status.component.core': '平台服务（core）',
   'enum.system.status.component.database': '数据库',
   'enum.system.status.component.event_bus': '事件总线',
   'enum.system.status.component.notify': '通知管道',
   'enum.system.status.component.cmdb': '资源同步数据面',
   'enum.system.status.component.monitor': '告警评估引擎',
   'enum.system.status.component.job': '作业引擎',
+  'enum.system.status.component.job_runner': '作业执行节点',
   'enum.system.status.component.k8s': '容器平台数据面',
+  'enum.system.status.component.cicd': '持续交付引擎',
+  'enum.system.status.component.cicd_runner': '持续交付执行节点',
   'enum.system.status.component.ai': 'AI 数据面',
   'enum.system.status.componentState.ok': '可用',
   'enum.system.status.componentState.down': '不可用',
@@ -23,10 +27,12 @@ export default {
   'enum.system.status.reason.unreachable': '无法连接',
   'enum.system.status.reason.disconnected': '连接已断开',
   'enum.system.status.reason.no_live_instance': '没有在线的实例',
+  'enum.system.status.reason.no_worker_instance':
+    '没有实例承担后台任务（worker 角色），定时任务与通知不会推进',
+  'enum.system.status.reason.no_runner_registered': '还没有登记执行节点',
   'enum.system.status.reason.internal_key_missing': '未配置内部通信密钥',
   'enum.system.status.reason.addr_or_key_missing': '未配置服务地址或密钥',
   'enum.system.status.reason.url_missing': '未配置连接地址',
-  'enum.system.status.reason.no_probe': '暂无探测手段，无法判断',
   'enum.system.status.reason.probe_failed': '探测失败或超时',
   'enum.system.status.reason.ai_not_configured': 'AI 数据面未配置',
   'enum.system.status.reason.ai_unreachable': 'AI 数据面无法连接',
@@ -43,9 +49,9 @@ export default {
   'pages.system.status.loadedAt': '更新于 {time}',
   'pages.system.status.loadFailed': '系统状态加载失败',
   'pages.system.status.retry': '重试',
-  'pages.system.status.schema.title': '数据库结构版本',
-  'pages.system.status.schema.dbVersion': '数据库版本',
-  'pages.system.status.schema.binaryVersion': '程序版本',
+  'pages.system.status.schema.title': '版本信息',
+  'pages.system.status.schema.dbVersion': '数据库结构',
+  'pages.system.status.schema.binaryVersion': '程序内置结构',
   'pages.system.status.schema.pending': '待执行迁移',
   'pages.system.status.schema.hint.behind':
     '数据库结构落后于程序，部分功能可能报错。请在后端目录执行 make migrate 完成升级。',
@@ -60,27 +66,7 @@ export default {
   'pages.system.status.column.component': '组件',
   'pages.system.status.column.feature': '能力',
   'pages.system.status.column.state': '状态',
+  'pages.system.status.column.version': '版本',
+  'pages.system.status.column.instances': '在线实例',
   'pages.system.status.column.reason': '说明',
-  'pages.system.status.onboarding.title': '上手清单',
-  'pages.system.status.onboarding.progress': '已完成 {done} / {total}',
-  'pages.system.status.onboarding.viewStatus': '查看系统状态',
-  'pages.system.status.onboarding.state.done': '已完成',
-  'pages.system.status.onboarding.state.todo': '未完成',
-  'pages.system.status.onboarding.state.unknown': '未知',
-  'pages.system.status.onboarding.go': '前往',
-  'pages.system.status.onboarding.view': '查看',
-  'pages.system.status.onboarding.item.admin_password_changed':
-    '修改管理员的初始密码',
-  'pages.system.status.onboarding.item.users_created': '创建管理员以外的用户',
-  'pages.system.status.onboarding.item.dept_created': '创建部门',
-  'pages.system.status.onboarding.item.notify_channel_enabled':
-    '启用一个通知渠道',
-  'pages.system.status.onboarding.item.notify_delivered':
-    '成功发出一条通知（可在渠道页测试发送）',
-  'pages.system.status.onboarding.item.monitor_datasource_added':
-    '添加监控数据源',
-  'pages.system.status.onboarding.item.k8s_cluster_added': '接入容器集群',
-  'pages.system.status.onboarding.item.cmdb_populated':
-    '添加资源同步源或录入资源',
-  'pages.system.status.onboarding.item.oncall_schedule_created': '创建值班表',
 };

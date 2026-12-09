@@ -47,6 +47,8 @@ export default function access(
       has('agent.insight'),
     canKnowledge: has('knowledge') || has('knowledge.admin'),
     canKnowledgeAdmin: has('knowledge.admin'),
+    // 导入任务的列表 / 新建 / 重试都要「编写文档」
+    canKnowledgeWrite: isAdmin || (elements ?? []).includes('knowledge.write'),
     canIncidentList: has('incident.list'),
     canIncidentReview: has('incident.review'),
     canIncidentStats: has('incident.stats'),
@@ -94,6 +96,8 @@ export default function access(
     canTicketAll: has('ticket.all'),
     canTicketCatalog: has('ticket.catalog'),
     canTicketStats: has('ticket.stats'),
+    // 工单详情页：后端 GetTicket 只随「工单列表」或「全部工单」授权，只有统计 / 模板权限的人打不开
+    canTicketDetail: has('ticket.mine') || has('ticket.all'),
     canTicket:
       has('ticket.mine') ||
       has('ticket.all') ||
@@ -223,7 +227,6 @@ export default function access(
     canK8sApp: has('k8s.app'),
     canK8sAudit: has('audit.k8s'),
     canK8sChange: has('k8s.change'),
-    canK8sOverview: has('k8s.overview'),
     canK8sEvent: has('k8s.event'),
     canK8sInspection: has('k8s.inspection'),
     canK8sKubeconfig: has('k8s.kubeconfig'),
@@ -239,7 +242,6 @@ export default function access(
       has('k8s.config') ||
       has('k8s.resource') ||
       has('k8s.app') ||
-      has('k8s.overview') ||
       has('k8s.event') ||
       has('k8s.inspection') ||
       has('k8s.kubeconfig') ||

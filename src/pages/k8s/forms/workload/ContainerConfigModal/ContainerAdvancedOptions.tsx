@@ -8,7 +8,7 @@ import type { NamePath } from 'antd/es/form/interface';
 import { createStyles } from 'antd-style';
 import type { ReactNode } from 'react';
 import { useMemo, useState } from 'react';
-import { useT } from '@/utils/i18n';
+import { inputPlaceholder, useT } from '@/utils/i18n';
 import ArgListEditor from '../ArgListEditor';
 import ContainerEnvFields from './ContainerEnvFields';
 import ContainerHealthCheckFields from './ContainerHealthCheckFields';
@@ -284,7 +284,7 @@ const ContainerAdvancedOptions = () => {
   return (
     <div className={styles.stack}>
       <Form.Item name="imagePullPolicy" hidden>
-        <Input />
+        <Input placeholder={inputPlaceholder()} />
       </Form.Item>
       <div className={styles.policyOptions}>
         {renderImagePullPolicyOption(selectedImagePullPolicy, true)}

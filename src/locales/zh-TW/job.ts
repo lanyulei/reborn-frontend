@@ -86,7 +86,8 @@ export default {
   'pages.job.error.credentialInUse': '憑證仍被作業範本使用，無法刪除',
   'pages.job.error.projectInUse': '專案仍被作業範本使用，無法刪除',
   'pages.job.error.templateDisabled': '作業範本已停用，無法執行',
-  'pages.job.error.targetForbidden': '目標主機超出了你的 CMDB 資料範圍',
+  'pages.job.error.targetForbidden':
+    '目標的資源類型或篩選的環境不在你的 CMDB 資料範圍內',
   'pages.job.error.runForbidden':
     '你沒有執行作業的權限：儲存人即負責人，作業將以你的身分執行（停用不受此限）',
   'pages.job.error.executionConflict':
@@ -330,7 +331,8 @@ export default {
   'pages.job.run.retryOnly': '僅在上次失敗 / 無法連線的主機上執行',
   'pages.job.run.problems': '有 {n} 台主機的連線位址有問題，修正前無法執行',
   'pages.job.run.noHosts': '沒有可執行的主機',
-  'pages.job.run.outOfScope': '有 {n} 台主機不在你的資料範圍內，不會執行',
+  'pages.job.run.outOfScope':
+    '範本指定的主機中有 {n} 台不在你的資料範圍內、已不存在或已退役，不會執行',
   'pages.job.run.dropped':
     '上次的主機中有 {n} 台已不在範本的目標內或不在你的資料範圍內，不會執行',
   'pages.job.run.check': '預檢模式（不做實際變更）',
@@ -460,6 +462,7 @@ export default {
   'enum.job.triggerSource.2': '定時作業',
   'enum.job.triggerSource.3': '開放介面',
   'enum.job.triggerSource.4': '告警',
+  'enum.job.triggerSource.5': '持續交付',
   'enum.job.riskAction.1': '攔截',
   'enum.job.riskAction.2': '須審批',
   'enum.job.riskAction.3': '僅提醒',
@@ -479,7 +482,7 @@ export default {
   'pages.job.common.owner.tooltip':
     '以負責人的身分提交執行，目標主機依其 CMDB 資料範圍解析；編輯或啟停後負責人變為操作人',
   'pages.job.error.riskBlocked':
-    '命令或腳本命中了「攔截」類高危規則，不允許提交',
+    '提交的內容（命令、腳本、分發的檔案或參數取值）命中了「攔截」類高危規則，不允許提交',
   'pages.job.error.approvalUnavailable':
     '本次執行須審批，但尚未設定可用的審批流程，請聯絡管理員在安全策略中設定',
   'pages.job.approval.notice':
@@ -497,7 +500,7 @@ export default {
   'pages.job.options.batchSize.extra': '0 表示不分批',
   'pages.job.options.maxFailPercent': '失敗閾值',
   'pages.job.options.maxFailPercent.tooltip':
-    '一批結束後，失敗與無法連線主機的占比超過該值即中止，剩餘主機不再執行',
+    '每批結束後，依已執行的全部主機累計：失敗與無法連線的占比超過該值即中止，剩餘主機不再執行',
   'pages.job.options.maxFailPercent.extra': '0 表示出現任何失敗即中止',
   'pages.job.options.maxFailPercent.disabled': '僅滾動執行（分批）時生效',
   'pages.job.options.sliceSize': '作業切片每片主機數',
@@ -732,14 +735,14 @@ export default {
   'pages.job.policy.tab.rules': '高危命令規則',
   'pages.job.policy.tab.global': '全域策略',
   'pages.job.policy.rule.intro':
-    '規則依正則（RE2 語法）比對快速執行的命令與腳本內容；作業範本的 Playbook 不在比對範圍內。',
+    '規則依正則（RE2 語法）比對快速執行的命令、腳本內容與腳本參數、分發檔案的存放路徑與檔案內容，以及執行作業範本時填寫的參數取值；作業範本的 Playbook 本身不在比對範圍內。',
   'pages.job.policy.rule.create.title': '新增規則',
   'pages.job.policy.rule.edit.title': '編輯規則：{name}',
   'pages.job.policy.rule.draftName': '未命名規則',
   'pages.job.policy.rule.column.pattern': '正規表示式',
   'pages.job.policy.rule.column.action': '命中後',
   'pages.job.policy.rule.form.pattern.extra':
-    'RE2 語法，在命令 / 腳本內容中尋找；不支援反向參照與環視',
+    'RE2 語法，在被檢查的文字中尋找；不支援反向參照與環視',
   'pages.job.policy.rule.form.action.1': '攔截：不允許提交',
   'pages.job.policy.rule.form.action.2': '須審批：提交後待審批，通過才執行',
   'pages.job.policy.rule.form.action.3': '僅提醒：提示執行人，不影響提交',
@@ -762,7 +765,7 @@ export default {
   'pages.job.policy.global.workflow.extra':
     '需審批的執行依此流程發起，須已啟用並發布；未設定時這類提交被拒絕',
   'pages.job.policy.global.workflow.vars':
-    '流程可用變數：kind（類型 1-4）、name、host_count、envs、reason、check、trigger（來源 1-4）',
+    '流程可用變數：kind（類型 1-4）、name、host_count、envs、reason、check、trigger（來源 1-5）',
   'pages.job.policy.global.workflow.notReady':
     '{name}（{key}）· 未啟用或未發布',
   'pages.job.policy.global.workflow.unset': '未設定審批流程',
@@ -790,7 +793,7 @@ export default {
   'pages.job.stats.avgDuration': '平均耗時',
   'pages.job.stats.hostRuns': '主機執行次數',
   'pages.job.stats.active': '進行中',
-  'pages.job.stats.runners': '線上節點',
+  'pages.job.stats.runners': '線上 / 啟用節點',
   'pages.job.stats.trend': '每日趨勢',
   'pages.job.stats.trend.total': '提交',
   'pages.job.stats.trend.success': '成功',

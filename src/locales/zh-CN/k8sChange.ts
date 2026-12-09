@@ -86,6 +86,7 @@ export default {
   'pages.k8s.changeOrder.field.after': '变更后',
   'pages.k8s.changeOrder.cancel': '撤回',
   'pages.k8s.changeOrder.cancel.title': '撤回这张变更单？',
-  'pages.k8s.changeOrder.cancel.desc': '审批工单将一并撤回，变更不会执行。',
+  'pages.k8s.changeOrder.cancel.desc':
+    '只有发起人本人或超级管理员可以撤回。审批工单将一并撤回，变更不会执行。',
   'pages.k8s.changeOrder.cancel.done': '已撤回',
 };

@@ -86,6 +86,7 @@ export default {
   'pages.k8s.changeOrder.field.after': '變更後',
   'pages.k8s.changeOrder.cancel': '撤回',
   'pages.k8s.changeOrder.cancel.title': '撤回這張變更單？',
-  'pages.k8s.changeOrder.cancel.desc': '審批工單將一併撤回，變更不會執行。',
+  'pages.k8s.changeOrder.cancel.desc':
+    '只有發起人本人或超級管理員可以撤回。審批工單將一併撤回，變更不會執行。',
   'pages.k8s.changeOrder.cancel.done': '已撤回',
 };

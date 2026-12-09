@@ -88,6 +88,7 @@ const ProducerList: React.FC = () => {
   const [editRow, setEditRow] = useState<NotifyProducer | null>(null);
   // 一次性令牌展示（创建/轮换响应；关闭即丢弃，任何接口不可再取）
   const [tokenInfo, setTokenInfo] = useState<{
+    id: string;
     name: string;
     token: string;
   } | null>(null);
@@ -128,6 +129,15 @@ const ProducerList: React.FC = () => {
       ellipsis: true,
       // 模糊搜索由「关键字」字段覆盖（后端 keyword 匹配名称）
       search: false,
+    },
+    {
+      // 来源 ID 不是秘密：外部推送要把它写进 Authorization 头（HMAC <id>:<sig>:<ts>），列表里随时可复制
+      title: t('pages.notify.producer.column.id'),
+      dataIndex: 'id',
+      tooltip: t('pages.notify.producer.column.id.tooltip'),
+      copyable: true,
+      search: false,
+      width: 320,
     },
     {
       title: t('pages.notify.producer.column.whitelist'),
@@ -210,7 +220,7 @@ const ProducerList: React.FC = () => {
                 );
                 message.success(t('pages.notify.producer.rotate.success'));
                 reload();
-                setTokenInfo({ name: producer.name, token });
+                setTokenInfo({ id: producer.id, name: producer.name, token });
               }}
             >
               {t('pages.notify.producer.rotate.title')}
@@ -314,6 +324,19 @@ const ProducerList: React.FC = () => {
         colProps={HALF}
         tooltip={t('pages.notify.producer.form.expireTime.tooltip')}
         fieldProps={{ showTime: true, style: { width: '100%' } }}
+        rules={[
+          {
+            // 与后端一致：过期时间须在未来；编辑时没有改动的原值（可能已过期）不校验
+            validator: (_: unknown, value?: Dayjs) =>
+              value &&
+              !value.isAfter(dayjs()) &&
+              !(editRow?.expireTime && value.isSame(dayjs(editRow.expireTime)))
+                ? Promise.reject(
+                    new Error(t('pages.notify.producer.form.expireTime.past')),
+                  )
+                : Promise.resolve(),
+          },
+        ]}
       />
       <ProFormSwitch
         name="enabled"
@@ -383,7 +406,7 @@ const ProducerList: React.FC = () => {
           });
           message.success(t('common.msg.created'));
           reload();
-          setTokenInfo({ name: producer.name, token });
+          setTokenInfo({ id: producer.id, name: producer.name, token });
           return true;
         }}
       >
@@ -458,9 +481,12 @@ const ProducerList: React.FC = () => {
         <Typography.Paragraph copyable={{ text: tokenInfo?.token ?? '' }}>
           {tokenInfo?.token}
         </Typography.Paragraph>
+        <Typography.Paragraph copyable={{ text: tokenInfo?.id ?? '' }}>
+          {t('pages.notify.producer.token.id', { id: tokenInfo?.id ?? '' })}
+        </Typography.Paragraph>
         <Typography.Paragraph type="secondary">
           {t('pages.notify.producer.token.hint', {
-            id: '<id>',
+            id: tokenInfo?.id ?? '<id>',
             sig: '<sig>',
             ts: '<ts>',
           })}

@@ -12,7 +12,7 @@ import {
 import { Alert, Button, Form, Input, Modal, Tag, Tooltip } from 'antd';
 import { createStyles } from 'antd-style';
 import { useEffect, useMemo, useState } from 'react';
-import { useT } from '@/utils/i18n';
+import { inputPlaceholder, useT } from '@/utils/i18n';
 import { BINARY_VALUE_TEXT_ID, SECRET_KEY_PATTERN } from '../../secret/helpers';
 import type { SecretEditItem } from './helpers';
 import { createSecretEditItem, SECRET_MASK } from './helpers';
@@ -459,7 +459,11 @@ const SecretEditDataEditor = ({
               },
             ]}
           >
-            <Input autoFocus={!keyDisabled} disabled={keyDisabled} />
+            <Input
+              placeholder={inputPlaceholder()}
+              autoFocus={!keyDisabled}
+              disabled={keyDisabled}
+            />
           </Form.Item>
           <Form.Item
             label={t('pages.k8s.form.value')}
@@ -483,6 +487,7 @@ const SecretEditDataEditor = ({
             ]}
           >
             <TextArea
+              placeholder={inputPlaceholder()}
               autoFocus={keyDisabled}
               autoSize={{ minRows: 5, maxRows: 10 }}
             />

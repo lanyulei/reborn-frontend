@@ -69,6 +69,7 @@ import type {
 } from '@/services/oncall/typings';
 import { usePermissions } from '@/services/system/permissions';
 import {
+  selectPlaceholder,
   useEnumText,
   useFormRules,
   useOptions,
@@ -756,6 +757,7 @@ const OncallGroupDetail: React.FC = () => {
                 canManage={canManage}
                 toolbar={
                   <Select
+                    placeholder={selectPlaceholder()}
                     style={{ width: 240 }}
                     value={shareScope}
                     onChange={setShareScope}

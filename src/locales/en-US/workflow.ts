@@ -38,7 +38,15 @@ export default {
   'pages.workflow.definition.action.design': 'Design',
   'pages.workflow.definition.delete.title': 'Delete Workflow',
   'pages.workflow.definition.delete.description':
-    'Delete workflow "{name}"? A workflow with running instances cannot be deleted.',
+    'Delete workflow "{name}"? It cannot be deleted while it has running instances, or while an enabled ticket template, a sub-process step of another workflow or an access credential still references it.',
+  'pages.workflow.definition.inUse.running':
+    'The workflow still has running instances and cannot be deleted. Wait for them to finish, or terminate them in Workflow Monitor first',
+  'pages.workflow.definition.inUse.referenced':
+    'The workflow is still referenced and cannot be disabled or deleted. Remove these references first: {refs}',
+  'pages.workflow.definition.inUse.ref.template': 'ticket template "{name}"',
+  'pages.workflow.definition.inUse.ref.subProcess':
+    'a sub-process step of workflow "{name}"',
+  'pages.workflow.definition.inUse.ref.client': 'access credential "{name}"',
   'pages.workflow.definition.form.key.tooltip':
     'Business systems start the workflow by this key; it cannot be changed after creation',
   'pages.workflow.definition.form.key.placeholder':
@@ -50,7 +58,7 @@ export default {
     'The "builtin_" prefix is reserved for built-in flows; choose another key',
   'pages.workflow.definition.tag.builtin': 'Built-in',
   'pages.workflow.definition.form.status.tooltip':
-    'A disabled workflow cannot be started; running instances are not affected',
+    'New workflows are enabled by default. A disabled workflow cannot be started; running instances are not affected. It cannot be disabled while an enabled ticket template, a sub-process step of another workflow or an access credential still references it',
 
   // Designer page
   'pages.workflow.design.save': 'Save Draft',
@@ -59,7 +67,7 @@ export default {
   'pages.workflow.design.settings': 'Flow Settings',
   'pages.workflow.design.settings.admins': 'Workflow Admins',
   'pages.workflow.design.settings.admins.extra':
-    'When a step has no assignee and is set to "Hand to Workflow Admin", these members handle it. Without workflow admins such a flow cannot be published; at run time the flow waits at that step if no admin is available.',
+    'When a step has no assignee and is set to "Hand to Workflow Admin", these members handle it. Without workflow admins such a flow cannot be published; at run time the flow is held and does not enter that step if no admin is available.',
   'pages.workflow.design.unsaved': 'Unsaved changes',
   'pages.workflow.design.issues':
     '{n} issue(s) must be resolved before publishing',
@@ -85,6 +93,7 @@ export default {
   'pages.workflow.column.businessType': 'Business',
   'pages.workflow.businessType.ticket': 'Ticket',
   'pages.workflow.businessType.none': 'Standalone',
+  'pages.workflow.businessType.other': 'Other Business',
   'pages.workflow.column.node': 'Current Step',
   'pages.workflow.column.initiator': 'Initiator',
   'pages.workflow.column.startTime': 'Started At',

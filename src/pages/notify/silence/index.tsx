@@ -315,7 +315,9 @@ const SilenceList: React.FC = () => {
                 rules={[
                   rules.max(64),
                   {
-                    pattern: /^[A-Za-z_]+\/[A-Za-z_+\-0-9]+$/,
+                    // 只挡明显不是时区名的输入（UTC、Asia/Shanghai、America/Argentina/Buenos_Aires
+                    // 都是合法的）；是否真有这个时区由后端判断
+                    pattern: /^[A-Za-z][A-Za-z0-9_+-]*(\/[A-Za-z0-9_+-]+)*$/,
                     message: t('pages.notify.silence.form.tz.rule'),
                   },
                 ]}

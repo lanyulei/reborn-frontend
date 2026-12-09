@@ -14,7 +14,7 @@ import { getK8sErrorMessage, isChangeSubmitted } from '@/services/k8s/request';
 import { getObject } from '@/services/k8s/resource';
 import { saveBlob } from '@/utils/download';
 import { formatBytes } from '@/utils/format';
-import { useT } from '@/utils/i18n';
+import { selectPlaceholder, useT } from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { useDangerConfirm } from './confirm';
 
@@ -150,6 +150,7 @@ export const FileTransferModal: React.FC<{
         {containers.length > 1 && (
           <Form.Item label={t('pages.k8s.column.container')}>
             <Select
+              placeholder={selectPlaceholder()}
               value={container}
               options={containers.map((c) => ({ value: c, label: c }))}
               onChange={setContainer}

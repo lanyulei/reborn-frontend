@@ -49,6 +49,7 @@ import {
   useNow,
   usePageVisible,
   usePolledRequest,
+  useProjectOptions,
 } from '@/features/cicd/hooks';
 import {
   APP_KIND_META,
@@ -84,6 +85,7 @@ import type {
   CicdRun,
   CicdVersion,
   ReleaseKind,
+  ScopeLevel,
 } from '@/services/cicd/typings';
 import { usePermissions } from '@/services/system/permissions';
 import { useEnumText, useT } from '@/utils/i18n';
@@ -134,6 +136,7 @@ const AppDetailView: React.FC<{ id: string }> = ({ id }) => {
   const data = useLastDefined(query.data);
   const now = useNow(visible, 10_000);
   const polled = usePolledRequest();
+  const projects = useProjectOptions();
 
   if (!data) {
     if (query.isError) {
@@ -154,6 +157,18 @@ const AppDetailView: React.FC<{ id: string }> = ({ id }) => {
     return <Skeleton active paragraph={{ rows: 8 }} />;
   }
   const { app, envs = [] } = data;
+  // 档位门槛与后端一致：发布 / 回滚到非生产环境须「开发」档、生产类环境须「发布」档；锁定 / 解锁非生产环境须「开发」档、
+  // 生产类环境须「项目管理」档。档位还没取到时不拦，由后端把关。
+  const level = projects.find((p) => p.id === app.spec.projectId)?.level;
+  const lacks = (need: ScopeLevel) =>
+    level !== undefined && level < need
+      ? t('pages.cicd.common.needLevel', {
+          level: t(`enum.cicd.level.${need}`),
+        })
+      : undefined;
+  const releaseLack = (env: CicdAppEnv) =>
+    lacks(env.envClass === 'prod' ? 3 : 2);
+  const lockLack = (env: CicdAppEnv) => lacks(env.envClass === 'prod' ? 4 : 2);
   const webhook = app.webhookState
     ? WEBHOOK_STATE_META[app.webhookState]
     : undefined;
@@ -265,8 +280,13 @@ const AppDetailView: React.FC<{ id: string }> = ({ id }) => {
           {
             key: 'lock',
             icon: env.locked ? <UnlockOutlined /> : <LockOutlined />,
-            label: t(
-              env.locked ? 'pages.cicd.env.unlock' : 'pages.cicd.env.lock',
+            disabled: Boolean(lockLack(env)),
+            label: (
+              <Tooltip placement="left" title={lockLack(env)}>
+                {t(
+                  env.locked ? 'pages.cicd.env.unlock' : 'pages.cicd.env.lock',
+                )}
+              </Tooltip>
             ),
             onClick: () => toggleLock(env),
           },
@@ -286,7 +306,8 @@ const AppDetailView: React.FC<{ id: string }> = ({ id }) => {
       : []),
   ];
 
-  const boundEnvs = envs.filter((e) => e.bound);
+  // 版本页签的「发布」只列当前档位够得着的环境
+  const boundEnvs = envs.filter((e) => e.bound && !releaseLack(e));
 
   const versionColumns: ProColumns<CicdVersion>[] = [
     {
@@ -710,7 +731,9 @@ const AppDetailView: React.FC<{ id: string }> = ({ id }) => {
                 ) : (
                   <div className={styles.lanes}>
                     {envs.map((env) => {
-                      const blocked = Boolean(env.active) || env.locked;
+                      const lack = releaseLack(env);
+                      const blocked =
+                        Boolean(env.active) || env.locked || Boolean(lack);
                       const menu = envMenu(env);
                       return (
                         <div key={env.envId} className={styles.lane}>
@@ -848,20 +871,25 @@ const AppDetailView: React.FC<{ id: string }> = ({ id }) => {
                               </div>
                               {has('cicd.app.release') && (
                                 <div className={styles.laneFoot}>
-                                  <Button
-                                    type="primary"
-                                    disabled={blocked}
-                                    onClick={() =>
-                                      setReleaseIntent({ env, kind: 1 })
-                                    }
-                                  >
-                                    {t('pages.cicd.release.action.release')}
-                                  </Button>
+                                  <Tooltip title={lack}>
+                                    <Button
+                                      type="primary"
+                                      disabled={blocked}
+                                      onClick={() =>
+                                        setReleaseIntent({ env, kind: 1 })
+                                      }
+                                    >
+                                      {t('pages.cicd.release.action.release')}
+                                    </Button>
+                                  </Tooltip>
                                   {env.current && (
                                     <Tooltip
-                                      title={t(
-                                        'pages.cicd.release.action.rollback.tooltip',
-                                      )}
+                                      title={
+                                        lack ??
+                                        t(
+                                          'pages.cicd.release.action.rollback.tooltip',
+                                        )
+                                      }
                                     >
                                       <Button
                                         icon={<RollbackOutlined />}

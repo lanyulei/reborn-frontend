@@ -178,6 +178,14 @@ export async function batchDeleteCIs(ids: string[]): Promise<BatchCIsResult> {
   });
 }
 
+/** 彻底删除回收站里的资源（物理删除，不可恢复）；逐条返回结果 */
+export async function purgeCIs(ids: string[]): Promise<BatchCIsResult> {
+  return authRequest<BatchCIsResult>('/api/v1/cmdb/ci:purge', {
+    method: 'POST',
+    data: { ids },
+  });
+}
+
 /** 可选负责人（启用的系统用户，仅 ID 与显示名，至多 50 个）。静默：选择器自行降级 */
 export async function listOwnerCandidates(
   keyword?: string,

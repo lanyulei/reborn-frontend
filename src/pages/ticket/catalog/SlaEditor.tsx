@@ -14,7 +14,7 @@ import type {
   SlaRule,
   TicketPriority,
 } from '@/services/ticket/typings';
-import { useT } from '@/utils/i18n';
+import { selectPlaceholder, useT } from '@/utils/i18n';
 
 /** 时限数值上限（折合不超过一年，由后端最终校验） */
 const VALUE_MAX = 100000;
@@ -76,6 +76,7 @@ const DurationInput: React.FC<{
         }
       />
       <Select
+        placeholder={selectPlaceholder()}
         style={{ width: 84 }}
         disabled={disabled || !value}
         value={value?.unit ?? 'hour'}

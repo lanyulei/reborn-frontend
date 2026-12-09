@@ -11,8 +11,8 @@ import {
   ProFormTextArea,
   ProTable,
 } from '@ant-design/pro-components';
-import { Link, useAccess } from '@umijs/max';
-import { App, Modal, Tag, Typography } from 'antd';
+import { Link, useAccess, useModel } from '@umijs/max';
+import { App, Col, Modal, Tag, Typography } from 'antd';
 import React, { useRef, useState } from 'react';
 import { CreateButton, DeleteConfirmLink } from '@/components/TableActions';
 import {
@@ -30,6 +30,11 @@ import {
   updateChannel,
 } from '@/services/notify/channel';
 import { useBizScope } from '@/services/notify/hooks';
+import {
+  getErrorReason,
+  getNotifyErrorMessage,
+  NOTIFY_MANUAL_SEND_COOLDOWN_S,
+} from '@/services/notify/request';
 import type {
   NotifyChannel,
   NotifyChannelType,
@@ -88,6 +93,8 @@ const ChannelList: React.FC = () => {
   const bizIdColumn = useBizIdColumn<NotifyChannel>(scope);
   // 路由级权限：测试事件结果是否可下钻到「投递追踪 / 发送任务」
   const access = useAccess();
+  // 测试事件的「指定收件人」只接受操作者本人等少数取值，本人作为候选项给出
+  const currentUser = useModel('@@initialState').initialState?.currentUser;
 
   const [createOpen, setCreateOpen] = useState(false);
   const [editRow, setEditRow] = useState<NotifyChannel | null>(null);
@@ -483,21 +490,40 @@ const ChannelList: React.FC = () => {
             },
           }}
           onFinish={async (values) => {
-            const { event } = await sendTestEvent(testRow.id, {
-              eventType: values.eventType || undefined,
-              title: values.title || undefined,
-              recipients: values.recipients?.length
-                ? values.recipients
-                : undefined,
-              payload: values.payloadText
-                ? (JSON.parse(values.payloadText) as Record<string, unknown>)
-                : undefined,
-            });
-            message.success(t('pages.notify.channel.test.created'));
-            setTestEventId(event.id);
-            return true;
+            try {
+              const { event } = await sendTestEvent(testRow.id, {
+                eventType: values.eventType || undefined,
+                title: values.title || undefined,
+                recipients: values.recipients?.length
+                  ? values.recipients
+                  : undefined,
+                payload: values.payloadText
+                  ? (JSON.parse(values.payloadText) as Record<string, unknown>)
+                  : undefined,
+              });
+              message.success(t('pages.notify.channel.test.created'));
+              setTestEventId(event.id);
+              return true;
+            } catch (error) {
+              // 后端对不允许的收件人只返回笼统的「配置不合法」：其余入参表单已校验过，带了收件人时
+              // 直接说明收件人的规则；冷却等其它错误按错误码给出说明
+              message.error(
+                getErrorReason(error) === 'NOTIFY_CHANNEL_CONFIG_INVALID' &&
+                  values.recipients?.length
+                  ? t('pages.notify.channel.test.recipients.rejected')
+                  : getNotifyErrorMessage(error),
+              );
+              return false;
+            }
           }}
         >
+          <Col span={24}>
+            <Typography.Paragraph type="secondary">
+              {t('pages.notify.channel.test.hint', {
+                seconds: NOTIFY_MANUAL_SEND_COOLDOWN_S,
+              })}
+            </Typography.Paragraph>
+          </Col>
           <ProFormText
             name="eventType"
             label={t('pages.notify.channel.test.eventType')}
@@ -521,9 +547,31 @@ const ChannelList: React.FC = () => {
             label={t('pages.notify.channel.test.recipients')}
             colProps={FULL}
             tooltip={t('pages.notify.channel.test.recipients.tooltip')}
+            // 候选项只列得出本人与机器人 / 插件渠道的 $bot；路由里的固定收件人需手动输入
+            options={[
+              ...(currentUser
+                ? [
+                    {
+                      value: currentUser.id,
+                      label: t('pages.notify.channel.test.recipients.self', {
+                        name: currentUser.nickname || currentUser.username,
+                      }),
+                    },
+                  ]
+                : []),
+              ...(['robot', 'plugin'].includes(
+                NOTIFY_CHANNEL_TYPE_META[testRow.type].kind,
+              )
+                ? [
+                    {
+                      value: '$bot',
+                      label: t('pages.notify.channel.test.recipients.bot'),
+                    },
+                  ]
+                : []),
+            ]}
             fieldProps={{
               mode: 'tags',
-              open: false,
               tokenSeparators: [',', ' '],
               placeholder: t(
                 'pages.notify.channel.test.recipients.placeholder',

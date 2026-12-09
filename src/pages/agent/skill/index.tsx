@@ -46,11 +46,17 @@ interface SkillFormValues {
   enabled?: boolean;
 }
 
-/** JSON Schema 文本的校验：空 = 不限定；否则须是 JSON 对象。 */
-const schemaRule = {
+/** 结论 Schema 的字节上限（后端按 UTF-8 字节计，16 KiB） */
+const SCHEMA_MAX_BYTES = 16384;
+
+/** JSON Schema 文本的校验：空 = 不限定；否则须是 JSON 对象，且不超过字节上限。 */
+const schemaRule = (tooLarge: string) => ({
   validator: (_: unknown, value?: string) => {
     const text = (value ?? '').trim();
     if (!text) return Promise.resolve();
+    if (new TextEncoder().encode(text).length > SCHEMA_MAX_BYTES) {
+      return Promise.reject(new Error(tooLarge));
+    }
     try {
       const parsed: unknown = JSON.parse(text);
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
@@ -61,7 +67,7 @@ const schemaRule = {
       return Promise.reject(new Error('invalid JSON'));
     }
   },
-};
+});
 
 /**
  * 技能管理：Agent Skills 格式的处置手册（名称 + 一句描述 + 正文 + 建议工具）。助手在系统提示里只看到名称与描述，
@@ -307,7 +313,7 @@ const SkillList: React.FC = () => {
         tooltip={t('pages.agent.skill.form.outputSchema.tooltip')}
         placeholder='{"type":"object","properties":{"findings":{"type":"array"}},"required":["findings"]}'
         fieldProps={{ rows: 4, maxLength: 16384 }}
-        rules={[schemaRule]}
+        rules={[schemaRule(t('pages.agent.skill.form.outputSchema.tooLarge'))]}
       />
       {!editing && (
         <ProFormSwitch

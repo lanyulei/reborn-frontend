@@ -8,6 +8,8 @@ import cmdb from './zh-CN/cmdb';
 import common from './zh-CN/common';
 import component from './zh-CN/component';
 import enumMessages from './zh-CN/enum';
+import help from './zh-CN/help';
+import home from './zh-CN/home';
 import incident from './zh-CN/incident';
 import job from './zh-CN/job';
 import k8s from './zh-CN/k8s';
@@ -37,6 +39,8 @@ export default {
   ...component,
   ...common,
   ...enumMessages,
+  ...help,
+  ...home,
   ...system,
   ...operationLog,
   ...status,

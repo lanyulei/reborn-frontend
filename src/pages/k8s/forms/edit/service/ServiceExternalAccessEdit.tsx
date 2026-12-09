@@ -4,7 +4,7 @@ import { App, Checkbox, Form, Input, Select } from 'antd';
 import { createStyles } from 'antd-style';
 import type { ReactNode } from 'react';
 import { useEffect } from 'react';
-import { useT } from '@/utils/i18n';
+import { selectPlaceholder, useT } from '@/utils/i18n';
 import { createKeyValueItem } from '../../service/helpers';
 import type { CreateServiceFormValues } from '../../service/types';
 import type { EditFormProps } from '../../shared/edit';
@@ -108,6 +108,7 @@ const ServiceExternalAccessForm = ({
       >
         <Form.Item name="externalAccessMode">
           <Select
+            placeholder={selectPlaceholder()}
             aria-label={t('pages.k8s.forms.common.accessMode')}
             className={styles.externalAccessField}
             options={[

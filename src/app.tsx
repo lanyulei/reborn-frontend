@@ -23,6 +23,7 @@ import {
   LangDropdown,
   OfflineBanner,
 } from '@/components';
+import { HelpButton } from '@/features/help/HelpButton';
 import { groupMenuData, menuGroupTarget } from '@/features/layout/menuGroups';
 import type { LoginProfile } from '@/services/system/auth';
 import { getSystemConfig } from '@/services/system/config';
@@ -191,6 +192,7 @@ export const layout: RunTimeLayoutConfig = ({
         (initialState?.settings as { locale?: boolean })?.locale !== false;
       return [
         <GlobalChat key="chat" />,
+        <HelpButton key="help" />,
         localeEnabled && <LangDropdown key="lang" />,
       ].filter(Boolean);
     },

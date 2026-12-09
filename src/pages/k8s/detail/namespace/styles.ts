@@ -74,9 +74,6 @@ const useStyles = createStyles(({ token }) => ({
     fontSize: token.fontSize,
     lineHeight: 1.4,
   },
-  resourceCountActive: {
-    color: token.colorSuccess,
-  },
   resourceLabel: {
     marginTop: 2,
     overflow: 'hidden',

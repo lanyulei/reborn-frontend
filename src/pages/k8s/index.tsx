@@ -5,7 +5,6 @@ import type React from 'react';
 import { AccessLanding, type Landing } from '@/components/RouteTabs';
 
 const LANDINGS: Landing[] = [
-  ['canK8sOverview', '/k8s/overview'],
   ['canK8sWorkload', '/k8s/workloads/list'],
   ['canK8sConfig', '/k8s/config/secrets'],
   ['canK8sApp', '/k8s/app'],

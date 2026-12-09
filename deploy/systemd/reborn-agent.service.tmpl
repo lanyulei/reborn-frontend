@@ -1,0 +1,27 @@
+# 执行节点 / Agent 的 systemd 单元模板（由 deploy/scripts/agent-install.sh 渲染）。一台机器上一个节点进程。
+#   __KIND__     job-runner | cicd-runner | k8s-agent
+#   __BIN__      二进制路径        __ARGS__  启动参数
+#   __WORKDIR__  工作目录（SSH 口令会短暂落在作业执行节点的工作目录里，建议 tmpfs）
+#   __EXTRA__    额外的 [Service] 行（例如 SupplementaryGroups=docker）
+[Unit]
+Description=Reborn __KIND__
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=reborn
+Group=reborn
+EnvironmentFile=/etc/reborn/__KIND__.env
+WorkingDirectory=__WORKDIR__
+ExecStart=__BIN__ __ARGS__
+TimeoutStopSec=620
+Restart=always
+RestartSec=5
+LimitNOFILE=65536
+NoNewPrivileges=true
+PrivateTmp=true
+__EXTRA__
+
+[Install]
+WantedBy=multi-user.target

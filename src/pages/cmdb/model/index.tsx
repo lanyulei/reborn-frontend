@@ -105,12 +105,14 @@ const useModelOptions = (withAny: boolean) => {
   };
 };
 
-/** 分组管理菜单（重命名 / 删除；内置与非空分组不可删，后端兜底） */
+/** 分组管理菜单（重命名 / 删除；内置与非空分组不可删，后端兜底）；没有对应权限的项不出现 */
 const GroupMenu: React.FC<{
   group: CatalogGroup;
+  canRename: boolean;
+  canDelete: boolean;
   onRename: () => void;
   onDelete: () => void;
-}> = ({ group, onRename, onDelete }) => {
+}> = ({ group, canRename, canDelete, onRename, onDelete }) => {
   const t = useT();
   const { styles } = useCmdbStyles();
   const deleteBlocked = group.builtin || group.modelCount > 0;
@@ -119,13 +121,19 @@ const GroupMenu: React.FC<{
       trigger={['click']}
       menu={{
         items: [
-          { key: 'rename', label: t('pages.cmdb.model.group.rename') },
-          {
-            key: 'delete',
-            label: t('common.action.delete'),
-            danger: true,
-            disabled: deleteBlocked,
-          },
+          ...(canRename
+            ? [{ key: 'rename', label: t('pages.cmdb.model.group.rename') }]
+            : []),
+          ...(canDelete
+            ? [
+                {
+                  key: 'delete',
+                  label: t('common.action.delete'),
+                  danger: true,
+                  disabled: deleteBlocked,
+                },
+              ]
+            : []),
         ],
         onClick: ({ key, domEvent }) => {
           domEvent.stopPropagation();
@@ -162,7 +170,10 @@ const ModelsTab: React.FC = () => {
   const [groupCreateOpen, setGroupCreateOpen] = useState(false);
   const [renameGroup, setRenameGroup] = useState<CatalogGroup | null>(null);
 
-  const canManageGroups = groupsEditable && has('cmdb.model.edit');
+  // 分组的增 / 改 / 删与后端一致，分别跟随新建 / 编辑 / 删除模型的权限
+  const canCreateGroup = groupsEditable && has('cmdb.model.create');
+  const canRenameGroup = groupsEditable && has('cmdb.model.edit');
+  const canDeleteGroup = groupsEditable && has('cmdb.model.delete');
 
   const filtered = useMemo(() => {
     const kw = keyword.trim().toLowerCase();
@@ -210,9 +221,11 @@ const ModelsTab: React.FC = () => {
         <span className={styles.groupTitle}>{group.name}</span>
         <span className={styles.groupCount}>( {models.length} )</span>
         {/* 分组管理（更多）按钮紧跟名称与计数，不再挂在标题栏最右侧 */}
-        {canManageGroups && (
+        {(canRenameGroup || canDeleteGroup) && (
           <GroupMenu
             group={group}
+            canRename={canRenameGroup}
+            canDelete={canDeleteGroup}
             onRename={() => setRenameGroup(group)}
             onDelete={() => onDeleteGroup(group)}
           />
@@ -297,7 +310,7 @@ const ModelsTab: React.FC = () => {
             {t('pages.cmdb.model.create.title')}
           </CreateButton>
         )}
-        {canManageGroups && (
+        {canCreateGroup && (
           <Button onClick={() => setGroupCreateOpen(true)}>
             {t('pages.cmdb.model.group.create.title')}
           </Button>

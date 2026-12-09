@@ -1,0 +1,5 @@
+# 校验用：启用持续交付引擎（本地缓存卷），以及 S3 缓存 + 两副本的组合各渲染一次。
+cicd:
+  enabled: true
+features:
+  monitorSiteUrl: https://ops.example.com

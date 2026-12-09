@@ -2,7 +2,7 @@ import type { FormInstance } from 'antd';
 import { Form, Input, Modal, Select } from 'antd';
 import { createStyles } from 'antd-style';
 import { useEffect } from 'react';
-import { useT } from '@/utils/i18n';
+import { selectPlaceholder, useT } from '@/utils/i18n';
 import { HOST_PATTERN, INGRESS_PROTOCOL_OPTIONS } from './helpers';
 import RoutePathEditor from './RoutePathEditor';
 import type { IngressRouteRuleItem, IngressServiceOption } from './types';
@@ -114,7 +114,10 @@ const IngressRuleModal = ({
               },
             ]}
           >
-            <Select options={INGRESS_PROTOCOL_OPTIONS} />
+            <Select
+              placeholder={selectPlaceholder()}
+              options={INGRESS_PROTOCOL_OPTIONS}
+            />
           </Form.Item>
           <div className={styles.pathLabel}>
             {t('pages.k8s.forms.ingress.path')}

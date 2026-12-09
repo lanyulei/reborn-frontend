@@ -7,7 +7,7 @@ import {
 import { Button, Form, Input, Modal, Tooltip } from 'antd';
 import { createStyles } from 'antd-style';
 import { useEffect, useMemo, useState } from 'react';
-import { useT } from '@/utils/i18n';
+import { inputPlaceholder, useT } from '@/utils/i18n';
 import {
   BINARY_VALUE_TEXT_ID,
   createSecretDataItem,
@@ -333,10 +333,13 @@ const SecretDataEditor = ({
               },
             ]}
           >
-            <Input autoFocus />
+            <Input placeholder={inputPlaceholder()} autoFocus />
           </Form.Item>
           <Form.Item label={t('pages.k8s.form.value')} name="value">
-            <TextArea autoSize={{ minRows: 5, maxRows: 10 }} />
+            <TextArea
+              placeholder={inputPlaceholder()}
+              autoSize={{ minRows: 5, maxRows: 10 }}
+            />
           </Form.Item>
         </Form>
       </Modal>

@@ -76,6 +76,21 @@ Language: English | [简体中文](./README.zh-CN.md)
   - Register Result
 ```
 
+## Deployment
+
+The backend lives in [reborn-backend](https://github.com/lanyulei/reborn-backend). Every release ships images (`ghcr.io/lanyulei/reborn/<service>`), binary packages and a Helm chart, so deploying needs no source checkout:
+
+```bash
+# single host, docker compose
+curl -fsSL https://raw.githubusercontent.com/lanyulei/reborn-frontend/main/deploy/get.sh | bash -s -- compose
+# binaries + systemd (existing PostgreSQL required)
+curl -fsSL https://raw.githubusercontent.com/lanyulei/reborn-frontend/main/deploy/get.sh | sudo bash -s -- binary --db '<dsn>'
+# Kubernetes
+helm upgrade --install reborn oci://ghcr.io/lanyulei/charts/reborn -n reborn --create-namespace
+```
+
+Scripts, chart and the full documentation (install, upgrade, backup, hardening, troubleshooting, release process, in Chinese) are under [deploy/](./deploy/README.md).
+
 ## Usage
 
 ### Get Started

@@ -2,7 +2,7 @@
 import { Checkbox, Flex, Input, InputNumber, Select } from 'antd';
 import type React from 'react';
 import type { UserOption } from '@/components/UserSelect';
-import { useT } from '@/utils/i18n';
+import { inputPlaceholder, selectPlaceholder, useT } from '@/utils/i18n';
 import {
   type AssigneeRuleKind,
   DURATION_UNITS,
@@ -127,6 +127,7 @@ export const DurationInput: React.FC<{
   return (
     <Flex gap={8} align="center" wrap>
       <InputNumber
+        placeholder={inputPlaceholder()}
         style={{ width: 120 }}
         min={1}
         max={max ?? DURATION_MAX[value.unit]}
@@ -135,6 +136,7 @@ export const DurationInput: React.FC<{
         onChange={(v) => onChange({ ...value, value: v ?? 1 })}
       />
       <Select
+        placeholder={selectPlaceholder()}
         style={{ width: 96 }}
         disabled={lockUnit}
         value={value.unit}

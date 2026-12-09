@@ -113,6 +113,7 @@ export const KubeconfigModal: React.FC<{
           >
             <Select
               showSearch={{ optionFilterProp: 'label' }}
+              placeholder={t('pages.k8s.kubeconfig.cluster.placeholder')}
               options={clusters.map((c) => ({
                 value: c.id,
                 label: c.displayName ? `${c.displayName}（${c.name}）` : c.name,
@@ -125,6 +126,7 @@ export const KubeconfigModal: React.FC<{
             rules={[{ required: true }]}
           >
             <Select
+              placeholder={t('pages.k8s.forms.common.select')}
               options={TTL_OPTIONS.map((h) => ({
                 value: h,
                 label:
@@ -135,7 +137,10 @@ export const KubeconfigModal: React.FC<{
             />
           </Form.Item>
           <Form.Item name="note" label={t('pages.k8s.kubeconfig.note')}>
-            <Input maxLength={128} />
+            <Input
+              maxLength={128}
+              placeholder={t('pages.k8s.kubeconfig.note.placeholder')}
+            />
           </Form.Item>
         </Form>
       )}

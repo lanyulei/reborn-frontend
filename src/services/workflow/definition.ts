@@ -86,10 +86,11 @@ export async function updateDefinition(
     description?: string;
     status?: DefinitionStatus;
   },
+  options?: { silent?: boolean },
 ): Promise<{ definition: WorkflowDefinition }> {
   const result = await authRequest<{ definition: WorkflowDefinition }>(
     `${BASE}/${id}`,
-    { method: 'PUT', data: body },
+    { method: 'PUT', data: body, ...options },
   );
   return { definition: normalize(result.definition) };
 }
@@ -128,9 +129,18 @@ export async function publishDefinition(
   return { definition: normalize(result.definition) };
 }
 
-/** DeleteDefinition 删除流程定义；仍有进行中的实例时拒绝 */
-export async function deleteDefinition(id: string): Promise<void> {
-  await authRequest<void>(`${BASE}/${id}`, { method: 'DELETE' });
+/**
+ * 错误原因：流程仍在使用中。删除时 = 仍有进行中的实例，或仍被引用；停用时 = 仍被引用。
+ * 引用方：启用中的工单模板、其他流程已发布版本里的子流程节点、接入凭据（后端 message 里列出）。
+ */
+export const WORKFLOW_DEFINITION_IN_USE = 'WORKFLOW_DEFINITION_IN_USE';
+
+/** DeleteDefinition 删除流程定义；仍有进行中的实例或仍被引用时拒绝 */
+export async function deleteDefinition(
+  id: string,
+  options?: { silent?: boolean },
+): Promise<void> {
+  await authRequest<void>(`${BASE}/${id}`, { method: 'DELETE', ...options });
 }
 
 /** ListDefinitionVersions 已发布版本列表（版本号倒序） */

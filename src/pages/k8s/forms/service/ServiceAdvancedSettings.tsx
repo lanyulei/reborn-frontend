@@ -4,7 +4,7 @@ import { Checkbox, Form, Input, InputNumber, Select } from 'antd';
 import { createStyles } from 'antd-style';
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
-import { useT } from '@/utils/i18n';
+import { inputPlaceholder, selectPlaceholder, useT } from '@/utils/i18n';
 import KubernetesCompatibilityNotice from '../shared/KubernetesCompatibilityNotice';
 import ResourceMetadataFields from '../shared/ResourceMetadataFields';
 import { NODE_PORT_MAX, NODE_PORT_MIN } from './helpers';
@@ -322,6 +322,7 @@ const ServiceExternalAccessSection = ({
               name="externalAccessMode"
             >
               <Select
+                placeholder={selectPlaceholder()}
                 className={styles.field}
                 options={SERVICE_EXTERNAL_ACCESS_OPTIONS}
               />
@@ -501,6 +502,7 @@ const ServiceSessionAffinitySection = ({
               ]}
             >
               <InputNumber
+                placeholder={inputPlaceholder()}
                 className={styles.field}
                 min={1}
                 max={86400}

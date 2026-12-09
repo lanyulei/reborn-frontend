@@ -1,0 +1,6 @@
+# build-binaries.sh / build-release.sh 的产物
+dist/
+# 缺源码时自动克隆的仓库（lib.sh）
+.src/
+# 只在发布的部署包 / 安装包里存在，源码检出不带（有它脚本会按这个版本装）
+VERSION

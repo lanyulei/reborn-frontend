@@ -67,7 +67,13 @@ import type {
   DeployMethod,
 } from '@/services/cicd/typings';
 import { usePermissions } from '@/services/system/permissions';
-import { useFormRules, useOptions, useT } from '@/utils/i18n';
+import {
+  inputPlaceholder,
+  selectPlaceholder,
+  useFormRules,
+  useOptions,
+  useT,
+} from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 
 type PipelineMode = 'template' | 'yaml' | 'repo';
@@ -129,24 +135,28 @@ const TemplateParams: React.FC<{
               />
             ) : p.type === 'enum' ? (
               <Select
+                placeholder={selectPlaceholder()}
                 value={values[p.code] ?? p.default}
                 options={(p.options ?? []).map((o) => ({ value: o, label: o }))}
                 onChange={(v) => set(p.code, v)}
               />
             ) : p.type === 'int' ? (
               <InputNumber
+                placeholder={inputPlaceholder()}
                 style={{ width: '100%' }}
                 value={values[p.code] ?? p.default}
                 onChange={(v) => set(p.code, v == null ? '' : String(v))}
               />
             ) : p.type === 'text' ? (
               <Input.TextArea
+                placeholder={inputPlaceholder()}
                 rows={3}
                 value={values[p.code] ?? p.default ?? ''}
                 onChange={(e) => set(p.code, e.target.value)}
               />
             ) : (
               <Input
+                placeholder={inputPlaceholder()}
                 value={values[p.code] ?? p.default ?? ''}
                 onChange={(e) => set(p.code, e.target.value)}
               />
@@ -703,6 +713,7 @@ export const CreateWizard: React.FC<{
               required
             >
               <Input
+                placeholder={inputPlaceholder()}
                 value={repoPath}
                 onChange={(e) => setRepoPath(e.target.value)}
                 maxLength={255}
@@ -738,7 +749,10 @@ export const CreateWizard: React.FC<{
                   },
                 ]}
               >
-                <Input maxLength={CICD_LIMITS.nameMax} />
+                <Input
+                  placeholder={inputPlaceholder()}
+                  maxLength={CICD_LIMITS.nameMax}
+                />
               </Form.Item>
             </Col>
             <Col span={12}>
@@ -747,7 +761,10 @@ export const CreateWizard: React.FC<{
                 label={t('pages.cicd.app.column.kind')}
                 rules={[rules.select(t('pages.cicd.app.column.kind'))]}
               >
-                <Select options={kindOptions} />
+                <Select
+                  placeholder={selectPlaceholder()}
+                  options={kindOptions}
+                />
               </Form.Item>
             </Col>
             <Col span={12}>
@@ -756,7 +773,7 @@ export const CreateWizard: React.FC<{
                 label={t('pages.cicd.app.form.defaultBranch')}
                 rules={[rules.required(t('pages.cicd.app.form.defaultBranch'))]}
               >
-                <Input maxLength={128} />
+                <Input placeholder={inputPlaceholder()} maxLength={128} />
               </Form.Item>
             </Col>
             <Col span={12}>
@@ -766,6 +783,7 @@ export const CreateWizard: React.FC<{
                 tooltip={t('pages.cicd.app.form.registry.tooltip')}
               >
                 <Select
+                  placeholder={selectPlaceholder()}
                   allowClear
                   options={registries
                     .filter((r) => r.spec.enabled !== false)
@@ -790,7 +808,10 @@ export const CreateWizard: React.FC<{
                 name="description"
                 label={t('pages.cicd.common.description')}
               >
-                <Input maxLength={CICD_LIMITS.descMax} />
+                <Input
+                  placeholder={inputPlaceholder()}
+                  maxLength={CICD_LIMITS.descMax}
+                />
               </Form.Item>
             </Col>
           </Row>
@@ -833,6 +854,7 @@ export const CreateWizard: React.FC<{
                           style={{ marginBottom: 0 }}
                         >
                           <Select
+                            placeholder={selectPlaceholder()}
                             value={b.method}
                             options={methodOptions}
                             onChange={(v) =>
@@ -849,6 +871,7 @@ export const CreateWizard: React.FC<{
                               style={{ marginBottom: 0 }}
                             >
                               <Select
+                                placeholder={selectPlaceholder()}
                                 value={b.workloadKind}
                                 options={WORKLOAD_KINDS.map((k) => ({
                                   value: k,

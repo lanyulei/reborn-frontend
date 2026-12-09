@@ -36,7 +36,16 @@ export const ResourceView: React.FC<{
   extra?: React.ReactNode;
   /** 追加的列 */
   extraColumns?: ExtraColumn[];
-}> = ({ gvr, namespaced = true, creatable = true, extra, extraColumns }) => {
+  /** 标签列最多占几行（见 ResourceTable） */
+  labelRows?: number;
+}> = ({
+  gvr,
+  namespaced = true,
+  creatable = true,
+  extra,
+  extraColumns,
+  labelRows,
+}) => {
   const t = useT();
   const has = usePermissions();
   const scope = useK8sScope();
@@ -102,6 +111,7 @@ export const ResourceView: React.FC<{
           ) : undefined
         }
         extraColumns={extraColumns}
+        labelRows={labelRows}
         toolbar={
           <>
             {/* 新建类按钮在最左（extra 也是创建入口，如命名空间的创建 / 申请），

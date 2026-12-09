@@ -89,6 +89,7 @@ export default {
   'permission.notify.producer.rotate': '輪換權杖',
   'permission.notify.producer.delete': '刪除來源',
   'menu.notify.event': '通知事件',
+  'permission.notify.event.replay': '重發事件',
   'menu.notify.dispatch': '傳送任務',
   'menu.notify.delivery-log': '投遞明細',
   'menu.notify.dlq': '死信佇列',

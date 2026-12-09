@@ -36,6 +36,7 @@ export const TIMELINE_TYPE_COLOR: Record<AlertTimelineType, string> = {
   workflow: 'cyan',
   ai_summary: 'purple',
   action_failed: 'red',
+  incident: 'orange',
   notification: 'blue',
 };
 

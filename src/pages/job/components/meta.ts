@@ -157,9 +157,11 @@ export const TRIGGER_SOURCE_META: EnumMeta<JobTriggerSource> = {
   2: { textId: 'enum.job.triggerSource.2' },
   3: { textId: 'enum.job.triggerSource.3' },
   4: { textId: 'enum.job.triggerSource.4' },
+  5: { textId: 'enum.job.triggerSource.5' },
 };
-export const TRIGGER_SOURCE_ORDER: readonly JobTriggerSource[] = [1, 2, 3, 4];
-
+export const TRIGGER_SOURCE_ORDER: readonly JobTriggerSource[] = [
+  1, 2, 3, 4, 5,
+];
 /** 高危命令规则动作：拦截 = 红，须审批 = 橙，仅提醒 = 金 */
 export const RISK_ACTION_META: Record<
   JobRiskAction,

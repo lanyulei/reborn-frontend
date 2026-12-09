@@ -186,6 +186,7 @@ export default {
   'pages.k8s.quota.section': '资源配额',
   'pages.k8s.quota.limitRange': '容器缺省资源',
   'pages.k8s.quota.usage': '配额用量',
+  'pages.k8s.quota.unit.core': '核',
   'pages.k8s.quota.others': '该命名空间还有其它配额对象未在此处编辑：{names}',
   'pages.k8s.quota.delete':
     '{kind} {name} 的全部字段已清空，提交后将删除该对象',

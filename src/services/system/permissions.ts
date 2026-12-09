@@ -204,6 +204,7 @@ export type ElementPermissionCode =
   | 'notify.producer.edit'
   | 'notify.producer.rotate'
   | 'notify.producer.delete'
+  | 'notify.event.replay'
   | 'notify.dlq.replay'
   | 'cmdb.model.create'
   | 'cmdb.model.edit'
@@ -216,6 +217,7 @@ export type ElementPermissionCode =
   | 'cmdb.ci.edit'
   | 'cmdb.ci.transition'
   | 'cmdb.ci.delete'
+  | 'cmdb.ci.purge'
   | 'cmdb.ci.link'
   | 'cmdb.ci.import'
   | 'cmdb.ci.export'
@@ -346,6 +348,7 @@ export type ElementPermissionCode =
   | 'cicd.integration.registry'
   | 'cicd.integration.credential'
   | 'cicd.integration.webhook'
+  | 'cicd.integration.identity'
   | 'cicd.runner.create'
   | 'cicd.runner.edit'
   | 'cicd.runner.token'
@@ -574,6 +577,7 @@ export const ELEMENT_PERMISSIONS: ElementPermissionDef[] = [
   { code: 'notify.producer.edit', labelKey: 'permission.notify.producer.edit', parentCode: 'notify.producer' },
   { code: 'notify.producer.rotate', labelKey: 'permission.notify.producer.rotate', parentCode: 'notify.producer' },
   { code: 'notify.producer.delete', labelKey: 'permission.notify.producer.delete', parentCode: 'notify.producer' },
+  { code: 'notify.event.replay', labelKey: 'permission.notify.event.replay', parentCode: 'notify.event' },
   { code: 'notify.dlq.replay', labelKey: 'permission.notify.dlq.replay', parentCode: 'notify.dlq' },
   { code: 'cmdb.model.create', labelKey: 'permission.cmdb.model.create', parentCode: 'cmdb.model' },
   { code: 'cmdb.model.edit', labelKey: 'permission.cmdb.model.edit', parentCode: 'cmdb.model' },
@@ -586,6 +590,7 @@ export const ELEMENT_PERMISSIONS: ElementPermissionDef[] = [
   { code: 'cmdb.ci.edit', labelKey: 'permission.cmdb.ci.edit', parentCode: 'cmdb.ci' },
   { code: 'cmdb.ci.transition', labelKey: 'permission.cmdb.ci.transition', parentCode: 'cmdb.ci' },
   { code: 'cmdb.ci.delete', labelKey: 'permission.cmdb.ci.delete', parentCode: 'cmdb.ci' },
+  { code: 'cmdb.ci.purge', labelKey: 'permission.cmdb.ci.purge', parentCode: 'cmdb.ci' },
   { code: 'cmdb.ci.link', labelKey: 'permission.cmdb.ci.link', parentCode: 'cmdb.ci' },
   { code: 'cmdb.ci.import', labelKey: 'permission.cmdb.ci.import', parentCode: 'cmdb.ci' },
   { code: 'cmdb.ci.export', labelKey: 'permission.cmdb.ci.export', parentCode: 'cmdb.ci' },
@@ -707,6 +712,7 @@ export const ELEMENT_PERMISSIONS: ElementPermissionDef[] = [
   { code: 'cicd.integration.registry', labelKey: 'permission.cicd.integration.registry', parentCode: 'cicd.integration' },
   { code: 'cicd.integration.credential', labelKey: 'permission.cicd.integration.credential', parentCode: 'cicd.integration' },
   { code: 'cicd.integration.webhook', labelKey: 'permission.cicd.integration.webhook', parentCode: 'cicd.integration' },
+  { code: 'cicd.integration.identity', labelKey: 'permission.cicd.integration.identity', parentCode: 'cicd.integration' },
   { code: 'cicd.runner.create', labelKey: 'permission.cicd.runner.create', parentCode: 'cicd.runner' },
   { code: 'cicd.runner.edit', labelKey: 'permission.cicd.runner.edit', parentCode: 'cicd.runner' },
   { code: 'cicd.runner.token', labelKey: 'permission.cicd.runner.token', parentCode: 'cicd.runner' },

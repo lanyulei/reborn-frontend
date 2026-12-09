@@ -25,7 +25,13 @@ import { App, AutoComplete, Col, Form, Input, Modal, Typography } from 'antd';
 import type React from 'react';
 import { useState } from 'react';
 import { FULL, HALF } from '@/constants/layout';
-import { type Translate, useFormRules, useOptions, useT } from '@/utils/i18n';
+import {
+  inputPlaceholder,
+  type Translate,
+  useFormRules,
+  useOptions,
+  useT,
+} from '@/utils/i18n';
 import {
   DEFAULT_TYPES,
   FIELD_FORMATS,
@@ -278,6 +284,7 @@ const BulkOptions: React.FC<{ max: number }> = ({ max }) => {
           {t('component.schemaForm.field.options.bulk.tip')}
         </Typography.Paragraph>
         <Input.TextArea
+          placeholder={inputPlaceholder()}
           autoFocus
           rows={8}
           value={text}

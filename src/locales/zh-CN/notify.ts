@@ -60,11 +60,14 @@ export default {
   'pages.notify.channel.form.url.https': '必须以 https:// 开头',
   'pages.notify.channel.form.headers': '附加请求头',
   'pages.notify.channel.form.headers.tooltip':
-    '随出站请求携带的鉴权头等，最多 16 对',
+    '随出站请求携带的自定义请求头，最多 16 对。Authorization、Cookie、X-API-Key 等凭据类请求头不能填在这里，校验来源请用下面的 HMAC 签名密钥',
   'pages.notify.channel.form.headers.add': '添加请求头',
   'pages.notify.channel.form.headers.key': '名称',
+  'pages.notify.channel.form.headers.key.sensitive':
+    '凭据类请求头不能填在这里，请改用 HMAC 签名密钥',
   'pages.notify.channel.form.headers.value': '值',
-  'pages.notify.channel.form.headers.value.editPlaceholder': '留空保留原值',
+  'pages.notify.channel.form.headers.value.editPlaceholder':
+    '留空保留原值；改了目标地址的主机须重填',
   'pages.notify.channel.form.timeout': '出站超时（秒）',
   'pages.notify.channel.form.timeout.tooltip': '1-10 秒；后端缺省 5',
   'pages.notify.channel.form.timeout.required': '请输入出站超时（1-10 秒）',
@@ -76,9 +79,11 @@ export default {
   'pages.notify.channel.form.atMobiles.length': '每个手机号 5-32 位',
   'pages.notify.channel.form.secret.editPlaceholder':
     '留空保留原凭据，填写即轮换',
+  'pages.notify.channel.form.secret.emailEditTooltip':
+    '修改了 SMTP 服务器、端口，或关闭了 STARTTLS 时，须重新填写密码',
   'pages.notify.channel.form.signSecret': '签名密钥',
   'pages.notify.channel.form.signSecret.tooltip':
-    '钉钉「加签」/ 飞书「签名校验」密钥，可选；只写不读',
+    '机器人安全设置里钉钉「加签」/ 飞书「签名校验」的密钥，机器人开启了才需要填；只写不读',
   'pages.notify.channel.form.signSecret.editPlaceholder':
     '留空保留原密钥，填写即轮换',
   'pages.notify.channel.form.signSecret.placeholder': '可选，1-512 位',
@@ -110,9 +115,15 @@ export default {
   'pages.notify.channel.test.eventTitle': '事件标题',
   'pages.notify.channel.test.recipients': '指定收件人',
   'pages.notify.channel.test.recipients.tooltip':
-    '留空 = 交路由按收件策略解析（与生产事件同链路）',
+    '留空 = 交路由按收件策略解析（与生产事件同链路）。只能填：你自己（用户 ID，发到你资料里的邮箱）、绑定了本渠道的路由里的固定收件人；机器人与插件渠道还可以填 $bot（渠道自己的缺省目标）。其他邮箱或群标识会被拒绝',
   'pages.notify.channel.test.recipients.placeholder':
-    '邮箱/群标识，回车确认，最多 20 个',
+    '留空按路由解析；可选自己，或输入路由里的固定收件人后回车',
+  'pages.notify.channel.test.recipients.self': '我自己（{name}）',
+  'pages.notify.channel.test.recipients.bot': '渠道自己的缺省目标（$bot）',
+  'pages.notify.channel.test.recipients.rejected':
+    '测试事件没有发出，请检查「指定收件人」：只能填你自己的用户 ID、绑定了本渠道的路由里的固定收件人，机器人与插件渠道还可以填 $bot',
+  'pages.notify.channel.test.hint':
+    '测试事件会真实发给收件人；同一渠道 {seconds} 秒内只能测试一次。',
   'pages.notify.channel.test.recipients.max': '最多 20 个',
   'pages.notify.channel.test.payload': '附加载荷（JSON）',
   'pages.notify.channel.test.payload.tooltip':
@@ -149,9 +160,10 @@ export default {
   'pages.notify.route.form.channels.tooltip':
     '命中的渠道实例集合（须与路由同业务），每个启用渠道并发生成任务',
   'pages.notify.route.form.channels.placeholder': '选择渠道，1-50 个',
+  'pages.notify.route.form.channels.max': '最多 50 个',
   'pages.notify.route.form.recipientFixed': '固定收件人',
   'pages.notify.route.form.recipientFixed.tooltip':
-    '邮件地址/群标识；邮件渠道必须由固定收件人或订阅者提供地址，Webhook 与群机器人以实例自身为收件可留空',
+    '邮件渠道的收件地址：所选渠道含邮件时，必须填固定收件人或开启「追加订阅者」。Webhook 发到渠道自己的地址，钉钉 / 企业微信 / 飞书机器人发到渠道自己绑定的群，都不看这里；插件渠道按这里的每一项各发一次（留空则发到渠道的缺省目标）',
   'pages.notify.route.form.recipientFixed.placeholder.email':
     '邮件渠道需要收件地址：输入后回车确认，最多 100 个',
   'pages.notify.route.form.recipientFixed.placeholder':
@@ -161,7 +173,7 @@ export default {
   'pages.notify.route.form.recipientFixed.max': '最多 100 个',
   'pages.notify.route.form.recipientSubscription': '追加订阅者',
   'pages.notify.route.form.recipientSubscription.tooltip':
-    '按用户订阅偏好与路由渠道类型的交集解析订阅者，与固定收件人去重',
+    '把订阅了这类事件并选了「邮件」的用户加为邮件渠道的收件人，与固定收件人去重；只对邮件渠道起作用',
   'pages.notify.route.form.aggregateWindow': '聚合窗口（秒）',
   'pages.notify.route.form.aggregateWindow.tooltip':
     '0 = 不聚合（缺省）；>0 须 30-300，事件带分组键时聚合微批',
@@ -262,7 +274,7 @@ export default {
   'pages.notify.subscription.form.pref.target': '指定目标群',
   'pages.notify.subscription.form.target.label': '{channel}目标群',
   'pages.notify.subscription.form.target.tooltip':
-    '机器人目标群标识，如 $group:ops',
+    '$ 开头的群标识，如 $group:ops。钉钉 / 企业微信 / 飞书机器人渠道始终发到渠道自己绑定的群，这里的订阅与目标群不会改变消息发到哪个群',
   'pages.notify.subscription.form.target.placeholder':
     '选择「指定目标群」后填写',
   'pages.notify.subscription.msg.atLeastOne': '请至少为一个渠道配置订阅偏好',
@@ -271,6 +283,9 @@ export default {
   'pages.notify.producer.create.title': '新建来源',
   'pages.notify.producer.edit.title': '编辑来源：{name}',
   'pages.notify.producer.column.name': '名称',
+  'pages.notify.producer.column.id': '来源 ID',
+  'pages.notify.producer.column.id.tooltip':
+    '外部推送时写进 Authorization 头：HMAC <来源 ID>:<签名>:<时间戳>。它不是密钥，可以随时在这里复制',
   'pages.notify.producer.column.whitelist': '事件白名单',
   'pages.notify.producer.column.limit': '接入限速',
   'pages.notify.producer.column.limit.tooltip':
@@ -302,10 +317,12 @@ export default {
   'pages.notify.producer.form.dailyLimit.tooltip': '按 UTC 日计数；0 = 不限',
   'pages.notify.producer.form.expireTime.tooltip':
     '留空 = 永不过期；更新保存时留空即清除过期时间',
+  'pages.notify.producer.form.expireTime.past': '过期时间须晚于当前时间',
   'pages.notify.producer.token.title': '接入令牌：{name}',
   'pages.notify.producer.token.ok': '我已保存',
   'pages.notify.producer.token.warning':
     '令牌仅此一次展示：落库只存哈希，任何接口不可再取，丢失只能轮换重发，请立即妥善保存。',
+  'pages.notify.producer.token.id': '来源 ID：{id}',
   'pages.notify.producer.token.hint':
     '数据面接入：Authorization: HMAC {id}:{sig}:{ts}（±5 分钟防重放）',
 
@@ -326,6 +343,15 @@ export default {
   'pages.notify.event.detail.recipients.empty': '—（走路由收件策略解析）',
   'pages.notify.event.detail.payload': '载荷',
   'pages.notify.event.detail.payload.empty': '—（无载荷）',
+  'pages.notify.event.replay.action': '重发',
+  'pages.notify.event.replay.title': '重发事件',
+  'pages.notify.event.replay.description':
+    '将按这条事件的内容新建一条事件，重新走一遍路由、模板和发送，命中的渠道会再收到一次通知。同一事件 {seconds} 秒内只能重发一次，确定重发？',
+  'pages.notify.event.replay.success': '已重发，新事件见列表顶部',
+
+  // 后端错误码
+  'pages.notify.error.NOTIFY_TEST_TOO_FREQUENT':
+    '操作过于频繁：同一渠道的测试、同一事件的重发 10 秒内只能进行一次，请稍后再试',
 
   // 发送任务
   'pages.notify.dispatch.column.channel.placeholder': '目标渠道',

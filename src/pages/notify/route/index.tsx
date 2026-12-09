@@ -373,15 +373,23 @@ const RouteList: React.FC = () => {
               optionFilterProp: 'label',
               placeholder: t('pages.notify.route.form.channels.placeholder'),
             }}
-            rules={[rules.select(t('pages.notify.route.form.channels'))]}
+            rules={[
+              rules.select(t('pages.notify.route.form.channels')),
+              {
+                type: 'array',
+                max: 50,
+                message: t('pages.notify.route.form.channels.max'),
+              },
+            ]}
           />
         )}
       </ProFormDependency>
       {/* 收件策略：仅邮件渠道依赖固定收件人/订阅者解析收件地址；Webhook 以实例 URL、
           群机器人以实例绑定群为隐含收件，可整组留空（与后端按渠道类型的校验一致） */}
       <ProFormDependency name={['recipientSubscription', 'channelIds']}>
-        {({ channelIds }) => {
-          // 仅用于占位提示：渠道列表取不到时判断不可靠，收件人是否必填以后端按渠道类型的校验为准
+        {({ channelIds, recipientSubscription }) => {
+          // 与后端同一条规则：所选渠道含邮件时，固定收件人与「追加订阅者」至少要有一项。
+          // 渠道列表取不到（无渠道查询权限）时这里判断不出来，仍由后端校验兜底
           const needsRecipient = (
             (channelIds as string[] | undefined) ?? []
           ).some(
@@ -395,6 +403,7 @@ const RouteList: React.FC = () => {
               label={t('pages.notify.route.form.recipientFixed')}
               colProps={FULL}
               tooltip={t('pages.notify.route.form.recipientFixed.tooltip')}
+              dependencies={['recipientSubscription', 'channelIds']}
               fieldProps={{
                 mode: 'tags',
                 open: false,
@@ -409,6 +418,17 @@ const RouteList: React.FC = () => {
                 {
                   validator: (_, value?: string[]) => {
                     const list = value ?? [];
+                    if (
+                      needsRecipient &&
+                      !recipientSubscription &&
+                      list.length === 0
+                    ) {
+                      return Promise.reject(
+                        new Error(
+                          t('pages.notify.route.form.recipientFixed.required'),
+                        ),
+                      );
+                    }
                     if (list.length > 100) {
                       return Promise.reject(
                         new Error(

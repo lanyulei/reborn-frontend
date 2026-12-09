@@ -22,7 +22,7 @@ import type {
   RuleExprResult,
   RuleQuery,
 } from '@/services/monitor/typings';
-import { useOptions, useT } from '@/utils/i18n';
+import { selectPlaceholder, useOptions, useT } from '@/utils/i18n';
 import { PromqlEditor } from '../components/PromqlEditor';
 import { QueryRunner } from '../components/QueryRunner';
 
@@ -196,6 +196,7 @@ export const QueriesEditor: React.FC<{
         <Flex gap={8} align="center" style={{ marginBottom: 12 }}>
           <span>{t('pages.monitor.common.datasource')}</span>
           <Select
+            placeholder={selectPlaceholder()}
             style={{ width: 280 }}
             value={previewDatasource}
             options={datasourceOptions}

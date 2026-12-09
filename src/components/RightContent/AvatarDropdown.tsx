@@ -1,4 +1,8 @@
-import { LogoutOutlined, UserOutlined } from '@ant-design/icons';
+import {
+  LogoutOutlined,
+  QuestionCircleOutlined,
+  UserOutlined,
+} from '@ant-design/icons';
 import { history, useModel } from '@umijs/max';
 import type { MenuProps } from 'antd';
 import { App, Spin } from 'antd';
@@ -36,6 +40,11 @@ export const AvatarDropdown: React.FC<GlobalHeaderRightProps> = ({
       icon: <UserOutlined />,
       label: t('component.avatar.settings'),
     },
+    {
+      key: 'help',
+      icon: <QuestionCircleOutlined />,
+      label: t('help.title'),
+    },
     { type: 'divider' },
     {
       key: 'logout',
@@ -48,6 +57,11 @@ export const AvatarDropdown: React.FC<GlobalHeaderRightProps> = ({
     const { key } = event;
     if (key === 'settings') {
       history.push('/account/settings');
+      return;
+    }
+    if (key === 'help') {
+      // 新标签页打开，不打断当前页面（与顶栏的帮助图标一致）
+      window.open(history.createHref('/help'), '_blank', 'noopener');
       return;
     }
     if (key === 'logout') {

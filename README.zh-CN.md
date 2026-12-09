@@ -75,6 +75,21 @@ Language : [English](./README.md) | 简体中文
   - 注册成功
 ```
 
+## 部署
+
+后端在 [reborn-backend](https://github.com/lanyulei/reborn-backend)。每个版本发布镜像（`ghcr.io/lanyulei/reborn/<服务>`）、二进制安装包与 Helm Chart，部署不需要源码：
+
+```bash
+# 单机 docker compose
+curl -fsSL https://raw.githubusercontent.com/lanyulei/reborn-frontend/main/deploy/get.sh | bash -s -- compose
+# 二进制 + systemd（需要已有 PostgreSQL）
+curl -fsSL https://raw.githubusercontent.com/lanyulei/reborn-frontend/main/deploy/get.sh | sudo bash -s -- binary --db '<连接串>'
+# Kubernetes
+helm upgrade --install reborn oci://ghcr.io/lanyulei/charts/reborn -n reborn --create-namespace
+```
+
+脚本、Chart 与完整文档在 [deploy/](./deploy/README.md)（安装、升级、备份恢复、生产加固、排障、发布流程）。
+
 ## 使用
 
 ### 开始使用

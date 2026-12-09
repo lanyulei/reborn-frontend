@@ -1,0 +1,19 @@
+{{- $c := .Values.cicd -}}
+{{- if and $c.enabled (eq $c.cache.driver "local") $c.cache.persistence.enabled (not $c.cache.persistence.existingClaim) }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "reborn.fullname" . }}-cicd-cache
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "reborn.labels" (dict "ctx" . "component" "cicd") | nindent 4 }}
+spec:
+  accessModes:
+    {{- toYaml $c.cache.persistence.accessModes | nindent 4 }}
+  {{- if $c.cache.persistence.storageClass }}
+  storageClassName: {{ $c.cache.persistence.storageClass | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ $c.cache.persistence.size | quote }}
+{{- end }}

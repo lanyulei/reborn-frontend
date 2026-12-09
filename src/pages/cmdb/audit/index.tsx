@@ -107,11 +107,15 @@ const InstanceAuditTab: React.FC = () => {
       title: t('pages.cmdb.ci.column.name'),
       dataIndex: 'ciName',
       ellipsis: true,
-      render: (_, r) => (
-        <a onClick={() => history.push(`/cmdb/ci/${r.ciId}`)}>
-          {r.ciName || r.ciId}
-        </a>
-      ),
+      render: (_, r) =>
+        // 已彻底删除的资源没有详情页可去
+        r.action === 'purge' ? (
+          r.ciName || r.ciId
+        ) : (
+          <a onClick={() => history.push(`/cmdb/ci/${r.ciId}`)}>
+            {r.ciName || r.ciId}
+          </a>
+        ),
       fieldProps: { placeholder: t('pages.cmdb.audit.keyword.placeholder') },
     },
     {

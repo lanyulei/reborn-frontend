@@ -17,7 +17,7 @@ import {
 } from 'antd';
 import { createStyles } from 'antd-style';
 import { useMemo, useState } from 'react';
-import { type Translate, useT } from '@/utils/i18n';
+import { selectPlaceholder, type Translate, useT } from '@/utils/i18n';
 import CollapsibleField from '../shared/CollapsibleField';
 import KeyValueEditor from '../shared/KeyValueEditor';
 import { parseObject, toYaml, useNamespaceOptions } from '../shared/kube';
@@ -370,6 +370,7 @@ const CreateRoleDrawer = ({
           ]}
         >
           <Select
+            placeholder={selectPlaceholder()}
             disabled={Boolean(kind)}
             options={ROLE_TYPE_OPTIONS}
             onChange={(nextType) => {

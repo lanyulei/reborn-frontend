@@ -14,6 +14,7 @@ export default {
   'permission.cmdb.ci.edit': '編輯資源',
   'permission.cmdb.ci.transition': '變更資源狀態',
   'permission.cmdb.ci.delete': '刪除資源',
+  'permission.cmdb.ci.purge': '徹底刪除資源',
   'permission.cmdb.ci.link': '維護資源關聯',
 
   'enum.cmdb.category.compute': '計算',
@@ -41,6 +42,7 @@ export default {
   'enum.cmdb.action.transition': '狀態變更',
   'enum.cmdb.action.delete': '刪除',
   'enum.cmdb.action.restore': '恢復',
+  'enum.cmdb.action.purge': '徹底刪除',
   'enum.cmdb.action.link': '建立關聯',
   'enum.cmdb.action.unlink': '解除關聯',
   'enum.cmdb.schemaTarget.group': '分組',
@@ -140,7 +142,7 @@ export default {
   'pages.cmdb.ci.form.ref.placeholder': '輸入名稱搜尋',
   'pages.cmdb.ci.delete.title': '刪除資源',
   'pages.cmdb.ci.delete.description':
-    '仍有關聯的資源無法刪除，請先解除關聯。確定刪除？',
+    '仍有關聯的資源無法刪除，請先解除關聯；刪除的資源進入回收站。確定刪除？',
   'pages.cmdb.ci.stale': '陳舊',
   'pages.cmdb.ci.conflict': '该資源已被他人修改，请重新整理後重試',
 
@@ -180,7 +182,7 @@ export default {
   'permission.cmdb.ci.export': '匯出資源',
   'pages.cmdb.import.title': '匯入{model}',
   'pages.cmdb.import.action': '匯入',
-  'pages.cmdb.export.action': '匯出 CSV',
+  'pages.cmdb.export.action': '匯出',
   'pages.cmdb.import.upload': '選擇 CSV / JSON 檔案',
   'pages.cmdb.import.hint':
     'CSV 首列為表頭（name 必填；關係欄 rel:<關係類型>:<方向>[:<對端類型>]，儲存格為對端名稱，分號分隔多個；名稱本身含分號時改用 rel1: 欄，一格一個名稱）或匯出格式的 JSON 檔案；先試執行預覽再確認匯入。',
@@ -272,7 +274,7 @@ export default {
   'pages.cmdb.sync.edit.title': '編輯採集來源：{name}',
   'pages.cmdb.sync.delete.title': '刪除採集來源',
   'pages.cmdb.sync.delete.description':
-    '刪除後不再同步；已同步的資源保留，並在超過週期後標記為陳舊。確定刪除？',
+    '刪除後不再同步；已同步的資源保留，連續幾個同步週期（預設 3 個）未同步到後標記為陳舊。確定刪除？',
   'pages.cmdb.sync.form.regionId': '地域',
   'pages.cmdb.sync.form.regions.tooltip':
     '可選擇或直接輸入，支援多個地域。多個地域依序採集，任一地域失敗本次即失敗、不做任何變更；某個地域一台都沒採到而平台裡還有它的資源時，本次不判定資源消失。確認不再採集某個地域，把它從這裡移除',
@@ -354,7 +356,7 @@ export default {
   'pages.cmdb.search.button': '搜尋',
   'pages.cmdb.search.placeholder': '名稱 / IP / 序號 / 標籤 / 外部標識…',
   'pages.cmdb.search.hint':
-    '輸入關鍵字，跨所有模型比對名稱、外部標識、標籤與任意屬性值',
+    '輸入關鍵字，跨所有模型比對名稱、外部標識與標籤；關鍵字不少於 3 個字元時還比對屬性值（敏感欄位除外）',
   'pages.cmdb.search.result': '"{q}" 命中 {n} 筆（最多 50 筆）',
   'pages.cmdb.search.empty': '沒有符合的資源',
   'pages.cmdb.search.column.matched': '命中欄位',
@@ -433,7 +435,7 @@ export default {
   'pages.cmdb.ci.batch.delete': '批次刪除',
   'pages.cmdb.ci.batch.delete.title': '批次刪除 {n} 個資源',
   'pages.cmdb.ci.batch.delete.description':
-    '刪除後不可復原，其關聯關係一併解除',
+    '仍有關聯的資源不會被刪除，請先解除關聯；刪除的資源進入回收站',
   'pages.cmdb.ci.batch.transition': '批次流轉',
   'pages.cmdb.ci.batch.done': '成功 {ok} 個，失敗 {failed} 個',
   'pages.cmdb.ci.form.owner.placeholder': '搜尋並選擇使用者',
@@ -452,6 +454,11 @@ export default {
   'pages.cmdb.ci.recycle.restore': '恢復',
   'pages.cmdb.ci.recycle.restore.confirm': '恢復資源「{name}」？',
   'pages.cmdb.ci.recycle.restored': '已恢復',
+  'pages.cmdb.ci.recycle.purge': '徹底刪除',
+  'pages.cmdb.ci.recycle.purge.title': '徹底刪除資源「{name}」？',
+  'pages.cmdb.ci.recycle.purge.batchTitle': '徹底刪除 {n} 個資源',
+  'pages.cmdb.ci.recycle.purge.description':
+    '徹底刪除後無法恢復，該資源此前的變更記錄也不再展示。',
   // 實例詳情
   'pages.cmdb.detail.tab.attrs': '屬性',
   'pages.cmdb.detail.backToList': '返回列表',
@@ -578,6 +585,7 @@ export default {
   'pages.cmdb.quality.issue.orphan': '無關聯',
   'pages.cmdb.quality.issue.stale': '同步陳舊',
   'pages.cmdb.quality.issue.outdated': '超 {days} 天未更新',
+  'pages.cmdb.quality.issue.outdated.unknown': '長期未更新',
   'pages.cmdb.ci.issue.tip': '目前只顯示「{issue}」的在冊資源',
   'pages.cmdb.sync.action.conflicts': '同步衝突',
   'pages.cmdb.sync.conflict.title': '同步衝突：{name}',

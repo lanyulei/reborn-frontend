@@ -22,6 +22,20 @@ export default [
     component: './Home',
   },
   {
+    // 帮助文档：不进菜单，入口是顶栏的帮助图标与头像菜单；登录即可访问（文档集的可见范围在页面内判断）
+    path: '/help',
+    name: 'help',
+    hideInMenu: true,
+    component: './help',
+  },
+  {
+    // 某一篇文档：/help/<文档集>/<文件名>（见 src/features/help/manifest.ts）
+    path: '/help/:section/:page',
+    name: 'help',
+    hideInMenu: true,
+    component: './help',
+  },
+  {
     // CMDB：资源模型（元数据）与资源管理；详情页隐藏于菜单
     path: '/cmdb',
     name: 'cmdb',
@@ -121,7 +135,7 @@ export default [
         name: 'detail',
         hideInMenu: true,
         component: './ticket/detail',
-        access: 'canTicket',
+        access: 'canTicketDetail',
       },
       {
         path: '/ticket/mine',
@@ -166,13 +180,6 @@ export default [
         path: '/k8s',
         hideInMenu: true,
         component: './k8s',
-      },
-      {
-        // 总览：各集群健康、资源水位、异常工作负载、最近事件（数据来自落库的摘要）
-        path: '/k8s/overview',
-        name: 'overview',
-        component: './k8s/overview',
-        access: 'canK8sOverview',
       },
       {
         // 集群列表：接入 / 连通性 / Agent
@@ -997,6 +1004,12 @@ export default [
         component: './incident/setting',
         access: 'canIncidentSetting',
       },
+      {
+        // 旧地址兼容：早先通知 / Webhook / 工单里发出的详情链接是 /incident/<id>，跳到详情页。
+        // 静态路径（list / review / config……）优先于 :id 匹配，不会被它挡住
+        path: '/incident/:id',
+        redirect: '/incident/detail/:id',
+      },
     ],
   },
   {
@@ -1060,7 +1073,7 @@ export default [
         path: '/knowledge/ingest',
         name: 'ingest',
         component: './knowledge/ingest',
-        access: 'canKnowledge',
+        access: 'canKnowledgeWrite',
       },
       {
         path: '/knowledge/admin',
@@ -1418,7 +1431,7 @@ export default [
         access: 'canSystemIdentity',
       },
       {
-        // 系统状态：依赖与数据面是否就绪、可选能力、数据库结构版本与上手清单（只读）
+        // 系统状态：依赖与数据面是否就绪、可选能力、与数据库结构版本（只读）
         path: '/system/status',
         name: 'status',
         component: './system/status',

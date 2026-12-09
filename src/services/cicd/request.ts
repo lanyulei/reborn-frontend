@@ -42,7 +42,11 @@ export type CicdErrorReason =
   | 'CICD_APPROVAL_UNAVAILABLE'
   | 'CICD_FEATURE_DISABLED'
   | 'CICD_AI_UNAVAILABLE'
-  | 'CICD_DEBUG_UNAVAILABLE';
+  | 'CICD_DEBUG_UNAVAILABLE'
+  | 'CICD_IDENTITY_TAKEN'
+  | 'CICD_IDENTITY_VERIFY_REQUIRED'
+  | 'CICD_IDENTITY_AUTH_FAILED'
+  | 'CICD_IDENTITY_NOT_FOUND';
 
 /** 有固定本地化文案的错误码 → i18n 键 */
 const REASON_TEXT_ID: Partial<Record<CicdErrorReason, string>> = {
@@ -80,6 +84,10 @@ const REASON_TEXT_ID: Partial<Record<CicdErrorReason, string>> = {
   CICD_FEATURE_DISABLED: 'pages.cicd.error.featureDisabled',
   CICD_AI_UNAVAILABLE: 'pages.cicd.error.aiUnavailable',
   CICD_DEBUG_UNAVAILABLE: 'pages.cicd.error.debugUnavailable',
+  CICD_IDENTITY_TAKEN: 'pages.cicd.error.identityTaken',
+  CICD_IDENTITY_VERIFY_REQUIRED: 'pages.cicd.error.identityVerifyRequired',
+  CICD_IDENTITY_AUTH_FAILED: 'pages.cicd.error.identityAuthFailed',
+  CICD_IDENTITY_NOT_FOUND: 'pages.cicd.error.identityNotFound',
 };
 
 /** 文案之后附后端 message 的错误码：具体原因只有后端知道（定义哪一行不合法、锁定人与原因等） */

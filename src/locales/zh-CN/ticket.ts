@@ -87,7 +87,7 @@ export default {
   'pages.ticket.category.templates': '模板数',
   'pages.ticket.category.delete.title': '删除分类',
   'pages.ticket.category.delete.description':
-    '确定删除分类「{name}」吗？分类下仍有模板时无法删除。',
+    '确定删除分类「{name}」吗？分类下仍有模板（含已停用的）时无法删除。',
 
   // 服务目录：模板
   'pages.ticket.template.create': '新建模板',

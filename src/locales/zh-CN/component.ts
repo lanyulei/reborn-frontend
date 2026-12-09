@@ -139,7 +139,7 @@ export default {
     '或签：一人同意即可；会签：需全部同意；依次审批：按顺序逐个处理',
   'component.flow.field.onEmpty': '审批人为空时',
   'component.flow.field.onEmpty.tooltip':
-    '规则解析不出任何可用用户时的处理方式。拦住流程：流程停在该节点，不会自动通过；自动跳过：跳过该节点继续，这一步审批就等于直接通过',
+    '规则解析不出任何可用用户时的处理方式。拦住流程：流程不会进入该节点，也不会自动通过，发起或上一步的处理会失败并提示找不到处理人；由定时到期、超时自动处理等推进到这里时，流程详情的「等待中」会出现一条「需要处理」；自动跳过：跳过该节点继续，这一步审批就等于直接通过',
   'component.flow.field.rejectTo': '拒绝后',
   'component.flow.field.rejectTo.placeholder': '结束流程（已拒绝）',
   'component.flow.field.rejectTo.tooltip':
@@ -197,8 +197,10 @@ export default {
     '用于审批环节：发起人自己不能处理',
   'component.flow.rule.deptLeader.prefix': '向上第',
   'component.flow.rule.deptLeader.suffix': '级',
-  'component.flow.rule.deptLeader.direct': '直属主管',
-  'component.flow.rule.deptLeader.text': '第 {level} 级主管',
+  'component.flow.rule.deptLeader.direct': '发起人所在部门的负责人',
+  'component.flow.rule.deptLeader.text': '向上第 {level} 级部门的负责人',
+  'component.flow.rule.deptLeader.hint':
+    '第 1 级是发起人所在部门；该级没有负责人（或负责人就是发起人）时继续向上找',
   'component.flow.rule.deptLeaderOf.placeholder': '选择部门',
   'component.flow.rule.deptLeaderOf.text': '{name}负责人',
   'component.flow.rule.field.placeholder': '表单字段',

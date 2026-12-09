@@ -235,6 +235,7 @@ export const CIForm: React.FC<{
           mode: 'tags',
           open: false,
           tokenSeparators: [',', ' '],
+          maxCount: 32,
           placeholder: t('pages.cmdb.ci.form.tags.placeholder'),
         }}
       />

@@ -49,6 +49,8 @@ export const LOGIN_LOG_RESULT_META: EnumMeta<LoginLogResult> = {
   3: { textId: 'enum.loginLogResult.3', status: 'Error' },
   4: { textId: 'enum.loginLogResult.4', status: 'Warning' },
   5: { textId: 'enum.loginLogResult.5', status: 'Default' },
+  6: { textId: 'enum.loginLogResult.6', status: 'Warning' },
+  7: { textId: 'enum.loginLogResult.7', status: 'Error' },
 };
 
 /** 渠道类型元数据：展示文案 / 标签色 / 配置表单分支 / 凭据语义的唯一数据源 */

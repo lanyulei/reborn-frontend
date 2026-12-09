@@ -2,7 +2,7 @@ import { QuestionCircleOutlined } from '@ant-design/icons';
 import { Checkbox, Col, Form, InputNumber, Row, Tooltip } from 'antd';
 import { createStyles } from 'antd-style';
 import type { CSSProperties } from 'react';
-import { useT } from '@/utils/i18n';
+import { inputPlaceholder, useT } from '@/utils/i18n';
 
 const useStyles = createStyles(({ token }) => ({
   terminationWrapper: {
@@ -139,7 +139,12 @@ const PodGracefulTerminationFields = ({
                 },
               ]}
             >
-              <InputNumber min={0} precision={0} style={{ width: '100%' }} />
+              <InputNumber
+                placeholder={inputPlaceholder()}
+                min={0}
+                precision={0}
+                style={{ width: '100%' }}
+              />
             </Form.Item>
           </Col>
         </Row>

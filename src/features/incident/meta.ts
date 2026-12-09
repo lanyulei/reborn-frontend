@@ -76,7 +76,7 @@ export const ACTOR_META: Record<ActorType, { textId: string }> = {
 export const ATTACH_METHOD_META: Record<AttachMethod, { textId: string }> = {
   1: { textId: 'enum.incident.attach.1' },
   2: { textId: 'enum.incident.attach.2' },
-  3: { textId: 'enum.incident.attach.3' },
+  4: { textId: 'enum.incident.attach.4' },
 };
 
 export const CANDIDATE_STATUS_META: EnumMeta<CandidateStatus> = {
@@ -92,9 +92,9 @@ export const RELATION_META: Record<
   { textId: string; color?: string }
 > = {
   0: { textId: 'enum.incident.relation.0' },
-  1: { textId: 'enum.incident.relation.1', color: 'error' },
-  2: { textId: 'enum.incident.relation.2', color: 'default' },
-  3: { textId: 'enum.incident.relation.3', color: 'success' },
+  1: { textId: 'enum.incident.relation.1', color: 'warning' },
+  2: { textId: 'enum.incident.relation.2', color: 'error' },
+  3: { textId: 'enum.incident.relation.3', color: 'default' },
 };
 export const RELATION_ORDER: readonly ChangeRelation[] = [1, 2, 3];
 
@@ -117,25 +117,29 @@ export const RISK_META: Record<RiskLevel, { textId: string; color: string }> = {
 export const RISK_ORDER: readonly RiskLevel[] = [1, 2, 3];
 
 export const APPROVAL_META: Record<StepApproval, { textId: string }> = {
-  0: { textId: 'enum.incident.approval.0' },
   1: { textId: 'enum.incident.approval.1' },
   2: { textId: 'enum.incident.approval.2' },
+  3: { textId: 'enum.incident.approval.3' },
 };
-export const APPROVAL_ORDER: readonly StepApproval[] = [0, 1, 2];
+/** 表单可选的审批方式。3（走既有审批）判定与 1 相同，不再提供；已保存为 3 的步骤仍按 APPROVAL_META 显示 */
+export const APPROVAL_ORDER: readonly StepApproval[] = [1, 2];
 
-export const TARGET_MODE_META: Record<TargetMode, { textId: string }> = {
-  0: { textId: 'enum.incident.target.0' },
+export const TARGET_MODE_META: Record<
+  Exclude<TargetMode, 0>,
+  { textId: string }
+> = {
   1: { textId: 'enum.incident.target.1' },
   2: { textId: 'enum.incident.target.2' },
+  3: { textId: 'enum.incident.target.3' },
 };
-export const TARGET_MODE_ORDER: readonly TargetMode[] = [0, 1, 2];
+export const TARGET_MODE_ORDER: readonly Exclude<TargetMode, 0>[] = [1, 2, 3];
 
 export const UPDATE_KIND_META: Record<
   UpdateKind,
   { textId: string; color: string }
 > = {
-  1: { textId: 'enum.incident.update.1', color: 'processing' },
-  2: { textId: 'enum.incident.update.2', color: 'warning' },
+  1: { textId: 'enum.incident.update.1', color: 'warning' },
+  2: { textId: 'enum.incident.update.2', color: 'processing' },
   3: { textId: 'enum.incident.update.3', color: 'success' },
 };
 export const UPDATE_KIND_ORDER: readonly UpdateKind[] = [1, 2, 3];
@@ -150,11 +154,9 @@ export const ITEM_KIND_ORDER: readonly ActionItemKind[] = [1, 2, 3, 4];
 
 export const ITEM_STATUS_META: EnumMeta<ActionItemStatus> = {
   1: { textId: 'enum.incident.itemStatus.1', status: 'Default' },
-  2: { textId: 'enum.incident.itemStatus.2', status: 'Processing' },
-  3: { textId: 'enum.incident.itemStatus.3', status: 'Success' },
-  4: { textId: 'enum.incident.itemStatus.4', status: 'Default' },
+  2: { textId: 'enum.incident.itemStatus.2', status: 'Success' },
 };
-export const ITEM_STATUS_ORDER: readonly ActionItemStatus[] = [1, 2, 3, 4];
+export const ITEM_STATUS_ORDER: readonly ActionItemStatus[] = [1, 2];
 
 /** 归并键可选项 */
 export const CORRELATION_KEYS = ['business', 'group', 'rule', 'ci'] as const;
@@ -173,12 +175,14 @@ export const PERSONAL_EVENTS = [
   'merged',
 ] as const;
 
-/** Webhook 可订阅的事件（空 = 全部） */
+/** Webhook 可订阅的事件（空 = 全部；与后端 knownHookEvents 一致） */
 export const WEBHOOK_EVENTS = [
   'opened',
   'severity',
   'status',
   'commander',
+  'alert',
+  'comment',
   'update',
   'proposal',
   'merged',
@@ -222,14 +226,46 @@ export const INCIDENT_LIMITS = {
   titleMax: 255,
   summaryMax: 4000,
   noteMax: 2000,
-  commentMax: 4000,
-  updateMax: 4000,
+  /** 调整等级 / 更换指挥官 / 合并的说明 */
+  shortNoteMax: 1000,
+  /** 建议审批意见 */
+  decisionNoteMax: 255,
+  /** 评论：后端按 UTF-8 字节数限制 */
+  commentMaxBytes: 8000,
+  /** 公告正文：后端按 UTF-8 字节数限制 */
+  updateMaxBytes: 16384,
+  /** 预案操作文档：后端按 UTF-8 字节数限制（64 KiB） */
+  playbookDocMaxBytes: 65536,
   nameMax: 64,
-  descriptionMax: 500,
+  descriptionMax: 255,
   shareNameMax: 64,
   keywordMax: 100,
-  docSectionMax: 20000,
 } as const;
+
+/** 复盘各章节的长度上限（UTF-8 字节数，与后端 PostmortemDoc 的 max_bytes 逐项一致） */
+export const POSTMORTEM_SECTION_MAX_BYTES = {
+  summary: 16384,
+  impact: 16384,
+  timeline: 32768,
+  rootCause: 16384,
+  trigger: 8192,
+  handling: 16384,
+  wentWell: 8192,
+  wentWrong: 8192,
+} as const;
+
+/** 复盘「发现方式」的取值（与后端校验一致） */
+export const DETECTION_CODES = [
+  'monitor',
+  'user',
+  'inspection',
+  'change',
+  'other',
+] as const;
+
+/** UTF-8 字节数：后端按字节限制长度的字段用它计数（一个汉字 3 字节） */
+export const utf8Length = (text: string) =>
+  new TextEncoder().encode(text).length;
 
 export const incidentPath = (id: string) => `/incident/detail/${id}`;
 

@@ -24,7 +24,7 @@ import type {
   KnowledgeSubjectType,
 } from '@/services/knowledge/typings';
 import { listRoles } from '@/services/system/role';
-import { useOptions, useT } from '@/utils/i18n';
+import { selectPlaceholder, useOptions, useT } from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { ACL_LEVEL_ORDER, LEVEL_META } from '../components/meta';
 import { OwnerSelect } from '../components/selectors';
@@ -146,6 +146,7 @@ export const AclDrawer: React.FC<{
                       style={{ marginBottom: 0, width: 100 }}
                     >
                       <Select
+                        placeholder={selectPlaceholder()}
                         options={subjectOptions}
                         onChange={() =>
                           form.setFieldValue(
@@ -209,7 +210,10 @@ export const AclDrawer: React.FC<{
                       rules={[{ required: true }]}
                       style={{ marginBottom: 0, width: 120 }}
                     >
-                      <Select options={levelOptions} />
+                      <Select
+                        placeholder={selectPlaceholder()}
+                        options={levelOptions}
+                      />
                     </Form.Item>
                     <Button
                       type="text"

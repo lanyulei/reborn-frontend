@@ -89,6 +89,7 @@ export default {
   'permission.notify.producer.rotate': '轮换令牌',
   'permission.notify.producer.delete': '删除来源',
   'menu.notify.event': '通知事件',
+  'permission.notify.event.replay': '重发事件',
   'menu.notify.dispatch': '发送任务',
   'menu.notify.delivery-log': '投递明细',
   'menu.notify.dlq': '死信队列',

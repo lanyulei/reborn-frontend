@@ -41,11 +41,12 @@ export default {
   'permission.cicd.integration.registry': '管理映像倉庫',
   'permission.cicd.integration.credential': '管理全域憑據',
   'permission.cicd.integration.webhook': 'webhook 投遞',
+  'permission.cicd.integration.identity': '管理程式碼平台帳號綁定',
   'permission.cicd.runner.create': '登記執行節點',
   'permission.cicd.runner.edit': '編輯執行節點',
   'permission.cicd.runner.token': '重設接入權杖',
   'permission.cicd.runner.delete': '刪除執行節點',
-  'permission.cicd.overview.maintenance': '維護模式',
+  'permission.cicd.overview.maintenance': '維護模式 / 探針',
 
   // 列舉
   'enum.cicd.envClass.dev': '開發',
@@ -124,15 +125,16 @@ export default {
   'enum.cicd.deliveryResult.3': '失敗',
   'enum.cicd.webhookState.pending': '待建立',
   'enum.cicd.webhookState.pending.hint':
-    'webhook 尚未建立，推送不會自動觸發建置',
+    'webhook 尚未自動建立；在程式碼平台按程式碼源的投遞位址手動設定後同樣能觸發，收到第一次投遞後這裡變為「已連接」',
   'enum.cicd.webhookState.ok': '已連接',
-  'enum.cicd.webhookState.ok.hint': '程式碼平台的 webhook 已自動建立',
+  'enum.cicd.webhookState.ok.hint':
+    '程式碼平台的 webhook 已連通：已自動建立，或已收到手動設定的 webhook 的投遞',
   'enum.cicd.webhookState.manual': '需手動設定',
   'enum.cicd.webhookState.manual.hint':
-    '權杖權限不足，無法自動建立 webhook：請在程式碼平台按程式碼源的投遞位址手動設定',
+    '權杖權限不足，無法自動建立 webhook：請在程式碼平台按程式碼源的投遞位址手動設定。設定後即可觸發，收到第一次投遞後這裡變為「已連接」',
   'enum.cicd.webhookState.failed': '建立失敗',
   'enum.cicd.webhookState.failed.hint':
-    '自動建立 webhook 失敗，請在程式碼平台手動設定',
+    '自動建立 webhook 失敗：請在程式碼平台按程式碼源的投遞位址手動設定。設定後即可觸發，收到第一次投遞後這裡變為「已連接」',
 
   // 通用日誌面板
   'component.log.keyword': '搜尋關鍵字',
@@ -155,6 +157,7 @@ export default {
   'pages.cicd.common.name': '名稱',
   'pages.cicd.common.description': '說明',
   'pages.cicd.common.project': '專案',
+  'pages.cicd.common.needLevel': '需要在該專案至少有「{level}」檔位',
   'pages.cicd.common.variables': '變數',
   'pages.cicd.common.yes': '是',
   'pages.cicd.common.no': '否',
@@ -235,7 +238,7 @@ export default {
   'pages.cicd.app.edit.title': '編輯應用：{name}',
   'pages.cicd.app.delete.title': '刪除應用「{name}」？',
   'pages.cicd.app.delete.description':
-    '將解除平台對該應用的管理：清理 webhook、取消未結束的執行；叢集裡的工作負載保留不動，執行與發布記錄按保留期保留。',
+    '將解除平台對該應用的管理：停用並刪除它的流水線、取消未結束的執行與發布；程式碼平台上的 webhook 不會被刪除，需要時請手動清理；叢集裡的工作負載保留不動，執行與發布記錄按保留期保留。',
   'pages.cicd.app.tab.envs': '環境',
   'pages.cicd.app.tab.versions': '版本',
   'pages.cicd.app.tab.pipelines': '流水線',
@@ -302,7 +305,7 @@ export default {
   'pages.cicd.env.unlock': '解鎖環境',
   'pages.cicd.env.lock.title': '鎖定環境「{env}」？',
   'pages.cicd.env.lock.description':
-    '鎖定期間任何發布都會被拒絕並顯示鎖定人與原因（聯調期間防止被覆蓋）；解鎖只能由鎖定人或專案管理檔操作。',
+    '鎖定期間任何發布都會被拒絕並顯示鎖定人與原因（聯調期間防止被覆蓋）。鎖定和解鎖須在專案至少有「開發」檔，生產類環境須「專案管理」檔；解鎖只能由鎖定人或「專案管理」檔操作。',
   'pages.cicd.env.lock.reason': '鎖定原因（建議填寫）',
   'pages.cicd.env.unlock.title': '解鎖環境「{env}」？',
   'pages.cicd.env.unlock.description': '目前由 {user} 鎖定：{reason}',
@@ -352,7 +355,7 @@ export default {
     '所選專案還沒有環境：接入後請先在「交付管理 → 專案」裡新增環境，再回到應用詳情綁定。',
   'pages.cicd.wizard.runNow': '立即觸發首次建置',
   'pages.cicd.wizard.runNow.hint':
-    '以預設分支執行主建置流水線；建置成功後會按環境設定自動部署到開發類環境。',
+    '以預設分支執行主建置流水線；按模板產生的流水線建置成功後，會自動部署到模板參數「自动部署到」指定的環境（預設是名為 dev 的環境，應用需要已經綁定它）。',
   'pages.cicd.wizard.created': '應用已接入',
   'pages.cicd.wizard.webhookHint.title': 'webhook 需要手動設定',
 
@@ -388,7 +391,7 @@ export default {
   'pages.cicd.pipeline.form.owner.tooltip':
     '定時觸發以負責人的身分執行；空 = 目前使用者',
   'pages.cicd.pipeline.form.main.tooltip':
-    '應用的主建置流水線：推送觸發、接入精靈、應用詳情裡的「執行建置」都用它；一個應用只有一條',
+    '應用的主建置流水線：接入精靈的首次建置、應用詳情裡的「執行建置」執行的是它；一個應用只有一條。推送 / 標籤 / 合併請求會觸發應用下所有已啟用且規則符合的流水線，不限於主建置',
   'pages.cicd.pipeline.loadFailed': '流水線載入失敗',
   'pages.cicd.pipeline.triggers': '觸發規則',
   'pages.cicd.pipeline.trigger.push': '推送 {branches}',
@@ -428,7 +431,8 @@ export default {
   'pages.cicd.pipeline.token.usage': '呼叫範例（以權杖負責人的身分執行）',
   'pages.cicd.pipeline.run.title': '執行「{name}」',
   'pages.cicd.pipeline.run.ref': '分支 / 標籤',
-  'pages.cicd.pipeline.run.ref.tooltip': '空 = 應用預設分支',
+  'pages.cicd.pipeline.run.ref.tooltip':
+    '預設填好應用的預設分支，可改成其他分支或標籤',
   'pages.cicd.pipeline.run.started': '已建立執行',
   'pages.cicd.pipeline.editor.canvas': '畫布',
   'pages.cicd.pipeline.editor.yaml': 'YAML',
@@ -903,7 +907,7 @@ export default {
     '只寫不讀；日誌裡出現的值會被遮罩',
   'pages.cicd.credential.form.secret.keep': '留空保留原值',
   'pages.cicd.credential.form.protected.tooltip':
-    '只注入受保護分支 / 標籤的執行與生產類環境的發布；合併請求拿不到',
+    '只注入由標籤或應用預設分支觸發的執行，以及所有發布的執行；其他分支和合併請求觸發的執行拿不到。未綁定應用的流水線由手動 / 定時 / API 觸發時也會注入',
   'pages.cicd.credential.delete.title': '刪除憑據「{name}」？',
   'pages.cicd.credential.delete.description': '引用它的執行此後拿不到該變數。',
 
@@ -912,6 +916,7 @@ export default {
   'pages.cicd.integration.tab.registry': '映像倉庫',
   'pages.cicd.integration.tab.credential': '全域憑據',
   'pages.cicd.integration.tab.webhook': 'webhook 投遞',
+  'pages.cicd.integration.tab.identity': '帳號綁定',
   'pages.cicd.scm.create': '新建程式碼源',
   'pages.cicd.scm.edit.title': '編輯程式碼源：{name}',
   'pages.cicd.scm.column.kind': '類型',
@@ -932,6 +937,38 @@ export default {
   'pages.cicd.scm.form.webhookSecret.auto': '留空自動產生',
   'pages.cicd.scm.form.caCert': '自簽 CA（PEM）',
   'pages.cicd.scm.form.caCert.tooltip': '實例使用自簽憑證時填寫',
+  'pages.cicd.scm.form.oauthClientId': 'OAuth 應用 ID',
+  'pages.cicd.scm.form.oauthClientId.tooltip':
+    '在程式碼平台登記一個 OAuth 應用，回呼位址填下方的「授權回呼位址」。設定後，使用者綁定程式碼平台帳號必須到程式碼平台登入授權，留言命令只認驗證過的綁定；留空則只能手填登入名稱，綁定標為未驗證。',
+  'pages.cicd.scm.form.oauthClientSecret': 'OAuth 應用密鑰',
+  'pages.cicd.scm.form.oauthClientSecret.tooltip':
+    '只寫不讀。改了應用 ID 或實例位址時必須重填。',
+  'pages.cicd.scm.form.callbackUrl': '授權回呼位址',
+  'pages.cicd.scm.form.callbackUrl.tooltip':
+    '在程式碼平台登記 OAuth 應用時填這個位址，由部署時設定的站台位址決定',
+  'pages.cicd.scm.form.callbackUrl.missing':
+    '站台位址未設定，授權綁定不可用，請聯絡部署管理員',
+  'pages.cicd.scm.form.callbackUrl.afterSave': '儲存後在編輯裡查看',
+  'pages.cicd.scm.oauth': '授權驗證',
+  'pages.cicd.identity.hint':
+    '誰綁定了哪個程式碼平台帳號。這裡只能解除綁定，不能代為綁定；解除後由本人重新綁定。',
+  'pages.cicd.identity.column.source': '程式碼來源',
+  'pages.cicd.identity.column.login': '程式碼平台登入名稱',
+  'pages.cicd.identity.column.user': '平台使用者',
+  'pages.cicd.identity.verified': '已驗證',
+  'pages.cicd.identity.unverified': '未驗證',
+  'pages.cicd.identity.release': '解除綁定',
+  'pages.cicd.identity.release.title': '解除「{login}」與「{user}」的綁定？',
+  'pages.cicd.identity.release.description':
+    '解除後該使用者在這個程式碼來源的合併請求下不能再使用留言命令，需要時由本人重新綁定。',
+  'pages.cicd.identity.released': '已解除綁定',
+  'pages.cicd.error.identityTaken':
+    '這個程式碼平台帳號已被其他平台帳號綁定；確屬本人時請聯絡管理員解除',
+  'pages.cicd.error.identityVerifyRequired':
+    '這個程式碼來源要求到程式碼平台登入授權後綁定，不能手填登入名稱',
+  'pages.cicd.error.identityAuthFailed':
+    '授權綁定沒有完成：授權已過期、已被使用，或程式碼平台沒有回傳身分',
+  'pages.cicd.error.identityNotFound': '沒有這條程式碼平台帳號綁定',
   'pages.cicd.scm.test': '測試連線',
   'pages.cicd.scm.testing': '測試中…',
   'pages.cicd.scm.test.ok': '連線成功，權杖帳號：{login}',
@@ -1022,7 +1059,7 @@ export default {
   'pages.cicd.overview.runs24h': '24 小時執行',
   'pages.cicd.overview.infra24h': '24 小時平台失敗',
   'pages.cicd.overview.infra24h.tooltip':
-    '基礎設施類失敗（拉不到映像、節點失聯、叢集不可達等）',
+    '近 24 小時結束的作業裡基礎設施類失敗的個數（拉不到映像、節點失聯、叢集不可達等）；按作業計，不是執行數',
   'pages.cicd.overview.releases24h': '24 小時發布',
   'pages.cicd.overview.releaseFailed': '失敗 {n}，成功率 {rate}',
   'pages.cicd.maintenance.title': '維護模式',
@@ -1171,11 +1208,11 @@ export default {
     '把目前頭提交最近一次成功執行產出的版本發布到環境；倉庫綁定多個應用時須寫應用名',
   'pages.cicd.mrCommand.help.help': '回覆命令說明',
   'pages.cicd.mrCommand.rule.bind':
-    '只認在「個人設定」裡手動綁定了程式碼來源登入名的帳號；按信箱 / 使用者名稱自動比對的對應只用於通知，不能執行命令。',
+    '只認在「個人設定 → 帳號綁定」的「程式碼平台帳號」裡綁定了程式碼來源登入名稱的帳號；程式碼來源設定了授權驗證時，還必須是經程式碼平台登入授權驗證過的綁定。按信箱 / 使用者名稱自動比對的對應只用於通知，不能執行命令。',
   'pages.cicd.mrCommand.rule.deploy':
     '/deploy 只允許開發 / 測試類環境，並走正常的發布流程（權限、策略、審批、環境鎖都生效）。',
   'pages.cicd.mrCommand.rule.fork':
     '衍生倉庫的合併請求不能 /deploy，/retest 只重跑目前頭提交已放行過的執行。',
   'pages.cicd.mrCommand.rule.webhook':
-    '此前登記的 webhook 需要補勾評論事件（GitLab「Comments」、GitHub「Issue comments」、Gitea「Issue Comment」與「Pull Request Comment」、Gitee「評論」），或在應用頁重新建立 webhook。',
+    '較早建立或手動設定的 webhook 可能沒有勾選評論事件：需要到程式碼平台倉庫的 webhook 設定裡手動補勾（GitLab「Comments」、GitHub「Issue comments」、Gitea「Issue Comment」與「Pull Request Comment」、Gitee「評論」），平台不會自動補上。',
 };

@@ -90,7 +90,8 @@ export default {
   'pages.job.error.credentialInUse': '凭据仍被作业模板使用，不可删除',
   'pages.job.error.projectInUse': '项目仍被作业模板使用，不可删除',
   'pages.job.error.templateDisabled': '作业模板已停用，不可执行',
-  'pages.job.error.targetForbidden': '目标主机超出了你的 CMDB 数据范围',
+  'pages.job.error.targetForbidden':
+    '目标的资源类型或筛选的环境不在你的 CMDB 数据范围内',
   'pages.job.error.runForbidden':
     '你没有执行作业的权限：保存人即负责人，作业将以你的身份执行（停用不受此限）',
   'pages.job.error.executionConflict':
@@ -340,7 +341,8 @@ export default {
   'pages.job.run.retryOnly': '仅在上次失败 / 不可达的主机上执行',
   'pages.job.run.problems': '有 {n} 台主机的连接地址有问题，修正前不能执行',
   'pages.job.run.noHosts': '没有可执行的主机',
-  'pages.job.run.outOfScope': '有 {n} 台主机不在你的数据范围内，不会执行',
+  'pages.job.run.outOfScope':
+    '模板指定的主机中有 {n} 台不在你的数据范围内、已不存在或已退役，不会执行',
   'pages.job.run.dropped':
     '上次的主机中有 {n} 台已不在模板的目标内或不在你的数据范围内，不会执行',
   'pages.job.run.check': '预检模式（不做实际变更）',
@@ -474,6 +476,7 @@ export default {
   'enum.job.triggerSource.2': '定时作业',
   'enum.job.triggerSource.3': '开放接口',
   'enum.job.triggerSource.4': '告警',
+  'enum.job.triggerSource.5': '持续交付',
   'enum.job.riskAction.1': '拦截',
   'enum.job.riskAction.2': '须审批',
   'enum.job.riskAction.3': '仅提醒',
@@ -494,7 +497,7 @@ export default {
   'pages.job.common.owner.tooltip':
     '以负责人的身份提交执行，目标主机按其 CMDB 数据范围解析；编辑或启停后负责人变为操作人',
   'pages.job.error.riskBlocked':
-    '命令或脚本命中了「拦截」类高危规则，不允许提交',
+    '提交的内容（命令、脚本、分发的文件或参数取值）命中了「拦截」类高危规则，不允许提交',
   'pages.job.error.approvalUnavailable':
     '本次执行须审批，但尚未配置可用的审批流程，请联系管理员在安全策略中配置',
   'pages.job.approval.notice':
@@ -513,7 +516,7 @@ export default {
   'pages.job.options.batchSize.extra': '0 表示不分批',
   'pages.job.options.maxFailPercent': '失败阈值',
   'pages.job.options.maxFailPercent.tooltip':
-    '一批结束后，失败与不可达主机的占比超过该值即中止，剩余主机不再执行',
+    '每批结束后，按已执行的全部主机累计：失败与不可达的占比超过该值即中止，剩余主机不再执行',
   'pages.job.options.maxFailPercent.extra': '0 表示出现任何失败即中止',
   'pages.job.options.maxFailPercent.disabled': '仅滚动执行（分批）时生效',
   'pages.job.options.sliceSize': '作业切片每片主机数',
@@ -753,14 +756,14 @@ export default {
   'pages.job.policy.tab.rules': '高危命令规则',
   'pages.job.policy.tab.global': '全局策略',
   'pages.job.policy.rule.intro':
-    '规则按正则（RE2 语法）匹配快速执行的命令与脚本内容；作业模板的 Playbook 不在匹配范围内。',
+    '规则按正则（RE2 语法）匹配快速执行的命令、脚本内容与脚本参数、分发文件的存放路径与文件内容，以及执行作业模板时填写的参数取值；作业模板的 Playbook 本身不在匹配范围内。',
   'pages.job.policy.rule.create.title': '新建规则',
   'pages.job.policy.rule.edit.title': '编辑规则：{name}',
   'pages.job.policy.rule.draftName': '未命名规则',
   'pages.job.policy.rule.column.pattern': '正则表达式',
   'pages.job.policy.rule.column.action': '命中后',
   'pages.job.policy.rule.form.pattern.extra':
-    'RE2 语法，在命令 / 脚本内容中查找；不支持反向引用与环视',
+    'RE2 语法，在被检查的文本中查找；不支持反向引用与环视',
   'pages.job.policy.rule.form.action.1': '拦截：不允许提交',
   'pages.job.policy.rule.form.action.2': '须审批：提交后待审批，通过才执行',
   'pages.job.policy.rule.form.action.3': '仅提醒：提示执行人，不影响提交',
@@ -783,7 +786,7 @@ export default {
   'pages.job.policy.global.workflow.extra':
     '需审批的执行按此流程发起，须已启用并发布；未配置时这类提交被拒绝',
   'pages.job.policy.global.workflow.vars':
-    '流程可用变量：kind（类型 1-4）、name、host_count、envs、reason、check、trigger（来源 1-4）',
+    '流程可用变量：kind（类型 1-4）、name、host_count、envs、reason、check、trigger（来源 1-5）',
   'pages.job.policy.global.workflow.notReady':
     '{name}（{key}）· 未启用或未发布',
   'pages.job.policy.global.workflow.unset': '未配置审批流程',
@@ -812,7 +815,7 @@ export default {
   'pages.job.stats.avgDuration': '平均耗时',
   'pages.job.stats.hostRuns': '主机执行次数',
   'pages.job.stats.active': '进行中',
-  'pages.job.stats.runners': '在线节点',
+  'pages.job.stats.runners': '在线 / 启用节点',
   'pages.job.stats.trend': '每日趋势',
   'pages.job.stats.trend.total': '提交',
   'pages.job.stats.trend.success': '成功',

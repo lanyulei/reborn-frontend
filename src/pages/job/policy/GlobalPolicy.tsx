@@ -21,7 +21,7 @@ import type { JobPolicy } from '@/services/job/typings';
 import { usePermissions } from '@/services/system/permissions';
 import { listDefinitions } from '@/services/workflow/definition';
 import type { WorkflowDefinition } from '@/services/workflow/typings';
-import { useT } from '@/utils/i18n';
+import { inputPlaceholder, useT } from '@/utils/i18n';
 import { fetchAllPages } from '@/utils/paging';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { formatTime } from '../components/format';
@@ -231,6 +231,7 @@ export const GlobalPolicy: React.FC = () => {
         })}
       >
         <InputNumber
+          placeholder={inputPlaceholder()}
           min={0}
           max={JOB_LIMITS.maxHostsMax}
           precision={0}

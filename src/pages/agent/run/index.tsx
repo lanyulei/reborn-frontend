@@ -49,6 +49,7 @@ import {
   FOLLOWUP_STATUS_META,
   RUN_KIND_META,
   RUN_STATUS_META,
+  TOOL_STATUS_TEXT,
   VERIFY_STATUS_META,
 } from '../meta';
 
@@ -85,7 +86,11 @@ const ToolCallItem: React.FC<{ call: RunToolCall }> = ({ call }) => {
           key: call.id,
           label: (
             <Space size={8}>
-              <Tag color={color}>{call.status}</Tag>
+              <Tag color={color}>
+                {TOOL_STATUS_TEXT[call.status]
+                  ? t(TOOL_STATUS_TEXT[call.status])
+                  : call.status}
+              </Tag>
               <span>{call.title || call.toolName}</span>
               {call.write && (
                 <Tag color="warning">{t('pages.agent.run.tool.write')}</Tag>

@@ -9,7 +9,7 @@ import { UserSelect } from '@/components/UserSelect';
 import { fetchMonitorUsers } from '@/components/UserSelect/sources';
 import { refsToKnown, withRefOptions } from '@/features/monitor/hooks';
 import type { MonitorRule } from '@/services/monitor/typings';
-import { useFormRules, useT } from '@/utils/i18n';
+import { selectPlaceholder, useFormRules, useT } from '@/utils/i18n';
 import type { RuleFormValues } from './ruleForm';
 import {
   CandidatesFailedAlert,
@@ -78,6 +78,7 @@ export const RuleActionsSection: React.FC<{
               ]}
             >
               <Select
+                placeholder={selectPlaceholder()}
                 showSearch={{ optionFilterProp: 'label' }}
                 options={templateOptions}
               />
@@ -130,6 +131,7 @@ export const RuleActionsSection: React.FC<{
               ]}
             >
               <Select
+                placeholder={selectPlaceholder()}
                 showSearch={{ optionFilterProp: 'label' }}
                 options={workflowOptions}
               />

@@ -17,6 +17,7 @@ import { encodeSensitive } from '@/utils/encoding';
 import { formatTime } from '@/utils/format';
 import { useEnumText, useFormRules, useT } from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
+import CodeSourceBinding from './codeSource';
 
 /** 账号绑定：本人在各登录方式下绑定的外部账号；绑定后可用它登录 */
 const BindingView: React.FC = () => {
@@ -141,6 +142,8 @@ const BindingView: React.FC = () => {
           ),
         }}
       />
+
+      <CodeSourceBinding />
 
       {/* 绑定 LDAP 账号：口令与登录一致，经 Base64 编码后传输，只用于向目录服务器校验 */}
       {ldapTarget && (

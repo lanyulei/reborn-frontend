@@ -5,7 +5,7 @@
 import type { ActionType, ProColumns } from '@ant-design/pro-components';
 import { PageContainer, ProTable } from '@ant-design/pro-components';
 import { Link, useSearchParams } from '@umijs/max';
-import { App, Tag, Typography } from 'antd';
+import { App, Card, Result, Tag, Typography } from 'antd';
 import type React from 'react';
 import { useRef, useState } from 'react';
 import { ConfirmLink, CreateButton } from '@/components/TableActions';
@@ -85,9 +85,14 @@ const IngestPage: React.FC = () => {
             {row.error}
           </Typography.Text>
         ) : row.status === 3 ? (
-          <Tag color="success">
-            {t('pages.knowledge.ingest.chunks', { count: row.chunkCount ?? 0 })}
-          </Tag>
+          // 分块只在发布时生成：没有分块通常是文档已生成但还没发布（落为草稿，或在等待审核），不显示「0 个分块」
+          row.chunkCount ? (
+            <Tag color="success">
+              {t('pages.knowledge.ingest.chunks', { count: row.chunkCount })}
+            </Tag>
+          ) : (
+            <Tag>{t('pages.knowledge.ingest.unpublished')}</Tag>
+          )
         ) : (
           t('common.empty')
         ),
@@ -126,6 +131,21 @@ const IngestPage: React.FC = () => {
         ) : null,
     },
   ];
+
+  // 导入任务的查询、创建、重试都随「编写文档」授权：没有该权限时不发请求（否则是一串 403），直接说明
+  if (!has('knowledge.write')) {
+    return (
+      <PageContainer title={false}>
+        <Card variant="outlined">
+          <Result
+            status="403"
+            title={t('pages.knowledge.ingest.forbidden')}
+            subTitle={t('pages.knowledge.ingest.forbiddenDesc')}
+          />
+        </Card>
+      </PageContainer>
+    );
+  }
 
   return (
     <PageContainer title={false}>

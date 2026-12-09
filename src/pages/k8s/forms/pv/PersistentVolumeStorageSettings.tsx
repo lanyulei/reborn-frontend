@@ -10,7 +10,7 @@ import {
   Space,
 } from 'antd';
 import { createStyles } from 'antd-style';
-import { useT } from '@/utils/i18n';
+import { selectPlaceholder, useT } from '@/utils/i18n';
 import { STORAGE_UNITS } from './helpers';
 import type { CreatePersistentVolumeFormValues } from './types';
 
@@ -141,6 +141,7 @@ const PersistentVolumeStorageSettings = ({
             </Form.Item>
             <Form.Item name="capacityUnit" noStyle>
               <Select
+                placeholder={selectPlaceholder()}
                 aria-label={t('pages.k8s.forms.pv.capacity.unit')}
                 className={styles.capacityUnit}
                 options={STORAGE_UNITS.map((unit) => ({

@@ -7,7 +7,7 @@ import {
 import { Button, Input, InputNumber, Select } from 'antd';
 import { createStyles } from 'antd-style';
 import { useMemo } from 'react';
-import { type Translate, useT } from '@/utils/i18n';
+import { selectPlaceholder, type Translate, useT } from '@/utils/i18n';
 import {
   createNetworkPolicyPeerItem,
   createNetworkPolicyPortItem,
@@ -434,6 +434,7 @@ const NetworkPolicyRuleEditor = ({
                     <div className={styles.peerCard} key={peer.id}>
                       <div className={styles.peerHeader}>
                         <Select
+                          placeholder={selectPlaceholder()}
                           className={styles.peerType}
                           options={peerTypeOptions}
                           value={peer.type}
@@ -609,6 +610,7 @@ const NetworkPolicyRuleEditor = ({
                     <div key={port.id}>
                       <div className={styles.portRow}>
                         <Select
+                          placeholder={selectPlaceholder()}
                           className={styles.portInput}
                           options={PROTOCOL_OPTIONS}
                           value={port.protocol}

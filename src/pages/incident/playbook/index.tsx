@@ -1,6 +1,7 @@
 /**
- * 处置预案：一组有序步骤（作业模板 / 流程定义 + 参数 + 审批 + 风险 + 执行目标），附操作文档与推荐条件；
- * 代理执行人是步骤实际以其身份运行的机器账号（其作业 / 流程权限决定能做什么）。
+ * 处置预案：操作文档 + 一组有序步骤（作业模板 / 流程定义 + 参数 + 审批 + 风险 + 执行目标）与推荐条件；
+ * 步骤可以为空（只有文档的预案只用于推荐）。代理执行人是步骤实际以其身份运行的账号（其作业 / 流程权限
+ * 决定能做什么），有步骤时必填。
  */
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
 import type { ActionType, ProColumns } from '@ant-design/pro-components';
@@ -37,6 +38,7 @@ import {
   refOptions,
   refsToKnown,
   useIncidentOptions,
+  useMaxBytesRule,
 } from '@/features/incident/hooks';
 import {
   APPROVAL_META,
@@ -47,6 +49,7 @@ import {
   RISK_ORDER,
   TARGET_MODE_META,
   TARGET_MODE_ORDER,
+  utf8Length,
 } from '@/features/incident/meta';
 import { useIncidentStyles } from '@/features/incident/styles';
 import { RefName } from '@/features/incident/tags';
@@ -71,7 +74,13 @@ import type {
 } from '@/services/incident/typings';
 import type { LabelMatcher as MonitorMatcher } from '@/services/monitor/typings';
 import { usePermissions } from '@/services/system/permissions';
-import { useFormRules, useT, useValueEnum } from '@/utils/i18n';
+import {
+  inputPlaceholder,
+  selectPlaceholder,
+  useFormRules,
+  useT,
+  useValueEnum,
+} from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { parseBoolParam, toTableResult } from '@/utils/table';
 
@@ -132,6 +141,7 @@ const StepsEditor: React.FC<{
                 {t('pages.incident.playbook.step.name')}
               </div>
               <Input
+                placeholder={inputPlaceholder()}
                 value={row.name}
                 maxLength={INCIDENT_LIMITS.nameMax}
                 onChange={(e) => update(i, { name: e.target.value })}
@@ -142,6 +152,7 @@ const StepsEditor: React.FC<{
                 {t('pages.incident.playbook.step.kind')}
               </div>
               <Select
+                placeholder={selectPlaceholder()}
                 style={{ width: '100%' }}
                 value={row.kind}
                 options={[
@@ -177,9 +188,14 @@ const StepsEditor: React.FC<{
                 {t('pages.incident.playbook.step.approval')}
               </div>
               <Select
+                placeholder={selectPlaceholder()}
                 style={{ width: '100%' }}
-                value={row.approval ?? 0}
-                options={APPROVAL_ORDER.map((a) => ({
+                value={row.approval}
+                // 「走既有审批」不再提供；已保存为它的步骤仍列出，下拉里才显示得出名称
+                options={[
+                  ...APPROVAL_ORDER,
+                  ...(row.approval === 3 ? [3 as const] : []),
+                ].map((a) => ({
                   value: a,
                   label: t(APPROVAL_META[a].textId),
                 }))}
@@ -191,6 +207,7 @@ const StepsEditor: React.FC<{
                 {t('pages.incident.proposal.risk')}
               </div>
               <Select
+                placeholder={selectPlaceholder()}
                 style={{ width: '100%' }}
                 value={row.risk ?? 2}
                 options={RISK_ORDER.map((r) => ({
@@ -205,8 +222,9 @@ const StepsEditor: React.FC<{
                 {t('pages.incident.playbook.step.target')}
               </div>
               <Select
+                placeholder={selectPlaceholder()}
                 style={{ width: '100%' }}
-                value={row.targetMode ?? 0}
+                value={row.targetMode || 1}
                 options={TARGET_MODE_ORDER.map((m) => ({
                   value: m,
                   label: t(TARGET_MODE_META[m].textId),
@@ -247,9 +265,9 @@ const StepsEditor: React.FC<{
               name: '',
               kind: 'job',
               ref: '',
-              approval: 0,
+              approval: 1,
               risk: 2,
-              targetMode: 0,
+              targetMode: 1,
             },
           ])
         }
@@ -272,6 +290,7 @@ const PlaybookDrawer: React.FC<{
 }> = ({ playbook, onClose, onSaved }) => {
   const t = useT();
   const rules = useFormRules();
+  const maxBytes = useMaxBytesRule();
   const { message } = App.useApp();
   const { options } = useIncidentOptions(['businesses']);
   // 抽屉打开时才挂载：每次打开取一次可选的作业 / 流程
@@ -306,7 +325,8 @@ const PlaybookDrawer: React.FC<{
           ...s,
           name: s.name.trim(),
         }));
-        if (steps.length === 0 || steps.some((s) => !s.name || !s.ref)) {
+        // 步骤可以为空（只有操作文档的预案）；有步骤时每步都要完整
+        if (steps.some((s) => !s.name || !s.ref)) {
           message.error(t('pages.incident.playbook.stepsInvalid'));
           return false;
         }
@@ -345,6 +365,21 @@ const PlaybookDrawer: React.FC<{
         <Form.Item
           name="agentUserId"
           label={t('pages.incident.playbook.agentUser')}
+          // 有可执行步骤时才必填（与后端一致）
+          dependencies={['steps']}
+          rules={[
+            ({ getFieldValue }) => ({
+              validator: (_, value?: string) =>
+                value || (getFieldValue('steps') ?? []).length === 0
+                  ? Promise.resolve()
+                  : Promise.reject(
+                      new Error(
+                        rules.select(t('pages.incident.playbook.agentUser'))
+                          .message,
+                      ),
+                    ),
+            }),
+          ]}
           extra={t('pages.incident.playbook.agentUserHint')}
         >
           <UserSelect
@@ -400,10 +435,14 @@ const PlaybookDrawer: React.FC<{
       <ProFormTextArea
         name="doc"
         colProps={FULL}
+        rules={[maxBytes(INCIDENT_LIMITS.playbookDocMaxBytes)]}
         fieldProps={{
           rows: 8,
-          maxLength: INCIDENT_LIMITS.docSectionMax,
-          showCount: true,
+          count: {
+            show: true,
+            max: INCIDENT_LIMITS.playbookDocMaxBytes,
+            strategy: utf8Length,
+          },
         }}
         extra={t('pages.incident.playbook.docHint')}
       />

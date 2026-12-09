@@ -40,7 +40,12 @@ import type {
   CicdReleaseTrain,
   CicdReleaseTrainSpec,
 } from '@/services/cicd/typingsTrain';
-import { useFormRules, useSubmitter, useT } from '@/utils/i18n';
+import {
+  inputPlaceholder,
+  useFormRules,
+  useSubmitter,
+  useT,
+} from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { randomUUID } from '@/utils/uuid';
 
@@ -331,6 +336,7 @@ export const TrainDrawer: React.FC<{
                     style={{ width: 110, marginBottom: 0 }}
                   >
                     <InputNumber
+                      placeholder={inputPlaceholder()}
                       min={1}
                       max={BATCH_MAX}
                       precision={0}

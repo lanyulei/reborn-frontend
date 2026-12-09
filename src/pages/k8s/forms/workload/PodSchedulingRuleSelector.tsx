@@ -10,7 +10,7 @@ import type { NamePath } from 'antd/es/form/interface';
 import { createStyles } from 'antd-style';
 import type { CSSProperties } from 'react';
 import { useEffect, useMemo, useState } from 'react';
-import { useT } from '@/utils/i18n';
+import { inputPlaceholder, useT } from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { fetchObject, GVRS, listNames, NO_NAMES } from '../shared/kube';
 import CreatableSelect from './CreatableSelect';
@@ -347,7 +347,7 @@ const PodSchedulingRuleSelector = ({
         </Tooltip>
       </div>
       <Form.Item name={name} hidden>
-        <Input />
+        <Input placeholder={inputPlaceholder()} />
       </Form.Item>
       <div className={styles.ruleSelect}>
         {renderRuleOption(selectedRule, true)}

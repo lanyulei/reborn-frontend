@@ -60,7 +60,12 @@ import type {
   MonitorSeverity,
   RuleGroup,
 } from '@/services/monitor/typings';
-import { useFormRules, useOptions, useT } from '@/utils/i18n';
+import {
+  selectPlaceholder,
+  useFormRules,
+  useOptions,
+  useT,
+} from '@/utils/i18n';
 
 interface ImportFormValues {
   content: string;
@@ -429,6 +434,7 @@ export const ImportDrawer: React.FC<{
             ]}
           >
             <Select
+              placeholder={selectPlaceholder()}
               mode="multiple"
               maxCount={MONITOR_LIMITS.ruleDatasourceMax}
               showSearch={{ optionFilterProp: 'label' }}
@@ -452,7 +458,11 @@ export const ImportDrawer: React.FC<{
           hidden={isJson}
           rules={[rules.select(t('pages.monitor.rule.import.defaultSeverity'))]}
         >
-          <Select options={severityOptions} style={{ width: 200 }} />
+          <Select
+            placeholder={selectPlaceholder()}
+            options={severityOptions}
+            style={{ width: 200 }}
+          />
         </Form.Item>
         <Form.Item
           name="severityMap"

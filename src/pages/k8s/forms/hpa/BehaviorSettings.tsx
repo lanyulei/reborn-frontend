@@ -17,7 +17,7 @@ import {
 } from 'antd';
 import { createStyles } from 'antd-style';
 import { useState } from 'react';
-import { useT } from '@/utils/i18n';
+import { selectPlaceholder, useT } from '@/utils/i18n';
 import ResourceMetadataFields from '../shared/ResourceMetadataFields';
 import { createHpaScalingPolicyItem } from './helpers';
 import type {
@@ -333,7 +333,10 @@ const ScalingRuleFields = ({
                   label={t('pages.k8s.forms.hpa.behavior.selectPolicy')}
                   name={config.selectPolicyName}
                 >
-                  <Select options={SELECT_POLICY_OPTIONS} />
+                  <Select
+                    placeholder={selectPlaceholder()}
+                    options={SELECT_POLICY_OPTIONS}
+                  />
                 </Form.Item>
               </Col>
               <Col span={8}>

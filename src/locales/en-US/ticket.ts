@@ -92,7 +92,7 @@ export default {
   'pages.ticket.category.templates': 'Templates',
   'pages.ticket.category.delete.title': 'Delete category',
   'pages.ticket.category.delete.description':
-    'Delete category "{name}"? A category that still has templates cannot be deleted.',
+    'Delete category "{name}"? A category that still has templates, disabled ones included, cannot be deleted.',
 
   // Service catalog: templates
   'pages.ticket.template.create': 'New Template',

@@ -66,9 +66,9 @@ export default {
   'pages.agent.skill.form.body.tooltip':
     'Markdown steps, up to 64KB. The assistant follows them after loading; write instructions only, never paste credentials.',
   'pages.agent.skill.form.tools.tooltip':
-    'Platform tool names (e.g. cmdb.ci.list) or MCP tool names, comma separated. Only these tools stay available while the skill is loaded; empty means no restriction.',
+    'Platform tool names (e.g. CmdbCIService_ListCIs), comma separated, up to 32. Each must exist in the tool catalog; MCP tool names are not accepted. This is only a hint about which tools to prefer: it neither restricts the tools the assistant can use nor widens its permissions. Empty = no hint.',
   'pages.agent.skill.form.tools.placeholder':
-    'cmdb.ci.list, monitor.alert.list',
+    'CmdbCIService_ListCIs, MonitorAlertService_ListAlerts',
   'pages.agent.skill.disable.title': 'Disable skill "{name}"?',
   'pages.agent.skill.disable.description':
     'The assistant will no longer see this skill; conversations already running are not affected.',
@@ -96,6 +96,11 @@ export default {
   'pages.agent.mcp.create.success':
     'Registered. Sync and approve its tools before enabling it.',
   'pages.agent.mcp.edit.title': 'Edit MCP server: {name}',
+  'pages.agent.mcp.edit.retarget.title': 'Change the URL or auth type?',
+  'pages.agent.mcp.edit.retarget.description':
+    'The registered tool snapshot may no longer match the new target. After saving, the server is disabled and every tool approval is revoked; sync the tools again, approve them one by one, then re-enable it. Until then no conversation can use its tools.',
+  'pages.agent.mcp.edit.retarget.success':
+    'Saved. The server is disabled and tool approvals are revoked; sync and approve the tools again before enabling it',
   'pages.agent.mcp.form.name.tooltip':
     'Starts with a lowercase letter; lowercase letters, digits, underscores and hyphens only; 2-32 characters. It prefixes the tool names the model sees and cannot be changed later.',
   'pages.agent.mcp.form.name.pattern':
@@ -148,7 +153,7 @@ export default {
   'pages.agent.definition.action.start': 'Start run',
   'pages.agent.definition.create.title': 'New agent',
   'pages.agent.definition.create.success':
-    'Created. Configure triggers or start a run manually.',
+    'Created in the disabled state. Review the configuration and enable it, then configure triggers or start a run manually.',
   'pages.agent.definition.edit.title': 'Edit agent: {name}',
   'pages.agent.definition.form.name.tooltip':
     'Starts with a lowercase letter; lowercase letters, digits, underscores and hyphens only; 2-64 characters. Cannot be changed later.',
@@ -156,7 +161,9 @@ export default {
     'Lowercase letter first; lowercase letters, digits, underscores, hyphens; 2-64 characters',
   'pages.agent.definition.form.description': 'Description',
   'pages.agent.definition.form.user.tooltip':
-    'The identity used at run time. Must be an enabled non-admin user; create a dedicated machine account with the minimum roles.',
+    'The identity used at run time. Must be an enabled non-admin user; create a dedicated machine account with the minimum roles. Only a super administrator can bind another user’s account; everyone else can bind only their own.',
+  'pages.agent.definition.form.user.selfOnly':
+    'You are not a super administrator, so you can only choose your own account (the agent runs with your permissions). Ask a super administrator to bind a dedicated machine account.',
   'pages.agent.definition.form.user.placeholder': 'Search username / name',
   'pages.agent.definition.form.instructions': 'Instructions',
   'pages.agent.definition.form.instructions.tooltip':
@@ -277,6 +284,8 @@ export default {
   'pages.agent.skill.form.outputSchema': 'Output schema',
   'pages.agent.skill.form.outputSchema.tooltip':
     'JSON Schema. After an autonomous run loads this skill its final answer must be JSON matching the schema; validated output is stored structurally on the run. Empty means free text.',
+  'pages.agent.skill.form.outputSchema.tooLarge':
+    'The result schema can be at most 16 KiB (counted in UTF-8 bytes)',
   'pages.agent.run.column.resultJson': 'Structured result',
   'pages.agent.run.action.distill': 'Distill into a skill',
   'pages.agent.run.action.exportEval': 'Export as eval case',
@@ -303,11 +312,15 @@ export default {
   'pages.agent.insight.col.turns': 'Turns',
   'pages.agent.insight.col.completed': 'Completed',
   'pages.agent.insight.col.awaiting': 'Awaiting',
+  'pages.agent.insight.col.awaiting.tip':
+    'Turns that ended waiting for the user to confirm a write operation proposed by the assistant.',
   'pages.agent.insight.col.cancelled': 'Cancelled',
   'pages.agent.insight.col.steps': 'Steps',
   'pages.agent.insight.col.tokens': 'Tokens (prompt / completion)',
   'pages.agent.insight.col.feedback': 'Feedback (up / down)',
   'pages.agent.insight.col.compacted': 'Compacted',
+  'pages.agent.insight.col.compacted.tip':
+    'Turns in which the conversation got too long and earlier history was compacted into a summary.',
   'pages.agent.insight.col.model': 'Model',
   'enum.agent.turnKind.chat': 'Chat',
   'enum.agent.turnKind.confirm': 'Confirm',
@@ -320,6 +333,13 @@ export default {
   'enum.agent.verify.verified': 'Verified',
   'enum.agent.verify.unverified': 'Unsupported claims',
   'enum.agent.verify.skipped': 'Not verified',
+  'enum.agent.toolStatus.pending': 'Awaiting decision',
+  'enum.agent.toolStatus.approved': 'Approved, running',
+  'enum.agent.toolStatus.rejected': 'Rejected',
+  'enum.agent.toolStatus.denied': 'No permission',
+  'enum.agent.toolStatus.succeeded': 'Succeeded',
+  'enum.agent.toolStatus.failed': 'Failed',
+  'enum.agent.toolStatus.cancelled': 'Cancelled',
   'pages.agent.definition.scope.auto': 'Auto-approved {n}',
   'pages.agent.definition.form.autoTools': 'Auto-approved writes',
   'pages.agent.definition.form.autoTools.tooltip':
@@ -395,8 +415,14 @@ export default {
   'pages.agent.insight.col.avgSteps': 'Avg steps',
   'pages.agent.insight.col.toolFailRate': 'Tool failures',
   'pages.agent.insight.col.escalated': 'Escalated',
+  'pages.agent.insight.col.escalated.tip':
+    'Turns in which at least one step was escalated to the strong-tier model. Escalated turns are counted under the strong model.',
   'pages.agent.insight.col.fallback': 'Fallback',
+  'pages.agent.insight.col.fallback.tip':
+    'Turns in which at least one step used the fallback endpoint because the selected one was unavailable (circuit open, network error, 5xx or rate limit).',
   'pages.agent.insight.col.guardBlocks': 'Guard blocks',
+  'pages.agent.insight.col.guardBlocks.tip':
+    'Tool calls blocked before execution: arguments that do not match the tool’s schema, or a repeat of an identical call.',
   'pages.agent.insight.col.verify': 'Verified / not',
   'pages.agent.insight.col.reasons': 'Why',
   'pages.agent.insight.col.who': 'Agent / user',

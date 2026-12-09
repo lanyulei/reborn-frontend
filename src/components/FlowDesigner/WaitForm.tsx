@@ -1,7 +1,7 @@
 /** 配置面板：定时 / 自动任务 / 子流程节点的配置表单 */
 import { Alert, Form, Input, Radio, Select } from 'antd';
 import type React from 'react';
-import { useT } from '@/utils/i18n';
+import { inputPlaceholder, useT } from '@/utils/i18n';
 import {
   DurationInput,
   FieldInput,
@@ -25,6 +25,7 @@ export const WaitForm: React.FC<{
   const name = (
     <Form.Item label={t('component.flow.field.name')} required>
       <Input
+        placeholder={inputPlaceholder()}
         value={node.name}
         maxLength={NAME_MAX}
         showCount

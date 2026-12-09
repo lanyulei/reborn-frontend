@@ -16,6 +16,7 @@ import { askAssistant } from '@/components/GlobalChat/ask';
 import { StatTile } from '@/components/Stats/StatTile';
 import { getOverview } from '@/services/knowledge/document';
 import type { KnowledgeDocument } from '@/services/knowledge/typings';
+import { usePermissions } from '@/services/system/permissions';
 import { formatTime } from '@/utils/format';
 import { useEnumText, useT } from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
@@ -69,6 +70,7 @@ const DocList: React.FC<{
 const KnowledgeHome: React.FC = () => {
   const t = useT();
   const access = useAccess();
+  const has = usePermissions();
   const { styles } = useKnowledgeStyles();
   // 概览取不到时各块按空数据展示（失败提示由请求层弹出）
   const { data: overview, isFetching: loading } = useQuery({
@@ -97,11 +99,14 @@ const KnowledgeHome: React.FC = () => {
                   {t('menu.knowledge.space')}
                 </Button>
               </Link>
-              <Link to="/knowledge/ingest">
-                <Button icon={<ImportOutlined />}>
-                  {t('menu.knowledge.ingest')}
-                </Button>
-              </Link>
+              {/* 导入任务的查询 / 创建都随「编写文档」授权 */}
+              {has('knowledge.write') && (
+                <Link to="/knowledge/ingest">
+                  <Button icon={<ImportOutlined />}>
+                    {t('menu.knowledge.ingest')}
+                  </Button>
+                </Link>
+              )}
               {access.canKnowledgeAdmin && (
                 <Link to="/knowledge/admin">
                   <Button icon={<SettingOutlined />}>
@@ -120,6 +125,8 @@ const KnowledgeHome: React.FC = () => {
               onSearch={goSearch}
               enterButton={t('pages.knowledge.home.search')}
               placeholder={t('pages.knowledge.home.searchPlaceholder')}
+              // 后端检索词上限 500 字符
+              maxLength={500}
               style={{ flex: 1, minWidth: 280 }}
               allowClear
             />

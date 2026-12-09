@@ -13,7 +13,7 @@ import {
 } from 'antd';
 import type React from 'react';
 import { useMemo } from 'react';
-import { useT } from '@/utils/i18n';
+import { inputPlaceholder, selectPlaceholder, useT } from '@/utils/i18n';
 import {
   DurationInput,
   type FieldGroup,
@@ -87,6 +87,7 @@ const PermissionsField: React.FC<{
               <>
                 {/* 这条权限属于哪张表单；换表单后原来选的字段不一定还在，清空重选 */}
                 <Select
+                  placeholder={selectPlaceholder()}
                   style={{ width: 170, flex: 'none' }}
                   value={row.form ?? ALL_FORMS}
                   aria-label={t('component.flow.field.permissions.template')}
@@ -134,6 +135,7 @@ const PermissionsField: React.FC<{
               />
             )}
             <Select
+              placeholder={selectPlaceholder()}
               style={{ width: 110, flex: 'none' }}
               value={row.perm}
               aria-label={t('component.flow.field.permissions')}
@@ -224,6 +226,7 @@ const TimeoutField: React.FC<{
               }
             />
             <Select
+              placeholder={selectPlaceholder()}
               value={timeout.action}
               aria-label={t('component.flow.field.timeout.action')}
               options={TIMEOUT_ACTIONS.map((action) => ({
@@ -254,6 +257,7 @@ const TimeoutField: React.FC<{
               </Checkbox>
               {!!timeout.remind && (
                 <InputNumber
+                  placeholder={inputPlaceholder()}
                   style={{ width: 140 }}
                   min={1}
                   max={timeout.value - 1}
@@ -298,6 +302,7 @@ export const StepForm: React.FC<{
     <Form layout="vertical">
       <Form.Item label={t('component.flow.field.name')} required>
         <Input
+          placeholder={inputPlaceholder()}
           value={node.name}
           maxLength={NAME_MAX}
           showCount
@@ -319,6 +324,7 @@ export const StepForm: React.FC<{
             // biome-ignore lint/suspicious/noArrayIndexKey: 规则列表按位置编辑
             <Flex gap={8} align="center" key={index}>
               <Select
+                placeholder={selectPlaceholder()}
                 style={{ width: 132 }}
                 value={rule.kind}
                 options={RULE_KINDS.map((kind) => ({

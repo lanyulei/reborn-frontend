@@ -12,7 +12,7 @@ import {
 } from 'antd';
 import type React from 'react';
 import { useMemo } from 'react';
-import { useT } from '@/utils/i18n';
+import { inputPlaceholder, selectPlaceholder, useT } from '@/utils/i18n';
 import {
   CONDITION_MAX,
   CONDITION_OPS,
@@ -112,6 +112,7 @@ const ConditionEditor: React.FC<{
                 onChange={(field) => setRow(index, { field })}
               />
               <Select
+                placeholder={selectPlaceholder()}
                 style={{ width: 116 }}
                 value={row.op}
                 options={CONDITION_OPS.map((op) => ({
@@ -122,6 +123,7 @@ const ConditionEditor: React.FC<{
               />
               {row.op !== 'contains' && (
                 <Select
+                  placeholder={selectPlaceholder()}
                   style={{ width: 84 }}
                   value={row.valueType ?? 'auto'}
                   aria-label={t('component.flow.condition.type')}
@@ -235,6 +237,7 @@ export const BranchForm: React.FC<{
     <Form layout="vertical">
       <Form.Item label={t('component.flow.field.branchName')} required>
         <Input
+          placeholder={inputPlaceholder()}
           value={branch.name}
           maxLength={NAME_MAX}
           showCount
@@ -281,6 +284,7 @@ export const BranchForm: React.FC<{
           tooltip={t('component.flow.field.end.tooltip')}
         >
           <Select
+            placeholder={selectPlaceholder()}
             value={endValue}
             options={endOptions}
             onChange={(v: string) =>

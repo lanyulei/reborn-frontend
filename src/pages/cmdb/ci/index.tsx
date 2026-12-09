@@ -62,8 +62,10 @@ import {
   deleteCI,
   exportCIs,
   listCIs,
+  purgeCIs,
   restoreCI,
 } from '@/services/cmdb/ci';
+import { getQuality } from '@/services/cmdb/insight';
 import { getModel } from '@/services/cmdb/model';
 import { linkCIs } from '@/services/cmdb/relation';
 import type {
@@ -124,6 +126,17 @@ const CIListPage: React.FC = () => {
     return QUALITY_ISSUE_KEYS.includes(v as CmdbQualityIssue)
       ? (v as CmdbQualityIssue)
       : undefined;
+  });
+  // 「长期未更新」的天数阈值由后端随数据质量结果返回；取到之前（或取不到时）提示条不写具体天数
+  const { data: outdatedDays } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['cmdb', 'ci-list', 'outdated-days'],
+    enabled: issue === 'outdated',
+    queryFn: () =>
+      getQuality().then(
+        (res) => res.outdatedDays ?? null,
+        () => null,
+      ),
   });
   // 切换类型：拉取字段定义，表格列与筛选条件随之变化
   // 模型编码进 queryKey：切换后新模型的字段到达前为空，旧模型的字段不会驱动新模型的列与表单
@@ -302,6 +315,23 @@ const CIListPage: React.FC = () => {
       },
     });
   };
+  // 彻底删除（回收站）：单条与批量走同一个接口，逐条汇报结果
+  const purge = async (ids: string[]) => {
+    reportBatch(
+      await runBatch(ids, purgeCIs, t('pages.cmdb.ci.batch.notProcessed')),
+    );
+  };
+  const onBatchPurge = () => {
+    modal.confirm({
+      title: t('pages.cmdb.ci.recycle.purge.batchTitle', {
+        n: selectedIds.length,
+      }),
+      content: t('pages.cmdb.ci.recycle.purge.description'),
+      okText: t('pages.cmdb.ci.recycle.purge'),
+      okButtonProps: { danger: true },
+      onOk: () => purge(selectedIds),
+    });
+  };
   const onBatchTransition = (status: CmdbCIStatus) => {
     modal.confirm({
       title: t('pages.cmdb.detail.transition'),
@@ -320,14 +350,14 @@ const CIListPage: React.FC = () => {
     });
   };
 
-  const canSelect =
-    !recycle &&
-    (has('cmdb.ci.link') ||
+  const canSelect = recycle
+    ? has('cmdb.ci.purge')
+    : has('cmdb.ci.link') ||
       has('cmdb.ci.delete') ||
       has('cmdb.ci.transition') ||
-      has('cmdb.ci.edit'));
+      has('cmdb.ci.edit');
   const hasAnyAction = recycle
-    ? has('cmdb.ci.delete')
+    ? has('cmdb.ci.delete') || has('cmdb.ci.purge')
     : has('cmdb.ci.edit') || has('cmdb.ci.delete');
   const columns: ProColumns<CmdbCI>[] = [
     {
@@ -451,27 +481,43 @@ const CIListPage: React.FC = () => {
       fixed: 'right',
       hideInTable: !hasAnyAction,
       render: (_, r) => {
-        if (recycle) {
-          return (
-            <ConfirmLink
-              title={t('pages.cmdb.ci.recycle.restore.confirm', {
-                name: r.name,
-              })}
-              onConfirm={async () => {
-                try {
-                  await restoreCI(r.id);
-                } catch {
-                  return; // authRequest 已提示（名称 / 唯一规则被占用等）
-                }
-                message.success(t('pages.cmdb.ci.recycle.restored'));
-                reload();
-              }}
-            >
-              {t('pages.cmdb.ci.recycle.restore')}
-            </ConfirmLink>
-          );
-        }
         const actions: React.ReactNode[] = [];
+        if (recycle) {
+          if (has('cmdb.ci.delete')) {
+            actions.push(
+              <ConfirmLink
+                key="restore"
+                title={t('pages.cmdb.ci.recycle.restore.confirm', {
+                  name: r.name,
+                })}
+                onConfirm={async () => {
+                  try {
+                    await restoreCI(r.id);
+                  } catch {
+                    return; // authRequest 已提示（名称 / 唯一规则被占用等）
+                  }
+                  message.success(t('pages.cmdb.ci.recycle.restored'));
+                  reload();
+                }}
+              >
+                {t('pages.cmdb.ci.recycle.restore')}
+              </ConfirmLink>,
+            );
+          }
+          if (has('cmdb.ci.purge')) {
+            actions.push(
+              <DeleteConfirmLink
+                key="purge"
+                title={t('pages.cmdb.ci.recycle.purge.title', { name: r.name })}
+                description={t('pages.cmdb.ci.recycle.purge.description')}
+                onConfirm={() => purge([r.id])}
+              >
+                {t('pages.cmdb.ci.recycle.purge')}
+              </DeleteConfirmLink>,
+            );
+          }
+          return actions.length ? actions : t('common.empty');
+        }
         if (has('cmdb.ci.edit')) {
           actions.push(
             <a key="edit" onClick={() => setEditRow(r)}>
@@ -550,7 +596,12 @@ const CIListPage: React.FC = () => {
               showIcon
               closable={{ onClose: () => setIssue(undefined) }}
               title={t('pages.cmdb.ci.issue.tip', {
-                issue: t(`pages.cmdb.quality.issue.${issue}`, { days: 180 }),
+                issue:
+                  issue === 'outdated' && !outdatedDays
+                    ? t('pages.cmdb.quality.issue.outdated.unknown')
+                    : t(`pages.cmdb.quality.issue.${issue}`, {
+                        days: outdatedDays,
+                      }),
               })}
               style={{ marginBottom: 16 }}
             />
@@ -625,7 +676,7 @@ const CIListPage: React.FC = () => {
                       }}
                     />
                   )}
-                  {has('cmdb.ci.delete') && (
+                  {(has('cmdb.ci.delete') || has('cmdb.ci.purge')) && (
                     <Button
                       type={recycle ? 'primary' : 'default'}
                       ghost={recycle}
@@ -669,54 +720,65 @@ const CIListPage: React.FC = () => {
                     }
                   : undefined
               }
-              tableAlertOptionRender={() => (
-                <>
-                  {has('cmdb.ci.edit') && (
-                    <Button
-                      type="link"
-                      size="small"
-                      onClick={() => setBatchEditOpen(true)}
-                    >
-                      {t('pages.cmdb.ci.batch.edit')}
-                    </Button>
-                  )}
-                  {has('cmdb.ci.delete') && (
-                    <Button
-                      type="link"
-                      size="small"
-                      danger
-                      onClick={onBatchDelete}
-                    >
-                      {t('pages.cmdb.ci.batch.delete')}
-                    </Button>
-                  )}
-                  {has('cmdb.ci.transition') && (
-                    <Dropdown
-                      menu={{
-                        items: CMDB_CI_STATUS_ORDER.map((s) => ({
-                          key: s,
-                          label: statusText(s),
-                        })),
-                        onClick: ({ key }) =>
-                          void onBatchTransition(key as CmdbCIStatus),
-                      }}
-                    >
-                      <Button type="link" size="small">
-                        {t('pages.cmdb.ci.batch.transition')}
+              tableAlertOptionRender={() =>
+                recycle ? (
+                  <Button
+                    type="link"
+                    size="small"
+                    danger
+                    onClick={onBatchPurge}
+                  >
+                    {t('pages.cmdb.ci.recycle.purge')}
+                  </Button>
+                ) : (
+                  <>
+                    {has('cmdb.ci.edit') && (
+                      <Button
+                        type="link"
+                        size="small"
+                        onClick={() => setBatchEditOpen(true)}
+                      >
+                        {t('pages.cmdb.ci.batch.edit')}
                       </Button>
-                    </Dropdown>
-                  )}
-                  {has('cmdb.ci.link') && relationOptions.length > 0 && (
-                    <Button
-                      type="link"
-                      size="small"
-                      onClick={() => setBatchOpen(true)}
-                    >
-                      {t('pages.cmdb.ci.batchLink.action')}
-                    </Button>
-                  )}
-                </>
-              )}
+                    )}
+                    {has('cmdb.ci.delete') && (
+                      <Button
+                        type="link"
+                        size="small"
+                        danger
+                        onClick={onBatchDelete}
+                      >
+                        {t('pages.cmdb.ci.batch.delete')}
+                      </Button>
+                    )}
+                    {has('cmdb.ci.transition') && (
+                      <Dropdown
+                        menu={{
+                          items: CMDB_CI_STATUS_ORDER.map((s) => ({
+                            key: s,
+                            label: statusText(s),
+                          })),
+                          onClick: ({ key }) =>
+                            void onBatchTransition(key as CmdbCIStatus),
+                        }}
+                      >
+                        <Button type="link" size="small">
+                          {t('pages.cmdb.ci.batch.transition')}
+                        </Button>
+                      </Dropdown>
+                    )}
+                    {has('cmdb.ci.link') && relationOptions.length > 0 && (
+                      <Button
+                        type="link"
+                        size="small"
+                        onClick={() => setBatchOpen(true)}
+                      >
+                        {t('pages.cmdb.ci.batchLink.action')}
+                      </Button>
+                    )}
+                  </>
+                )
+              }
               scroll={{ x: 'max-content' }}
               columns={columns}
               request={async (params) => {

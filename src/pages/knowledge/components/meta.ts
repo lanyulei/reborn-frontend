@@ -95,6 +95,15 @@ export const LINK_TARGET_ORDER: readonly KnowledgeLinkTargetType[] = [
 export const DOC_CONTENT_MAX = 524288;
 /** 标签上限 */
 export const DOC_TAGS_MAX = 10;
+/** 单个标签的字符上限（与后端一致） */
+export const DOC_TAG_MAX_CHARS = 32;
+/** 标签表单项的校验：每个标签不超过 DOC_TAG_MAX_CHARS 个字符（按字符计，与后端同口径） */
+export const tagLengthRule = (message: string) => ({
+  validator: (_: unknown, tags?: string[]) =>
+    (tags ?? []).some((tag) => Array.from(tag).length > DOC_TAG_MAX_CHARS)
+      ? Promise.reject(new Error(message))
+      : Promise.resolve(),
+});
 
 /** 文档阅读页路径 */
 export const docPath = (id: string) => `/knowledge/doc/${id}`;

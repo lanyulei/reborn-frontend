@@ -64,7 +64,7 @@ import {
 } from '@/services/cicd/template';
 import type { CicdTemplateVersion } from '@/services/cicd/typingsPolicy';
 import { usePermissions } from '@/services/system/permissions';
-import { useT } from '@/utils/i18n';
+import { inputPlaceholder, selectPlaceholder, useT } from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS, useLastDefined } from '@/utils/query';
 import { fromRows, type ParamRow, ParamsEditor, toRows } from './ParamsEditor';
 
@@ -190,6 +190,7 @@ const DiffTab: React.FC<{ version: CicdTemplateVersion }> = ({ version }) => {
       <Flex gap={12} align="center" wrap style={{ marginBottom: 12 }}>
         <span>{t('pages.cicd.tplver.diff.against')}</span>
         <Select
+          placeholder={selectPlaceholder()}
           style={{ width: 280 }}
           value={against}
           onChange={setAgainst}
@@ -494,6 +495,7 @@ const TemplateVersionDetailView: React.FC<{ id: string }> = ({ id }) => {
               <Col span={12}>
                 <Form.Item label={t('pages.cicd.common.name')} required>
                   <Input
+                    placeholder={inputPlaceholder()}
                     value={meta.name}
                     maxLength={CICD_LIMITS.nameMax}
                     onChange={(e) => {
@@ -506,6 +508,7 @@ const TemplateVersionDetailView: React.FC<{ id: string }> = ({ id }) => {
               <Col span={12}>
                 <Form.Item label={t('pages.cicd.tplver.column.languages')}>
                   <Select
+                    placeholder={selectPlaceholder()}
                     mode="multiple"
                     value={meta.languages}
                     options={TEMPLATE_LANGUAGES.map((lang) => ({
@@ -522,6 +525,7 @@ const TemplateVersionDetailView: React.FC<{ id: string }> = ({ id }) => {
               <Col span={12}>
                 <Form.Item label={t('pages.cicd.common.description')}>
                   <Input
+                    placeholder={inputPlaceholder()}
                     value={meta.description}
                     maxLength={CICD_LIMITS.descMax}
                     onChange={(e) => {
@@ -534,6 +538,7 @@ const TemplateVersionDetailView: React.FC<{ id: string }> = ({ id }) => {
               <Col span={12}>
                 <Form.Item label={t('pages.cicd.tplver.form.note')}>
                   <Input
+                    placeholder={inputPlaceholder()}
                     value={meta.note}
                     maxLength={512}
                     onChange={(e) => {

@@ -25,7 +25,7 @@ import {
 import { getK8sErrorMessage } from '@/services/k8s/request';
 import type { LogLine, LogPods, ResourceRef } from '@/services/k8s/typings';
 import { saveBlob } from '@/utils/download';
-import { useT } from '@/utils/i18n';
+import { selectPlaceholder, useT } from '@/utils/i18n';
 import { keepStream, type StreamState } from './stream';
 import { TERMINAL, useK8sStyles } from './styles';
 
@@ -390,6 +390,7 @@ export const LogViewer: React.FC<{
       <Flex gap={12} wrap align="center" className={viewer.toolbar}>
         {target.containers.length > 0 && (
           <Select
+            placeholder={selectPlaceholder()}
             style={{ width: 200 }}
             value={container}
             onChange={setContainer}
@@ -402,6 +403,7 @@ export const LogViewer: React.FC<{
           />
         )}
         <Select
+          placeholder={selectPlaceholder()}
           style={{ width: 130 }}
           value={tail}
           onChange={setTail}

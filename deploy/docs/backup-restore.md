@@ -1,0 +1,155 @@
+# 备份与恢复
+
+compose 部署用 `scripts/compose-backup.sh` / `compose-restore.sh`，二进制部署用 `scripts/binary-backup.sh` / `binary-restore.sh`。路径都相对 `deploy/`。
+相关文档：[安装](install.md)、[升级](upgrade.md)、[配置参考](configuration.md)。
+
+说明：这四个脚本还没有实际运行过。在依赖它们之前，请先按第 5 节做一次恢复演练。
+Helm 部署没有对应的备份脚本，见第 6 节。
+
+## 1. 要备份什么
+
+三样东西缺一不可：
+
+| 内容 | 位置 | 丢了的后果 |
+|---|---|---|
+| 数据库 `reborn` | PostgreSQL | 全部业务数据 |
+| 上传目录 | core 的 `uploads`（compose 是数据卷；二进制在 `/var/lib/reborn/core/uploads`）：系统 logo、头像、附件 | 已上传的文件 |
+| 密钥文件 | compose：`compose/.env`；二进制：`/etc/reborn/` 整个目录；Helm：Secret | 见下 |
+
+密钥文件里各个密钥的分量不一样：
+
+- `REBORN_NOTIFY_MASTER_KEY`（凭据加密主密钥）不可替代。通知渠道、云账号、集群令牌、作业凭据、代码平台凭据等都用它做 AES-256-GCM 加密后存库，
+  没有这把密钥，这些密文解不开，只能在界面上把凭据逐个重新录入。它的指纹还登记在库里的 `system_key_check` 表，各服务启动时核对，不一致直接启动失败。
+- `REBORN_K8S_INTERNAL_KEY`、`REBORN_AI_INTERNAL_KEY`、`REBORN_CICD_INTERNAL_KEY` 是服务之间的签名密钥，不加密落库的数据，但同样按指纹核对：换了值，服务会拒绝启动。
+  真丢了可以补救：停掉相关服务，删除 `system_key_check` 里对应的行，再用新密钥先启动 core（由它重新登记）。
+- `REBORN_SECURITY_JWT_SECRET` 丢了可以换新的，代价是全部用户重新登录。
+- `POSTGRES_PASSWORD`（compose）与各 `NATS_PASSWORD_*`：恢复到全新环境时用备份里的值初始化即可；在现有数据卷上换值不会改库里已有的口令。
+
+所以数据库备份必须和当时的密钥文件放在一起保管。只有数据库、没有主密钥的备份是不完整的。
+
+## 2. 备份
+
+compose（服务不用停，postgres 容器必须在运行）：
+
+```bash
+scripts/compose-backup.sh                 # 输出到 compose/backups/<项目名>-<YYYYmmdd-HHMMSS>/
+scripts/compose-backup.sh /data/backups   # 指定输出根目录
+```
+
+二进制（root；本机要有 `pg_dump` / `pg_dumpall` / `pg_restore`，版本不低于服务器）：
+
+```bash
+sudo scripts/binary-backup.sh                 # 输出到 /var/backups/reborn/<YYYYmmdd-HHMMSS>/
+sudo scripts/binary-backup.sh /data/backups
+```
+
+备份目录里有：
+
+| 文件 | 内容 |
+|---|---|
+| `reborn.dump` | `pg_dump` 自定义格式，数据库 `reborn` 的全部内容 |
+| `roles.sql` | 集群级角色定义，不含口令（迁移创建的 NOLOGIN 组角色不在库级备份里）。连接账号不是超级用户时可能导出失败，脚本跳过并告警 |
+| `uploads.tar.gz` | core 的本地上传目录 |
+| `env.backup` | compose：当前的 `.env` 文件；二进制：`/etc/reborn` 整个目录。权限 600 / 700；`BACKUP_INCLUDE_ENV=0` 时不复制 |
+
+脚本最后会用 `pg_restore -l` 校验导出的归档能被读出。
+
+没有备份的内容：
+
+- NATS JetStream 里在途的事件。
+- Prometheus 的数据（可选的自监控）。
+- 持续交付引擎的依赖缓存与制品（可重建）。
+- 存在 S3 兼容对象存储里的上传文件（上传驱动改成 `s3` 之后的文件不在 `uploads` 里，由对象存储自己的手段保护）。
+- 镜像、安装包与源码。恢复时需要能重新构建、拉取或拿到对应版本的安装包。
+
+`env.backup` 是明文密钥：备份目录要按密钥的等级保管（加密、限制访问、异地存放）。
+如果不想让密钥和数据落在同一个地方，用 `BACKUP_INCLUDE_ENV=0`，但必须另行把密钥文件安全地存一份，并且能和这份数据库备份对应上。
+
+## 3. 备份计划建议
+
+- 每天一次，放在业务低峰；升级前再手工做一次。
+- 脚本不清理旧备份，保留多少份、怎么清理需要自己安排。
+- 备份要离开本机：同一块盘上的备份挡不住磁盘故障。
+- 定期做恢复演练，没有恢复过的备份不算数。
+
+cron 的例子（路径换成实际的；compose 的运行用户要有 docker 权限，二进制的用 root）：
+
+```
+0 3 * * * /srv/reborn/deploy/scripts/compose-backup.sh /data/backups >> /var/log/reborn-backup.log 2>&1
+0 3 * * * /opt/reborn/current/deploy/scripts/binary-backup.sh /data/backups >> /var/log/reborn-backup.log 2>&1
+```
+
+## 4. 恢复
+
+```bash
+scripts/compose-restore.sh <备份目录>          # 交互确认，输入 yes 继续
+scripts/compose-restore.sh <备份目录> --yes    # 不询问
+sudo scripts/binary-restore.sh <备份目录> [--yes]
+```
+
+恢复会覆盖当前的数据库和上传目录，现有数据全部丢失。步骤是：停应用服务 → 重建数据库 `reborn` → 恢复角色与数据 → 恢复上传目录 →
+把库迁到当前程序的版本（备份可能来自更早的版本）→ 启动全部服务并等健康。
+
+必须使用备份时的那份密钥文件。备份目录里有 `env.backup` 时，脚本会先比对 `REBORN_NOTIFY_MASTER_KEY`、`REBORN_K8S_INTERNAL_KEY`、
+`REBORN_AI_INTERNAL_KEY` 等键，与当前的不一致就中止；没有 `env.backup` 时只给警告，密钥不对的话服务会启动失败。
+
+恢复到一台全新的主机：
+
+```bash
+# compose
+cp <备份目录>/env.backup compose/.env && chmod 600 compose/.env
+RESTORE_BUILD=1 scripts/compose-restore.sh <备份目录>     # 本机还没有镜像时先构建（或再加 REBORN_PULL=1 改为拉取）
+
+# 二进制：先装好同版本或更新的程序（--db 随便给一个能连上的），再把备份里的 /etc/reborn 放回去
+sudo ./install.sh binary --package <安装包> --db '<连接串>'
+sudo rm -rf /etc/reborn && sudo cp -a <备份目录>/env.backup /etc/reborn
+sudo scripts/binary-restore.sh <备份目录>
+```
+
+注意：
+
+- 备份来自比当前程序更新的版本时，不要恢复到旧版本的程序上；先把程序升到不低于备份时的版本。
+- 恢复不处理 NATS：在途事件不在备份里。
+- 恢复出来的是备份那一刻的状态，之后产生的数据没有了。
+- 二进制恢复用 `reborn.env` 里的账号连库：重建数据库需要它有 `CREATEDB` 权限，否则先手工 `DROP DATABASE` / `CREATE DATABASE` 再跑脚本。
+
+## 5. 恢复演练
+
+目的是确认备份真的能恢复出一套可登录、凭据可用的系统。建议在另一台隔离的主机上做，步骤就是上一节「恢复到一台全新的主机」。
+
+compose 在同一台主机上演练也可以，用另一个项目名和另一份 env 文件，数据卷按项目名隔离，不会碰正式环境的数据：
+
+```bash
+cp <备份目录>/env.backup /tmp/reborn-drill.env && chmod 600 /tmp/reborn-drill.env
+# 编辑 /tmp/reborn-drill.env：把 REBORN_HTTP_PORT 改成一个空闲端口（如 18080）
+REBORN_PROJECT=reborn-drill REBORN_ENV_FILE=/tmp/reborn-drill.env scripts/compose-restore.sh <备份目录> --yes
+```
+
+演练时要注意，恢复出来的是一套会真正干活的系统：它带着正式环境的通知渠道、监控规则、采集源、定时作业、流水线和凭据，启动后后台循环会照常运行，
+可能向真实的渠道发通知、对真实的目标执行任务。请在断开外部网络的环境里做，或者验证完立即停掉。
+
+验证清单：
+
+1. 用备份时的账号能登录。
+2. 「系统管理 → 系统状态」里各组件就绪，数据库结构版本一致。
+3. 打开一个带凭据的配置（通知渠道、云账号或集群），用它的测试功能确认凭据解得开。
+4. 随便打开一个附件或头像，确认上传文件恢复了。
+
+清理演练环境（会删除演练项目的数据卷）：
+
+```bash
+docker compose -p reborn-drill --env-file /tmp/reborn-drill.env -f compose/docker-compose.yml down -v
+rm /tmp/reborn-drill.env
+```
+
+## 6. Helm 部署
+
+没有脚本，三样东西分别处理：
+
+- 数据库：外部 PostgreSQL 用它自己的备份；Chart 自带的单节点 PostgreSQL 用 `kubectl -n reborn exec <postgres pod> -- pg_dump -U postgres -Fc reborn > reborn.dump`。
+- 上传目录：core 的 PVC（`core.uploads`），或改用 S3 后由对象存储负责。
+- 密钥：`kubectl -n reborn get secret reborn -o yaml > reborn-secret.backup.yaml`。`helm uninstall` 不删这个 Secret（`secrets.keep`），但删命名空间会。
+
+恢复：先用同一个 Secret（`kubectl apply -f reborn-secret.backup.yaml`）装好 Chart，缩到 0 副本或停掉数据面，`pg_restore` 回库，再 `helm upgrade` 让 pre-upgrade 迁移把库迁到当前版本。
+
+再强调一次：以上流程是按脚本的内容写的，脚本本身还没有实跑过。第一次演练时遇到的问题请以脚本的实际行为为准，并反馈修正本文。

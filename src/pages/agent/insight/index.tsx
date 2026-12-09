@@ -1,6 +1,7 @@
+import { QuestionCircleOutlined } from '@ant-design/icons';
 import { PageContainer } from '@ant-design/pro-components';
 import { Link, useQuery } from '@umijs/max';
-import { Card, Segmented, Space, Table, Tag, Typography } from 'antd';
+import { Card, Segmented, Space, Table, Tag, Tooltip, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import type React from 'react';
 import { getToolStats, getTurnStats } from '@/services/agent/insight';
@@ -18,6 +19,18 @@ import { useDaysParam, useUrlParams } from '@/utils/urlState';
 const WINDOWS = [1, 7, 30, 90] as const;
 
 const num = (v?: string) => Number(v ?? 0);
+
+/** 带说明的列标题：名字本身说不清统计口径的列用。 */
+const titleWithTip = (title: string, tip: string) => (
+  <Tooltip title={tip}>
+    <Space size={4}>
+      {title}
+      <Typography.Text type="secondary">
+        <QuestionCircleOutlined />
+      </Typography.Text>
+    </Space>
+  </Tooltip>
+);
 
 /**
  * 智能体洞察：轮次统计（质量与成本）、模型用量、工具调用统计（找描述不清的工具）、评测候选。只读聚合，来源数据面的审计与度量表。
@@ -117,9 +130,12 @@ const InsightPage: React.FC = () => {
       render: (v) => num(v),
     },
     {
-      title: t('pages.agent.insight.col.awaiting'),
+      title: titleWithTip(
+        t('pages.agent.insight.col.awaiting'),
+        t('pages.agent.insight.col.awaiting.tip'),
+      ),
       dataIndex: 'awaiting',
-      width: 80,
+      width: 100,
       render: (v) => num(v),
     },
     {
@@ -153,9 +169,12 @@ const InsightPage: React.FC = () => {
       render: (_, r) => `${num(r.feedbackUp)} / ${num(r.feedbackDown)}`,
     },
     {
-      title: t('pages.agent.insight.col.compacted'),
+      title: titleWithTip(
+        t('pages.agent.insight.col.compacted'),
+        t('pages.agent.insight.col.compacted.tip'),
+      ),
       dataIndex: 'compacted',
-      width: 80,
+      width: 100,
       render: (v) => num(v),
     },
     {
@@ -216,21 +235,30 @@ const InsightPage: React.FC = () => {
       render: (_, r) => pct(num(r.toolFailures), num(r.toolCalls)),
     },
     {
-      title: t('pages.agent.insight.col.escalated'),
+      title: titleWithTip(
+        t('pages.agent.insight.col.escalated'),
+        t('pages.agent.insight.col.escalated.tip'),
+      ),
       dataIndex: 'escalated',
-      width: 90,
+      width: 100,
       render: (v) => num(v),
     },
     {
-      title: t('pages.agent.insight.col.fallback'),
+      title: titleWithTip(
+        t('pages.agent.insight.col.fallback'),
+        t('pages.agent.insight.col.fallback.tip'),
+      ),
       dataIndex: 'fallback',
-      width: 90,
+      width: 110,
       render: (v) => (num(v) > 0 ? <Tag color="warning">{num(v)}</Tag> : 0),
     },
     {
-      title: t('pages.agent.insight.col.guardBlocks'),
+      title: titleWithTip(
+        t('pages.agent.insight.col.guardBlocks'),
+        t('pages.agent.insight.col.guardBlocks.tip'),
+      ),
       dataIndex: 'guardBlocks',
-      width: 100,
+      width: 120,
       render: (v) => num(v),
     },
     {

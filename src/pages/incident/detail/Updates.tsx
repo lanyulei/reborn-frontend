@@ -1,5 +1,5 @@
 /**
- * 故障详情「对外公告」：公告列表（进展 / 缓解 / 解决），处理人发布公告（可让 AI 起草）；
+ * 故障详情「对外公告」：公告列表（开启 / 进展 / 恢复），处理人发布公告（可让 AI 起草）；
  * 分享链接：新建 / 查看地址 / 重置 / 作废，链接指向匿名状态页。
  */
 import { CopyOutlined, RobotOutlined } from '@ant-design/icons';
@@ -30,10 +30,12 @@ import type React from 'react';
 import { useRef, useState } from 'react';
 import { SectionTitle } from '@/components/SectionTitle';
 import { ConfirmLink, DeleteConfirmLink } from '@/components/TableActions';
+import { useMaxBytesRule } from '@/features/incident/hooks';
 import {
   INCIDENT_LIMITS,
   UPDATE_KIND_META,
   UPDATE_KIND_ORDER,
+  utf8Length,
 } from '@/features/incident/meta';
 import { useIncidentStyles } from '@/features/incident/styles';
 import { RefName } from '@/features/incident/tags';
@@ -66,12 +68,13 @@ const PublishModal: React.FC<{
 }> = ({ incident, onClose, onDone }) => {
   const t = useT();
   const rules = useFormRules();
+  const maxBytes = useMaxBytesRule();
   const { message } = App.useApp();
   const formRef =
     useRef<ProFormInstance<{ kind: UpdateKind; content: string }>>(undefined);
   const [drafting, setDrafting] = useState(false);
-  const defaultKind: UpdateKind =
-    incident.status === 4 ? 3 : incident.status === 3 ? 2 : 1;
+  // 1=开启 2=进展 3=恢复：已恢复的缺省发「恢复」，其余发「进展」
+  const defaultKind: UpdateKind = incident.status === 4 ? 3 : 2;
   return (
     <ModalForm<{ kind: UpdateKind; content: string }>
       title={t('pages.incident.update.publish')}
@@ -102,11 +105,17 @@ const PublishModal: React.FC<{
       <ProFormTextArea
         name="content"
         label={t('pages.incident.update.content')}
-        rules={[rules.required(t('pages.incident.update.content'))]}
+        rules={[
+          rules.required(t('pages.incident.update.content')),
+          maxBytes(INCIDENT_LIMITS.updateMaxBytes),
+        ]}
         fieldProps={{
           rows: 6,
-          maxLength: INCIDENT_LIMITS.updateMax,
-          showCount: true,
+          count: {
+            show: true,
+            max: INCIDENT_LIMITS.updateMaxBytes,
+            strategy: utf8Length,
+          },
         }}
         extra={
           <Button
@@ -318,7 +327,7 @@ const ShareLinks: React.FC<{ incident: Incident; writable: boolean }> = ({
             name="expireHours"
             label={t('pages.incident.share.expireHours')}
             min={1}
-            max={24 * 90}
+            max={720}
             fieldProps={{ precision: 0 }}
             extra={t('pages.incident.share.expireHint')}
           />
@@ -427,7 +436,7 @@ export const UpdatesPanel: React.FC<{
       {has('incident.list.share') && (
         <ShareLinks
           incident={incident}
-          writable={incident.canHandle === true}
+          writable={incident.canManage === true}
         />
       )}
       {publishOpen && (

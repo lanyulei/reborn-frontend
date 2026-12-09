@@ -41,11 +41,12 @@ export default {
   'permission.cicd.integration.registry': '管理镜像仓库',
   'permission.cicd.integration.credential': '管理全局凭据',
   'permission.cicd.integration.webhook': 'webhook 投递',
+  'permission.cicd.integration.identity': '管理代码平台账号绑定',
   'permission.cicd.runner.create': '登记执行节点',
   'permission.cicd.runner.edit': '编辑执行节点',
   'permission.cicd.runner.token': '重置接入令牌',
   'permission.cicd.runner.delete': '删除执行节点',
-  'permission.cicd.overview.maintenance': '维护模式',
+  'permission.cicd.overview.maintenance': '维护模式 / 探针',
 
   // 枚举
   'enum.cicd.envClass.dev': '开发',
@@ -124,15 +125,16 @@ export default {
   'enum.cicd.deliveryResult.3': '失败',
   'enum.cicd.webhookState.pending': '待创建',
   'enum.cicd.webhookState.pending.hint':
-    'webhook 尚未创建，推送不会自动触发构建',
+    'webhook 尚未自动创建；在代码平台按代码源的投递地址手动配置后同样能触发，收到第一次投递后这里变为「已连接」',
   'enum.cicd.webhookState.ok': '已连接',
-  'enum.cicd.webhookState.ok.hint': '代码平台的 webhook 已自动创建',
+  'enum.cicd.webhookState.ok.hint':
+    '代码平台的 webhook 已连通：已自动创建，或已收到手动配置的 webhook 的投递',
   'enum.cicd.webhookState.manual': '需手动配置',
   'enum.cicd.webhookState.manual.hint':
-    '令牌权限不足，无法自动创建 webhook：请在代码平台按代码源的投递地址手动配置',
+    '令牌权限不足，无法自动创建 webhook：请在代码平台按代码源的投递地址手动配置。配置后即可触发，收到第一次投递后这里变为「已连接」',
   'enum.cicd.webhookState.failed': '创建失败',
   'enum.cicd.webhookState.failed.hint':
-    '自动创建 webhook 失败，请在代码平台手动配置',
+    '自动创建 webhook 失败：请在代码平台按代码源的投递地址手动配置。配置后即可触发，收到第一次投递后这里变为「已连接」',
 
   // 通用日志面板
   'component.log.keyword': '搜索关键字',
@@ -155,6 +157,7 @@ export default {
   'pages.cicd.common.name': '名称',
   'pages.cicd.common.description': '说明',
   'pages.cicd.common.project': '项目',
+  'pages.cicd.common.needLevel': '需要在该项目至少有「{level}」档位',
   'pages.cicd.common.variables': '变量',
   'pages.cicd.common.yes': '是',
   'pages.cicd.common.no': '否',
@@ -235,7 +238,7 @@ export default {
   'pages.cicd.app.edit.title': '编辑应用：{name}',
   'pages.cicd.app.delete.title': '删除应用「{name}」？',
   'pages.cicd.app.delete.description':
-    '将解除平台对该应用的管理：清理 webhook、取消未结束的运行；集群里的工作负载保留不动，运行与发布记录按保留期保留。',
+    '将解除平台对该应用的管理：停用并删除它的流水线、取消未结束的运行与发布；代码平台上的 webhook 不会被删除，需要时请手动清理；集群里的工作负载保留不动，运行与发布记录按保留期保留。',
   'pages.cicd.app.tab.envs': '环境',
   'pages.cicd.app.tab.versions': '版本',
   'pages.cicd.app.tab.pipelines': '流水线',
@@ -302,7 +305,7 @@ export default {
   'pages.cicd.env.unlock': '解锁环境',
   'pages.cicd.env.lock.title': '锁定环境「{env}」？',
   'pages.cicd.env.lock.description':
-    '锁定期间任何发布都会被拒绝并显示锁定人与原因（联调期间防止被覆盖）；解锁只能由锁定人或项目管理档操作。',
+    '锁定期间任何发布都会被拒绝并显示锁定人与原因（联调期间防止被覆盖）。锁定和解锁须在项目至少有「开发」档，生产类环境须「项目管理」档；解锁只能由锁定人或「项目管理」档操作。',
   'pages.cicd.env.lock.reason': '锁定原因（建议填写）',
   'pages.cicd.env.unlock.title': '解锁环境「{env}」？',
   'pages.cicd.env.unlock.description': '当前由 {user} 锁定：{reason}',
@@ -352,7 +355,7 @@ export default {
     '所选项目还没有环境：接入后请先在「交付管理 → 项目」里添加环境，再回到应用详情绑定。',
   'pages.cicd.wizard.runNow': '立即触发首次构建',
   'pages.cicd.wizard.runNow.hint':
-    '以缺省分支运行主构建流水线；构建成功后会按环境配置自动部署到开发类环境。',
+    '以缺省分支运行主构建流水线；按模板生成的流水线构建成功后，会自动部署到模板参数「自动部署到」指定的环境（缺省是名为 dev 的环境，应用需要已经绑定它）。',
   'pages.cicd.wizard.created': '应用已接入',
   'pages.cicd.wizard.webhookHint.title': 'webhook 需要手动配置',
 
@@ -388,7 +391,7 @@ export default {
   'pages.cicd.pipeline.form.owner.tooltip':
     '定时触发以负责人的身份运行；空 = 当前用户',
   'pages.cicd.pipeline.form.main.tooltip':
-    '应用的主构建流水线：推送触发、接入向导、应用详情里的「运行构建」都用它；一个应用只有一条',
+    '应用的主构建流水线：接入向导的首次构建、应用详情里的「运行构建」运行的是它；一个应用只有一条。推送 / 标签 / 合并请求会触发应用下所有已启用且规则匹配的流水线，不限于主构建',
   'pages.cicd.pipeline.loadFailed': '流水线加载失败',
   'pages.cicd.pipeline.triggers': '触发规则',
   'pages.cicd.pipeline.trigger.push': '推送 {branches}',
@@ -428,7 +431,8 @@ export default {
   'pages.cicd.pipeline.token.usage': '调用示例（以令牌负责人的身份运行）',
   'pages.cicd.pipeline.run.title': '运行「{name}」',
   'pages.cicd.pipeline.run.ref': '分支 / 标签',
-  'pages.cicd.pipeline.run.ref.tooltip': '空 = 应用缺省分支',
+  'pages.cicd.pipeline.run.ref.tooltip':
+    '缺省填好应用的缺省分支，可改成其他分支或标签',
   'pages.cicd.pipeline.run.started': '已创建运行',
   'pages.cicd.pipeline.editor.canvas': '画布',
   'pages.cicd.pipeline.editor.yaml': 'YAML',
@@ -903,7 +907,7 @@ export default {
     '只写不读；日志里出现的值会被掩码',
   'pages.cicd.credential.form.secret.keep': '留空保留原值',
   'pages.cicd.credential.form.protected.tooltip':
-    '只注入受保护分支 / 标签的运行与生产类环境的发布；合并请求拿不到',
+    '只注入由标签或应用缺省分支触发的运行，以及所有发布的运行；其他分支和合并请求触发的运行拿不到。未绑定应用的流水线由手动 / 定时 / API 触发时也会注入',
   'pages.cicd.credential.delete.title': '删除凭据「{name}」？',
   'pages.cicd.credential.delete.description': '引用它的运行此后拿不到该变量。',
 
@@ -912,6 +916,7 @@ export default {
   'pages.cicd.integration.tab.registry': '镜像仓库',
   'pages.cicd.integration.tab.credential': '全局凭据',
   'pages.cicd.integration.tab.webhook': 'webhook 投递',
+  'pages.cicd.integration.tab.identity': '账号绑定',
   'pages.cicd.scm.create': '新建代码源',
   'pages.cicd.scm.edit.title': '编辑代码源：{name}',
   'pages.cicd.scm.column.kind': '类型',
@@ -932,6 +937,38 @@ export default {
   'pages.cicd.scm.form.webhookSecret.auto': '留空自动生成',
   'pages.cicd.scm.form.caCert': '自签 CA（PEM）',
   'pages.cicd.scm.form.caCert.tooltip': '实例使用自签证书时填写',
+  'pages.cicd.scm.form.oauthClientId': 'OAuth 应用 ID',
+  'pages.cicd.scm.form.oauthClientId.tooltip':
+    '在代码平台登记一个 OAuth 应用，回调地址填下方的「授权回调地址」。配置后，用户绑定代码平台账号必须到代码平台登录授权，评论命令只认验证过的绑定；留空则只能手填登录名，绑定标为未验证。',
+  'pages.cicd.scm.form.oauthClientSecret': 'OAuth 应用密钥',
+  'pages.cicd.scm.form.oauthClientSecret.tooltip':
+    '只写不读。改了应用 ID 或实例地址时必须重填。',
+  'pages.cicd.scm.form.callbackUrl': '授权回调地址',
+  'pages.cicd.scm.form.callbackUrl.tooltip':
+    '在代码平台登记 OAuth 应用时填这个地址，由部署时配置的站点地址决定',
+  'pages.cicd.scm.form.callbackUrl.missing':
+    '站点地址未配置，授权绑定不可用，请联系部署管理员',
+  'pages.cicd.scm.form.callbackUrl.afterSave': '保存后在编辑里查看',
+  'pages.cicd.scm.oauth': '授权验证',
+  'pages.cicd.identity.hint':
+    '谁绑定了哪个代码平台账号。这里只能解除绑定，不能代为绑定；解除后由本人重新绑定。',
+  'pages.cicd.identity.column.source': '代码源',
+  'pages.cicd.identity.column.login': '代码平台登录名',
+  'pages.cicd.identity.column.user': '平台用户',
+  'pages.cicd.identity.verified': '已验证',
+  'pages.cicd.identity.unverified': '未验证',
+  'pages.cicd.identity.release': '解除绑定',
+  'pages.cicd.identity.release.title': '解除「{login}」与「{user}」的绑定？',
+  'pages.cicd.identity.release.description':
+    '解除后该用户在这个代码源的合并请求下不能再使用评论命令，需要时由本人重新绑定。',
+  'pages.cicd.identity.released': '已解除绑定',
+  'pages.cicd.error.identityTaken':
+    '这个代码平台账号已被其他平台账号绑定；确属本人时请联系管理员解除',
+  'pages.cicd.error.identityVerifyRequired':
+    '这个代码源要求到代码平台登录授权后绑定，不能手填登录名',
+  'pages.cicd.error.identityAuthFailed':
+    '授权绑定没有完成：授权已过期、已被使用，或代码平台没有返回身份',
+  'pages.cicd.error.identityNotFound': '没有这条代码平台账号绑定',
   'pages.cicd.scm.test': '测试连接',
   'pages.cicd.scm.testing': '测试中…',
   'pages.cicd.scm.test.ok': '连接成功，令牌账号：{login}',
@@ -1022,7 +1059,7 @@ export default {
   'pages.cicd.overview.runs24h': '24 小时运行',
   'pages.cicd.overview.infra24h': '24 小时平台失败',
   'pages.cicd.overview.infra24h.tooltip':
-    '基础设施类失败（拉不到镜像、节点失联、集群不可达等）',
+    '近 24 小时结束的作业里基础设施类失败的个数（拉不到镜像、节点失联、集群不可达等）；按作业计，不是运行数',
   'pages.cicd.overview.releases24h': '24 小时发布',
   'pages.cicd.overview.releaseFailed': '失败 {n}，成功率 {rate}',
   'pages.cicd.maintenance.title': '维护模式',
@@ -1171,11 +1208,11 @@ export default {
     '把当前头提交最近一次成功运行产出的版本发布到环境；仓库绑定多个应用时须写应用名',
   'pages.cicd.mrCommand.help.help': '回复命令说明',
   'pages.cicd.mrCommand.rule.bind':
-    '只认在「个人设置」里手动绑定了代码源登录名的账号；按邮箱 / 用户名自动匹配的映射只用于通知，不能执行命令。',
+    '只认在「个人设置 → 账号绑定」的「代码平台账号」里绑定了代码源登录名的账号；代码源配置了授权验证时，还必须是经代码平台登录授权验证过的绑定。按邮箱 / 用户名自动匹配的映射只用于通知，不能执行命令。',
   'pages.cicd.mrCommand.rule.deploy':
     '/deploy 只允许开发 / 测试类环境，并走正常的发布流程（权限、策略、审批、环境锁都生效）。',
   'pages.cicd.mrCommand.rule.fork':
     '派生仓库的合并请求不能 /deploy，/retest 只重跑当前头提交已放行过的运行。',
   'pages.cicd.mrCommand.rule.webhook':
-    '此前登记的 webhook 需要补勾评论事件（GitLab「Comments」、GitHub「Issue comments」、Gitea「Issue Comment」与「Pull Request Comment」、Gitee「评论」），或在应用页重新创建 webhook。',
+    '较早创建或手动配置的 webhook 可能没有勾选评论事件：需要到代码平台仓库的 webhook 设置里手动补勾（GitLab「Comments」、GitHub「Issue comments」、Gitea「Issue Comment」与「Pull Request Comment」、Gitee「评论」），平台不会自动补上。',
 };

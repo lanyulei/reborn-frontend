@@ -66,9 +66,9 @@ export default {
   'pages.agent.skill.form.body.tooltip':
     'Markdown 處置步驟，最多 64KB。助手載入後按步驟執行，請只寫指令，不要貼上憑證。',
   'pages.agent.skill.form.tools.tooltip':
-    '平台工具名（如 cmdb.ci.list）或 MCP 工具名，逗號分隔；載入技能時只保留這些工具，預設不限制。',
+    '平台工具名（如 CmdbCIService_ListCIs），逗號分隔，至多 32 個；必須是工具目錄裡存在的工具，不支援 MCP 工具名。這裡只是提示助手優先用哪些工具，不會限制它能用的工具，也不會放大權限；留空 = 不提示。',
   'pages.agent.skill.form.tools.placeholder':
-    'cmdb.ci.list, monitor.alert.list',
+    'CmdbCIService_ListCIs, MonitorAlertService_ListAlerts',
   'pages.agent.skill.disable.title': '停用技能「{name}」？',
   'pages.agent.skill.disable.description':
     '停用後助手看不到該技能，進行中的會話不受影響。',
@@ -95,6 +95,11 @@ export default {
   'pages.agent.mcp.create.title': '登記 MCP 服務',
   'pages.agent.mcp.create.success': '已登記，請先同步並批准工具，再啟用',
   'pages.agent.mcp.edit.title': '編輯 MCP 服務：{name}',
+  'pages.agent.mcp.edit.retarget.title': '修改位址或認證方式？',
+  'pages.agent.mcp.edit.retarget.description':
+    '位址或認證方式變了，已登記的工具快照可能不再對應新的服務。儲存後該服務會被停用，全部工具的批准會被撤銷；需要重新「同步工具」、逐個批准後再啟用。在此之前所有工作階段都用不了它的工具。',
+  'pages.agent.mcp.edit.retarget.success':
+    '已儲存；服務已停用、工具批准已撤銷，請重新同步並批准工具後再啟用',
   'pages.agent.mcp.form.name.tooltip':
     '小寫字母開頭，只含小寫字母、數字、底線、連字號，2-32 字元；是模型看到的工具名前綴，建立後不可改。',
   'pages.agent.mcp.form.name.pattern':
@@ -143,7 +148,8 @@ export default {
   'pages.agent.definition.action.triggers': '觸發器',
   'pages.agent.definition.action.start': '發起執行',
   'pages.agent.definition.create.title': '新建 Agent',
-  'pages.agent.definition.create.success': '已建立；設定觸發器或手動發起執行',
+  'pages.agent.definition.create.success':
+    '已建立，目前為停用狀態；確認設定後點「啟用」，再設定觸發器或手動發起執行',
   'pages.agent.definition.edit.title': '編輯 Agent：{name}',
   'pages.agent.definition.form.name.tooltip':
     '小寫字母開頭，只含小寫字母、數字、底線、連字號，2-64 字元；建立後不可改。',
@@ -151,7 +157,9 @@ export default {
     '小寫字母開頭，只含小寫字母、數字、底線、連字號，2-64 字元',
   'pages.agent.definition.form.description': '描述',
   'pages.agent.definition.form.user.tooltip':
-    '執行時的身分。必須是啟用中的非管理員使用者，建議專門建一個機器帳號並只授最小角色。',
+    '執行時的身分。必須是啟用中的非管理員使用者，建議專門建一個機器帳號並只授最小角色。只有超級管理員能綁定其他人的帳號，其餘操作者只能綁定自己的帳號。',
+  'pages.agent.definition.form.user.selfOnly':
+    '你不是超級管理員，只能選擇自己的帳號（Agent 將以你的權限執行）；要綁定專門的機器帳號，請聯絡超級管理員。',
   'pages.agent.definition.form.user.placeholder': '搜尋使用者名稱 / 姓名',
   'pages.agent.definition.form.instructions': '指令',
   'pages.agent.definition.form.instructions.tooltip':
@@ -269,6 +277,8 @@ export default {
   'pages.agent.skill.form.outputSchema': '結論 Schema',
   'pages.agent.skill.form.outputSchema.tooltip':
     'JSON Schema。自主執行載入該技能後，最終結論必須是符合它的 JSON，校驗通過的結論會結構化存進執行記錄；留空表示自由文字。',
+  'pages.agent.skill.form.outputSchema.tooLarge':
+    '結論 Schema 不能超過 16 KiB（按 UTF-8 位元組計，一個漢字佔 3 位元組）',
   'pages.agent.run.column.resultJson': '結構化結論',
   'pages.agent.run.action.distill': '沉澱為技能',
   'pages.agent.run.action.exportEval': '匯出評測用例',
@@ -295,11 +305,15 @@ export default {
   'pages.agent.insight.col.turns': '輪次',
   'pages.agent.insight.col.completed': '完成',
   'pages.agent.insight.col.awaiting': '待確認',
+  'pages.agent.insight.col.awaiting.tip':
+    '停在「等待使用者確認寫入操作」的輪次數：助手提出了寫入操作，這一輪到此結束，等使用者確認或拒絕。',
   'pages.agent.insight.col.cancelled': '取消',
   'pages.agent.insight.col.steps': '步數',
   'pages.agent.insight.col.tokens': 'token（輸入 / 輸出）',
   'pages.agent.insight.col.feedback': '回饋（讚 / 踩）',
   'pages.agent.insight.col.compacted': '壓縮',
+  'pages.agent.insight.col.compacted.tip':
+    '對話過長、把較早的歷史壓縮成摘要的輪次數。數量多說明工作階段普遍很長。',
   'pages.agent.insight.col.model': '模型',
   'enum.agent.turnKind.chat': '對話',
   'enum.agent.turnKind.confirm': '確認',
@@ -312,6 +326,13 @@ export default {
   'enum.agent.verify.verified': '已核驗',
   'enum.agent.verify.unverified': '有陳述對不上',
   'enum.agent.verify.skipped': '未能核驗',
+  'enum.agent.toolStatus.pending': '待裁決',
+  'enum.agent.toolStatus.approved': '已批准，執行中',
+  'enum.agent.toolStatus.rejected': '已拒絕',
+  'enum.agent.toolStatus.denied': '無權限',
+  'enum.agent.toolStatus.succeeded': '成功',
+  'enum.agent.toolStatus.failed': '失敗',
+  'enum.agent.toolStatus.cancelled': '已取消',
   'pages.agent.definition.scope.auto': '自動放行 {n}',
   'pages.agent.definition.form.autoTools': '自動放行的寫入操作',
   'pages.agent.definition.form.autoTools.tooltip':
@@ -386,8 +407,14 @@ export default {
   'pages.agent.insight.col.avgSteps': '平均步數',
   'pages.agent.insight.col.toolFailRate': '工具失敗率',
   'pages.agent.insight.col.escalated': '升級',
+  'pages.agent.insight.col.escalated.tip':
+    '至少有一步改用強檔模型的輪次數（執行吃力時自動升級）。升級過的輪次記在強檔模型這一列。',
   'pages.agent.insight.col.fallback': '走備用',
+  'pages.agent.insight.col.fallback.tip':
+    '至少有一步因所選模型接入點不可用（熔斷、網路錯誤、5xx 或限流）而改走備用接入點的輪次數。',
   'pages.agent.insight.col.guardBlocks': '護欄攔截',
+  'pages.agent.insight.col.guardBlocks.tip':
+    '沒有執行就被攔下的工具呼叫次數：入參不符合工具的參數定義，或重複發起了相同的呼叫。',
   'pages.agent.insight.col.verify': '核驗（過 / 未過）',
   'pages.agent.insight.col.reasons': '入選原因',
   'pages.agent.insight.col.who': 'Agent / 使用者',

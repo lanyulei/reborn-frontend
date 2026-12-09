@@ -1,14 +1,18 @@
-/** 系統狀態頁、上手清單與強制修改初始密碼的提示（系統管理 → 系統狀態） */
+/** 系統狀態頁與強制修改初始密碼的提示（系統管理 → 系統狀態） */
 export default {
   'app.passwordChangeRequired':
     '目前帳號仍在使用初始密碼，請先修改密碼，修改後才能繼續使用其他功能',
+  'enum.system.status.component.core': '平台服務（core）',
   'enum.system.status.component.database': '資料庫',
   'enum.system.status.component.event_bus': '事件匯流排',
   'enum.system.status.component.notify': '通知管道',
   'enum.system.status.component.cmdb': '資源同步資料面',
   'enum.system.status.component.monitor': '告警評估引擎',
   'enum.system.status.component.job': '作業引擎',
+  'enum.system.status.component.job_runner': '作業執行節點',
   'enum.system.status.component.k8s': '容器平台資料面',
+  'enum.system.status.component.cicd': '持續交付引擎',
+  'enum.system.status.component.cicd_runner': '持續交付執行節點',
   'enum.system.status.component.ai': 'AI 資料面',
   'enum.system.status.componentState.ok': '可用',
   'enum.system.status.componentState.down': '不可用',
@@ -23,10 +27,12 @@ export default {
   'enum.system.status.reason.unreachable': '無法連線',
   'enum.system.status.reason.disconnected': '連線已中斷',
   'enum.system.status.reason.no_live_instance': '沒有在線的實例',
+  'enum.system.status.reason.no_worker_instance':
+    '沒有實例承擔後台任務（worker 角色），定時任務與通知不會推進',
+  'enum.system.status.reason.no_runner_registered': '尚未登記執行節點',
   'enum.system.status.reason.internal_key_missing': '未設定內部通訊金鑰',
   'enum.system.status.reason.addr_or_key_missing': '未設定服務位址或金鑰',
   'enum.system.status.reason.url_missing': '未設定連線位址',
-  'enum.system.status.reason.no_probe': '暫無探測手段，無法判斷',
   'enum.system.status.reason.probe_failed': '探測失敗或逾時',
   'enum.system.status.reason.ai_not_configured': 'AI 資料面未設定',
   'enum.system.status.reason.ai_unreachable': 'AI 資料面無法連線',
@@ -43,9 +49,9 @@ export default {
   'pages.system.status.loadedAt': '更新於 {time}',
   'pages.system.status.loadFailed': '系統狀態載入失敗',
   'pages.system.status.retry': '重試',
-  'pages.system.status.schema.title': '資料庫結構版本',
-  'pages.system.status.schema.dbVersion': '資料庫版本',
-  'pages.system.status.schema.binaryVersion': '程式版本',
+  'pages.system.status.schema.title': '版本資訊',
+  'pages.system.status.schema.dbVersion': '資料庫結構',
+  'pages.system.status.schema.binaryVersion': '程式內建結構',
   'pages.system.status.schema.pending': '待執行遷移',
   'pages.system.status.schema.hint.behind':
     '資料庫結構落後於程式，部分功能可能報錯。請在後端目錄執行 make migrate 完成升級。',
@@ -60,27 +66,7 @@ export default {
   'pages.system.status.column.component': '元件',
   'pages.system.status.column.feature': '能力',
   'pages.system.status.column.state': '狀態',
+  'pages.system.status.column.version': '版本',
+  'pages.system.status.column.instances': '在線實例',
   'pages.system.status.column.reason': '說明',
-  'pages.system.status.onboarding.title': '上手清單',
-  'pages.system.status.onboarding.progress': '已完成 {done} / {total}',
-  'pages.system.status.onboarding.viewStatus': '查看系統狀態',
-  'pages.system.status.onboarding.state.done': '已完成',
-  'pages.system.status.onboarding.state.todo': '未完成',
-  'pages.system.status.onboarding.state.unknown': '未知',
-  'pages.system.status.onboarding.go': '前往',
-  'pages.system.status.onboarding.view': '查看',
-  'pages.system.status.onboarding.item.admin_password_changed':
-    '修改管理員的初始密碼',
-  'pages.system.status.onboarding.item.users_created': '建立管理員以外的使用者',
-  'pages.system.status.onboarding.item.dept_created': '建立部門',
-  'pages.system.status.onboarding.item.notify_channel_enabled':
-    '啟用一個通知頻道',
-  'pages.system.status.onboarding.item.notify_delivered':
-    '成功發出一則通知（可在頻道頁測試傳送）',
-  'pages.system.status.onboarding.item.monitor_datasource_added':
-    '新增監控資料來源',
-  'pages.system.status.onboarding.item.k8s_cluster_added': '接入容器叢集',
-  'pages.system.status.onboarding.item.cmdb_populated':
-    '新增資源同步來源或錄入資源',
-  'pages.system.status.onboarding.item.oncall_schedule_created': '建立值班表',
 };

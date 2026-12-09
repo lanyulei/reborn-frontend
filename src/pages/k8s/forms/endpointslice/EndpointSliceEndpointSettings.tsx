@@ -4,7 +4,7 @@ import { App, Button, Col, Form, Input, Row, Select } from 'antd';
 import { createStyles } from 'antd-style';
 import { useMemo } from 'react';
 import type { Translate } from '@/utils/i18n';
-import { useT } from '@/utils/i18n';
+import { selectPlaceholder, useT } from '@/utils/i18n';
 import CollapsibleField from '../shared/CollapsibleField';
 import ResourceFormSection from '../shared/ResourceFormSection';
 import StringListEditor from '../shared/StringListEditor';
@@ -365,7 +365,10 @@ const EndpointSliceEndpointSettings = ({
                                   label="Ready"
                                   name={[field.name, 'ready']}
                                 >
-                                  <Select options={conditionOptions} />
+                                  <Select
+                                    placeholder={selectPlaceholder()}
+                                    options={conditionOptions}
+                                  />
                                 </Form.Item>
                               </Col>
                               <Col md={8} xs={24}>
@@ -373,7 +376,10 @@ const EndpointSliceEndpointSettings = ({
                                   label="Serving"
                                   name={[field.name, 'serving']}
                                 >
-                                  <Select options={conditionOptions} />
+                                  <Select
+                                    placeholder={selectPlaceholder()}
+                                    options={conditionOptions}
+                                  />
                                 </Form.Item>
                               </Col>
                               <Col md={8} xs={24}>
@@ -381,7 +387,10 @@ const EndpointSliceEndpointSettings = ({
                                   label="Terminating"
                                   name={[field.name, 'terminating']}
                                 >
-                                  <Select options={conditionOptions} />
+                                  <Select
+                                    placeholder={selectPlaceholder()}
+                                    options={conditionOptions}
+                                  />
                                 </Form.Item>
                               </Col>
                             </Row>

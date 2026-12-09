@@ -922,14 +922,14 @@ export default {
   'pages.k8s.forms.role.risk.reason.wildcard': '存在通配符权限',
   'pages.k8s.forms.role.risk.reason.clusterAdmin': '绑定 cluster-admin',
   'pages.k8s.forms.role.risk.reason.broadGroup': '授权给宽泛系统组 {name}',
-  'pages.k8s.forms.endpointslice.title': '创建端点切片',
+  'pages.k8s.forms.endpointslice.title': '创建 EndpointSlice',
   'pages.k8s.forms.endpointslice.step.endpoints': '端点设置',
   'pages.k8s.forms.endpointslice.step.ports': '端口设置',
   'pages.k8s.forms.endpointslice.status.endpointCount': '{count} 个端点',
   'pages.k8s.forms.endpointslice.status.portCount': '{count} 个端口',
   'pages.k8s.forms.endpointslice.status.metadataCount': '{count} 项元数据',
   'pages.k8s.forms.endpointslice.namespace.tooltip':
-    '端点切片是命名空间级资源。',
+    'EndpointSlice 是命名空间级资源。',
   'pages.k8s.forms.endpointslice.serviceName': '关联服务',
   'pages.k8s.forms.endpointslice.serviceName.tooltip':
     '将自动输出 metadata.labels.kubernetes.io/service-name。可从所选命名空间的服务中选择，也可直接输入。',
@@ -1053,7 +1053,7 @@ export default {
   'pages.k8s.forms.endpointslice.port.min': '端口号不能小于 1',
   'pages.k8s.forms.endpointslice.port.max': '端口号不能大于 65535',
   'pages.k8s.forms.endpointslice.ports.description':
-    '端口可选；填写后会输出 ports 数组，端口名称应在当前端点切片内保持唯一。',
+    '端口可选；填写后会输出 ports 数组，端口名称应在当前 EndpointSlice 内保持唯一。',
   'pages.k8s.forms.endpointslice.port.name.maxLength': '端口名称最长 15 个字符',
   'pages.k8s.forms.endpointslice.port.name.pattern':
     '端口名称只能包含小写字母、数字和连字符（-）',
@@ -1065,7 +1065,7 @@ export default {
     '应用协议最长 250 个字符',
   'pages.k8s.forms.endpointslice.port.add': '添加端口',
   'pages.k8s.forms.endpointslice.metadata.description':
-    '为端点切片资源添加自定义标签和注解。',
+    '为 EndpointSlice 资源添加自定义标签和注解。',
   'pages.k8s.forms.service.title': '创建服务',
   'pages.k8s.forms.service.step.settings': '服务设置',
   'pages.k8s.forms.service.namespace.invalid': '命名空间名称不合法',
@@ -1441,7 +1441,7 @@ export default {
   'pages.k8s.forms.ingress.pathType': '匹配方式',
   'pages.k8s.forms.ingress.pathType.required': '请选择匹配方式',
   'pages.k8s.forms.ingress.service.required': '请选择服务',
-  'pages.k8s.forms.ingressclass.title': '创建 Ingress 类',
+  'pages.k8s.forms.ingressclass.title': '创建 IngressClass',
   'pages.k8s.forms.ingressclass.parameters': '参数引用',
   'pages.k8s.forms.ingressclass.parameters.extra':
     '参数引用用于关联控制器需要的配置资源；未启用时不会输出 spec.parameters。',
@@ -1460,12 +1460,12 @@ export default {
   'pages.k8s.forms.ingressclass.controller.maxLength': '控制器最长 250 个字符',
   'pages.k8s.forms.ingressclass.controller.extra':
     '通常为域名路径格式，例如 k8s.io/ingress-nginx。',
-  'pages.k8s.forms.ingressclass.isDefault': '默认 Ingress 类',
+  'pages.k8s.forms.ingressclass.isDefault': '默认 IngressClass',
   'pages.k8s.forms.ingressclass.isDefault.extra':
     '设置后会输出 ingressclass.kubernetes.io/is-default-class 注解。',
   'pages.k8s.forms.ingressclass.isDefault.required': '请选择是否作为默认类',
   'pages.k8s.forms.ingressclass.metadata.description':
-    '为 Ingress 类资源添加标签和注解。',
+    '为 IngressClass 资源添加标签和注解。',
   'pages.k8s.forms.ingressclass.scope': '作用域',
   'pages.k8s.forms.ingressclass.scope.cluster': '集群级',
   'pages.k8s.forms.ingressclass.scope.namespace': '命名空间级',
@@ -1480,7 +1480,7 @@ export default {
   'pages.k8s.forms.ingressclass.parameterNamespace.required':
     '请输入参数命名空间',
   'pages.k8s.forms.ingressclass.yaml.noNamespace':
-    'Ingress 类是集群级资源，YAML 不应包含 metadata.namespace',
+    'IngressClass 是集群级资源，YAML 不应包含 metadata.namespace',
   'pages.k8s.forms.ingressclass.yaml.controllerRequired':
     'YAML 必须包含 spec.controller',
   'pages.k8s.forms.ingressclass.yaml.parametersKindName':

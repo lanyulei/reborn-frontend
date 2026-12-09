@@ -7,6 +7,7 @@ import type { ActionType, ProColumns } from '@ant-design/pro-components';
 import {
   DrawerForm,
   PageContainer,
+  ProForm,
   ProFormSelect,
   ProFormSwitch,
   ProFormText,
@@ -14,7 +15,7 @@ import {
   ProTable,
 } from '@ant-design/pro-components';
 import { Link, useQuery, useSearchParams } from '@umijs/max';
-import { App, Badge, Space, Tag, Typography } from 'antd';
+import { App, Badge, Col, Space, Tag, Typography } from 'antd';
 import type React from 'react';
 import { useRef, useState } from 'react';
 import {
@@ -49,7 +50,9 @@ import {
   listCicdWebhookDeliveries,
   replayCicdWebhookDelivery,
 } from '@/services/cicd/run';
+import { listCicdIdentities, releaseCicdIdentity } from '@/services/cicd/stats';
 import type {
+  CicdIdentity,
   CicdRegistry,
   CicdRegistrySpec,
   CicdScmSource,
@@ -77,14 +80,17 @@ import { MrCommandHelp, MrCommandTab } from './MrCommandTab';
 
 const ScmDrawer: React.FC<{
   row: CicdScmSource | null;
+  /** 授权回调地址：所有代码源相同；undefined = 还没有任何代码源（保存后才知道），'' = 站点地址未配置 */
+  callbackUrl: string | undefined;
   onClose: () => void;
   onSaved: () => void;
-}> = ({ row, onClose, onSaved }) => {
+}> = ({ row, callbackUrl, onClose, onSaved }) => {
   const t = useT();
   const { message } = App.useApp();
   const rules = useFormRules();
   const submitter = useSubmitter();
   const kindOptions = useOptions(SCM_KIND_META, SCM_KIND_ORDER);
+  const { styles } = useCicdStyles();
   return (
     <DrawerForm<CicdScmSourceSpec>
       title={
@@ -102,7 +108,12 @@ const ScmDrawer: React.FC<{
       drawerProps={{ destroyOnHidden: true }}
       initialValues={
         row
-          ? { ...row.spec, token: undefined, webhookSecret: undefined }
+          ? {
+              ...row.spec,
+              token: undefined,
+              webhookSecret: undefined,
+              oauthClientSecret: undefined,
+            }
           : { kind: 1, enabled: true, baseUrl: 'https://' }
       }
       submitter={row ? submitter.save : submitter.create}
@@ -116,6 +127,9 @@ const ScmDrawer: React.FC<{
           caCert: values.caCert?.trim() || undefined,
           enabled: values.enabled ?? true,
           description: values.description?.trim() || undefined,
+          // 留空 = 不配置授权验证（服务端据此清掉已保存的应用密钥）
+          oauthClientId: values.oauthClientId?.trim() || undefined,
+          oauthClientSecret: values.oauthClientSecret || undefined,
         };
         if (row)
           await updateCicdScmSource(row.id, { spec, version: row.version });
@@ -187,6 +201,65 @@ const ScmDrawer: React.FC<{
           style: { fontFamily: 'monospace' },
         }}
       />
+      <ProFormText
+        name="oauthClientId"
+        label={t('pages.cicd.scm.form.oauthClientId')}
+        tooltip={t('pages.cicd.scm.form.oauthClientId.tooltip')}
+        colProps={HALF}
+        fieldProps={{ autoComplete: 'off', maxLength: 255 }}
+      />
+      <ProFormText.Password
+        name="oauthClientSecret"
+        label={t('pages.cicd.scm.form.oauthClientSecret')}
+        tooltip={t('pages.cicd.scm.form.oauthClientSecret.tooltip')}
+        colProps={HALF}
+        dependencies={['oauthClientId', 'baseUrl']}
+        placeholder={
+          row?.hasOauthSecret
+            ? t('pages.cicd.credential.form.secret.keep')
+            : undefined
+        }
+        rules={[
+          ({ getFieldValue }) => ({
+            // 填了应用 ID 时密钥必填，除非沿用已保存的密钥：应用 ID 与实例地址都没改（服务端同样校验）
+            validator: async (_, value: string | undefined) => {
+              const id = String(getFieldValue('oauthClientId') ?? '').trim();
+              const baseUrl = String(getFieldValue('baseUrl') ?? '').trim();
+              const keepSaved =
+                !!row?.hasOauthSecret &&
+                id === (row.spec.oauthClientId ?? '') &&
+                baseUrl === row.spec.baseUrl;
+              if (id && !value && !keepSaved)
+                throw new Error(
+                  t('common.validation.required', {
+                    label: t('pages.cicd.scm.form.oauthClientSecret'),
+                  }),
+                );
+            },
+          }),
+        ]}
+        fieldProps={{ autoComplete: 'new-password', maxLength: 1024 }}
+      />
+      <Col span={24}>
+        <ProForm.Item
+          label={t('pages.cicd.scm.form.callbackUrl')}
+          tooltip={t('pages.cicd.scm.form.callbackUrl.tooltip')}
+        >
+          {callbackUrl ? (
+            <Typography.Text className={styles.code} copyable>
+              {callbackUrl}
+            </Typography.Text>
+          ) : (
+            <Typography.Text type="secondary">
+              {t(
+                callbackUrl === undefined
+                  ? 'pages.cicd.scm.form.callbackUrl.afterSave'
+                  : 'pages.cicd.scm.form.callbackUrl.missing',
+              )}
+            </Typography.Text>
+          )}
+        </ProForm.Item>
+      </Col>
       <ProFormTextArea
         name="description"
         label={t('pages.cicd.common.description')}
@@ -249,6 +322,7 @@ const ScmTab: React.FC = () => {
           <Space size={6}>
             <span className={styles.cellTitle}>{s.spec.name}</span>
             <Tag>{kindText(s.spec.kind)}</Tag>
+            {s.spec.oauthClientId && <Tag>{t('pages.cicd.scm.oauth')}</Tag>}
             {s.spec.enabled === false && <Tag>{t('enum.enabled.false')}</Tag>}
           </Space>
           <div className={styles.cellSub}>{s.spec.baseUrl}</div>
@@ -344,6 +418,11 @@ const ScmTab: React.FC = () => {
         <ScmDrawer
           key={formRow?.id ?? 'create'}
           row={formRow}
+          callbackUrl={(() => {
+            // 回调地址对所有代码源相同；protojson 省略空串，所以有代码源而字段缺失 = 站点地址未配置
+            const known = formRow ?? query.data?.[0];
+            return known ? (known.identityCallbackUrl ?? '') : undefined;
+          })()}
           onClose={() => setFormRow(undefined)}
           onSaved={() => {
             setFormRow(undefined);
@@ -782,6 +861,121 @@ const WebhookTab: React.FC = () => {
 };
 
 // ---------------------------------------------------------------------------
+// 账号绑定（管理端：谁绑定了哪个代码平台账号；只能解除，不能代为绑定）
+// ---------------------------------------------------------------------------
+
+const IdentityTab: React.FC = () => {
+  const t = useT();
+  const { message } = App.useApp();
+  const { styles } = useCicdStyles();
+  const actionRef = useRef<ActionType>(null);
+  const scmOptions = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['cicd', 'scm-sources', 'identity-filter'],
+    queryFn: async () =>
+      ((await listCicdScmSources(undefined, { silent: true })).items ?? []).map(
+        (s) => ({ label: s.spec.name, value: s.id }),
+      ),
+  });
+
+  const columns: ProColumns<CicdIdentity>[] = [
+    {
+      title: t('pages.cicd.identity.column.source'),
+      dataIndex: 'sourceId',
+      valueType: 'select',
+      fieldProps: { options: scmOptions.data ?? [], showSearch: true },
+      render: (_, it) => it.sourceName || it.sourceId,
+    },
+    {
+      title: t('pages.cicd.identity.column.login'),
+      dataIndex: 'login',
+      render: (_, it) => <span className={styles.cellTitle}>{it.login}</span>,
+    },
+    {
+      title: t('pages.cicd.identity.column.user'),
+      dataIndex: 'userName',
+      search: false,
+      render: (_, it) => it.userName || it.userId,
+    },
+    {
+      title: t('common.column.status'),
+      dataIndex: 'verified',
+      search: false,
+      width: 110,
+      render: (_, it) =>
+        it.verified ? (
+          <Badge status="success" text={t('pages.cicd.identity.verified')} />
+        ) : (
+          <Badge
+            status={it.oauth ? 'warning' : 'default'}
+            text={t('pages.cicd.identity.unverified')}
+          />
+        ),
+    },
+    {
+      title: t('common.column.updateTime'),
+      dataIndex: 'updateTime',
+      search: false,
+      width: 170,
+      render: (_, it) => formatTime(it.updateTime),
+    },
+    {
+      title: t('common.column.action'),
+      valueType: 'option',
+      width: 100,
+      render: (_, it) => [
+        <ConfirmLink
+          key="release"
+          danger
+          title={t('pages.cicd.identity.release.title', {
+            login: it.login ?? '',
+            user: it.userName || it.userId || '',
+          })}
+          description={t('pages.cicd.identity.release.description')}
+          onConfirm={async () => {
+            await releaseCicdIdentity({
+              sourceId: it.sourceId,
+              login: it.login ?? '',
+            });
+            message.success(t('pages.cicd.identity.released'));
+            actionRef.current?.reload();
+          }}
+        >
+          {t('pages.cicd.identity.release')}
+        </ConfirmLink>,
+      ],
+    },
+  ];
+
+  return (
+    <ProTable<CicdIdentity>
+      cardBordered
+      rowKey={(it) => `${it.sourceId}:${it.login}`}
+      actionRef={actionRef}
+      headerTitle={
+        <Typography.Text type="secondary">
+          {t('pages.cicd.identity.hint')}
+        </Typography.Text>
+      }
+      search={{ labelWidth: 'auto' }}
+      columns={columns}
+      columnEmptyText={t('common.empty')}
+      scroll={{ x: 'max-content' }}
+      request={async (p) =>
+        toTableResult(
+          await listCicdIdentities({
+            page: p.current,
+            pageSize: p.pageSize,
+            sourceId: p.sourceId || undefined,
+            login: p.login?.trim() || undefined,
+          }),
+        )
+      }
+    />
+  );
+};
+
+// ---------------------------------------------------------------------------
 // 页面
 // ---------------------------------------------------------------------------
 
@@ -827,6 +1021,15 @@ const IntegrationPage: React.FC = () => {
       ),
       children: <MrCommandTab />,
     },
+    ...(has('cicd.integration.identity')
+      ? [
+          {
+            key: 'identity',
+            label: t('pages.cicd.integration.tab.identity'),
+            children: <IdentityTab />,
+          },
+        ]
+      : []),
   ];
   // 与交付管理各页同一种外壳：无标题的 PageContainer，页签放在页头（这里的页签是本页的四个分区，按 ?tab= 切换）
   const active = items.find((it) => it.key === tab) ?? items[0];

@@ -53,10 +53,12 @@ export default {
   'pages.k8s.kubeconfig.ttl.hours': '{n} 小時',
   'pages.k8s.kubeconfig.ttl.days': '{n} 天',
   'pages.k8s.kubeconfig.note': '用途備註',
+  'pages.k8s.kubeconfig.note.placeholder': '選填，例如：本機排查線上問題',
+  'pages.k8s.kubeconfig.cluster.placeholder': '請選擇要簽發憑證的叢集',
   'pages.k8s.kubeconfig.once':
     '內容只顯示這一次，請立即保存。有效期至 {time}。',
   'pages.k8s.kubeconfig.usage':
-    '用法：kubectl --kubeconfig <文件> get pods；不支持 port-forward / proxy，需審批的集羣不可變更。',
+    '用法：kubectl --kubeconfig <文件> get pods；不支持 port-forward / proxy。需審批的集羣不可變更（超級管理員除外，其變更按緊急變更記入審計）。',
   'pages.k8s.kubeconfig.saved': '我已保存',
   'pages.k8s.kubeconfig.copied': '已複製',
   'pages.k8s.kubeconfig.copyFailed': '複製失敗，請手動選擇複製',

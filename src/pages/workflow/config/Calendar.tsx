@@ -21,7 +21,7 @@ import type React from 'react';
 import { useState } from 'react';
 import { usePermissions } from '@/services/system/permissions';
 import { getCalendar, updateCalendar } from '@/services/workflow/config';
-import { useFormRules, useT } from '@/utils/i18n';
+import { selectPlaceholder, useFormRules, useT } from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 
 /** 与后端校验一致的上限 */
@@ -183,6 +183,7 @@ export const CalendarForm: React.FC = () => {
             rules={[rules.select(t('pages.workflow.calendar.timezone'))]}
           >
             <Select
+              placeholder={selectPlaceholder()}
               showSearch
               options={timezones().map((tz) => ({ value: tz, label: tz }))}
             />

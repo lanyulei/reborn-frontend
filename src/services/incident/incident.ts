@@ -310,7 +310,7 @@ export async function dismissCandidate(
   });
 }
 
-/** 选项：kinds 取 schedules / businesses / root_causes / ticket_templates / playbooks（空 = 全部） */
+/** 选项：kinds 取 schedules / businesses / root_causes / templates（工单模板）/ playbooks（空 = 全部） */
 export async function listIncidentOptions(
   kinds?: string[],
 ): Promise<IncidentOptions> {

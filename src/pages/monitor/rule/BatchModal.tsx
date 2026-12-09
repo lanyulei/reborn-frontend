@@ -52,7 +52,14 @@ import type {
   RuleBatchAction,
   RuleGroup,
 } from '@/services/monitor/typings';
-import { useEnumText, useFormRules, useOptions, useT } from '@/utils/i18n';
+import {
+  inputPlaceholder,
+  selectPlaceholder,
+  useEnumText,
+  useFormRules,
+  useOptions,
+  useT,
+} from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { CandidatesFailedAlert } from './useRuleOptions';
 
@@ -255,7 +262,10 @@ export const BatchModal: React.FC<{
             extra={t('pages.monitor.rule.batch.severity.hint')}
             rules={[rules.select(t('pages.monitor.alert.column.severity'))]}
           >
-            <Select options={severityOptions} />
+            <Select
+              placeholder={selectPlaceholder()}
+              options={severityOptions}
+            />
           </Form.Item>
         );
       case 'set_timing':
@@ -272,6 +282,7 @@ export const BatchModal: React.FC<{
               label={t('pages.monitor.rule.form.evalInterval')}
             >
               <InputNumber
+                placeholder={inputPlaceholder()}
                 style={{ width: '100%' }}
                 precision={0}
                 min={MONITOR_LIMITS.evalInterval.min}
@@ -281,6 +292,7 @@ export const BatchModal: React.FC<{
             </Form.Item>
             <Form.Item name="forS" label={t('pages.monitor.rule.form.for')}>
               <InputNumber
+                placeholder={inputPlaceholder()}
                 style={{ width: '100%' }}
                 precision={0}
                 min={MONITOR_LIMITS.holdSeconds.min}
@@ -293,6 +305,7 @@ export const BatchModal: React.FC<{
               label={t('pages.monitor.rule.form.recover')}
             >
               <InputNumber
+                placeholder={inputPlaceholder()}
                 style={{ width: '100%' }}
                 precision={0}
                 min={MONITOR_LIMITS.holdSeconds.min}
@@ -447,6 +460,7 @@ export const BatchModal: React.FC<{
                 ]}
               >
                 <InputNumber
+                  placeholder={inputPlaceholder()}
                   style={{ width: '100%' }}
                   precision={0}
                   min={0}
@@ -464,6 +478,7 @@ export const BatchModal: React.FC<{
                 extra={t('pages.monitor.rule.form.maxNotify.tooltip')}
               >
                 <InputNumber
+                  placeholder={inputPlaceholder()}
                   style={{ width: '100%' }}
                   precision={0}
                   min={MONITOR_LIMITS.maxNotify.min}

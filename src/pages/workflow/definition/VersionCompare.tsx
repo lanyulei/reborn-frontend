@@ -32,7 +32,7 @@ import {
   listDefinitionVersions,
 } from '@/services/workflow/definition';
 import type { DefinitionVersion } from '@/services/workflow/typings';
-import { useT } from '@/utils/i18n';
+import { selectPlaceholder, useT } from '@/utils/i18n';
 
 /** 「当前草稿」在版本下拉里的取值 */
 const DRAFT = 0;
@@ -296,6 +296,7 @@ export const VersionCompare: React.FC<{
                 <Flex className={styles.sideTitle} align="center" gap={8}>
                   {t('pages.workflow.compare.before')}
                   <Select
+                    placeholder={selectPlaceholder()}
                     className={styles.select}
                     options={options}
                     value={left}
@@ -310,6 +311,7 @@ export const VersionCompare: React.FC<{
                 <Flex className={styles.sideTitle} align="center" gap={8}>
                   {t('pages.workflow.compare.after')}
                   <Select
+                    placeholder={selectPlaceholder()}
                     className={styles.select}
                     options={options}
                     value={right}

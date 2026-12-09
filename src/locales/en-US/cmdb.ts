@@ -14,6 +14,7 @@ export default {
   'permission.cmdb.ci.edit': 'Edit resource',
   'permission.cmdb.ci.transition': 'Change resource status',
   'permission.cmdb.ci.delete': 'Delete resource',
+  'permission.cmdb.ci.purge': 'Permanently delete resource',
   'permission.cmdb.ci.link': 'Manage relations',
 
   'enum.cmdb.category.compute': 'Compute',
@@ -41,6 +42,7 @@ export default {
   'enum.cmdb.action.transition': 'Status change',
   'enum.cmdb.action.delete': 'Delete',
   'enum.cmdb.action.restore': 'Restore',
+  'enum.cmdb.action.purge': 'Permanent delete',
   'enum.cmdb.action.link': 'Link',
   'enum.cmdb.action.unlink': 'Unlink',
   'enum.cmdb.schemaTarget.group': 'Group',
@@ -141,7 +143,7 @@ export default {
   'pages.cmdb.ci.form.ref.placeholder': 'Type a name to search',
   'pages.cmdb.ci.delete.title': 'Delete resource',
   'pages.cmdb.ci.delete.description':
-    'Resources with relations cannot be deleted; unlink them first. Delete?',
+    'Resources that still have relations cannot be deleted; unlink them first. Deleted resources go to the recycle bin. Delete?',
   'pages.cmdb.ci.stale': 'Stale',
   'pages.cmdb.ci.conflict':
     'The resource was modified by someone else. Refresh and retry.',
@@ -183,7 +185,7 @@ export default {
   'permission.cmdb.ci.export': 'Export resources',
   'pages.cmdb.import.title': 'Import {model}',
   'pages.cmdb.import.action': 'Import',
-  'pages.cmdb.export.action': 'Export CSV',
+  'pages.cmdb.export.action': 'Export',
   'pages.cmdb.import.upload': 'Choose a CSV / JSON file',
   'pages.cmdb.import.hint':
     'CSV with a header row (name required; relation columns rel:<type>:<direction>[:<target model>] hold target names, semicolon-separated; for a name that itself contains a semicolon use a rel1: column, one name per cell) or a JSON file in export format; preview with a dry run before importing.',
@@ -280,7 +282,7 @@ export default {
   'pages.cmdb.sync.edit.title': 'Edit sync source: {name}',
   'pages.cmdb.sync.delete.title': 'Delete sync source',
   'pages.cmdb.sync.delete.description':
-    'Syncing stops; existing resources are kept and become stale after the interval. Delete?',
+    'Syncing stops; existing resources are kept and become stale after several consecutive missed sync intervals (3 by default). Delete?',
   'pages.cmdb.sync.form.regionId': 'Region',
   'pages.cmdb.sync.form.regions.tooltip':
     'Pick or type one or more regions. Regions are collected one after another; if any region fails the whole run fails and nothing is changed. When a region returns nothing while the platform still holds its resources, the run does not mark resources as gone. Remove a region here to confirm it is no longer collected',
@@ -365,7 +367,7 @@ export default {
   'pages.cmdb.search.placeholder':
     'Name / IP / serial number / tag / external ID…',
   'pages.cmdb.search.hint':
-    'Type a keyword to match name, external ID, tags and any attribute value across all models',
+    'Type a keyword to match name, external ID and tags across all models; keywords of 3 or more characters also match attribute values (sensitive fields excluded)',
   'pages.cmdb.search.result': '"{q}": {n} hits (up to 50)',
   'pages.cmdb.search.empty': 'No matching resources',
   'pages.cmdb.search.column.matched': 'Matched field',
@@ -445,7 +447,7 @@ export default {
   'pages.cmdb.ci.batch.delete': 'Batch Delete',
   'pages.cmdb.ci.batch.delete.title': 'Delete {n} instances',
   'pages.cmdb.ci.batch.delete.description':
-    'This cannot be undone; their relations will be removed as well',
+    'Resources that still have relations are not deleted; unlink them first. Deleted resources go to the recycle bin',
   'pages.cmdb.ci.batch.transition': 'Batch Transition',
   'pages.cmdb.ci.batch.done': '{ok} succeeded, {failed} failed',
   'pages.cmdb.ci.form.owner.placeholder': 'Search and select a user',
@@ -466,6 +468,11 @@ export default {
   'pages.cmdb.ci.recycle.restore': 'Restore',
   'pages.cmdb.ci.recycle.restore.confirm': 'Restore resource "{name}"?',
   'pages.cmdb.ci.recycle.restored': 'Restored',
+  'pages.cmdb.ci.recycle.purge': 'Delete permanently',
+  'pages.cmdb.ci.recycle.purge.title': 'Permanently delete resource "{name}"?',
+  'pages.cmdb.ci.recycle.purge.batchTitle': 'Permanently delete {n} resources',
+  'pages.cmdb.ci.recycle.purge.description':
+    'This cannot be undone. The earlier change records of the resource will no longer be shown.',
   // instance detail
   'pages.cmdb.detail.tab.attrs': 'Attributes',
   'pages.cmdb.detail.backToList': 'Back to list',
@@ -598,6 +605,7 @@ export default {
   'pages.cmdb.quality.issue.orphan': 'No relations',
   'pages.cmdb.quality.issue.stale': 'Stale sync',
   'pages.cmdb.quality.issue.outdated': 'Not updated in {days} days',
+  'pages.cmdb.quality.issue.outdated.unknown': 'Not updated for a long time',
   'pages.cmdb.ci.issue.tip': 'Showing only in-service resources with: {issue}',
   'pages.cmdb.sync.action.conflicts': 'Conflicts',
   'pages.cmdb.sync.conflict.title': 'Sync conflicts: {name}',

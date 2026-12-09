@@ -10,8 +10,9 @@ import {
   ProFormText,
   ProTable,
 } from '@ant-design/pro-components';
+import { useModel } from '@umijs/max';
 import type { MenuProps } from 'antd';
-import { App, Col, Dropdown, Form, Space, Tag } from 'antd';
+import { App, Col, Dropdown, Flex, Form, Space, Tag, Typography } from 'antd';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { DeptSelect, useDeptList } from '@/components/DeptSelect';
 import { UserDeptTags } from '@/components/DeptSelect/UserDeptTags';
@@ -24,6 +25,7 @@ import {
   USER_STATUS_ORDER,
 } from '@/constants';
 import { usePermissions } from '@/services/system/permissions';
+import { getErrorMessage } from '@/services/system/request';
 import { listRoles } from '@/services/system/role';
 import type {
   Gender,
@@ -54,6 +56,9 @@ import {
 } from '@/utils/i18n';
 import { fetchAllPages } from '@/utils/paging';
 import { toTableResult } from '@/utils/table';
+
+/** 手机号格式（与后端 proto 校验一致）：5-20 位数字，可带 + */
+const PHONE_PATTERN = /^[0-9+]{5,20}$/;
 
 /**
  * 表单值 → 所属部门载荷：主部门未选或已不在所选部门内时取第一个。
@@ -156,6 +161,18 @@ const UserList: React.FC = () => {
   const t = useT();
   const rules = useFormRules();
   const submitter = useSubmitter();
+  // 当前登录人：后端的操作者侧守卫（不能对自己操作、超管账号只能由超管管理、非超管只能授予自己持有的角色）
+  // 在界面上先行体现，避免点了才报错；后端的校验不变
+  const { initialState } = useModel('@@initialState');
+  const me = initialState?.currentUser;
+  const meIsAdmin = me?.isAdmin === true;
+  /** 该行的状态变更 / 重置密码 / 删除为什么不可用（可用返回 undefined） */
+  const blockedReason = (row: SystemUser): string | undefined => {
+    if (row.id === me?.id) return t('pages.system.user.action.selfBlocked');
+    if (row.isAdmin && !meIsAdmin)
+      return t('pages.system.user.action.adminOnly');
+    return undefined;
+  };
   const userStatusEnum = useValueEnum(USER_STATUS_META);
   const userStatusOptions = useOptions(USER_STATUS_META, USER_STATUS_ORDER);
   const genderOptions = useOptions(GENDER_META, GENDER_ORDER);
@@ -185,10 +202,21 @@ const UserList: React.FC = () => {
     const target = userStatusOptions.find((opt) => opt.value === status);
     modal.confirm({
       title: t('pages.system.user.statusChange.title'),
-      content: t('pages.system.user.statusChange.content', {
-        name: row.nickname || row.username,
-        status: target?.label ?? status,
-      }),
+      content: (
+        <Flex vertical gap={4}>
+          <span>
+            {t('pages.system.user.statusChange.content', {
+              name: row.nickname || row.username,
+              status: target?.label ?? status,
+            })}
+          </span>
+          {status !== 1 && (
+            <Typography.Text type="secondary">
+              {t('pages.system.user.statusChange.hint')}
+            </Typography.Text>
+          )}
+        </Flex>
+      ),
       // 停用 / 暂停 / 离职会让账号失去访问能力：确定按钮用危险色；恢复可用则不
       okButtonProps: status === 1 ? undefined : { danger: true },
       onOk: async () => {
@@ -304,10 +332,14 @@ const UserList: React.FC = () => {
       render: (_, record) => {
         // 元素权限显隐：无对应权限码的操作不渲染
         const items: MenuProps['items'] = [];
+        // 后端拒绝对自己做状态变更 / 重置密码 / 删除，超管账号只能由超管管理：这些项置灰并说明原因
+        const blocked = blockedReason(record);
         if (has('system.user.reset_password')) {
           items.push({
             key: 'resetPassword',
             label: t('pages.system.user.action.resetPassword'),
+            disabled: !!blocked,
+            title: blocked,
           });
         }
         if (has('system.user.bind_role')) {
@@ -320,6 +352,7 @@ const UserList: React.FC = () => {
           items.push({
             key: 'status',
             label: t('pages.system.user.action.changeStatus'),
+            disabled: !!blocked,
             children: userStatusOptions.map((opt) => ({
               key: `status-${opt.value}`,
               label: opt.label,
@@ -335,10 +368,13 @@ const UserList: React.FC = () => {
             key: 'delete',
             label: t('common.action.delete'),
             danger: true,
+            disabled: !!blocked,
+            title: blocked,
           });
         }
         const actions: React.ReactNode[] = [];
-        if (has('system.user.edit')) {
+        // 超管账号的资料只能由超管修改（后端同样拒绝）
+        if (has('system.user.edit') && (meIsAdmin || !record.isAdmin)) {
           actions.push(
             <a
               key="edit"
@@ -531,11 +567,23 @@ const UserList: React.FC = () => {
           colProps={{ span: 12 }}
           name="phone"
           label={t('pages.system.user.column.phone')}
+          rules={[
+            {
+              pattern: PHONE_PATTERN,
+              message: t('pages.system.user.form.phone.rule'),
+            },
+          ]}
         />
         <ProFormSwitch
           colProps={{ span: 12 }}
           name="isAdmin"
           label={t('pages.system.user.tag.superAdmin')}
+          disabled={!meIsAdmin}
+          extra={
+            meIsAdmin
+              ? undefined
+              : t('pages.system.user.form.isAdmin.adminOnly')
+          }
         />
         <DeptFields span={12} />
       </ModalForm>
@@ -607,6 +655,12 @@ const UserList: React.FC = () => {
           <ProFormText
             name="phone"
             label={t('pages.system.user.column.phone')}
+            rules={[
+              {
+                pattern: PHONE_PATTERN,
+                message: t('pages.system.user.form.phone.rule'),
+              },
+            ]}
           />
           <ProFormRadio.Group
             name="gender"
@@ -616,6 +670,14 @@ const UserList: React.FC = () => {
           <ProFormSwitch
             name="isAdmin"
             label={t('pages.system.user.tag.superAdmin')}
+            disabled={!meIsAdmin || editRow.id === me?.id}
+            extra={
+              !meIsAdmin
+                ? t('pages.system.user.form.isAdmin.adminOnly')
+                : editRow.id === me?.id
+                  ? t('pages.system.user.form.isAdmin.self')
+                  : t('pages.system.user.form.isAdmin.revokeHint')
+            }
           />
           <DeptFields knownDepts={editDepts} />
         </ModalForm>
@@ -641,10 +703,23 @@ const UserList: React.FC = () => {
             },
           }}
           onFinish={async (values) => {
-            await resetUserPassword(
-              resetRow.id,
-              encodeSensitive(values.password),
-            );
+            try {
+              await resetUserPassword(
+                resetRow.id,
+                encodeSensitive(values.password),
+              );
+            } catch (error) {
+              // 非超管只能重置「角色不超出自己」的账号：后端按权限不足拒绝，这里说明原因；其余错误照常提示
+              const reason = (
+                error as { response?: { data?: { reason?: string } } }
+              ).response?.data?.reason;
+              message.error(
+                reason === 'PERMISSION_DENIED'
+                  ? t('pages.system.user.reset.denied')
+                  : getErrorMessage(error),
+              );
+              return false;
+            }
             message.success(t('pages.system.user.reset.success'));
             return true;
           }}
@@ -653,6 +728,7 @@ const UserList: React.FC = () => {
             name="password"
             label={t('pages.system.user.form.newPassword')}
             placeholder={t('pages.system.user.form.password.placeholder')}
+            extra={t('pages.system.user.reset.hint')}
             rules={[
               rules.required(t('pages.system.user.form.newPassword')),
               rules.passwordLength(),
@@ -696,15 +772,34 @@ const UserList: React.FC = () => {
             name="roleIds"
             label={t('pages.system.user.roles.label')}
             tooltip={t('pages.system.user.roles.builtinHint')}
+            extra={
+              meIsAdmin ? undefined : t('pages.system.user.roles.ceilingHint')
+            }
             fieldProps={{
               mode: 'multiple',
               placeholder: t('pages.system.user.roles.placeholder'),
             }}
             request={async () => {
               // 翻页取全：角色超过一页时不再被截断
-              const roles = await fetchAllPages((page, pageSize) =>
-                listRoles({ page, pageSize }),
-              );
+              // 非超管只能授予自己持有的角色（对方已绑定的可原样保留）：其余选项置灰，与后端的守卫同一口径
+              const [roles, grantable] = await Promise.all([
+                fetchAllPages((page, pageSize) =>
+                  listRoles({ page, pageSize }),
+                ),
+                meIsAdmin || !me
+                  ? undefined
+                  : Promise.all([
+                      listUserRoles(me.id),
+                      listUserRoles(roleRow.id),
+                    ]).then(
+                      ([mine, bound]) =>
+                        new Set(
+                          [...mine.items, ...bound.items].map(
+                            (role) => role.id,
+                          ),
+                        ),
+                    ),
+              ]);
               setBuiltinRoleIds(
                 roles.filter((role) => role.builtin).map((role) => role.id),
               );
@@ -720,7 +815,9 @@ const UserList: React.FC = () => {
                     }),
                 value: role.id,
                 // 禁用选项：下拉不可取消勾选，已选标签不渲染关闭图标
-                disabled: role.builtin === true,
+                disabled:
+                  role.builtin === true ||
+                  (grantable !== undefined && !grantable.has(role.id)),
               }));
             }}
           />

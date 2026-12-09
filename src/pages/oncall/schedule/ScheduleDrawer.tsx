@@ -58,7 +58,13 @@ import type {
   OncallScheduleConfig,
 } from '@/services/oncall/typings';
 import { usePermissions } from '@/services/system/permissions';
-import { useFormRules, useOptions, useT } from '@/utils/i18n';
+import {
+  inputPlaceholder,
+  selectPlaceholder,
+  useFormRules,
+  useOptions,
+  useT,
+} from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { type RotationCandidate, RotationList } from './RotationList';
 
@@ -443,6 +449,7 @@ export const ScheduleDrawer: React.FC<ScheduleDrawerProps> = ({
                   ]}
                 >
                   <Select
+                    placeholder={selectPlaceholder()}
                     showSearch={{ optionFilterProp: 'label' }}
                     options={zones}
                   />
@@ -465,6 +472,7 @@ export const ScheduleDrawer: React.FC<ScheduleDrawerProps> = ({
                       ]}
                     >
                       <InputNumber
+                        placeholder={inputPlaceholder()}
                         min={1}
                         max={ONCALL_ROTATION_INTERVAL_MAX[rotationUnit]}
                         precision={0}
@@ -473,7 +481,11 @@ export const ScheduleDrawer: React.FC<ScheduleDrawerProps> = ({
                       />
                     </Form.Item>
                     <Form.Item name="rotationUnit" noStyle>
-                      <Select options={unitOptions} style={{ width: '40%' }} />
+                      <Select
+                        placeholder={selectPlaceholder()}
+                        options={unitOptions}
+                        style={{ width: '40%' }}
+                      />
                     </Form.Item>
                   </Space.Compact>
                 </Form.Item>
@@ -562,6 +574,7 @@ export const ScheduleDrawer: React.FC<ScheduleDrawerProps> = ({
                   ]}
                 >
                   <InputNumber
+                    placeholder={inputPlaceholder()}
                     min={ONCALL_HORIZON_RANGE.min}
                     max={ONCALL_HORIZON_RANGE.max}
                     precision={0}
@@ -610,6 +623,7 @@ export const ScheduleDrawer: React.FC<ScheduleDrawerProps> = ({
                   label={t('pages.oncall.schedule.form.description')}
                 >
                   <Input.TextArea
+                    placeholder={inputPlaceholder()}
                     rows={2}
                     maxLength={ONCALL_DESC_MAX}
                     showCount

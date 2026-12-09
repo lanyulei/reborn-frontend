@@ -929,14 +929,14 @@ export default {
   'pages.k8s.forms.role.risk.reason.wildcard': '存在萬用字元權限',
   'pages.k8s.forms.role.risk.reason.clusterAdmin': '繫結 cluster-admin',
   'pages.k8s.forms.role.risk.reason.broadGroup': '授權給廣泛的系統群組 {name}',
-  'pages.k8s.forms.endpointslice.title': '建立端點切片',
+  'pages.k8s.forms.endpointslice.title': '建立 EndpointSlice',
   'pages.k8s.forms.endpointslice.step.endpoints': '端點設定',
   'pages.k8s.forms.endpointslice.step.ports': '連接埠設定',
   'pages.k8s.forms.endpointslice.status.endpointCount': '{count} 個端點',
   'pages.k8s.forms.endpointslice.status.portCount': '{count} 個連接埠',
   'pages.k8s.forms.endpointslice.status.metadataCount': '{count} 項中繼資料',
   'pages.k8s.forms.endpointslice.namespace.tooltip':
-    '端點切片是命名空間層級的資源。',
+    'EndpointSlice 是命名空間層級的資源。',
   'pages.k8s.forms.endpointslice.serviceName': '關聯服務',
   'pages.k8s.forms.endpointslice.serviceName.tooltip':
     '將自動輸出 metadata.labels.kubernetes.io/service-name。可從所選命名空間的服務中選擇，也可直接輸入。',
@@ -1061,7 +1061,7 @@ export default {
   'pages.k8s.forms.endpointslice.port.min': '埠號不能小於 1',
   'pages.k8s.forms.endpointslice.port.max': '埠號不能大於 65535',
   'pages.k8s.forms.endpointslice.ports.description':
-    '連接埠為選填；填寫後會輸出 ports 陣列，連接埠名稱應在目前端點切片內保持唯一。',
+    '連接埠為選填；填寫後會輸出 ports 陣列，連接埠名稱應在目前 EndpointSlice 內保持唯一。',
   'pages.k8s.forms.endpointslice.port.name.maxLength':
     '連接埠名稱最長 15 個字元',
   'pages.k8s.forms.endpointslice.port.name.pattern':
@@ -1074,7 +1074,7 @@ export default {
     '應用程式通訊協定最長 250 個字元',
   'pages.k8s.forms.endpointslice.port.add': '新增連接埠',
   'pages.k8s.forms.endpointslice.metadata.description':
-    '為端點切片資源新增自訂標籤和註解。',
+    '為 EndpointSlice 資源新增自訂標籤和註解。',
   'pages.k8s.forms.service.title': '建立服務',
   'pages.k8s.forms.service.step.settings': '服務設定',
   'pages.k8s.forms.service.namespace.invalid': '命名空間名稱不合法',
@@ -1456,7 +1456,7 @@ export default {
   'pages.k8s.forms.ingress.pathType': '比對方式',
   'pages.k8s.forms.ingress.pathType.required': '請選擇比對方式',
   'pages.k8s.forms.ingress.service.required': '請選擇服務',
-  'pages.k8s.forms.ingressclass.title': '建立 Ingress 類別',
+  'pages.k8s.forms.ingressclass.title': '建立 IngressClass',
   'pages.k8s.forms.ingressclass.parameters': '參數參照',
   'pages.k8s.forms.ingressclass.parameters.extra':
     '參數參照用於關聯控制器需要的設定資源；未啟用時不會輸出 spec.parameters。',
@@ -1475,12 +1475,12 @@ export default {
   'pages.k8s.forms.ingressclass.controller.maxLength': '控制器最長 250 個字元',
   'pages.k8s.forms.ingressclass.controller.extra':
     '通常為網域名稱路徑格式，例如 k8s.io/ingress-nginx。',
-  'pages.k8s.forms.ingressclass.isDefault': '預設 Ingress 類別',
+  'pages.k8s.forms.ingressclass.isDefault': '預設 IngressClass',
   'pages.k8s.forms.ingressclass.isDefault.extra':
     '設定後會輸出 ingressclass.kubernetes.io/is-default-class 註解。',
   'pages.k8s.forms.ingressclass.isDefault.required': '請選擇是否作為預設類別',
   'pages.k8s.forms.ingressclass.metadata.description':
-    '為 Ingress 類別資源新增標籤和註解。',
+    '為 IngressClass 資源新增標籤和註解。',
   'pages.k8s.forms.ingressclass.scope': '作用範圍',
   'pages.k8s.forms.ingressclass.scope.cluster': '叢集層級',
   'pages.k8s.forms.ingressclass.scope.namespace': '命名空間層級',
@@ -1495,7 +1495,7 @@ export default {
   'pages.k8s.forms.ingressclass.parameterNamespace.required':
     '請輸入參數命名空間',
   'pages.k8s.forms.ingressclass.yaml.noNamespace':
-    'Ingress 類別是叢集層級資源，YAML 不應包含 metadata.namespace',
+    'IngressClass 是叢集層級資源，YAML 不應包含 metadata.namespace',
   'pages.k8s.forms.ingressclass.yaml.controllerRequired':
     'YAML 必須包含 spec.controller',
   'pages.k8s.forms.ingressclass.yaml.parametersKindName':

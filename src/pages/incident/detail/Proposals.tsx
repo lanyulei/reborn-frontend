@@ -11,7 +11,7 @@ import {
   ProFormSwitch,
   ProFormTextArea,
 } from '@ant-design/pro-components';
-import { Link, useQuery } from '@umijs/max';
+import { Link, useModel, useQuery } from '@umijs/max';
 import {
   Alert,
   App,
@@ -114,10 +114,13 @@ const ProposeModal: React.FC<{
         label={t('pages.incident.proposal.playbook')}
         rules={[rules.select(t('pages.incident.proposal.playbook'))]}
         showSearch
-        options={(options.playbooks ?? []).map((p) => ({
-          value: p.id,
-          label: p.description ? `${p.name} · ${p.description}` : p.name,
-        }))}
+        // 只有操作文档、没有步骤的预案提不出建议，不列出
+        options={(options.playbooks ?? [])
+          .filter((p) => (p.stepCount ?? 0) > 0)
+          .map((p) => ({
+            value: p.id,
+            label: p.description ? `${p.name} · ${p.description}` : p.name,
+          }))}
       />
       <ProFormDependency name={['playbookId']}>
         {({ playbookId }) => (
@@ -216,7 +219,7 @@ const DecideModal: React.FC<{
             ? undefined
             : [rules.required(t('pages.incident.proposal.decisionNote'))]
         }
-        fieldProps={{ rows: 3, maxLength: INCIDENT_LIMITS.noteMax }}
+        fieldProps={{ rows: 3, maxLength: INCIDENT_LIMITS.decisionNoteMax }}
       />
     </ModalForm>
   );
@@ -259,6 +262,11 @@ export const ProposalsPanel: React.FC<{
   const canProposal = has('incident.list.proposal');
   const canHandle = canProposal && incident.canHandle === true && active;
   const canManage = canProposal && incident.canManage === true;
+  // 撤回：后端只允许提出者本人或指挥 / 管理员
+  const { initialState } = useModel('@@initialState');
+  const myId = initialState?.currentUser?.id;
+  const canCancel = (p: Proposal) =>
+    canManage || (canProposal && !!myId && p.proposer?.id === myId);
   // onChanged 会递增父级 refreshKey 触发本面板重载
   const done = () => onChanged();
 
@@ -510,7 +518,7 @@ export const ProposalsPanel: React.FC<{
                           </a>
                         </>
                       )}
-                      {canHandle && (
+                      {canCancel(row) && (
                         <ConfirmLink
                           title={t('pages.incident.proposal.cancel.title')}
                           onConfirm={async () => {
@@ -524,7 +532,7 @@ export const ProposalsPanel: React.FC<{
                     </Space>
                   ) : (
                     <Typography.Text type="secondary">
-                      {row.expireTime && row.status === 8
+                      {row.expireTime && row.status === 7
                         ? formatTime(row.expireTime)
                         : ''}
                     </Typography.Text>

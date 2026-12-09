@@ -82,6 +82,20 @@ export const VERIFY_STATUS_META: EnumMeta<VerifyStatus> = {
   skipped: { textId: 'enum.agent.verify.skipped', status: 'Default' },
 };
 
+/**
+ * 工具调用状态 → 文案键（取值与后端 assistant_tool_call.status 一致，见 services/assistant/typings 的
+ * AssistantToolStatus）。运行会话接口把状态按字符串给出，这里按字符串查；查不到的原样显示。
+ */
+export const TOOL_STATUS_TEXT: Record<string, string> = {
+  pending: 'enum.agent.toolStatus.pending',
+  approved: 'enum.agent.toolStatus.approved',
+  rejected: 'enum.agent.toolStatus.rejected',
+  denied: 'enum.agent.toolStatus.denied',
+  succeeded: 'enum.agent.toolStatus.succeeded',
+  failed: 'enum.agent.toolStatus.failed',
+  cancelled: 'enum.agent.toolStatus.cancelled',
+};
+
 /** 运行通知的状态选项。 */
 export const NOTIFY_EVENTS: NotifyEvent[] = ['waiting', 'failed', 'succeeded'];
 

@@ -108,8 +108,8 @@ export default {
   'pages.oncall.notifyStatus.kind.1':
     'Shift reminders, substitutions and schedule issues: ',
   'pages.oncall.notifyStatus.kind.2': 'Daily digest: ',
-  'pages.oncall.notifyStatus.noChannel': 'rule "{name}" has no usable channel',
-  'pages.oncall.notifyStatus.noRoute': 'no notification rule matches',
+  'pages.oncall.notifyStatus.noChannel': 'route "{name}" has no usable channel',
+  'pages.oncall.notifyStatus.noRoute': 'no notification route matches',
   'pages.oncall.notifyStatus.configure': 'Configure',
   'pages.oncall.notify.title': 'Send notification',
   'pages.oncall.notify.titleOf': 'Send notification - {name}',
@@ -123,9 +123,9 @@ export default {
   'pages.oncall.notify.recipients.none':
     'Nobody can be notified for this shift',
   'pages.oncall.notify.recipients.digest':
-    "Decided by the notification rules (usually a group bot); the content is today's primary and backup",
+    "Decided by the notification routes (usually a group bot); the content is today's primary and backup",
   'pages.oncall.notify.hint':
-    'This sends a real notification through the same rules and channels as the automatic ones. Each type can be sent manually once per minute and does not affect later automatic notifications.',
+    'This sends a real notification through the same notification routes and channels as the automatic ones. Each type can be sent manually once per minute and does not affect later automatic notifications.',
   'pages.oncall.notify.disabled':
     'The schedule is disabled, notifications cannot be sent',
   'pages.oncall.notify.send': 'Send',
@@ -133,7 +133,7 @@ export default {
   'pages.oncall.notify.confirm.remind':
     'A shift reminder will be sent to {names}.',
   'pages.oncall.notify.confirm.digest':
-    "Today's on-call digest will be sent by the notification rules (usually to a group).",
+    "Today's on-call digest will be sent by the notification routes (usually to a group).",
   'pages.oncall.notify.sent': 'Notification submitted. Delivery results:',
   'pages.oncall.notify.result.waiting': 'Waiting for the notification service…',
   'pages.oncall.notify.result.stuck':
@@ -141,9 +141,9 @@ export default {
   'pages.oncall.notify.result.silenced':
     'Suppressed by a silence rule, not sent',
   'pages.oncall.notify.result.noRoute':
-    'No notification rule matched, or the rule has no usable channel. Configure it in Notifications → Rules',
+    'No notification route matched, or the route has no usable channel. Configure it in Notifications → Rules → Routes',
   'pages.oncall.notify.result.noDelivery':
-    'A rule matched but nothing was queued. The recipient may have no usable address (for example no email)',
+    'A route matched but nothing was queued. The recipient may have no usable address (for example no email)',
   'pages.oncall.notify.delivery.1': 'Pending',
   'pages.oncall.notify.delivery.2': 'Sending',
   'pages.oncall.notify.delivery.3': 'Sent',
@@ -266,8 +266,7 @@ export default {
   'pages.oncall.schedule.form.members.add': 'Add a member to the end',
   'pages.oncall.schedule.form.members.full': 'At most {max} people',
   'pages.oncall.schedule.form.members.none': 'No more group members to add',
-  'pages.oncall.schedule.form.members.empty':
-    'The list is empty — no one will be on call',
+  'pages.oncall.schedule.form.members.empty': 'No members added yet',
   'pages.oncall.schedule.form.members.required': 'Add at least one member',
   'pages.oncall.schedule.form.members.up': 'Move up',
   'pages.oncall.schedule.form.members.down': 'Move down',

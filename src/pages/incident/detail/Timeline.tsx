@@ -1,6 +1,7 @@
 /**
  * 故障时间线：开启、等级 / 状态变更、指挥与成员、评论、关联告警、变更、公告、处置建议、工单、AI 摘要、
- * 升级 / 停滞提醒、复盘等，按时间升序；可按类型过滤、只看置顶；处理人可置顶 / 取消置顶。
+ * 升级 / 停滞提醒、复盘等，按时间升序；可按类型过滤、只看置顶；处理人可置顶 / 取消置顶；
+ * 有「处置故障」权限的人都能评论（不要求是成员，已合并的故障除外）。
  * 后端新增的类型在旧前端上也要能看：不认识的类型按原样显示类型名与说明。
  */
 import { PushpinFilled, PushpinOutlined } from '@ant-design/icons';
@@ -31,6 +32,7 @@ import {
   SEVERITY_META,
   STATUS_META,
   TIMELINE_COLOR,
+  utf8Length,
 } from '@/features/incident/meta';
 import { useIncidentStyles } from '@/features/incident/styles';
 import zhCN from '@/locales/zh-CN';
@@ -261,9 +263,13 @@ export const TimelinePanel: React.FC<{
     [t],
   );
 
-  // 评论 / 置顶归元素权限「处置」（incident.list.handle），与页头操作同一口径
+  // 评论 / 置顶归元素权限「处置」（incident.list.handle）。置顶还要求是指挥官 / 处理人 / 管理员；
+  // 评论不要求是成员（后端只拒绝已合并的故障），有这项权限就能发
   const canHandle = incident.canHandle === true && has('incident.list.handle');
-  const active = incident.status <= 4;
+  const canComment = has('incident.list.handle') && incident.status !== 6;
+  // 后端按去掉首尾空白后的 UTF-8 字节数限制
+  const commentTooLong =
+    utf8Length(comment.trim()) > INCIDENT_LIMITS.commentMaxBytes;
 
   return (
     <div>
@@ -293,19 +299,29 @@ export const TimelinePanel: React.FC<{
           ]}
         />
       </Flex>
-      {canHandle && active && (
+      {canComment && (
         <Flex gap={8} style={{ marginBottom: 16 }} align="flex-start">
-          <Input.TextArea
-            value={comment}
-            onChange={(e) => setComment(e.target.value)}
-            autoSize={{ minRows: 2, maxRows: 6 }}
-            maxLength={INCIDENT_LIMITS.commentMax}
-            placeholder={t('pages.incident.timeline.commentPlaceholder')}
-          />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <Input.TextArea
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
+              autoSize={{ minRows: 2, maxRows: 6 }}
+              status={commentTooLong ? 'error' : undefined}
+              placeholder={t('pages.incident.timeline.commentPlaceholder')}
+            />
+            {commentTooLong && (
+              <Typography.Text type="danger">
+                {t('pages.incident.validation.maxBytes', {
+                  max: INCIDENT_LIMITS.commentMaxBytes,
+                  size: utf8Length(comment.trim()),
+                })}
+              </Typography.Text>
+            )}
+          </div>
           <Button
             type="primary"
             loading={posting}
-            disabled={!comment.trim()}
+            disabled={!comment.trim() || commentTooLong}
             onClick={async () => {
               setPosting(true);
               try {

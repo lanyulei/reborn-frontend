@@ -145,7 +145,7 @@ export default {
     'Any: one approval is enough; All: everyone must approve; In order: approvers act one after another',
   'component.flow.field.onEmpty': 'When No One Is Found',
   'component.flow.field.onEmpty.tooltip':
-    'What to do when the rules resolve to no active user. Hold the Flow: the flow waits at this step and does not pass by itself; Skip: the step is bypassed, so this approval counts as passed',
+    'What to do when the rules resolve to no active user. Hold the Flow: the flow does not enter this step and does not pass by itself; starting the flow or the previous action fails with a no-assignee error, and when a timer or timeout was moving the flow here, an item marked Needs Attention appears under Waiting in the flow details; Skip: the step is bypassed, so this approval counts as passed',
   'component.flow.field.rejectTo': 'On Rejection',
   'component.flow.field.rejectTo.placeholder': 'End the flow (rejected)',
   'component.flow.field.rejectTo.tooltip':
@@ -204,8 +204,12 @@ export default {
     'For approval steps: the initiator cannot handle it',
   'component.flow.rule.deptLeader.prefix': 'Level',
   'component.flow.rule.deptLeader.suffix': 'up',
-  'component.flow.rule.deptLeader.direct': 'Direct leader',
-  'component.flow.rule.deptLeader.text': 'Level-{level} leader',
+  'component.flow.rule.deptLeader.direct':
+    "Leader of the initiator's department",
+  'component.flow.rule.deptLeader.text':
+    'Leader of the department {level} levels up',
+  'component.flow.rule.deptLeader.hint':
+    "Level 1 is the initiator's own department; when that level has no leader (or the leader is the initiator), the search continues upward",
   'component.flow.rule.deptLeaderOf.placeholder': 'Select a department',
   'component.flow.rule.deptLeaderOf.text': 'Leader of {name}',
   'component.flow.rule.field.placeholder': 'Form field',

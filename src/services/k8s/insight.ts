@@ -1,53 +1,10 @@
 /**
- * K8sInsightService 可观测（只读）：总览、Warning 事件、指标面板、关联关系、诊断摘要、与 CMDB 主机的关联。
+ * K8sInsightService 可观测（只读）：Warning 事件、指标面板、关联关系、诊断摘要、与 CMDB 主机的关联。
  * 全部接口都按调用者的数据范围过滤或判定。
  */
 import type { PagedResult, PageQuery } from '@/services/system/typings';
 import { clusterPath, k8sRequest } from './request';
-import type { ClusterStatus, ResourceRef, RowState } from './typings';
-
-export interface SummaryItem {
-  namespace?: string;
-  kind?: string;
-  name: string;
-  text?: string;
-  value?: number;
-}
-
-/** 集群总览摘要（k8scontract.ClusterSummary）：CPU 为毫核，内存为字节 */
-export interface ClusterSummary {
-  nodeTotal: number;
-  nodeReady: number;
-  nodeCordoned: number;
-  cpuAllocatable: number;
-  cpuRequested: number;
-  memoryAllocatable: number;
-  memoryRequested: number;
-  podCapacity: number;
-  pods: Partial<Record<RowState, number>> | null;
-  podTotal: number;
-  workloadTotal: number;
-  workloadAbnormal: number;
-  abnormalWorkloads: SummaryItem[] | null;
-  restartPods: SummaryItem[] | null;
-  abnormalNodes: SummaryItem[] | null;
-  partial?: boolean;
-  durationMs: number;
-}
-
-export interface OverviewCluster {
-  id: string;
-  name: string;
-  displayName: string;
-  env: string;
-  status: ClusterStatus;
-  lastError: string;
-  k8sVersion: string;
-  level: number;
-  hasDatasource: boolean;
-  summaryTime: string | null;
-  summary: ClusterSummary | null;
-}
+import type { ResourceRef, RowState } from './typings';
 
 /** 一条 Warning 事件（同一集群同一对象同一原因一行） */
 export interface ClusterEvent {
@@ -64,17 +21,6 @@ export interface ClusterEvent {
   firstTime: string;
   lastTime: string;
 }
-
-export interface Overview {
-  clusters: OverviewCluster[] | null;
-  events: ClusterEvent[] | null;
-}
-
-export const getOverview = () =>
-  k8sRequest<Overview>('/api/v1/k8s/overview', {
-    method: 'GET',
-    silent: true,
-  });
 
 export interface ListEventsParams extends PageQuery {
   lastTimeStart?: string;

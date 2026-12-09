@@ -16,7 +16,7 @@ import { useEffect, useRef, useState } from 'react';
 import '@xterm/xterm/css/xterm.css';
 import { getExecRecord } from '@/services/k8s/governance';
 import type { ExecSession } from '@/services/k8s/typings';
-import { useT } from '@/utils/i18n';
+import { selectPlaceholder, useT } from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { TERMINAL } from './styles';
 
@@ -229,6 +229,7 @@ export const RecordPlayer: React.FC<{
               }}
             />
             <Select
+              placeholder={selectPlaceholder()}
               value={speed}
               style={{ width: 84 }}
               options={SPEEDS.map((v) => ({ value: v, label: `${v}x` }))}

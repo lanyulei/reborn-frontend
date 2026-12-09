@@ -41,11 +41,13 @@ export default {
   'permission.cicd.integration.registry': 'Manage registries',
   'permission.cicd.integration.credential': 'Manage global credentials',
   'permission.cicd.integration.webhook': 'Webhook deliveries',
+  'permission.cicd.integration.identity':
+    'Manage code platform account bindings',
   'permission.cicd.runner.create': 'Register runner',
   'permission.cicd.runner.edit': 'Edit runner',
   'permission.cicd.runner.token': 'Reset runner token',
   'permission.cicd.runner.delete': 'Delete runner',
-  'permission.cicd.overview.maintenance': 'Maintenance mode',
+  'permission.cicd.overview.maintenance': 'Maintenance mode / probe',
 
   // Enums
   'enum.cicd.envClass.dev': 'Dev',
@@ -124,16 +126,16 @@ export default {
   'enum.cicd.deliveryResult.3': 'Failed',
   'enum.cicd.webhookState.pending': 'Pending',
   'enum.cicd.webhookState.pending.hint':
-    'The webhook has not been created yet; pushes will not trigger builds',
+    'The webhook has not been created automatically yet; one configured by hand on the code platform with the delivery URL of the code source triggers just the same, and this turns to Connected after the first delivery arrives',
   'enum.cicd.webhookState.ok': 'Connected',
   'enum.cicd.webhookState.ok.hint':
-    'The webhook was created on the code platform automatically',
+    'The webhook on the code platform is connected: it was created automatically, or a delivery from a manually configured webhook has arrived',
   'enum.cicd.webhookState.manual': 'Manual setup',
   'enum.cicd.webhookState.manual.hint':
-    'The token lacks permission to create webhooks; configure it on the code platform with the delivery URL of the code source',
+    'The token lacks permission to create webhooks: configure one on the code platform with the delivery URL of the code source. It triggers as soon as it is configured, and this turns to Connected after the first delivery arrives',
   'enum.cicd.webhookState.failed': 'Failed',
   'enum.cicd.webhookState.failed.hint':
-    'Creating the webhook failed; configure it on the code platform manually',
+    'Creating the webhook automatically failed: configure one on the code platform with the delivery URL of the code source. It triggers as soon as it is configured, and this turns to Connected after the first delivery arrives',
 
   // Shared log panel
   'component.log.keyword': 'Search',
@@ -157,6 +159,8 @@ export default {
   'pages.cicd.common.name': 'Name',
   'pages.cicd.common.description': 'Description',
   'pages.cicd.common.project': 'Project',
+  'pages.cicd.common.needLevel':
+    'Requires at least the {level} level on this project',
   'pages.cicd.common.variables': 'Variables',
   'pages.cicd.common.yes': 'Yes',
   'pages.cicd.common.no': 'No',
@@ -251,7 +255,7 @@ export default {
   'pages.cicd.app.edit.title': 'Edit application: {name}',
   'pages.cicd.app.delete.title': 'Delete application "{name}"?',
   'pages.cicd.app.delete.description':
-    'The platform stops managing it: the webhook is cleaned up and unfinished runs are cancelled. Workloads stay in the clusters; run and release records are kept for the retention period.',
+    'The platform stops managing it: its pipelines are removed and unfinished runs and releases are cancelled. The webhook on the code platform is not deleted; remove it manually if needed. Workloads stay in the clusters; run and release records are kept for the retention period.',
   'pages.cicd.app.tab.envs': 'Environments',
   'pages.cicd.app.tab.versions': 'Versions',
   'pages.cicd.app.tab.pipelines': 'Pipelines',
@@ -320,7 +324,7 @@ export default {
   'pages.cicd.env.unlock': 'Unlock environment',
   'pages.cicd.env.lock.title': 'Lock environment "{env}"?',
   'pages.cicd.env.lock.description':
-    'While locked, every release is rejected with the locker and reason shown (prevents overwrites during joint testing); only the locker or a project admin can unlock.',
+    'While locked, every release is rejected with the locker and reason shown (prevents overwrites during joint testing). Locking and unlocking require at least the Develop level on the project, and the Admin level for production environments; only the locker or a project admin can unlock.',
   'pages.cicd.env.lock.reason': 'Reason (recommended)',
   'pages.cicd.env.unlock.title': 'Unlock environment "{env}"?',
   'pages.cicd.env.unlock.description': 'Locked by {user}: {reason}',
@@ -376,7 +380,7 @@ export default {
     'The selected project has no environments: add them under Administration → Projects after onboarding, then bind them in the application detail.',
   'pages.cicd.wizard.runNow': 'Trigger the first build now',
   'pages.cicd.wizard.runNow.hint':
-    'Runs the main build pipeline on the default branch; a successful build deploys to dev environments automatically.',
+    'Runs the main build pipeline on the default branch; a pipeline generated from a template then deploys a successful build to the environment named by the template parameter "自动部署到" (by default an environment named dev, which the application must be bound to).',
   'pages.cicd.wizard.created': 'Application onboarded',
   'pages.cicd.wizard.webhookHint.title': 'The webhook needs manual setup',
 
@@ -412,7 +416,7 @@ export default {
   'pages.cicd.pipeline.form.owner.tooltip':
     'Scheduled runs execute as the owner; empty = current user',
   'pages.cicd.pipeline.form.main.tooltip':
-    'The main build pipeline of the application: push triggers, the onboarding wizard and "Run build" use it; one per application',
+    'The main build pipeline of the application: the first build from the onboarding wizard and "Run build" on the application page run it; one per application. Pushes, tags and merge requests trigger every enabled pipeline of the application whose rules match, not only the main one',
   'pages.cicd.pipeline.loadFailed': 'Failed to load the pipeline',
   'pages.cicd.pipeline.triggers': 'Triggers',
   'pages.cicd.pipeline.trigger.push': 'Push {branches}',
@@ -456,7 +460,7 @@ export default {
   'pages.cicd.pipeline.run.title': 'Run "{name}"',
   'pages.cicd.pipeline.run.ref': 'Branch / tag',
   'pages.cicd.pipeline.run.ref.tooltip':
-    'Empty = default branch of the application',
+    'Prefilled with the default branch of the application; change it to another branch or tag',
   'pages.cicd.pipeline.run.started': 'Run created',
   'pages.cicd.pipeline.editor.canvas': 'Canvas',
   'pages.cicd.pipeline.editor.yaml': 'YAML',
@@ -962,7 +966,7 @@ export default {
   'pages.cicd.credential.form.secret.keep':
     'Leave empty to keep the current value',
   'pages.cicd.credential.form.protected.tooltip':
-    'Injected only into runs of protected branches / tags and releases to production environments; merge requests never get it',
+    'Injected only into runs triggered by a tag or the default branch of the application, and into every release run; runs of other branches and merge requests never get it. Pipelines without an application also get it when triggered manually, by schedule or by API',
   'pages.cicd.credential.delete.title': 'Delete credential "{name}"?',
   'pages.cicd.credential.delete.description':
     'Runs referencing it no longer receive the variable.',
@@ -972,6 +976,7 @@ export default {
   'pages.cicd.integration.tab.registry': 'Registries',
   'pages.cicd.integration.tab.credential': 'Global credentials',
   'pages.cicd.integration.tab.webhook': 'Webhook deliveries',
+  'pages.cicd.integration.tab.identity': 'Account bindings',
   'pages.cicd.scm.create': 'Create code source',
   'pages.cicd.scm.edit.title': 'Edit code source: {name}',
   'pages.cicd.scm.column.kind': 'Kind',
@@ -993,6 +998,39 @@ export default {
   'pages.cicd.scm.form.caCert': 'Self-signed CA (PEM)',
   'pages.cicd.scm.form.caCert.tooltip':
     'Required when the instance uses a self-signed certificate',
+  'pages.cicd.scm.form.oauthClientId': 'OAuth app ID',
+  'pages.cicd.scm.form.oauthClientId.tooltip':
+    'Register an OAuth app on the code platform with the "Authorization callback URL" below as its callback. Once set, users must sign in and authorize on the code platform to bind their account, and comment commands only accept verified bindings. Leave empty to let users type a login by hand (marked unverified).',
+  'pages.cicd.scm.form.oauthClientSecret': 'OAuth app secret',
+  'pages.cicd.scm.form.oauthClientSecret.tooltip':
+    'Write-only. Must be re-entered after changing the app ID or instance URL.',
+  'pages.cicd.scm.form.callbackUrl': 'Authorization callback URL',
+  'pages.cicd.scm.form.callbackUrl.tooltip':
+    'Use this URL when registering the OAuth app on the code platform; it is derived from the site URL configured at deployment',
+  'pages.cicd.scm.form.callbackUrl.missing':
+    'Site URL is not configured, so authorized binding is unavailable; contact the deployment administrator',
+  'pages.cicd.scm.form.callbackUrl.afterSave': 'Shown in edit after saving',
+  'pages.cicd.scm.oauth': 'Authorized binding',
+  'pages.cicd.identity.hint':
+    'Who bound which code platform account. Bindings can only be released here, not created on behalf of others; the user rebinds afterwards.',
+  'pages.cicd.identity.column.source': 'Code source',
+  'pages.cicd.identity.column.login': 'Code platform login',
+  'pages.cicd.identity.column.user': 'Platform user',
+  'pages.cicd.identity.verified': 'Verified',
+  'pages.cicd.identity.unverified': 'Unverified',
+  'pages.cicd.identity.release': 'Release binding',
+  'pages.cicd.identity.release.title':
+    'Release the binding between "{login}" and "{user}"?',
+  'pages.cicd.identity.release.description':
+    'After release the user can no longer run comment commands on merge requests of this code source and has to bind again.',
+  'pages.cicd.identity.released': 'Binding released',
+  'pages.cicd.error.identityTaken':
+    'This code platform account is already bound to another platform account; if it is yours, ask an administrator to release it',
+  'pages.cicd.error.identityVerifyRequired':
+    'This code source requires signing in on the code platform to bind; logins cannot be typed by hand',
+  'pages.cicd.error.identityAuthFailed':
+    'Authorized binding did not complete: the authorization expired, was already used, or the code platform did not return an identity',
+  'pages.cicd.error.identityNotFound': 'No such code platform account binding',
   'pages.cicd.scm.test': 'Test connection',
   'pages.cicd.scm.testing': 'Testing…',
   'pages.cicd.scm.test.ok': 'Connected; token account: {login}',
@@ -1089,7 +1127,7 @@ export default {
   'pages.cicd.overview.runs24h': 'Runs (24h)',
   'pages.cicd.overview.infra24h': 'Infra failures (24h)',
   'pages.cicd.overview.infra24h.tooltip':
-    'Infrastructure failures (image pull, runner lost, cluster unreachable…)',
+    'Number of jobs finished in the last 24 hours that failed for infrastructure reasons (image pull failures, lost runners, unreachable clusters, etc.); counted per job, not per run',
   'pages.cicd.overview.releases24h': 'Releases (24h)',
   'pages.cicd.overview.releaseFailed': '{n} failed, success rate {rate}',
   'pages.cicd.maintenance.title': 'Maintenance mode',
@@ -1245,11 +1283,11 @@ export default {
     'Release the version produced by the latest successful run of the head commit; name the app when the repo has several',
   'pages.cicd.mrCommand.help.help': 'Reply with the command reference',
   'pages.cicd.mrCommand.rule.bind':
-    'Only accounts that manually bound their SCM login in personal settings can run commands; mappings matched by email or username are for notifications only.',
+    'Only accounts that bound their code source login under Account settings → Account binding → Code platform accounts can run commands; when the code source has authorized binding configured, the binding must also have been verified by signing in on the code platform. Mappings matched by email or username are for notifications only.',
   'pages.cicd.mrCommand.rule.deploy':
     '/deploy only targets dev / test environments and follows the normal release flow (permissions, policies, approval and environment locks apply).',
   'pages.cicd.mrCommand.rule.fork':
     'Merge requests from forks cannot /deploy; /retest only reruns runs already approved for the head commit.',
   'pages.cicd.mrCommand.rule.webhook':
-    'Webhooks registered earlier must enable the comment event (GitLab Comments, GitHub Issue comments, Gitea Issue Comment and Pull Request Comment, Gitee Note Hook), or be recreated from the app page.',
+    'Webhooks created earlier or configured by hand may lack the comment event: enable it by hand in the webhook settings of the repository on the code platform (GitLab Comments, GitHub Issue comments, Gitea Issue Comment and Pull Request Comment, Gitee Note Hook); the platform does not add it for you.',
 };

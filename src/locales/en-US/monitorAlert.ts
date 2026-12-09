@@ -98,6 +98,7 @@ export default {
   'pages.monitor.alert.timeline.type.ticket_note':
     'Recovery note added to ticket',
   'pages.monitor.alert.timeline.type.workflow': 'Workflow started',
+  'pages.monitor.alert.timeline.type.incident': 'Incident link',
   'pages.monitor.alert.timeline.type.ai_summary': 'AI summary generated',
   'pages.monitor.alert.timeline.type.action_failed': 'Action failed',
   'pages.monitor.alert.timeline.type.notification': 'Notification',

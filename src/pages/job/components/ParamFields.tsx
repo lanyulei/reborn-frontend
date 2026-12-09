@@ -5,7 +5,11 @@
 import { Form, Input, InputNumber, Select, Switch } from 'antd';
 import type React from 'react';
 import type { JobParam } from '@/services/job/typings';
-import { useFormRules } from '@/utils/i18n';
+import {
+  inputPlaceholder,
+  selectPlaceholder,
+  useFormRules,
+} from '@/utils/i18n';
 import { useJobStyles } from './styles';
 
 export type ParamValues = Record<string, unknown>;
@@ -109,7 +113,10 @@ export const ParamFields: React.FC<{
           case 'text':
             return (
               <Form.Item key={key} {...common} rules={requiredRules}>
-                <Input.TextArea autoSize={{ minRows: 3, maxRows: 10 }} />
+                <Input.TextArea
+                  placeholder={inputPlaceholder()}
+                  autoSize={{ minRows: 3, maxRows: 10 }}
+                />
               </Form.Item>
             );
           case 'int':
@@ -117,6 +124,7 @@ export const ParamFields: React.FC<{
             return (
               <Form.Item key={key} {...common} rules={requiredRules}>
                 <InputNumber
+                  placeholder={inputPlaceholder()}
                   style={{ width: 240 }}
                   precision={param.type === 'int' ? 0 : undefined}
                 />
@@ -136,6 +144,7 @@ export const ParamFields: React.FC<{
                 rules={required ? [rules.select(param.name)] : []}
               >
                 <Select
+                  placeholder={selectPlaceholder()}
                   allowClear={!required}
                   options={(param.options ?? []).map((option) => ({
                     value: option,
@@ -147,7 +156,7 @@ export const ParamFields: React.FC<{
           default:
             return (
               <Form.Item key={key} {...common} rules={requiredRules}>
-                <Input />
+                <Input placeholder={inputPlaceholder()} />
               </Form.Item>
             );
         }

@@ -176,12 +176,19 @@ export interface CicdScmSourceSpec {
   caCert?: string;
   enabled?: boolean;
   description?: string;
+  /** 账号绑定验证用的 OAuth 应用 ID；留空 = 用户只能手填登录名（标为未验证） */
+  oauthClientId?: string;
+  /** OAuth 应用密钥，只写不读；编辑时不传 = 保留原值 */
+  oauthClientSecret?: string;
 }
 
 export interface CicdScmSource {
   id: string;
   spec: CicdScmSourceSpec;
   hasToken?: boolean;
+  hasOauthSecret?: boolean;
+  /** 在代码平台登记 OAuth 应用时填的回调地址；站点地址未配置时为空 */
+  identityCallbackUrl?: string;
   webhookUrl?: string;
   appCount?: number;
   version: number;
@@ -924,4 +931,12 @@ export interface CicdIdentity {
   login?: string;
   email?: string;
   manual?: boolean;
+  /** 经代码平台授权登录验证过归属 */
+  verified?: boolean;
+  /** 所属代码源配置了 OAuth 应用：绑定须走授权验证，评论命令只认已验证的绑定 */
+  oauth?: boolean;
+  /** 绑定的平台用户（管理端列表返回） */
+  userId?: string;
+  userName?: string;
+  updateTime?: string;
 }

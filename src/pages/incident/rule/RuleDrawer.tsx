@@ -54,14 +54,21 @@ import type { LabelMatcher as MonitorMatcher } from '@/services/monitor/typings'
 import { useFormRules, useT } from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 
-const GROUP_PATTERN = /^\$[\w-]{1,64}$/;
+const GROUP_PATTERN = /^\$[A-Za-z0-9:_.-]{1,63}$/;
 
 /** 表单值与 RuleSpec 同形（嵌套对象直接映射） */
 type FormValues = RuleSpec;
 
 const toValues = (rule?: IncidentRule | null): FormValues =>
   rule
-    ? rule.spec
+    ? {
+        ...rule.spec,
+        // 0 = 缺省，后端按「仅提示」处理：表单里就显示为仅提示
+        action: {
+          ...rule.spec.action,
+          autoResolve: rule.spec.action?.autoResolve || 1,
+        },
+      }
     : {
         name: '',
         enabled: true,
@@ -71,13 +78,13 @@ const toValues = (rule?: IncidentRule | null): FormValues =>
           keys: ['business'],
           windowM: 10,
           minAlerts: 1,
-          minCis: 0,
+          minCis: 1,
         },
         incident: { severity: 0 },
         response: { responderBackup: false, responderCiOwner: true },
         action: {
           playbookMode: 1,
-          autoResolve: 0,
+          autoResolve: 1,
           aiSummary: true,
         },
       };
@@ -370,8 +377,8 @@ export const RuleDrawer: React.FC<{
         name={['correlation', 'minCis']}
         label={t('pages.incident.rule.minCis')}
         colProps={{ span: 8 }}
-        min={0}
-        max={1000}
+        min={1}
+        max={500}
         fieldProps={{ precision: 0 }}
         extra={t('pages.incident.rule.minCisHint')}
       />
@@ -459,6 +466,7 @@ export const RuleDrawer: React.FC<{
         colProps={HALF}
         showSearch
         options={oncallGroups}
+        extra={t('pages.incident.rule.responderOncallGroupHint')}
       />
       <Col span={12}>
         <Form.Item
@@ -505,10 +513,29 @@ export const RuleDrawer: React.FC<{
             label={t('pages.incident.rule.playbookMode')}
             colProps={HALF}
             disabled={!action?.playbookId}
-            options={[1, 2].map((m) => ({
+            options={[1, 2, 3].map((m) => ({
               value: m,
               label: t(`pages.incident.rule.playbookMode.${m}`),
             }))}
+            // 只有操作文档、没有步骤的预案只能「仅推荐」（后端同样拒绝自动方式）
+            dependencies={[['action', 'playbookId']]}
+            rules={[
+              {
+                validator: (_, mode?: number) => {
+                  // 步骤数为 0 时接口不返回该字段
+                  const selected = (options.playbooks ?? []).find(
+                    (p) => p.id === action?.playbookId,
+                  );
+                  return (mode ?? 0) >= 2 &&
+                    selected &&
+                    (selected.stepCount ?? 0) === 0
+                    ? Promise.reject(
+                        new Error(t('pages.incident.rule.playbookNoSteps')),
+                      )
+                    : Promise.resolve();
+                },
+              },
+            ]}
             extra={t('pages.incident.rule.playbookModeHint')}
           />
         )}
@@ -517,7 +544,7 @@ export const RuleDrawer: React.FC<{
         name={['action', 'autoResolve']}
         label={t('pages.incident.rule.autoResolve')}
         colProps={HALF}
-        options={[0, 1, 2].map((m) => ({
+        options={[1, 2, 3].map((m) => ({
           value: m,
           label: t(`pages.incident.rule.autoResolve.${m}`),
         }))}

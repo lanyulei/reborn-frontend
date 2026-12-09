@@ -46,7 +46,12 @@ import type {
   SimulateQueryResult,
   SimulateRuleResult,
 } from '@/services/monitor/typings';
-import { useFormRules, useT } from '@/utils/i18n';
+import {
+  inputPlaceholder,
+  selectPlaceholder,
+  useFormRules,
+  useT,
+} from '@/utils/i18n';
 
 export interface SimulateModalProps {
   /** 表单当前内容组装出的规则（不要求已保存） */
@@ -695,6 +700,7 @@ export const SimulateModal: React.FC<SimulateModalProps> = ({
           rules={[rules.select(t('pages.monitor.common.datasource'))]}
         >
           <Select
+            placeholder={selectPlaceholder()}
             showSearch={{ optionFilterProp: 'label' }}
             options={options}
             style={{ maxWidth: 420 }}
@@ -732,7 +738,10 @@ export const SimulateModal: React.FC<SimulateModalProps> = ({
           name="sampleValue"
           label={t('pages.monitor.rule.simulate.sampleValue')}
         >
-          <InputNumber style={{ width: 200 }} />
+          <InputNumber
+            placeholder={inputPlaceholder()}
+            style={{ width: 200 }}
+          />
         </Form.Item>
         <Form.Item
           label={t('pages.monitor.rule.simulate.dryRun')}

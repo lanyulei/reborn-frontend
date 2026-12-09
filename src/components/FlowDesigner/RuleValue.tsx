@@ -3,7 +3,7 @@ import { Checkbox, Flex, InputNumber, Select, Tooltip, Typography } from 'antd';
 import type React from 'react';
 import { DeptSelect } from '@/components/DeptSelect';
 import { UserSelect } from '@/components/UserSelect';
-import { useT } from '@/utils/i18n';
+import { inputPlaceholder, useT } from '@/utils/i18n';
 import {
   FieldInput,
   type FlowConfigDeps,
@@ -99,16 +99,22 @@ export const RuleValue: React.FC<{
       );
     case 'deptLeader':
       return (
-        <InputNumber
-          style={fill}
-          min={1}
-          max={MAX_DEPT_LEVEL}
-          precision={0}
-          value={rule.level ?? 1}
-          prefix={t('component.flow.rule.deptLeader.prefix')}
-          suffix={t('component.flow.rule.deptLeader.suffix')}
-          onChange={(level) => onChange({ ...rule, level: level ?? 1 })}
-        />
+        <Flex vertical gap={4} style={fill}>
+          <InputNumber
+            placeholder={inputPlaceholder()}
+            style={{ width: '100%' }}
+            min={1}
+            max={MAX_DEPT_LEVEL}
+            precision={0}
+            value={rule.level ?? 1}
+            prefix={t('component.flow.rule.deptLeader.prefix')}
+            suffix={t('component.flow.rule.deptLeader.suffix')}
+            onChange={(level) => onChange({ ...rule, level: level ?? 1 })}
+          />
+          <Typography.Text type="secondary">
+            {t('component.flow.rule.deptLeader.hint')}
+          </Typography.Text>
+        </Flex>
       );
     case 'deptLeaderOf':
     case 'deptMember': {

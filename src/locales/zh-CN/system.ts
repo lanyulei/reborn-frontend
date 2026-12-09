@@ -20,10 +20,26 @@ export default {
   'pages.system.user.statusChange.content':
     '确定将「{name}」状态变更为「{status}」？',
   'pages.system.user.statusChange.success': '状态已变更',
+  'pages.system.user.statusChange.hint':
+    '停用、暂停、离职的效果相同：该账号不能登录，已登录的会话随即失效；区别只在于标记的原因。',
+  'pages.system.user.action.selfBlocked': '不能对自己的账号执行此操作',
+  'pages.system.user.action.adminOnly': '超级管理员的账号只能由超级管理员管理',
+  'pages.system.user.form.isAdmin.adminOnly':
+    '只有超级管理员可以授予或撤销超级管理员',
+  'pages.system.user.form.isAdmin.self': '不能修改自己的超级管理员身份',
+  'pages.system.user.form.isAdmin.revokeHint':
+    '关闭后该用户的登录会失效，需要重新登录',
+  'pages.system.user.reset.hint':
+    '重置后该用户的登录会失效，需要用新密码重新登录',
+  'pages.system.user.reset.denied':
+    '不能重置该用户的密码：对方持有你没有的角色，或是超级管理员',
+  'pages.system.user.roles.ceilingHint':
+    '只能授予你自己持有的角色，其余角色不可选；对方已绑定的角色可以保留或解绑',
   'pages.system.user.delete.title': '删除用户',
   'pages.system.user.delete.content':
     '删除后将同时解除其全部角色绑定，确定删除？',
   'pages.system.user.form.username.rule': '3-64 位字母/数字/下划线/中划线',
+  'pages.system.user.form.phone.rule': '5-20 位数字，可带 +',
   'pages.system.user.form.password': '密码',
   'pages.system.user.form.password.placeholder': '8-64 位',
   'pages.system.user.form.newPassword': '新密码',
@@ -165,6 +181,35 @@ export default {
   'pages.account.binding.ldap.username': 'LDAP 用户名',
   'pages.account.binding.ldap.password': 'LDAP 密码',
   'pages.account.binding.ldap.invalid': 'LDAP 用户名或密码不正确',
+  'pages.account.binding.code.title': '代码平台账号',
+  'pages.account.binding.code.hint':
+    '绑定你在各代码源（GitLab、Gitee 等）的登录名后，才能在合并请求下用评论命令（/retest、/cancel、/deploy）。命令以你的平台账号判定权限。代码源配置了授权验证时，点「去授权绑定」到代码平台登录授权即可，证明账号确属你本人。',
+  'pages.account.binding.code.column.source': '代码源',
+  'pages.account.binding.code.column.login': '登录名',
+  'pages.account.binding.code.auto': '自动匹配，只用于通知',
+  'pages.account.binding.code.verified': '已验证',
+  'pages.account.binding.code.unverified': '未验证',
+  'pages.account.binding.code.unverified.tooltip':
+    '手填的登录名没有经代码平台验证。这个代码源配置授权验证后，评论命令只认验证过的绑定，需要重新「去授权绑定」。',
+  'pages.account.binding.code.action.change': '更换',
+  'pages.account.binding.code.action.authorize': '去授权绑定',
+  'pages.account.binding.code.action.reauthorize': '重新授权',
+  'pages.account.binding.code.verifyRequired':
+    '这个代码源要求到代码平台登录授权后绑定，请点「去授权绑定」',
+  'pages.account.binding.code.authFailed':
+    '授权绑定没有完成：授权已过期、已被使用，或代码平台没有返回你的身份。请重新发起',
+  'pages.account.binding.code.authDenied': '你在代码平台取消了授权，没有绑定',
+  'pages.account.binding.code.authMismatch':
+    '这次授权不是从本页面发起的，没有绑定。请重新点「去授权绑定」',
+  'pages.account.binding.code.modal.title': '绑定「{name}」的登录名',
+  'pages.account.binding.code.modal.extra':
+    '填你在这个代码平台的登录名（用户名），不是邮箱或显示名，大小写与代码平台上的一致。只能绑定你自己的账号。',
+  'pages.account.binding.code.login.invalid': '登录名不能包含空白字符',
+  'pages.account.binding.code.taken':
+    '这个登录名已被其他平台账号绑定，请确认填的是你自己的登录名；确属你本人时请联系管理员处理',
+  'pages.account.binding.code.unbind.title': '解除「{name}」的登录名绑定？',
+  'pages.account.binding.code.unbind.description':
+    '解绑后你在这个代码源的合并请求下将不能再使用评论命令。',
 
   // 登录方式（三方登录身份源）
   'pages.system.identity.action.create': '新建登录方式',

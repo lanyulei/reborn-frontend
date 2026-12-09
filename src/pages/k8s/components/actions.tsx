@@ -54,7 +54,7 @@ import {
   type ElementPermissionCode,
   usePermissions,
 } from '@/services/system/permissions';
-import { useT } from '@/utils/i18n';
+import { inputPlaceholder, selectPlaceholder, useT } from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { type EditEntry, editEntriesOf } from '../forms/editRegistry';
 import { ApprovalNotice } from './approval';
@@ -289,6 +289,7 @@ const QuickModal: React.FC<{
               rules={[{ required: true }]}
             >
               <InputNumber
+                placeholder={inputPlaceholder()}
                 min={0}
                 max={10000}
                 precision={0}
@@ -303,6 +304,7 @@ const QuickModal: React.FC<{
                 rules={[{ required: true }]}
               >
                 <Select
+                  placeholder={selectPlaceholder()}
                   options={containers.map((item) => ({
                     value: item.name,
                     label: item.name,
@@ -320,7 +322,7 @@ const QuickModal: React.FC<{
                 label={t('pages.k8s.column.image')}
                 rules={[{ required: true, whitespace: true, max: 1024 }]}
               >
-                <Input />
+                <Input placeholder={inputPlaceholder()} />
               </Form.Item>
             </>
           )}
@@ -421,6 +423,7 @@ export const useResourceActions = ({
           title: t('pages.k8s.action.debug.title', { name }),
           content: t('pages.k8s.action.debug.content'),
           name,
+          namespace: ref.namespace,
           onOk: () =>
             terminal.open({
               clusterId,

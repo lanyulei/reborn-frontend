@@ -17,6 +17,8 @@ export default {
   'enum.loginLogResult.3': '密码错误',
   'enum.loginLogResult.4': '账号禁用',
   'enum.loginLogResult.5': '签发令牌失败',
+  'enum.loginLogResult.6': '登录被锁定',
+  'enum.loginLogResult.7': '第三方登录未完成',
 
   'enum.channelType.email': '邮件（SMTP）',
   'enum.channelType.email.secretLabel': 'SMTP 密码',
@@ -28,14 +30,15 @@ export default {
   'enum.channelType.dingtalk': '钉钉机器人',
   'enum.channelType.dingtalk.secretLabel': '机器人 Token',
   'enum.channelType.dingtalk.secretPlaceholder':
-    '钉钉群机器人 access_token，1-512 位',
+    '机器人 Webhook 地址中 access_token= 之后的值',
   'enum.channelType.wecom': '企业微信机器人',
   'enum.channelType.wecom.secretLabel': '机器人 Key',
   'enum.channelType.wecom.secretPlaceholder':
-    '企微群机器人 webhook 密钥，1-512 位',
+    '机器人 Webhook 地址中 key= 之后的值',
   'enum.channelType.feishu': '飞书机器人',
   'enum.channelType.feishu.secretLabel': '机器人 Token',
-  'enum.channelType.feishu.secretPlaceholder': '飞书群机器人签名密钥，1-512 位',
+  'enum.channelType.feishu.secretPlaceholder':
+    '机器人 Webhook 地址中 /hook/ 之后的值',
 
   'enum.severity.1': '提示',
   'enum.severity.2': '警告',

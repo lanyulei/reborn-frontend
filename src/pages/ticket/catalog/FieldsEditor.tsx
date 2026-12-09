@@ -65,7 +65,13 @@ import type {
   TicketRefScope,
   TicketRefSource,
 } from '@/services/ticket/typings';
-import { useEnumText, useFormRules, useOptions, useT } from '@/utils/i18n';
+import {
+  inputPlaceholder,
+  useEnumText,
+  useFormRules,
+  useOptions,
+  useT,
+} from '@/utils/i18n';
 import {
   CODE_MAX,
   CODE_PATTERN,
@@ -754,6 +760,7 @@ export const FieldsEditor: React.FC<{
           {t('pages.ticket.field.group.rename.tip')}
         </Typography.Paragraph>
         <Input
+          placeholder={inputPlaceholder()}
           autoFocus
           allowClear
           maxLength={GROUP_MAX}

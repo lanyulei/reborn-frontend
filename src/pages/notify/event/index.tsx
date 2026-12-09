@@ -1,33 +1,41 @@
-import type { ProColumns } from '@ant-design/pro-components';
+import type { ActionType, ProColumns } from '@ant-design/pro-components';
 import { ProTable } from '@ant-design/pro-components';
 import { Link, useAccess } from '@umijs/max';
-import { Descriptions, Tag, Typography } from 'antd';
+import { App, Descriptions, Tag, Typography } from 'antd';
 import dayjs from 'dayjs';
-import React from 'react';
+import React, { useRef } from 'react';
 import { JsonView } from '@/components/JsonView';
+import { ConfirmLink } from '@/components/TableActions';
 import {
   NOTIFY_EVENT_SOURCE_META,
   NOTIFY_EVENT_STATUS_META,
   NOTIFY_PUBLISH_STATE_META,
   NOTIFY_SEVERITY_META,
 } from '@/constants';
-import { listEvents } from '@/services/notify/event';
+import { listEvents, replayEvent } from '@/services/notify/event';
 import { useBizScope } from '@/services/notify/hooks';
+import { NOTIFY_MANUAL_SEND_COOLDOWN_S } from '@/services/notify/request';
 import type { NotifyEvent, NotifyEventStatus } from '@/services/notify/typings';
+import { usePermissions } from '@/services/system/permissions';
 import { DATE_TIME_SECONDS_FORMAT } from '@/utils/format';
 import { useEnumText, useT, useValueEnum } from '@/utils/i18n';
 import { timeRangeColumn, toTableResult } from '@/utils/table';
 import { useBizIdColumn } from '../components/bizScope';
 
 /**
- * 通知事件：append-only 运行数据（先落库后应答，无写路径），
+ * 通知事件：append-only 运行数据（先落库后应答，事件本身不可改），
  * 控制台排障检索——业务/事件类型/路由状态/时间四维过滤（事件类型为精确匹配）。
  * 展开行查看载荷、去重/聚合键与发布退避详情；行内可下钻到该事件的发送任务。
+ * 「重发」按原事件内容新建一条事件重新投递（会真实再发一次通知，二次确认，需「重发事件」权限）。
  * 作为「投递追踪」容器的 Tab 子页渲染，内容区由容器提供。
  */
 const EventList: React.FC = () => {
+  const actionRef = useRef<ActionType>(null);
+  const { message } = App.useApp();
   const scope = useBizScope();
   const access = useAccess();
+  const has = usePermissions();
+  const canReplay = has('notify.event.replay');
   const t = useT();
   const severityEnum = useValueEnum(NOTIFY_SEVERITY_META);
   const statusEnum = useValueEnum(NOTIFY_EVENT_STATUS_META);
@@ -108,14 +116,41 @@ const EventList: React.FC = () => {
       title: t('common.column.action'),
       valueType: 'option',
       fixed: 'right',
-      width: 100,
-      // 下钻：事件 → 该事件的全部发送任务（需发送任务页权限）
-      hideInTable: !access.canNotifyDispatch,
-      render: (_, record) => (
-        <Link to={`/notify/trace/dispatch?eventId=${record.id}`}>
-          {t('pages.notify.common.viewDispatch')}
-        </Link>
-      ),
+      width: 140,
+      hideInTable: !access.canNotifyDispatch && !canReplay,
+      render: (_, record) => {
+        const actions: React.ReactNode[] = [];
+        // 下钻：事件 → 该事件的全部发送任务（需发送任务页权限）
+        if (access.canNotifyDispatch) {
+          actions.push(
+            <Link
+              key="dispatch"
+              to={`/notify/trace/dispatch?eventId=${record.id}`}
+            >
+              {t('pages.notify.common.viewDispatch')}
+            </Link>,
+          );
+        }
+        if (canReplay) {
+          actions.push(
+            <ConfirmLink
+              key="replay"
+              title={t('pages.notify.event.replay.title')}
+              description={t('pages.notify.event.replay.description', {
+                seconds: NOTIFY_MANUAL_SEND_COOLDOWN_S,
+              })}
+              onConfirm={async () => {
+                await replayEvent(record.id);
+                message.success(t('pages.notify.event.replay.success'));
+                actionRef.current?.reload();
+              }}
+            >
+              {t('pages.notify.event.replay.action')}
+            </ConfirmLink>,
+          );
+        }
+        return actions;
+      },
     },
   ];
 
@@ -124,6 +159,7 @@ const EventList: React.FC = () => {
       columnEmptyText={t('common.empty')}
       cardBordered
       rowKey="id"
+      actionRef={actionRef}
       search={{ labelWidth: 'auto' }}
       columns={columns}
       scroll={{ x: 'max-content' }}

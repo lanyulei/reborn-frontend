@@ -22,12 +22,16 @@ const VIEWS: Record<SettingsStateKeys, React.FC> = {
 const Settings: React.FC = () => {
   const { styles } = useStyles();
   const t = useT();
-  // ?tab=security 直达安全设置（上手清单、强制修改初始密码的跳转），?tab=binding 直达账号绑定
-  // （三方登录回调页绑定完成后的落点）；缺省仍是基本设置
+  // ?tab=security 直达安全设置（强制修改初始密码的跳转），?tab=binding 直达账号绑定
+  // （三方登录回调页绑定完成后的落点）；代码平台授权绑定跳回时只带 state 与 code（或 error），
+  // 也落到账号绑定；缺省仍是基本设置
   const [searchParams] = useSearchParams();
   const [selectKey, setSelectKey] = useState<SettingsStateKeys>(() => {
     const tab = searchParams.get('tab') as SettingsStateKeys;
-    return MENU_KEYS.includes(tab) ? tab : 'base';
+    if (MENU_KEYS.includes(tab)) return tab;
+    if (searchParams.has('state') || searchParams.has('error'))
+      return 'binding';
+    return 'base';
   });
   const View = VIEWS[selectKey];
 

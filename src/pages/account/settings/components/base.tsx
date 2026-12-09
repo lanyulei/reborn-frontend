@@ -174,6 +174,13 @@ const BaseView: React.FC = () => {
           colProps={HALF}
           name="phone"
           label={t('pages.system.user.column.phone')}
+          rules={[
+            {
+              // 与后端 proto 校验一致：5-20 位数字，可带 +
+              pattern: /^[0-9+]{5,20}$/,
+              message: t('pages.system.user.form.phone.rule'),
+            },
+          ]}
         />
       </ProForm>
     </>

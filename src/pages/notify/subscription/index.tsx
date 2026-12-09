@@ -19,6 +19,7 @@ import {
   NOTIFY_TEMPLATE_CHANNEL_META,
 } from '@/constants';
 import { FULL, HALF } from '@/constants/layout';
+import { useBizScope } from '@/services/notify/hooks';
 import {
   deleteSubscription,
   listSubscriptions,
@@ -38,7 +39,7 @@ import {
   useValueEnum,
 } from '@/utils/i18n';
 import { parseBoolParam, toTableResult } from '@/utils/table';
-import { BIZ_ID_PATTERN } from '../components/bizScope';
+import { BIZ_ID_PATTERN, BizIdFormField } from '../components/bizScope';
 
 /** 两列栅格：半行 / 整行 */
 
@@ -122,6 +123,8 @@ const SubscriptionList: React.FC = () => {
   const submitter = useSubmitter();
   const enabledEnum = useValueEnum(ENABLED_META);
   const channelText = useEnumText(NOTIFY_TEMPLATE_CHANNEL_META);
+  // 受限用户的订阅只能建在可管业务内（留空会落到 default，被后端拒绝）
+  const scope = useBizScope();
 
   const [saveOpen, setSaveOpen] = useState(false);
   // 编辑行（null = 新建）；行数据已含全部字段，直接回显
@@ -278,20 +281,24 @@ const SubscriptionList: React.FC = () => {
           },
         ]}
       />
-      <ProFormText
-        name="bizId"
-        label={t('pages.notify.common.biz')}
-        colProps={HALF}
-        disabled={editing}
-        tooltip={t('pages.notify.subscription.form.biz.tooltip')}
-        placeholder={t('pages.notify.common.biz.placeholder')}
-        rules={[
-          {
-            pattern: BIZ_ID_PATTERN,
-            message: t('pages.notify.common.bizIdRule'),
-          },
-        ]}
-      />
+      {!editing && scope.restricted ? (
+        <BizIdFormField scope={scope} colProps={HALF} />
+      ) : (
+        <ProFormText
+          name="bizId"
+          label={t('pages.notify.common.biz')}
+          colProps={HALF}
+          disabled={editing}
+          tooltip={t('pages.notify.subscription.form.biz.tooltip')}
+          placeholder={t('pages.notify.common.biz.placeholder')}
+          rules={[
+            {
+              pattern: BIZ_ID_PATTERN,
+              message: t('pages.notify.common.bizIdRule'),
+            },
+          ]}
+        />
+      )}
       <ProFormText
         name="eventPattern"
         label={t('pages.notify.common.eventPattern')}
@@ -447,7 +454,10 @@ const SubscriptionList: React.FC = () => {
         open={saveOpen}
         onOpenChange={setSaveOpen}
         drawerProps={{ destroyOnHidden: true }}
-        initialValues={{ enabled: true }}
+        initialValues={{
+          enabled: true,
+          bizId: scope.restricted ? scope.defaultBizId : undefined,
+        }}
         submitter={submitter.save}
         onFinish={handleUpsert}
       >

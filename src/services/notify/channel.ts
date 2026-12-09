@@ -5,6 +5,7 @@
  */
 import type { PagedResult, PageQuery } from '@/services/system/typings';
 import { authRequest } from '@/services/system/request';
+import { notifyRequest } from './request';
 import type {
   EmailChannelConfig,
   NotifyChannel,
@@ -127,20 +128,25 @@ export interface SendTestEventParams {
   eventType?: string;
   /** 测试事件标题，缺省「通知渠道连通性测试」 */
   title?: string;
-  /** 显式测试收件列表；空 = 交路由解析（与生产事件同链路） */
+  /**
+   * 显式测试收件列表；空 = 交路由解析（与生产事件同链路）。只允许操作者本人的用户 ID、绑定该渠道的
+   * 路由里的固定收件人，机器人 / 插件渠道另可填 $bot；其余取值后端以 NOTIFY_CHANNEL_CONFIG_INVALID 拒绝
+   */
   recipients?: string[];
   /** 附加测试载荷（合并进事件 payload 的 test 上下文） */
   payload?: Record<string, unknown>;
 }
 
 /** SendTestEvent 按渠道实例发送测试事件：走与生产事件完全相同的链路（路由 → 模板 → 发送），
- * 投递结果异步可查（经返回的 event.id 在事件/发送任务/投递明细页跟踪）；渠道须启用 */
+ * 投递结果异步可查（经返回的 event.id 在事件/发送任务/投递明细页跟踪）；渠道须启用。
+ * 同一渠道两次测试须间隔 NOTIFY_MANUAL_SEND_COOLDOWN_S 秒（NOTIFY_TEST_TOO_FREQUENT）。
+ * 失败不弹提示，由调用方按 reason 给出说明 */
 export async function sendTestEvent(
   id: string,
   body: SendTestEventParams = {},
 ): Promise<{ event: NotifyEvent }> {
-  return authRequest<{ event: NotifyEvent }>(
+  return notifyRequest<{ event: NotifyEvent }>(
     `/api/v1/notify/channel/${id}:test`,
-    { method: 'POST', data: body },
+    { method: 'POST', data: body, silent: true },
   );
 }

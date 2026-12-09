@@ -249,7 +249,7 @@ const BusinessList: React.FC = () => {
             rules={[
               rules.required(t('pages.incident.business.code')),
               {
-                pattern: /^[a-z0-9][a-z0-9_-]{0,63}$/,
+                pattern: /^[a-z][a-z0-9_-]{0,63}$/,
                 message: t('pages.incident.business.codeRule'),
               },
             ]}
@@ -289,7 +289,7 @@ const BusinessList: React.FC = () => {
             rules={[
               {
                 validator: (_, v: string[] | undefined) =>
-                  (v ?? []).every((g) => /^\$[\w-]{1,64}$/.test(g))
+                  (v ?? []).every((g) => /^\$[A-Za-z0-9:_.-]{1,63}$/.test(g))
                     ? Promise.resolve()
                     : Promise.reject(t('pages.incident.business.groupsRule')),
               },

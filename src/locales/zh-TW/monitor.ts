@@ -238,7 +238,7 @@ export default {
   'pages.monitor.error.MONITOR_DATASOURCE_NAME_EXISTS': '資料來源名稱已被佔用',
   'pages.monitor.error.MONITOR_DATASOURCE_INVALID': '資料來源設定不合法',
   'pages.monitor.error.MONITOR_DATASOURCE_IN_USE':
-    '資料來源仍被規則指定使用，無法刪除',
+    '資料來源仍被告警規則或記錄規則指定使用，無法刪除',
   'pages.monitor.error.MONITOR_DATASOURCE_DISABLED': '資料來源已停用，不能查詢',
   'pages.monitor.error.MONITOR_DATASOURCE_UNREACHABLE':
     '資料來源不可達或返回了非預期的回應',
@@ -361,7 +361,7 @@ export default {
     '同級分組按該值升序排列，0-9999；分組不能更換上級',
   'pages.monitor.scope.title': '分組授權 - {name}',
   'pages.monitor.scope.notice':
-    '授權分組即包含其全部下級。唯讀可查看規則與告警；可管理另可維護規則與屏蔽規則。',
+    '授權分組即包含其全部下級。唯讀可查看規則與告警，並可認領、轉交、備註告警；可管理另可維護規則、屏蔽規則、抑制規則、升級策略與記錄規則，以及手動關閉告警、轉工單。具體操作還需要對應的按鈕權限。',
   'pages.monitor.scope.role.placeholder': '選擇角色',
   'pages.monitor.scope.roleDisabled': '{name}（已停用）',
   'pages.monitor.scope.add': '新增角色',
@@ -507,7 +507,7 @@ export default {
   'pages.monitor.rule.batch.notify.hint':
     '只修改勾選了的項；通知對象是整體替換',
   'pages.monitor.rule.batch.notify.targets':
-    '通知對象（整體替換，全部留空即清空）',
+    '通知對象（整體替換，全部留空即清空；規則上的「通知資源負責人」會一併關閉）',
   'pages.monitor.rule.batch.nothing': '請至少填寫或勾選一項',
   'pages.monitor.rule.batch.result': '成功 {succeeded} 條，失敗 {failed} 條',
   'pages.monitor.rule.batch.column.result': '結果',
@@ -697,7 +697,7 @@ export default {
     '為他人、值班表或群建訂閱，需要對所選分組有「可管理」權限',
   'pages.monitor.subscription.form.robotGroups': '通知群',
   'pages.monitor.subscription.form.robotGroups.tooltip':
-    '「通知管理」裡群機器人頻道對應的群識別碼，以 $ 開頭，如 $group:ops，至多 10 個',
+    '群識別碼以 $ 開頭，如 $group:ops，至多 10 個。只對「通知管理」裡的插件頻道有意義；釘釘 / 企業微信 / 飛書機器人頻道不看群識別碼，一律發到頻道自己綁定的群',
   'pages.monitor.subscription.form.robotGroups.rule':
     '群識別碼須以 $ 開頭，後接 1-63 位字母、數字或 : _ . -',
   'pages.monitor.subscription.preview.summary':
@@ -717,7 +717,7 @@ export default {
   'pages.monitor.datasource.column.healthTime': '最近探活',
   'pages.monitor.datasource.column.ruleCount': '引用規則',
   'pages.monitor.datasource.column.ruleCount.tooltip':
-    '明確指定使用本資料來源的規則數（不含範圍為「全域」的規則）；大於 0 時不可刪除',
+    '明確指定使用本資料來源的告警規則數（不含範圍為「全域」的規則）；大於 0 或仍有記錄規則使用時不可刪除',
   'pages.monitor.datasource.url.hint':
     '填寫基礎網址，不含 /api/v1/query，可帶路徑前綴',
   'pages.monitor.datasource.url.example.vmSingle': 'VictoriaMetrics 單機版',
@@ -766,10 +766,10 @@ export default {
   'pages.monitor.datasource.test.failed': '連線失敗（耗時 {ms} ms）',
   'pages.monitor.datasource.delete.title': '刪除資料來源「{name}」？',
   'pages.monitor.datasource.delete.description':
-    '仍被規則明確指定使用時無法刪除；範圍為「全域」的規則會自動退出該資料來源，其上的活躍告警隨之關閉。',
+    '仍被告警規則明確指定使用、或仍有記錄規則使用時無法刪除；範圍為「全域」的規則會自動退出該資料來源，其上的活躍告警隨之關閉。',
   'pages.monitor.datasource.delete.inUse.title': '資料來源仍在使用，無法刪除',
   'pages.monitor.datasource.delete.inUse.hint':
-    '請先到「告警規則」按該資料來源篩選，把這些規則改用其他資料來源後再刪除。',
+    '請先到「告警規則」按該資料來源篩選、或到「記錄規則」找到使用它的規則，改用其他資料來源後再刪除。',
 
   // 即时查询
   'pages.monitor.explore.datasource.placeholder': '選擇資料來源',

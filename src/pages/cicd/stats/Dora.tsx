@@ -29,7 +29,7 @@ import { getCicdDora } from '@/services/cicd/dora';
 import { getCicdErrorMessage, getErrorReason } from '@/services/cicd/request';
 import type { EnvClass } from '@/services/cicd/typings';
 import type { CicdDoraApp, DoraTier } from '@/services/cicd/typingsP3Pipeline';
-import { t, useOptions, useT } from '@/utils/i18n';
+import { selectPlaceholder, t, useOptions, useT } from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS, useLastDefined } from '@/utils/query';
 import { LeadTimeLine } from './LeadTimeLine';
 
@@ -153,6 +153,7 @@ export const Dora: React.FC = () => {
           }))}
         />
         <Select
+          placeholder={selectPlaceholder()}
           style={{ width: 140 }}
           value={envClass}
           onChange={(v) => patch({ envClass: v })}

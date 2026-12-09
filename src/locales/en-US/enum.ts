@@ -17,6 +17,8 @@ export default {
   'enum.loginLogResult.3': 'Wrong password',
   'enum.loginLogResult.4': 'Account disabled',
   'enum.loginLogResult.5': 'Token issuance failed',
+  'enum.loginLogResult.6': 'Locked out',
+  'enum.loginLogResult.7': 'External sign-in not completed',
 
   'enum.channelType.email': 'Email (SMTP)',
   'enum.channelType.email.secretLabel': 'SMTP password',
@@ -29,15 +31,15 @@ export default {
   'enum.channelType.dingtalk': 'DingTalk bot',
   'enum.channelType.dingtalk.secretLabel': 'Bot token',
   'enum.channelType.dingtalk.secretPlaceholder':
-    'DingTalk group bot access_token, 1-512 characters',
+    'The value after access_token= in the bot webhook URL',
   'enum.channelType.wecom': 'WeCom bot',
   'enum.channelType.wecom.secretLabel': 'Bot key',
   'enum.channelType.wecom.secretPlaceholder':
-    'WeCom group bot webhook key, 1-512 characters',
+    'The value after key= in the bot webhook URL',
   'enum.channelType.feishu': 'Feishu bot',
   'enum.channelType.feishu.secretLabel': 'Bot token',
   'enum.channelType.feishu.secretPlaceholder':
-    'Feishu group bot signing secret, 1-512 characters',
+    'The value after /hook/ in the bot webhook URL',
 
   'enum.severity.1': 'Info',
   'enum.severity.2': 'Warning',

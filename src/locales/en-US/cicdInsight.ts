@@ -19,7 +19,7 @@ export default {
   'pages.cicd.overview.queueWait.p95': 'P95 {text}',
   'pages.cicd.overview.infraRate24h': 'Infra failure rate (24h)',
   'pages.cicd.overview.infraRate24h.tooltip':
-    'Share of jobs finished in the last 24 hours that failed for infrastructure reasons',
+    'Share of jobs finished in the last 24 hours that failed for infrastructure reasons; counted per job, not per run',
   'pages.cicd.overview.releaseRate7d': 'Release success rate (7d)',
   'pages.cicd.overview.releaseRate7d.tooltip':
     'Share of releases finished in the last 7 days that succeeded',
@@ -33,11 +33,11 @@ export default {
   // Probe
   'pages.cicd.probe.title': 'Platform probe',
   'pages.cicd.probe.help':
-    'Pick a tiny pipeline to run automatically at an interval as its owner, so platform problems are found before users hit them; results show here.',
+    'Pick a tiny pipeline bound to an application to run automatically at an interval as its owner, so platform problems are found before users hit them; results show here.',
   'pages.cicd.probe.enabled': 'Enable probe',
   'pages.cicd.probe.pipeline': 'Probe pipeline',
   'pages.cicd.probe.pipeline.placeholder':
-    'Search pipelines (enabled, non-release)',
+    'Search pipelines (enabled, bound to an application, non-release)',
   'pages.cicd.probe.interval': 'Interval (minutes)',
   'pages.cicd.probe.lastRun': 'Last run',
   'pages.cicd.probe.noRun': 'Not run yet',
@@ -71,7 +71,7 @@ export default {
   'pages.cicd.pipeline.template.upgrade.confirm.title':
     'Upgrade to the latest template version?',
   'pages.cicd.pipeline.template.upgrade.confirm.description':
-    'The definition is re-rendered with the saved template parameters and replaced; the previous definition stays in Revision history.',
+    'The definition is re-rendered with the saved template parameters and replaced; the previous definition can be viewed and restored from the History tab.',
   'pages.cicd.pipeline.template.upgraded':
     'Upgraded to the latest template version',
   'pages.cicd.template.canary': 'Canary',

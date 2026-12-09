@@ -1,0 +1,5 @@
+# 部署密钥与备份不入库（.env 由 install 生成；模板是 .env.example）。
+.env
+.env.*
+!.env.example
+backups/

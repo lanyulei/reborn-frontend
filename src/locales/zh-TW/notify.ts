@@ -60,11 +60,14 @@ export default {
   'pages.notify.channel.form.url.https': '必須以 https:// 開頭',
   'pages.notify.channel.form.headers': '附加請求標頭',
   'pages.notify.channel.form.headers.tooltip':
-    '隨出站請求攜帶的鑑權標頭等，最多 16 對',
+    '隨出站請求攜帶的自訂請求標頭，最多 16 對。Authorization、Cookie、X-API-Key 等憑證類請求標頭不能填在這裡，校驗來源請用下面的 HMAC 簽章金鑰',
   'pages.notify.channel.form.headers.add': '新增請求標頭',
   'pages.notify.channel.form.headers.key': '名稱',
+  'pages.notify.channel.form.headers.key.sensitive':
+    '憑證類請求標頭不能填在這裡，請改用 HMAC 簽章金鑰',
   'pages.notify.channel.form.headers.value': '值',
-  'pages.notify.channel.form.headers.value.editPlaceholder': '留空保留原值',
+  'pages.notify.channel.form.headers.value.editPlaceholder':
+    '留空保留原值；改了目標位址的主機須重填',
   'pages.notify.channel.form.timeout': '出站逾時（秒）',
   'pages.notify.channel.form.timeout.tooltip': '1-10 秒；後端預設 5',
   'pages.notify.channel.form.timeout.required': '請輸入出站逾時（1-10 秒）',
@@ -77,9 +80,11 @@ export default {
   'pages.notify.channel.form.atMobiles.length': '每個手機號 5-32 位',
   'pages.notify.channel.form.secret.editPlaceholder':
     '留空保留原憑證，填寫即輪換',
+  'pages.notify.channel.form.secret.emailEditTooltip':
+    '修改了 SMTP 伺服器、連接埠，或關閉了 STARTTLS 時，須重新填寫密碼',
   'pages.notify.channel.form.signSecret': '簽章金鑰',
   'pages.notify.channel.form.signSecret.tooltip':
-    '釘釘「加簽」/ 飛書「簽章校驗」金鑰，可選；只寫不讀',
+    '機器人安全設定裡釘釘「加簽」/ 飛書「簽章校驗」的金鑰，機器人開啟了才需要填；只寫不讀',
   'pages.notify.channel.form.signSecret.editPlaceholder':
     '留空保留原金鑰，填寫即輪換',
   'pages.notify.channel.form.signSecret.placeholder': '可選，1-512 位',
@@ -111,9 +116,15 @@ export default {
   'pages.notify.channel.test.eventTitle': '事件標題',
   'pages.notify.channel.test.recipients': '指定收件人',
   'pages.notify.channel.test.recipients.tooltip':
-    '留空 = 交路由按收件策略解析（與生產事件同鏈路）',
+    '留空 = 交路由按收件策略解析（與生產事件同鏈路）。只能填：你自己（使用者 ID，發到你資料裡的電子郵件）、綁定了本頻道的路由裡的固定收件人；機器人與插件頻道還可以填 $bot（頻道自己的預設目標）。其他電子郵件或群標識會被拒絕',
   'pages.notify.channel.test.recipients.placeholder':
-    '電子郵件/群標識，按 Enter 確認，最多 20 個',
+    '留空按路由解析；可選自己，或輸入路由裡的固定收件人後按 Enter',
+  'pages.notify.channel.test.recipients.self': '我自己（{name}）',
+  'pages.notify.channel.test.recipients.bot': '頻道自己的預設目標（$bot）',
+  'pages.notify.channel.test.recipients.rejected':
+    '測試事件沒有發出，請檢查「指定收件人」：只能填你自己的使用者 ID、綁定了本頻道的路由裡的固定收件人，機器人與插件頻道還可以填 $bot',
+  'pages.notify.channel.test.hint':
+    '測試事件會真實發給收件人；同一頻道 {seconds} 秒內只能測試一次。',
   'pages.notify.channel.test.recipients.max': '最多 20 個',
   'pages.notify.channel.test.payload': '附加載荷（JSON）',
   'pages.notify.channel.test.payload.tooltip':
@@ -150,9 +161,10 @@ export default {
   'pages.notify.route.form.channels.tooltip':
     '命中的頻道實例集合（須與路由同業務），每個啟用頻道並行產生任務',
   'pages.notify.route.form.channels.placeholder': '選擇頻道，1-50 個',
+  'pages.notify.route.form.channels.max': '最多 50 個',
   'pages.notify.route.form.recipientFixed': '固定收件人',
   'pages.notify.route.form.recipientFixed.tooltip':
-    '電子郵件地址/群標識；郵件頻道必須由固定收件人或訂閱者提供地址，Webhook 與群機器人以實例自身為收件可留空',
+    '郵件頻道的收件地址：所選頻道含郵件時，必須填固定收件人或開啟「追加訂閱者」。Webhook 發到頻道自己的位址，釘釘 / 企業微信 / 飛書機器人發到頻道自己綁定的群，都不看這裡；插件頻道按這裡的每一項各發一次（留空則發到頻道的預設目標）',
   'pages.notify.route.form.recipientFixed.placeholder.email':
     '郵件頻道需要收件地址：輸入後按 Enter 確認，最多 100 個',
   'pages.notify.route.form.recipientFixed.placeholder':
@@ -162,7 +174,7 @@ export default {
   'pages.notify.route.form.recipientFixed.max': '最多 100 個',
   'pages.notify.route.form.recipientSubscription': '追加訂閱者',
   'pages.notify.route.form.recipientSubscription.tooltip':
-    '按使用者訂閱偏好與路由頻道類型的交集解析訂閱者，與固定收件人去重',
+    '把訂閱了這類事件並選了「郵件」的使用者加為郵件頻道的收件人，與固定收件人去重；只對郵件頻道起作用',
   'pages.notify.route.form.aggregateWindow': '聚合視窗（秒）',
   'pages.notify.route.form.aggregateWindow.tooltip':
     '0 = 不聚合（預設）；>0 須 30-300，事件帶分組鍵時聚合微批',
@@ -263,7 +275,7 @@ export default {
   'pages.notify.subscription.form.pref.target': '指定目標群',
   'pages.notify.subscription.form.target.label': '{channel}目標群',
   'pages.notify.subscription.form.target.tooltip':
-    '機器人目標群標識，如 $group:ops',
+    '$ 開頭的群標識，如 $group:ops。釘釘 / 企業微信 / 飛書機器人頻道一律發到頻道自己綁定的群，這裡的訂閱與目標群不會改變訊息發到哪個群',
   'pages.notify.subscription.form.target.placeholder':
     '選擇「指定目標群」後填寫',
   'pages.notify.subscription.msg.atLeastOne': '請至少為一個頻道設定訂閱偏好',
@@ -272,6 +284,9 @@ export default {
   'pages.notify.producer.create.title': '新建來源',
   'pages.notify.producer.edit.title': '編輯來源：{name}',
   'pages.notify.producer.column.name': '名稱',
+  'pages.notify.producer.column.id': '來源 ID',
+  'pages.notify.producer.column.id.tooltip':
+    '外部推送時寫進 Authorization 標頭：HMAC <來源 ID>:<簽章>:<時間戳>。它不是金鑰，可以隨時在這裡複製',
   'pages.notify.producer.column.whitelist': '事件白名單',
   'pages.notify.producer.column.limit': '接入限速',
   'pages.notify.producer.column.limit.tooltip':
@@ -303,10 +318,12 @@ export default {
   'pages.notify.producer.form.dailyLimit.tooltip': '按 UTC 日計數；0 = 不限',
   'pages.notify.producer.form.expireTime.tooltip':
     '留空 = 永不過期；更新儲存時留空即清除過期時間',
+  'pages.notify.producer.form.expireTime.past': '過期時間須晚於目前時間',
   'pages.notify.producer.token.title': '接入權杖：{name}',
   'pages.notify.producer.token.ok': '我已儲存',
   'pages.notify.producer.token.warning':
     '權杖僅此一次顯示：落庫只存雜湊，任何介面不可再取，遺失只能輪換重發，請立即妥善儲存。',
+  'pages.notify.producer.token.id': '來源 ID：{id}',
   'pages.notify.producer.token.hint':
     '資料面接入：Authorization: HMAC {id}:{sig}:{ts}（±5 分鐘防重放）',
 
@@ -327,6 +344,15 @@ export default {
   'pages.notify.event.detail.recipients.empty': '—（走路由收件策略解析）',
   'pages.notify.event.detail.payload': '載荷',
   'pages.notify.event.detail.payload.empty': '—（無載荷）',
+  'pages.notify.event.replay.action': '重發',
+  'pages.notify.event.replay.title': '重發事件',
+  'pages.notify.event.replay.description':
+    '將按這條事件的內容新建一條事件，重新走一遍路由、範本和發送，命中的頻道會再收到一次通知。同一事件 {seconds} 秒內只能重發一次，確定重發？',
+  'pages.notify.event.replay.success': '已重發，新事件見列表頂部',
+
+  // 後端錯誤碼
+  'pages.notify.error.NOTIFY_TEST_TOO_FREQUENT':
+    '操作過於頻繁：同一頻道的測試、同一事件的重發 10 秒內只能進行一次，請稍後再試',
 
   // 發送任務
   'pages.notify.dispatch.column.channel.placeholder': '目標頻道',

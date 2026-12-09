@@ -22,6 +22,8 @@ export default {
   'common.empty': '—',
   'common.dash': '-',
   'common.optional': '可选',
+  'common.placeholder.input': '请输入',
+  'common.placeholder.select': '请选择',
 
   'common.column.keyword': '搜索项',
   'common.column.status': '状态',

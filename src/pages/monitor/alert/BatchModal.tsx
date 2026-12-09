@@ -12,7 +12,7 @@ import type {
   BatchAlertsResult,
   MonitorAlert,
 } from '@/services/monitor/typings';
-import { useFormRules, useT } from '@/utils/i18n';
+import { inputPlaceholder, useFormRules, useT } from '@/utils/i18n';
 import { ALERT_LIMITS, alertTitle } from './meta';
 
 export type AlertBatchAction = 'ack' | 'close';
@@ -170,6 +170,7 @@ export const AlertBatchModal: React.FC<{
                 ]}
               >
                 <Input.TextArea
+                  placeholder={inputPlaceholder()}
                   rows={3}
                   maxLength={ALERT_LIMITS.closeReasonMax}
                   showCount

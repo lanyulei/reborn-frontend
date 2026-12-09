@@ -24,7 +24,8 @@ import { RunStatusTag } from '@/features/cicd/tags';
 import { setCicdProbe } from '@/services/cicd/insight';
 import { listCicdPipelines } from '@/services/cicd/pipeline';
 import type { CicdProbeStatus } from '@/services/cicd/typingsInsight';
-import { useT } from '@/utils/i18n';
+import { usePermissions } from '@/services/system/permissions';
+import { inputPlaceholder, useT } from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 
 interface Values {
@@ -41,6 +42,8 @@ export const ProbeCard: React.FC<{
 }> = ({ probe, featureOff, onSaved }) => {
   const t = useT();
   const { message } = App.useApp();
+  // 设置探针与维护模式同属「维护模式 / 探针」权限
+  const canEdit = usePermissions()('cicd.overview.maintenance');
   const [form] = Form.useForm<Values>();
   const [saving, setSaving] = useState(false);
   const [keyword, setKeyword] = useState('');
@@ -74,7 +77,8 @@ export const ProbeCard: React.FC<{
     placeholderData: (previous) => previous,
   });
   const options = (pipelines.data ?? [])
-    .filter((p) => !p.isRelease && p.spec.enabled !== false)
+    // 与后端一致：探针流水线须已启用、绑定了应用、不是发布流水线
+    .filter((p) => !p.isRelease && p.spec.enabled !== false && p.spec.appId)
     .map((p) => ({
       value: p.id,
       label: `${p.spec.name}（${p.projectName ?? ''}）`,
@@ -116,9 +120,11 @@ export const ProbeCard: React.FC<{
       title={t('pages.cicd.probe.title')}
       style={{ marginTop: 16 }}
       extra={
-        <Button type="primary" loading={saving} onClick={() => void save()}>
-          {t('common.action.save')}
-        </Button>
+        canEdit && (
+          <Button type="primary" loading={saving} onClick={() => void save()}>
+            {t('common.action.save')}
+          </Button>
+        )
       }
     >
       {featureOff && (
@@ -131,7 +137,7 @@ export const ProbeCard: React.FC<{
       )}
       <Row gutter={24}>
         <Col xs={24} lg={14}>
-          <Form<Values> form={form} layout="vertical">
+          <Form<Values> form={form} layout="vertical" disabled={!canEdit}>
             <Row gutter={16}>
               <Col xs={24} sm={5}>
                 <Form.Item
@@ -177,7 +183,12 @@ export const ProbeCard: React.FC<{
                     },
                   ]}
                 >
-                  <InputNumber min={5} max={1440} style={{ width: '100%' }} />
+                  <InputNumber
+                    placeholder={inputPlaceholder()}
+                    min={5}
+                    max={1440}
+                    style={{ width: '100%' }}
+                  />
                 </Form.Item>
               </Col>
             </Row>

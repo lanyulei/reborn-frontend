@@ -39,7 +39,8 @@ import { useT } from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS, useLastDefined } from '@/utils/query';
 import { MarkChangeModal } from './Dialogs';
 
-const LOOKBACK_OPTIONS = [6, 24, 72, 168] as const;
+/** 回看小时数：0 = 按设置里的缺省时长；后端上限 72 */
+const LOOKBACK_OPTIONS = [0, 6, 24, 72] as const;
 const NO_NODES: ImpactNode[] = [];
 const NO_CHANGES: ChangeRef[] = [];
 const NO_NOTES: string[] = [];
@@ -59,7 +60,7 @@ export const ImpactPanel: React.FC<{
   const has = usePermissions();
   const { message } = App.useApp();
   const { styles } = useIncidentStyles();
-  const [lookback, setLookback] = useState<number>(24);
+  const [lookback, setLookback] = useState<number>(0);
   const [markOpen, setMarkOpen] = useState(false);
   // 变更详情链接按来源域的菜单权限决定是否可点（无权限只显示文本）
   const canOpen = (domain: string) => {
@@ -203,7 +204,9 @@ export const ImpactPanel: React.FC<{
             onChange={setLookback}
             options={LOOKBACK_OPTIONS.map((h) => ({
               value: h,
-              label: t('pages.incident.change.lookback', { h }),
+              label: h
+                ? t('pages.incident.change.lookback', { h })
+                : t('pages.incident.change.lookbackDefault'),
             }))}
             style={{ width: 130 }}
           />

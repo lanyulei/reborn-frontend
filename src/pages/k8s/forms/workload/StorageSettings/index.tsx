@@ -23,6 +23,7 @@ import {
   Tooltip,
   Typography,
 } from 'antd';
+import { inputPlaceholder } from '@/utils/i18n';
 import CreatableSelect from '../CreatableSelect';
 import type {
   CreateWorkloadFormValues,
@@ -619,7 +620,7 @@ const StorageSettings = ({ form, type }: StorageSettingsProps) => {
                   },
                 ]}
               >
-                <Input />
+                <Input placeholder={inputPlaceholder()} />
               </Form.Item>
             </div>
           );

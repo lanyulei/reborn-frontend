@@ -5,7 +5,7 @@
  */
 import type { ActionType, ProColumns } from '@ant-design/pro-components';
 import { ProTable } from '@ant-design/pro-components';
-import { history, useQuery, useSearchParams } from '@umijs/max';
+import { history, useModel, useQuery, useSearchParams } from '@umijs/max';
 import {
   Alert,
   App,
@@ -352,6 +352,9 @@ const ChangePage: React.FC = () => {
   const t = useT();
   const { message } = App.useApp();
   const can = usePermissions();
+  // 撤回只对自己提交的变更单开放（超级管理员除外），与后端一致：对别人的单子接口按「不存在」拒绝
+  const { initialState } = useModel('@@initialState');
+  const me = initialState?.currentUser;
   const [params, setParams] = useSearchParams();
   const table = useRef<ActionType>(null);
   const [scope, setScope] = useState<'mine' | 'all'>('mine');
@@ -463,7 +466,9 @@ const ChangePage: React.FC = () => {
       valueType: 'option',
       width: 90,
       render: (_, row) =>
-        row.status === 1 && can('k8s.change.cancel') ? (
+        row.status === 1 &&
+        can('k8s.change.cancel') &&
+        (me?.isAdmin === true || row.requesterId === me?.id) ? (
           <ConfirmLink
             danger
             title={t('pages.k8s.changeOrder.cancel.title')}

@@ -36,7 +36,7 @@ const InstanceMonitor: React.FC = () => {
     history.push(
       instanceDetailPath(
         { ...record, instanceId: record.id },
-        !!access.canTicket,
+        !!access.canTicketDetail,
       ),
     );
 
@@ -77,6 +77,9 @@ const InstanceMonitor: React.FC = () => {
       render: (_, record) =>
         record.businessType === TICKET_BUSINESS_TYPE ? (
           <Tag color="blue">{t('pages.workflow.businessType.ticket')}</Tag>
+        ) : record.businessType ? (
+          // 挂在其他业务对象上（作业审批、发布审批、故障、告警等）：不算独立流程，筛选「独立流程」也不含它们
+          <Tag>{t('pages.workflow.businessType.other')}</Tag>
         ) : (
           // 不挂业务对象：手动 / 外部系统发起的独立流程，或子流程
           <Tag>{t('pages.workflow.businessType.none')}</Tag>

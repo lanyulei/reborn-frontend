@@ -14,6 +14,7 @@ export default {
   'permission.cmdb.ci.edit': '编辑资源',
   'permission.cmdb.ci.transition': '变更资源状态',
   'permission.cmdb.ci.delete': '删除资源',
+  'permission.cmdb.ci.purge': '彻底删除资源',
   'permission.cmdb.ci.link': '维护资源关联',
 
   'enum.cmdb.category.compute': '计算',
@@ -41,6 +42,7 @@ export default {
   'enum.cmdb.action.transition': '状态变更',
   'enum.cmdb.action.delete': '删除',
   'enum.cmdb.action.restore': '恢复',
+  'enum.cmdb.action.purge': '彻底删除',
   'enum.cmdb.action.link': '建立关联',
   'enum.cmdb.action.unlink': '解除关联',
   'enum.cmdb.schemaTarget.group': '分组',
@@ -140,7 +142,7 @@ export default {
   'pages.cmdb.ci.form.ref.placeholder': '输入名称搜索',
   'pages.cmdb.ci.delete.title': '删除资源',
   'pages.cmdb.ci.delete.description':
-    '仍有关联的资源无法删除，请先解除关联。确定删除？',
+    '仍有关联的资源无法删除，请先解除关联；删除的资源进入回收站。确定删除？',
   'pages.cmdb.ci.stale': '陈旧',
   'pages.cmdb.ci.conflict': '该资源已被他人修改，请刷新后重试',
 
@@ -180,7 +182,7 @@ export default {
   'permission.cmdb.ci.export': '导出资源',
   'pages.cmdb.import.title': '导入{model}',
   'pages.cmdb.import.action': '导入',
-  'pages.cmdb.export.action': '导出 CSV',
+  'pages.cmdb.export.action': '导出',
   'pages.cmdb.import.upload': '选择 CSV / JSON 文件',
   'pages.cmdb.import.hint':
     'CSV 首行为表头（name 必填；关系列 rel:<关系类型>:<方向>[:<对端类型>]，单元格为对端名称，分号分隔多个；名称本身含分号时改用 rel1: 列，一格一个名称）或导出格式的 JSON 文件；先试运行预览再确认导入。',
@@ -272,7 +274,7 @@ export default {
   'pages.cmdb.sync.edit.title': '编辑采集源：{name}',
   'pages.cmdb.sync.delete.title': '删除采集源',
   'pages.cmdb.sync.delete.description':
-    '删除后不再同步；已同步的资源保留，并在超过周期后标记为陈旧。确定删除？',
+    '删除后不再同步；已同步的资源保留，连续几个同步周期（默认 3 个）未同步到后标记为陈旧。确定删除？',
   'pages.cmdb.sync.form.regionId': '地域',
   'pages.cmdb.sync.form.regions.tooltip':
     '可选择或直接输入，支持多个地域。多个地域依次采集，任一地域失败本次即失败、不做任何变更；某个地域一台都没采到而平台里还有它的资源时，本次不判定资源消失。确认不再采集某个地域，把它从这里移除',
@@ -354,7 +356,7 @@ export default {
   'pages.cmdb.search.button': '搜索',
   'pages.cmdb.search.placeholder': '名称 / IP / 序列号 / 标签 / 外部标识…',
   'pages.cmdb.search.hint':
-    '输入关键字，跨所有模型匹配名称、外部标识、标签与任意属性值',
+    '输入关键字，跨所有模型匹配名称、外部标识与标签；关键字不少于 3 个字符时还匹配属性值（敏感字段除外）',
   'pages.cmdb.search.result': '"{q}" 命中 {n} 条（最多 50 条）',
   'pages.cmdb.search.empty': '没有匹配的资源',
   'pages.cmdb.search.column.matched': '命中字段',
@@ -492,7 +494,7 @@ export default {
   'pages.cmdb.ci.batch.delete': '批量删除',
   'pages.cmdb.ci.batch.delete.title': '批量删除 {n} 个资源',
   'pages.cmdb.ci.batch.delete.description':
-    '删除后不可恢复，其关联关系一并解除',
+    '仍有关联的资源不会被删除，请先解除关联；删除的资源进入回收站',
   'pages.cmdb.ci.batch.transition': '批量流转',
   'pages.cmdb.ci.batch.done': '成功 {ok} 个，失败 {failed} 个',
   'pages.cmdb.ci.form.owner.placeholder': '搜索并选择用户',
@@ -511,6 +513,11 @@ export default {
   'pages.cmdb.ci.recycle.restore': '恢复',
   'pages.cmdb.ci.recycle.restore.confirm': '恢复资源「{name}」？',
   'pages.cmdb.ci.recycle.restored': '已恢复',
+  'pages.cmdb.ci.recycle.purge': '彻底删除',
+  'pages.cmdb.ci.recycle.purge.title': '彻底删除资源「{name}」？',
+  'pages.cmdb.ci.recycle.purge.batchTitle': '彻底删除 {n} 个资源',
+  'pages.cmdb.ci.recycle.purge.description':
+    '彻底删除后无法恢复，该资源此前的变更记录也不再展示。',
   // 实例详情
   'pages.cmdb.detail.tab.attrs': '属性',
   'pages.cmdb.detail.backToList': '返回列表',
@@ -578,6 +585,7 @@ export default {
   'pages.cmdb.quality.issue.orphan': '无关联',
   'pages.cmdb.quality.issue.stale': '同步陈旧',
   'pages.cmdb.quality.issue.outdated': '超 {days} 天未更新',
+  'pages.cmdb.quality.issue.outdated.unknown': '长期未更新',
   'pages.cmdb.ci.issue.tip': '当前只显示「{issue}」的在册资源',
   'pages.cmdb.sync.action.conflicts': '同步冲突',
   'pages.cmdb.sync.conflict.title': '同步冲突：{name}',

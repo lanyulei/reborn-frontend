@@ -15,7 +15,7 @@ import { useRef, useState } from 'react';
 import { FILE_MAX_SIZE, uploadFile } from '@/services/file';
 import { createIngestJob } from '@/services/knowledge/ingest';
 import { useFormRules, useT } from '@/utils/i18n';
-import { DOC_TAGS_MAX } from './meta';
+import { DOC_TAG_MAX_CHARS, DOC_TAGS_MAX, tagLengthRule } from './meta';
 import { SpaceSelect } from './selectors';
 import { useKnowledgeStyles } from './styles';
 
@@ -130,6 +130,11 @@ export const IngestModal: React.FC<{
       <ProFormSelect
         name="tags"
         label={t('pages.knowledge.doc.column.tags')}
+        rules={[
+          tagLengthRule(
+            t('pages.knowledge.edit.tagTooLong', { max: DOC_TAG_MAX_CHARS }),
+          ),
+        ]}
         fieldProps={{
           mode: 'tags',
           open: false,

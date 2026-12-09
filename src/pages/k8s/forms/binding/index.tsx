@@ -10,7 +10,7 @@ import { useQuery } from '@umijs/max';
 import { App, AutoComplete, Button, Col, Form, Input, Row, Select } from 'antd';
 import { createStyles } from 'antd-style';
 import { useEffect, useMemo, useState } from 'react';
-import { type Translate, useT } from '@/utils/i18n';
+import { selectPlaceholder, type Translate, useT } from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import CollapsibleField from '../shared/CollapsibleField';
 import KeyValueEditor from '../shared/KeyValueEditor';
@@ -506,6 +506,7 @@ const CreateBindingDrawer = ({
           ]}
         >
           <Select
+            placeholder={selectPlaceholder()}
             disabled={Boolean(kind)}
             options={BINDING_TYPE_OPTIONS}
             onChange={(nextType: CreateBindingType) => {
@@ -542,6 +543,7 @@ const CreateBindingDrawer = ({
           }
         >
           <Select
+            placeholder={selectPlaceholder()}
             disabled={bindingType === 'ClusterRoleBinding'}
             options={
               bindingType === 'ClusterRoleBinding'

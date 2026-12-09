@@ -16,7 +16,7 @@ import type {
   DeployStrategy,
   DeployStrategyStep,
 } from '@/services/cicd/typingsRollout';
-import { useT } from '@/utils/i18n';
+import { inputPlaceholder, selectPlaceholder, useT } from '@/utils/i18n';
 
 /** 灰度步骤至多 20 步（与后端校验一致） */
 const STEPS_MAX = 20;
@@ -105,6 +105,7 @@ const StepsEditor: React.FC<{
           className="flex items-center gap-2 mb-2"
         >
           <Select
+            placeholder={selectPlaceholder()}
             style={{ width: 140 }}
             value={row.kind}
             onChange={(kind) =>
@@ -122,6 +123,7 @@ const StepsEditor: React.FC<{
             ]}
           />
           <InputNumber
+            placeholder={inputPlaceholder()}
             style={{ width: 160 }}
             value={row.value}
             min={row.kind === 'weight' ? 1 : 0}

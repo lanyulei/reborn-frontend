@@ -1,5 +1,5 @@
 /**
- * 系统状态（只读）：数据库结构版本、各依赖与数据面是否就绪、可选能力是否已配置，以及上手清单。
+ * 系统状态（只读）：程序与数据库的版本、各依赖与数据面是否就绪（在线实例数与版本）、可选能力是否已配置。
  * 状态与原因是后端给的固定码，按语言包显示；后端新增了前端还不认识的码时原样显示。
  * 只在进入页面时取一次，之后手动刷新（后端每次都现查各依赖，不做自动轮询）；
  * 刷新失败时保留上一次的结果并给出重试。
@@ -20,10 +20,6 @@ import {
 import { createStyles } from 'antd-style';
 import dayjs from 'dayjs';
 import type React from 'react';
-import {
-  countOnboardingDone,
-  OnboardingChecklist,
-} from '@/features/system/OnboardingChecklist';
 import { getErrorMessage } from '@/services/system/request';
 import type { SystemComponent, SystemFeature } from '@/services/system/status';
 import { getSystemStatusOverview } from '@/services/system/status';
@@ -89,23 +85,10 @@ const SystemStatusPage: React.FC = () => {
 
   const schema = status?.schema;
   const schemaAlert = schema ? SCHEMA_ALERT[schema.state] : undefined;
-  const onboarding = status?.onboarding ?? [];
 
   return (
     <PageContainer title={false}>
-      <Flex
-        justify="flex-end"
-        align="center"
-        gap={12}
-        style={{ marginBottom: 16 }}
-      >
-        {dataUpdatedAt > 0 && (
-          <span className={styles.hint}>
-            {t('pages.system.status.loadedAt', {
-              time: dayjs(dataUpdatedAt).format('HH:mm:ss'),
-            })}
-          </span>
-        )}
+      <Flex align="center" gap={12} style={{ marginBottom: 16 }}>
         <Button
           icon={<ReloadOutlined />}
           loading={loading}
@@ -113,6 +96,13 @@ const SystemStatusPage: React.FC = () => {
         >
           {t('pages.system.status.refresh')}
         </Button>
+        {dataUpdatedAt > 0 && (
+          <span className={styles.hint}>
+            {t('pages.system.status.loadedAt', {
+              time: dayjs(dataUpdatedAt).format('HH:mm:ss'),
+            })}
+          </span>
+        )}
       </Flex>
 
       {isError && (
@@ -176,23 +166,6 @@ const SystemStatusPage: React.FC = () => {
             </Card>
           )}
 
-          {onboarding.length > 0 && (
-            <Card
-              variant="outlined"
-              title={t('pages.system.status.onboarding.title')}
-              extra={
-                <span className={styles.hint}>
-                  {t('pages.system.status.onboarding.progress', {
-                    done: countOnboardingDone(onboarding),
-                    total: onboarding.length,
-                  })}
-                </span>
-              }
-            >
-              <OnboardingChecklist items={onboarding} />
-            </Card>
-          )}
-
           <Card
             variant="outlined"
             title={t('pages.system.status.components.title')}
@@ -216,6 +189,19 @@ const SystemStatusPage: React.FC = () => {
                   width: 140,
                   render: (_, row) =>
                     stateTag('enum.system.status.componentState', row.state),
+                },
+                {
+                  title: t('pages.system.status.column.version'),
+                  dataIndex: 'version',
+                  width: 220,
+                  render: (_, row) => row.version || t('common.dash'),
+                },
+                {
+                  title: t('pages.system.status.column.instances'),
+                  dataIndex: 'instances',
+                  width: 110,
+                  // 不按实例登记的组件（数据库、事件总线、执行节点）没有这个数
+                  render: (_, row) => row.instances || t('common.dash'),
                 },
                 {
                   title: t('pages.system.status.column.reason'),

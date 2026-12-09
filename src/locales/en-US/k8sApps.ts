@@ -201,6 +201,7 @@ export default {
   'pages.k8s.quota.section': 'Resource quota',
   'pages.k8s.quota.limitRange': 'Container defaults',
   'pages.k8s.quota.usage': 'Quota usage',
+  'pages.k8s.quota.unit.core': 'cores',
   'pages.k8s.quota.others':
     'This namespace has other quota objects that are not edited here: {names}',
   'pages.k8s.quota.delete':

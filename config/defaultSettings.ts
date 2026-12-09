@@ -19,8 +19,12 @@ const Settings: ProLayoutProps & {
   logo: 'https://gw.alipayobjects.com/zos/rmsportal/KDpgvguMpGfqaHPjicRK.svg',
   iconfontUrl: '',
   token: {
-    // 参见ts声明，demo 见文档，通过token 修改样式
-    //https://procomponents.ant.design/components/layout#%E9%80%9A%E8%BF%87-token-%E4%BF%AE%E6%94%B9%E6%A0%B7%E5%BC%8F
+    // 顶栏分组的选中态：主题色文字 + 主题色浅底，与侧栏的选中项一致（缺省只是略深的文字，不明显）。
+    // 用 CSS 变量而不是固定色值：跟随「主题色」设置与暗色主题
+    header: {
+      colorTextMenuSelected: 'var(--ant-color-primary)',
+      colorBgMenuItemSelected: 'var(--ant-color-primary-bg)',
+    },
   },
 };
 

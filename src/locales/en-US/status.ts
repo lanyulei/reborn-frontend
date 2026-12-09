@@ -1,14 +1,18 @@
-/** System status page, getting-started checklist and the forced initial-password change hint */
+/** System status page and the forced initial-password change hint */
 export default {
   'app.passwordChangeRequired':
     'This account still uses the initial password. Change it before using anything else.',
+  'enum.system.status.component.core': 'Platform service (core)',
   'enum.system.status.component.database': 'Database',
   'enum.system.status.component.event_bus': 'Event bus',
   'enum.system.status.component.notify': 'Notification pipeline',
   'enum.system.status.component.cmdb': 'Resource sync plane',
   'enum.system.status.component.monitor': 'Alert evaluation engine',
   'enum.system.status.component.job': 'Job engine',
+  'enum.system.status.component.job_runner': 'Job runners',
   'enum.system.status.component.k8s': 'Kubernetes plane',
+  'enum.system.status.component.cicd': 'CI/CD engine',
+  'enum.system.status.component.cicd_runner': 'CI/CD runners',
   'enum.system.status.component.ai': 'AI plane',
   'enum.system.status.componentState.ok': 'Available',
   'enum.system.status.componentState.down': 'Down',
@@ -25,12 +29,14 @@ export default {
   'enum.system.status.reason.unreachable': 'Unreachable',
   'enum.system.status.reason.disconnected': 'Disconnected',
   'enum.system.status.reason.no_live_instance': 'No live instance',
+  'enum.system.status.reason.no_worker_instance':
+    'No instance runs background tasks (worker role); schedules and notifications will not advance',
+  'enum.system.status.reason.no_runner_registered': 'No runner registered yet',
   'enum.system.status.reason.internal_key_missing':
     'Internal key is not configured',
   'enum.system.status.reason.addr_or_key_missing':
     'Service address or key is not configured',
   'enum.system.status.reason.url_missing': 'Connection URL is not configured',
-  'enum.system.status.reason.no_probe': 'No probe available',
   'enum.system.status.reason.probe_failed': 'Probe failed or timed out',
   'enum.system.status.reason.ai_not_configured': 'AI plane is not configured',
   'enum.system.status.reason.ai_unreachable': 'AI plane is unreachable',
@@ -49,9 +55,9 @@ export default {
   'pages.system.status.loadedAt': 'Updated at {time}',
   'pages.system.status.loadFailed': 'Failed to load system status',
   'pages.system.status.retry': 'Retry',
-  'pages.system.status.schema.title': 'Database schema version',
-  'pages.system.status.schema.dbVersion': 'Database version',
-  'pages.system.status.schema.binaryVersion': 'Program version',
+  'pages.system.status.schema.title': 'Versions',
+  'pages.system.status.schema.dbVersion': 'Database schema',
+  'pages.system.status.schema.binaryVersion': 'Schema built into the program',
   'pages.system.status.schema.pending': 'Pending migrations',
   'pages.system.status.schema.hint.behind':
     'The database schema is behind the program and some features may fail. Run make migrate in the backend directory to upgrade.',
@@ -66,30 +72,7 @@ export default {
   'pages.system.status.column.component': 'Component',
   'pages.system.status.column.feature': 'Feature',
   'pages.system.status.column.state': 'State',
+  'pages.system.status.column.version': 'Version',
+  'pages.system.status.column.instances': 'Live instances',
   'pages.system.status.column.reason': 'Details',
-  'pages.system.status.onboarding.title': 'Getting started',
-  'pages.system.status.onboarding.progress': '{done} of {total} done',
-  'pages.system.status.onboarding.viewStatus': 'View system status',
-  'pages.system.status.onboarding.state.done': 'Done',
-  'pages.system.status.onboarding.state.todo': 'To do',
-  'pages.system.status.onboarding.state.unknown': 'Unknown',
-  'pages.system.status.onboarding.go': 'Go',
-  'pages.system.status.onboarding.view': 'View',
-  'pages.system.status.onboarding.item.admin_password_changed':
-    'Change the administrator initial password',
-  'pages.system.status.onboarding.item.users_created':
-    'Create users other than the administrator',
-  'pages.system.status.onboarding.item.dept_created': 'Create a department',
-  'pages.system.status.onboarding.item.notify_channel_enabled':
-    'Enable a notification channel',
-  'pages.system.status.onboarding.item.notify_delivered':
-    'Deliver a notification (use test send on the channel page)',
-  'pages.system.status.onboarding.item.monitor_datasource_added':
-    'Add a monitoring data source',
-  'pages.system.status.onboarding.item.k8s_cluster_added':
-    'Add a Kubernetes cluster',
-  'pages.system.status.onboarding.item.cmdb_populated':
-    'Add a resource sync source or resources',
-  'pages.system.status.onboarding.item.oncall_schedule_created':
-    'Create an on-call schedule',
 };

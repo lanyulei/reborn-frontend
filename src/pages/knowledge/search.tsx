@@ -115,6 +115,8 @@ const KnowledgeSearch: React.FC = () => {
               onSearch={submit}
               enterButton={t('pages.knowledge.home.search')}
               placeholder={t('pages.knowledge.home.searchPlaceholder')}
+              // 后端检索词上限 500 字符
+              maxLength={500}
               style={{ flex: 1, minWidth: 280 }}
               allowClear
             />
@@ -207,7 +209,14 @@ const KnowledgeSearch: React.FC = () => {
                       <Space size={8} wrap>
                         <Link
                           className={styles.hitTitle}
-                          to={`${docPath(hit.documentId)}#chunk-${hit.chunkSeq ?? 0}`}
+                          // 带上命中分块所在章节：文档页据此滚到该章节（见 doc/detail.tsx）
+                          to={{
+                            pathname: docPath(hit.documentId),
+                            search: hit.headingPath
+                              ? `?heading=${encodeURIComponent(hit.headingPath)}`
+                              : '',
+                            hash: `#chunk-${hit.chunkSeq ?? 0}`,
+                          }}
                         >
                           {hit.title}
                         </Link>

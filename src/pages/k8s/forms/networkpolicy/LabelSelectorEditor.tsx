@@ -1,7 +1,7 @@
 import { DeleteOutlined } from '@ant-design/icons';
 import { App, Button, Input, Select } from 'antd';
 import { createStyles } from 'antd-style';
-import { useT } from '@/utils/i18n';
+import { selectPlaceholder, useT } from '@/utils/i18n';
 import CollapsibleField from '../shared/CollapsibleField';
 import KeyValueEditor from '../shared/KeyValueEditor';
 import {
@@ -178,6 +178,7 @@ const LabelSelectorEditor = ({ value, onChange }: LabelSelectorEditorProps) => {
                   }
                 />
                 <Select
+                  placeholder={selectPlaceholder()}
                   className={styles.input}
                   options={SELECTOR_OPERATOR_OPTIONS}
                   value={item.operator}

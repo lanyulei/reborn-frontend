@@ -5,7 +5,7 @@ import {
 } from '@ant-design/icons';
 import { Button, Col, Form, Row, Select } from 'antd';
 import { createStyles } from 'antd-style';
-import { useT } from '@/utils/i18n';
+import { selectPlaceholder, useT } from '@/utils/i18n';
 import { RBAC_VERB_OPTIONS } from './constants';
 
 const useStyles = createStyles(({ token }) => ({
@@ -293,6 +293,7 @@ const PolicyRuleEditor = ({
                   ]}
                 >
                   <Select
+                    placeholder={selectPlaceholder()}
                     options={RULE_MODE_OPTIONS.map((option) => ({
                       label: t(option.labelId),
                       value: option.value,

@@ -1,0 +1,155 @@
+name: release
+
+# 发布一个版本：推一个 v<版本> 标签（后端仓库 reborn-backend 要先打同名标签），本流水线
+#   1. 构建十个镜像（linux/amd64 + linux/arm64）推到 ghcr.io/<owner>/reborn/<服务>:<版本>（同时打 latest）
+#   2. 打二进制安装包（两种架构）、部署包、Helm Chart，推 Chart 到 oci://ghcr.io/<owner>/charts/reborn
+#   3. 创建 GitHub Release，附上以上文件与 SHA256SUMS
+# 全部构建逻辑在 deploy/scripts/，流水线只是调用；本机也能用同样的命令复现（见 deploy/docs/release.md）。
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 版本号（不带 v，如 1.2.0；要有同名的 v 标签）
+        required: true
+      backend_ref:
+        description: 后端仓库的分支 / 标签（缺省 v<版本>）
+        required: false
+
+permissions:
+  contents: write
+  packages: write
+
+env:
+  GOTOOLCHAIN: go1.27.4
+
+jobs:
+  meta:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      backend_ref: ${{ steps.v.outputs.backend_ref }}
+      prefix: ${{ steps.v.outputs.prefix }}
+      owner: ${{ steps.v.outputs.owner }}
+    steps:
+      - id: v
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then v="${{ inputs.version }}"; else v="${GITHUB_REF_NAME#v}"; fi
+          echo "$v" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$' || { echo "版本号 $v 不是语义化版本" >&2; exit 1; }
+          owner=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          ref="${{ inputs.backend_ref }}"; [ -n "$ref" ] || ref="v$v"
+          echo "backend_ref=$ref" >> "$GITHUB_OUTPUT"
+          echo "owner=$owner" >> "$GITHUB_OUTPUT"
+          echo "prefix=ghcr.io/$owner/reborn" >> "$GITHUB_OUTPUT"
+
+  images:
+    needs: meta
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+          [core, notify, cmdb, monitor, job, k8s, ai, cicd, frontend, k8s-agent]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: reborn-frontend
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/reborn-backend
+          ref: ${{ needs.meta.outputs.backend_ref }}
+          path: reborn-backend
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: build and push ${{ matrix.image }}
+        run: |
+          reborn-frontend/deploy/scripts/build-images.sh -p "${{ needs.meta.outputs.prefix }}" -t "${{ needs.meta.outputs.version }}" \
+            --only "${{ matrix.image }}" --platform linux/amd64,linux/arm64 --push --also-tag latest
+
+  artifacts:
+    needs: meta
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: reborn-frontend
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/reborn-backend
+          ref: ${{ needs.meta.outputs.backend_ref }}
+          path: reborn-backend
+      - uses: actions/setup-go@v5
+        with:
+          go-version: 1.27.4
+          cache-dependency-path: reborn-backend/*/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install -g pnpm@12.16.1
+      - name: build release files
+        env:
+          NODE_OPTIONS: --max_old_space_size=4096
+        run: reborn-frontend/deploy/scripts/build-release.sh -t "${{ needs.meta.outputs.version }}" -o "$PWD/dist"
+      - name: push helm chart
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | helm registry login ghcr.io -u "${{ github.actor }}" --password-stdin
+          helm push "dist/reborn-${{ needs.meta.outputs.version }}.tgz" "oci://ghcr.io/${{ needs.meta.outputs.owner }}/charts"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-files
+          path: dist/*
+          retention-days: 7
+
+  release:
+    needs: [meta, images, artifacts]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-files
+          path: dist
+      - name: create GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          V: ${{ needs.meta.outputs.version }}
+          PREFIX: ${{ needs.meta.outputs.prefix }}
+          OWNER: ${{ needs.meta.outputs.owner }}
+        run: |
+          cat > notes.md <<EOF
+          ## 安装
+
+          \`\`\`bash
+          # 单机 docker compose（拉取本版本的镜像）
+          curl -fsSL https://raw.githubusercontent.com/${{ github.repository }}/v$V/deploy/get.sh | REBORN_VERSION=$V bash -s -- compose
+          # 二进制 + systemd（需要已有 PostgreSQL）
+          curl -fsSL https://raw.githubusercontent.com/${{ github.repository }}/v$V/deploy/get.sh | REBORN_VERSION=$V sudo bash -s -- binary --db '<连接串>'
+          # Kubernetes
+          helm upgrade --install reborn oci://ghcr.io/$OWNER/charts/reborn --version $V -n reborn --create-namespace
+          \`\`\`
+
+          升级：\`reborn-deploy/scripts/compose-upgrade.sh --version $V\`、\`binary-upgrade.sh --version $V\`、\`helm upgrade ... --version $V\`。
+          文档：\`reborn-deploy/docs/\`（也在仓库的 \`deploy/docs/\`）。
+
+          ## 文件
+
+          | 文件 | 用途 |
+          |---|---|
+          | reborn-deploy-$V.tar.gz | 部署包（脚本、compose、Chart、文档），compose / Helm 部署用 |
+          | reborn-$V-linux-amd64.tar.gz、reborn-$V-linux-arm64.tar.gz | 二进制安装包（含前端静态文件与部署包） |
+          | reborn-$V.tgz | Helm Chart（同时发布在 oci://ghcr.io/$OWNER/charts/reborn） |
+          | SHA256SUMS | 校验和（安装脚本下载后自动校验） |
+
+          镜像：\`$PREFIX/{core,notify,cmdb,monitor,job,k8s,ai,cicd,frontend,k8s-agent}:$V\`（linux/amd64、linux/arm64）。
+          后端源码：https://github.com/$OWNER/reborn-backend/tree/v$V
+          EOF
+          prerelease=""
+          case "$V" in *-*) prerelease="--prerelease" ;; esac
+          gh release create "v$V" dist/* --title "v$V" --notes-file notes.md --generate-notes $prerelease --verify-tag

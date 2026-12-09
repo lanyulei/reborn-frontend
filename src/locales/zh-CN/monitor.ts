@@ -236,7 +236,7 @@ export default {
   'pages.monitor.error.MONITOR_DATASOURCE_NAME_EXISTS': '数据源名称已被占用',
   'pages.monitor.error.MONITOR_DATASOURCE_INVALID': '数据源配置不合法',
   'pages.monitor.error.MONITOR_DATASOURCE_IN_USE':
-    '数据源仍被规则指定使用，无法删除',
+    '数据源仍被告警规则或记录规则指定使用，无法删除',
   'pages.monitor.error.MONITOR_DATASOURCE_DISABLED': '数据源已停用，不能查询',
   'pages.monitor.error.MONITOR_DATASOURCE_UNREACHABLE':
     '数据源不可达或返回了非预期的响应',
@@ -359,7 +359,7 @@ export default {
     '同级分组按该值升序排列，0-9999；分组不能更换上级',
   'pages.monitor.scope.title': '分组授权 - {name}',
   'pages.monitor.scope.notice':
-    '授权分组即包含其全部下级。只读可查看规则与告警；可管理另可维护规则与屏蔽规则。',
+    '授权分组即包含其全部下级。只读可查看规则与告警，并可认领、转交、备注告警；可管理另可维护规则、屏蔽规则、抑制规则、升级策略与记录规则，以及手动关闭告警、转工单。具体操作还需要对应的按钮权限。',
   'pages.monitor.scope.role.placeholder': '选择角色',
   'pages.monitor.scope.roleDisabled': '{name}（已停用）',
   'pages.monitor.scope.add': '添加角色',
@@ -505,7 +505,7 @@ export default {
   'pages.monitor.rule.batch.notify.hint':
     '只修改勾选了的项；通知对象是整体替换',
   'pages.monitor.rule.batch.notify.targets':
-    '通知对象（整体替换，全部留空即清空）',
+    '通知对象（整体替换，全部留空即清空；规则上的「通知资源负责人」会一并关闭）',
   'pages.monitor.rule.batch.nothing': '请至少填写或勾选一项',
   'pages.monitor.rule.batch.result': '成功 {succeeded} 条，失败 {failed} 条',
   'pages.monitor.rule.batch.column.result': '结果',
@@ -695,7 +695,7 @@ export default {
     '为他人、值班表或群建订阅，需要对所选分组有「可管理」权限',
   'pages.monitor.subscription.form.robotGroups': '通知群',
   'pages.monitor.subscription.form.robotGroups.tooltip':
-    '「通知管理」里群机器人渠道对应的群标识，以 $ 开头，如 $group:ops，至多 10 个',
+    '群标识以 $ 开头，如 $group:ops，至多 10 个。只对「通知管理」里的插件渠道有意义；钉钉 / 企业微信 / 飞书机器人渠道不看群标识，始终发到渠道自己绑定的群',
   'pages.monitor.subscription.form.robotGroups.rule':
     '群标识须以 $ 开头，后接 1-63 位字母、数字或 : _ . -',
   'pages.monitor.subscription.preview.summary':
@@ -715,7 +715,7 @@ export default {
   'pages.monitor.datasource.column.healthTime': '最近探活',
   'pages.monitor.datasource.column.ruleCount': '引用规则',
   'pages.monitor.datasource.column.ruleCount.tooltip':
-    '明确指定使用本数据源的规则数（不含范围为「全局」的规则）；大于 0 时不可删除',
+    '明确指定使用本数据源的告警规则数（不含范围为「全局」的规则）；大于 0 或仍有记录规则使用时不可删除',
   'pages.monitor.datasource.url.hint':
     '填写基础地址，不含 /api/v1/query，可带路径前缀',
   'pages.monitor.datasource.url.example.vmSingle': 'VictoriaMetrics 单机版',
@@ -764,10 +764,10 @@ export default {
   'pages.monitor.datasource.test.failed': '连接失败（耗时 {ms} ms）',
   'pages.monitor.datasource.delete.title': '删除数据源「{name}」？',
   'pages.monitor.datasource.delete.description':
-    '仍被规则明确指定使用时无法删除；范围为「全局」的规则会自动退出该数据源，其上的活跃告警随之关闭。',
+    '仍被告警规则明确指定使用、或仍有记录规则使用时无法删除；范围为「全局」的规则会自动退出该数据源，其上的活跃告警随之关闭。',
   'pages.monitor.datasource.delete.inUse.title': '数据源仍在使用，无法删除',
   'pages.monitor.datasource.delete.inUse.hint':
-    '请先到「告警规则」按该数据源筛选，把这些规则改用其他数据源后再删除。',
+    '请先到「告警规则」按该数据源筛选、或到「记录规则」找到使用它的规则，改用其他数据源后再删除。',
 
   // 即时查询
   'pages.monitor.explore.datasource.placeholder': '选择数据源',

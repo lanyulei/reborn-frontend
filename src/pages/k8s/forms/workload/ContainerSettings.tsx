@@ -3,7 +3,7 @@ import type { FormInstance } from 'antd';
 import { App, Button, Form, InputNumber } from 'antd';
 import { createStyles } from 'antd-style';
 import { useState } from 'react';
-import { useT } from '@/utils/i18n';
+import { inputPlaceholder, useT } from '@/utils/i18n';
 import ContainerConfigModal from './ContainerConfigModal';
 import type { ContainerSummaryItem } from './ContainerSummaryList';
 import ContainerSummaryList from './ContainerSummaryList';
@@ -219,6 +219,7 @@ const WorkloadContainerEditor = ({
               style={{ marginBottom: 0 }}
             >
               <InputNumber
+                placeholder={inputPlaceholder()}
                 className={styles.replicaInput}
                 classNames={{ input: styles.replicaInputText }}
                 min={0}

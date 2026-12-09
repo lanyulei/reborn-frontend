@@ -20,11 +20,30 @@ export default {
   'pages.system.user.statusChange.content':
     'Change the status of "{name}" to "{status}"?',
   'pages.system.user.statusChange.success': 'Status changed',
+  'pages.system.user.statusChange.hint':
+    'Disabled, Suspended and Resigned have the same effect: the account cannot sign in and its current sessions end at once. They differ only in the reason recorded.',
+  'pages.system.user.action.selfBlocked':
+    'This action cannot be performed on your own account',
+  'pages.system.user.action.adminOnly':
+    'Super admin accounts can only be managed by a super admin',
+  'pages.system.user.form.isAdmin.adminOnly':
+    'Only a super admin can grant or revoke super admin',
+  'pages.system.user.form.isAdmin.self':
+    'You cannot change your own super admin status',
+  'pages.system.user.form.isAdmin.revokeHint':
+    "Turning this off ends the user's sessions; they have to sign in again",
+  'pages.system.user.reset.hint':
+    "After the reset the user's sessions end and they sign in again with the new password",
+  'pages.system.user.reset.denied':
+    "You cannot reset this user's password: they hold roles you do not hold, or they are a super admin",
+  'pages.system.user.roles.ceilingHint':
+    'You can only grant roles you hold yourself; other roles are disabled. Roles the user already has can be kept or removed',
   'pages.system.user.delete.title': 'Delete user',
   'pages.system.user.delete.content':
     'All role bindings of this user will be removed as well. Delete?',
   'pages.system.user.form.username.rule':
     '3-64 letters, digits, underscores or hyphens',
+  'pages.system.user.form.phone.rule': '5-20 digits, may include +',
   'pages.system.user.form.password': 'Password',
   'pages.system.user.form.password.placeholder': '8-64 characters',
   'pages.system.user.form.newPassword': 'New password',
@@ -183,6 +202,37 @@ export default {
   'pages.account.binding.ldap.username': 'LDAP username',
   'pages.account.binding.ldap.password': 'LDAP password',
   'pages.account.binding.ldap.invalid': 'Incorrect LDAP username or password',
+  'pages.account.binding.code.title': 'Code platform accounts',
+  'pages.account.binding.code.hint':
+    'Bind your login on each code source (GitLab, Gitee, …) to use comment commands (/retest, /cancel, /deploy) on merge requests. Commands are authorized as your platform account. When a code source has authorized binding configured, click "Authorize and bind" and sign in on the code platform to prove the account is yours.',
+  'pages.account.binding.code.column.source': 'Code source',
+  'pages.account.binding.code.column.login': 'Login',
+  'pages.account.binding.code.auto': 'auto-matched, notifications only',
+  'pages.account.binding.code.verified': 'Verified',
+  'pages.account.binding.code.unverified': 'Unverified',
+  'pages.account.binding.code.unverified.tooltip':
+    'This login was typed by hand and not verified by the code platform. Once the code source has authorized binding configured, comment commands only accept verified bindings; click "Authorize and bind" again.',
+  'pages.account.binding.code.action.change': 'Change',
+  'pages.account.binding.code.action.authorize': 'Authorize and bind',
+  'pages.account.binding.code.action.reauthorize': 'Re-authorize',
+  'pages.account.binding.code.verifyRequired':
+    'This code source requires signing in on the code platform to bind; click "Authorize and bind"',
+  'pages.account.binding.code.authFailed':
+    'Authorized binding did not complete: the authorization expired, was already used, or the code platform did not return your identity. Start again',
+  'pages.account.binding.code.authDenied':
+    'You cancelled the authorization on the code platform; nothing was bound',
+  'pages.account.binding.code.authMismatch':
+    'This authorization was not started from this page; nothing was bound. Click "Authorize and bind" again',
+  'pages.account.binding.code.modal.title': 'Bind your login on "{name}"',
+  'pages.account.binding.code.modal.extra':
+    'Enter your login (username) on this code platform, not your email or display name, with the same letter case as on the code platform. Bind only your own account.',
+  'pages.account.binding.code.login.invalid':
+    'The login must not contain whitespace',
+  'pages.account.binding.code.taken':
+    'This login is already bound to another platform account. Check that it is your own login; if it is, ask an administrator for help',
+  'pages.account.binding.code.unbind.title': 'Unbind your login on "{name}"?',
+  'pages.account.binding.code.unbind.description':
+    'After unbinding you can no longer use comment commands on merge requests of this code source.',
 
   // Sign-in methods (external identity providers)
   'pages.system.identity.action.create': 'New sign-in method',

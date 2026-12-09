@@ -27,10 +27,11 @@ import {
   Select,
   Space,
   Spin,
+  Typography,
 } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import type React from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { EditConflictModal } from '@/components/EditConflictModal';
 import {
   createDocument,
@@ -45,9 +46,15 @@ import {
   getErrorReason,
 } from '@/services/system/domainRequest';
 import { getErrorMessage } from '@/services/system/request';
-import { useFormRules, useT } from '@/utils/i18n';
+import { inputPlaceholder, useFormRules, useT } from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
-import { DOC_CONTENT_MAX, DOC_TAGS_MAX, docPath } from '../components/meta';
+import {
+  DOC_CONTENT_MAX,
+  DOC_TAG_MAX_CHARS,
+  DOC_TAGS_MAX,
+  docPath,
+  tagLengthRule,
+} from '../components/meta';
 import { EDITOR_PREVIEW_OPTIONS } from '../components/preview';
 import { OwnerSelect, SpaceSelect } from '../components/selectors';
 import { useKnowledgeStyles } from '../components/styles';
@@ -83,6 +90,12 @@ const DocumentEdit: React.FC = () => {
   const { initialState } = useModel('@@initialState');
   const dark = initialState?.settings?.navTheme === 'realDark';
   const isNew = !id;
+  // 后端按 UTF-8 字节数限制正文（一个汉字 3 字节），这里同口径计数
+  const contentBytes = useMemo(
+    () => new TextEncoder().encode(content).length,
+    [content],
+  );
+  const contentKiB = (contentBytes / 1024).toFixed(1);
 
   // 编辑：取文档灌入表单与正文草稿（两者仍是本地状态）。地址栏参数进 queryKey：与文档 id 一样，
   // 变化时重新取一次；换文档期间沿用上一份并显示加载态
@@ -182,8 +195,8 @@ const DocumentEdit: React.FC = () => {
   /** overwrite：冲突后选了「覆盖保存」，这次不带编辑基线 */
   const save = async (publish: boolean, overwrite = false) => {
     const values = await form.validateFields();
-    if (content.length > DOC_CONTENT_MAX) {
-      message.error(t('pages.knowledge.edit.tooLarge'));
+    if (contentBytes > DOC_CONTENT_MAX) {
+      message.error(t('pages.knowledge.edit.tooLarge', { size: contentKiB }));
       return;
     }
     setSaving(true);
@@ -201,6 +214,16 @@ const DocumentEdit: React.FC = () => {
           publish,
         });
         docId = res.document.id;
+        if (publish) {
+          // 空间要求审核而当前用户不是管理者时进入待审核，以返回的文档状态为准
+          message.success(
+            res.document.reviewState === 1
+              ? t('pages.knowledge.doc.publishPending')
+              : t('pages.knowledge.doc.publishSuccess'),
+          );
+          leaveSaved(docId);
+          return;
+        }
       } else if (docId) {
         try {
           const res = await updateDocument(
@@ -336,7 +359,11 @@ const DocumentEdit: React.FC = () => {
                       rules.maxChars(255),
                     ]}
                   >
-                    <Input maxLength={255} showCount />
+                    <Input
+                      placeholder={inputPlaceholder()}
+                      maxLength={255}
+                      showCount
+                    />
                   </Form.Item>
                 </Col>
                 {isNew && (
@@ -363,6 +390,13 @@ const DocumentEdit: React.FC = () => {
                   <Form.Item
                     name="tags"
                     label={t('pages.knowledge.doc.column.tags')}
+                    rules={[
+                      tagLengthRule(
+                        t('pages.knowledge.edit.tagTooLong', {
+                          max: DOC_TAG_MAX_CHARS,
+                        }),
+                      ),
+                    ]}
                   >
                     <Select
                       mode="tags"
@@ -419,9 +453,22 @@ const DocumentEdit: React.FC = () => {
             variant="outlined"
             title={t('pages.knowledge.edit.section.content')}
             extra={
-              <span className={styles.hint}>
-                {t('pages.knowledge.edit.contentPlaceholder')}
-              </span>
+              <Space size={12}>
+                <span className={styles.hint}>
+                  {t('pages.knowledge.edit.contentPlaceholder')}
+                </span>
+                <span className={styles.hint}>
+                  {contentBytes > DOC_CONTENT_MAX ? (
+                    <Typography.Text type="danger">
+                      {t('pages.knowledge.edit.contentSize', {
+                        size: contentKiB,
+                      })}
+                    </Typography.Text>
+                  ) : (
+                    t('pages.knowledge.edit.contentSize', { size: contentKiB })
+                  )}
+                </span>
+              </Space>
             }
           >
             <div data-color-mode={dark ? 'dark' : 'light'}>

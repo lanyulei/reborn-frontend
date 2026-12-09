@@ -1,6 +1,6 @@
 /**
- * 故障详情：头部（编号 / 标题 / 等级 / 状态 / 业务 / 指挥 / 时间）、操作（响应 / 缓解 / 解决 / 关闭 / 重开、改等级、
- * 改指挥、成员、合并、转工单、编辑、问 AI），页签：概览（摘要 / AI 摘要 / 成员 / 推荐预案 / 相似故障）、时间线、
+ * 故障详情：头部（编号 / 标题 / 等级 / 状态 / 业务 / 指挥 / 时间）、操作（响应 / 缓解 / 恢复 / 关闭 / 重开、改等级、
+ * 改指挥、成员、合并、转工单、编辑、问 AI），页签：概览（摘要 / AI 摘要 / 成员 / 推荐预案〔点开看操作文档与步骤〕/ 相似故障）、时间线、
  * 关联告警、影响面与变更、处置建议、公告与分享、复盘。每 30 秒自动刷新头部。
  */
 import { LeftOutlined, ReloadOutlined, RobotOutlined } from '@ant-design/icons';
@@ -54,6 +54,7 @@ import { getIncidentErrorMessage } from '@/services/incident/request';
 import type {
   Incident,
   IncidentContext,
+  PlaybookBrief,
   TransitionAction,
 } from '@/services/incident/typings';
 import { usePermissions } from '@/services/system/permissions';
@@ -71,6 +72,7 @@ import {
   TransitionModal,
 } from './Dialogs';
 import { ImpactPanel } from './Impact';
+import { PlaybookDocModal } from './PlaybookDoc';
 import { PostmortemPanel } from './Postmortem';
 import { ProposalsPanel } from './Proposals';
 import { TimelinePanel } from './Timeline';
@@ -131,6 +133,7 @@ const Overview: React.FC<{
   const has = usePermissions();
   const { styles } = useIncidentStyles();
   const [regen, setRegen] = useState(false);
+  const [playbook, setPlaybook] = useState<PlaybookBrief | null>(null);
   return (
     <div>
       <Descriptions
@@ -319,15 +322,29 @@ const Overview: React.FC<{
           <SectionTitle>{t('pages.incident.overview.playbooks')}</SectionTitle>
           <Space size={[6, 6]} wrap>
             {context?.playbooks?.map((p) => (
-              <Tooltip key={p.id} title={p.description}>
-                <Tag color="geekblue">
+              <Tooltip
+                key={p.id}
+                title={
+                  p.description || t('pages.incident.overview.playbookView')
+                }
+              >
+                <Tag
+                  color="geekblue"
+                  style={{ cursor: 'pointer' }}
+                  onClick={() => setPlaybook(p)}
+                >
                   {p.name} ·{' '}
-                  {t('pages.incident.overview.steps', { n: p.stepCount ?? 0 })}
+                  {(p.stepCount ?? 0) > 0
+                    ? t('pages.incident.overview.steps', { n: p.stepCount })
+                    : t('pages.incident.overview.docOnly')}
                 </Tag>
               </Tooltip>
             ))}
           </Space>
         </>
+      )}
+      {playbook && (
+        <PlaybookDocModal brief={playbook} onClose={() => setPlaybook(null)} />
       )}
       {(context?.similar?.length ?? 0) > 0 && (
         <>
@@ -511,13 +528,13 @@ const IncidentDetail: React.FC = () => {
   const canHandle = incident.canHandle === true && has('incident.list.handle');
   const canManage = incident.canManage === true && has('incident.list.handle');
   const active = incident.status <= 4;
-  const actions = transitions(incident).filter(
-    (a) => a === 'respond' || has('incident.list.handle'),
-  );
+  // 流转接口（含「响应」）都归元素权限「处置」
+  const actions = has('incident.list.handle') ? transitions(incident) : [];
   const moreItems = [
-    canHandle &&
-      active && { key: 'severity', label: t('pages.incident.action.severity') },
     canManage &&
+      active && { key: 'severity', label: t('pages.incident.action.severity') },
+    // 没有指挥官时处理人也可指派
+    (canManage || (canHandle && !incident.commander?.id)) &&
       active && {
         key: 'commander',
         label: t('pages.incident.action.commander'),

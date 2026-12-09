@@ -114,9 +114,9 @@ export const AlertsPanel: React.FC<{
             render: (_, row) => (
               <Badge
                 status={
-                  ALERT_BADGE[(row.status ?? 1) as 1 | 2 | 3] ?? 'default'
+                  ALERT_BADGE[(row.status ?? 0) as 1 | 2 | 3] ?? 'default'
                 }
-                text={t(`pages.incident.alert.status.${row.status ?? 1}`)}
+                text={t(`pages.incident.alert.status.${row.status ?? 0}`)}
               />
             ),
           },

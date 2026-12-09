@@ -133,7 +133,10 @@ export default {
   'pages.knowledge.doc.notFound': '文件不存在或無權查看',
   'pages.knowledge.doc.emptyContent': '暫無正文',
   'pages.knowledge.doc.outline': '目錄',
-  'pages.knowledge.doc.chunkHint': '來自引用的第 {n} 段，已定位到正文',
+  'pages.knowledge.doc.chunkHint':
+    '來自引用的第 {n} 段。暫不支援定位到具體段落，已捲動到正文開頭',
+  'pages.knowledge.doc.chunkHintSection':
+    '來自引用的第 {n} 段，已定位到它所在的章節「{heading}」',
   'pages.knowledge.doc.askPrefix': '關於文件《{title}》，',
   'pages.knowledge.doc.versions': '版本',
   'pages.knowledge.doc.noVersions': '尚未發佈過版本',
@@ -148,6 +151,8 @@ export default {
   'pages.knowledge.doc.reviewNote': '審核意見',
   'pages.knowledge.doc.reviewDone': '審核已處理',
   'pages.knowledge.doc.reviewNotice': '該文件正在等待審核，通過後才會發佈。',
+  'pages.knowledge.doc.rejectNotice':
+    '審核未通過，按審核意見修改後可以再次提交。',
   'pages.knowledge.doc.draftNotice': '有未發佈的修改，目前顯示的是已發佈版本。',
   'pages.knowledge.doc.confirmReview': '確認有效',
   'pages.knowledge.doc.confirmReviewTitle': '確認文件仍然有效？',
@@ -175,8 +180,10 @@ export default {
   'pages.knowledge.doc.rollback': '回滾到此版本',
   'pages.knowledge.doc.rollbackTitle': '回滾到 v{version}？',
   'pages.knowledge.doc.rollbackDesc':
-    '以該版本正文發佈為新版本，歷史版本保留。',
+    '以該版本正文發佈為新版本，歷史版本保留。空間要求審核而你在該空間沒有管理權限時，先進入待審核。',
   'pages.knowledge.doc.rollbackSuccess': '已回滾並發佈新版本',
+  'pages.knowledge.doc.rollbackPending':
+    '已將該版本提交審核，通過後發佈為新版本',
 
   'pages.knowledge.edit.title': '編輯：{title}',
   'pages.knowledge.edit.saveDraft': '儲存草稿',
@@ -184,16 +191,21 @@ export default {
   'pages.knowledge.edit.slugPattern': '小寫字母、數字或連字號',
   'pages.knowledge.edit.slugPlaceholder': '留空自動產生',
   'pages.knowledge.edit.tagsPlaceholder': '輸入後按 Enter 新增，至多 10 個',
-  'pages.knowledge.edit.reviewAtTip': '留空按空間複審週期在發佈時自動設定',
+  'pages.knowledge.edit.tagTooLong': '單個標籤不能超過 {max} 個字元',
+  'pages.knowledge.edit.reviewAtTip':
+    '空間設有複審週期時，每次發佈都會按週期重新計算複審時間，這裡填的值只保留到下次發佈；空間沒有複審週期時以這裡為準，留空 = 不複審',
   'pages.knowledge.edit.summary': '摘要',
   'pages.knowledge.edit.summaryPlaceholder': '留空時發佈後由 AI 產生',
   'pages.knowledge.edit.contentPlaceholder': '使用 Markdown 撰寫正文…',
   'pages.knowledge.edit.secretDetected':
     '第 {line} 行疑似包含金鑰 / 口令（{kind}），請移除後再儲存',
-  'pages.knowledge.edit.tooLarge': '正文超過 512 KiB 上限',
+  'pages.knowledge.edit.tooLarge':
+    '正文超過 512 KiB 上限（目前 {size} KiB，按 UTF-8 位元組計，一個漢字佔 3 位元組）',
+  'pages.knowledge.edit.contentSize': '{size} / 512 KiB',
 
   'pages.knowledge.ingest.create': '匯入檔案',
-  'pages.knowledge.ingest.created': '匯入任務已建立，解析完成後產生文件',
+  'pages.knowledge.ingest.created':
+    '匯入任務已建立，解析完成後產生文件（開啟了發佈時，隨後發佈或進入待審核）',
   'pages.knowledge.ingest.file': '檔案',
   'pages.knowledge.ingest.fileHint':
     '支援 md / txt / html / pdf / docx，單檔不超過 5 MiB',
@@ -202,15 +214,20 @@ export default {
   'pages.knowledge.ingest.chooseFile': '選擇檔案',
   'pages.knowledge.ingest.titleTip': '留空取檔名',
   'pages.knowledge.ingest.publish': '解析後直接發佈',
-  'pages.knowledge.ingest.publishTip': '空間要求審核時忽略此項，仍落為草稿',
+  'pages.knowledge.ingest.publishTip':
+    '空間要求審核而你在該空間沒有管理權限時，文件不會直接發佈，而是進入待審核',
   'pages.knowledge.ingest.column.filename': '檔案',
   'pages.knowledge.ingest.column.result': '結果',
   'pages.knowledge.ingest.column.attempts': '嘗試次數',
   'pages.knowledge.ingest.openDocument': '開啟文件',
   'pages.knowledge.ingest.chunks': '{count} 個分塊',
+  'pages.knowledge.ingest.unpublished': '已產生文件',
   'pages.knowledge.ingest.retry': '重試',
   'pages.knowledge.ingest.retryTitle': '重新排隊該匯入任務？',
   'pages.knowledge.ingest.retryQueued': '已重新排隊',
+  'pages.knowledge.ingest.forbidden': '沒有權限檢視匯入任務',
+  'pages.knowledge.ingest.forbiddenDesc':
+    '文件匯入需要「編寫文件」權限，請聯絡管理員在角色裡授予。',
 
   'pages.knowledge.related.title': '相關知識',
   'pages.knowledge.related.linked': '已關聯',

@@ -22,6 +22,8 @@ export default {
   'common.empty': '—',
   'common.dash': '-',
   'common.optional': '可選',
+  'common.placeholder.input': '請輸入',
+  'common.placeholder.select': '請選擇',
 
   'common.column.keyword': '搜尋項',
   'common.column.status': '狀態',

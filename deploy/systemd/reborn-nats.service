@@ -1,0 +1,25 @@
+# 宿主机上的 NATS JetStream（可选；二进制部署想接事件总线时用）。需要先把 nats-server 放到 /usr/local/bin。
+# 配置用 deploy/compose/nats/nats.conf（安装脚本复制到 /etc/reborn/nats.conf），口令从 /etc/reborn/reborn.env 的 NATS_PASSWORD_* 读取。
+#   systemctl enable --now reborn-nats
+[Unit]
+Description=Reborn NATS JetStream
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=reborn
+Group=reborn
+EnvironmentFile=/etc/reborn/reborn.env
+ExecStart=/usr/local/bin/nats-server -c /etc/reborn/nats.conf
+Restart=always
+RestartSec=3
+LimitNOFILE=65536
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/reborn/nats
+
+[Install]
+WantedBy=multi-user.target

@@ -37,7 +37,7 @@ import {
   CLUSTER_OPTIONS_KEY,
   useClusterOptions,
 } from '@/services/k8s/useClusterOptions';
-import { useT } from '@/utils/i18n';
+import { selectPlaceholder, useT } from '@/utils/i18n';
 import { PermissionRequestButton } from '../change/requests';
 import { ApprovalBar } from './approval';
 
@@ -307,11 +307,16 @@ export const ScopeSelects: React.FC<{ showNamespace?: boolean }> = ({
         />
         {showNamespace && (
           <Select
+            placeholder={selectPlaceholder()}
             style={{ width: 200 }}
             loading={scope.nsLoading}
             disabled={!scope.clusterId}
+            // 当前值不在选项里（还没选命名空间、且这一页不允许「全部命名空间」）时不给值，让提示文字显示出来
             value={
-              scope.nsLoading && !scope.namespace ? undefined : scope.namespace
+              (scope.nsLoading && !scope.namespace) ||
+              !nsOptions.some((option) => option.value === scope.namespace)
+                ? undefined
+                : scope.namespace
             }
             options={nsOptions}
             showSearch

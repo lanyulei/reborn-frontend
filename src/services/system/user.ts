@@ -98,7 +98,7 @@ export async function deleteUser(id: string): Promise<void> {
   await authRequest<void>(`/api/v1/system/user/${id}`, { method: 'DELETE' });
 }
 
-/** ResetUserPassword 管理员重置用户密码 */
+/** ResetUserPassword 管理员重置用户密码；失败不自动提示，由调用方按错误码给出说明 */
 export async function resetUserPassword(
   id: string,
   password: string,
@@ -106,6 +106,7 @@ export async function resetUserPassword(
   await authRequest<void>(`/api/v1/system/user/${id}/password`, {
     method: 'POST',
     data: { password },
+    silent: true,
   });
 }
 

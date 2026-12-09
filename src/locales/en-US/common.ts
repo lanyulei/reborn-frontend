@@ -22,6 +22,8 @@ export default {
   'common.empty': '—',
   'common.dash': '-',
   'common.optional': 'Optional',
+  'common.placeholder.input': 'Please enter',
+  'common.placeholder.select': 'Please select',
 
   'common.column.keyword': 'Search',
   'common.column.status': 'Status',

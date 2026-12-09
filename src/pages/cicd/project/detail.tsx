@@ -84,6 +84,7 @@ import { usePermissions } from '@/services/system/permissions';
 import { listRoles } from '@/services/system/role';
 import { listCatalog } from '@/services/ticket';
 import {
+  selectPlaceholder,
   useEnumText,
   useFormRules,
   useOptions,
@@ -356,6 +357,7 @@ const EnvDrawer: React.FC<{
                             style={{ width: 130, marginBottom: 0 }}
                           >
                             <Select
+                              placeholder={selectPlaceholder()}
                               options={[
                                 {
                                   value: 'k8s',
@@ -921,9 +923,11 @@ const ProjectDetailView: React.FC<{ id: string }> = ({ id }) => {
         <a key="edit" onClick={() => setEnvRow(env)}>
           {t('common.action.edit')}
         </a>,
-        <a key="lock" onClick={() => toggleLock(env)}>
-          {t(env.locked ? 'pages.cicd.env.unlock' : 'pages.cicd.env.lock')}
-        </a>,
+        has('cicd.app.lock') && (
+          <a key="lock" onClick={() => toggleLock(env)}>
+            {t(env.locked ? 'pages.cicd.env.unlock' : 'pages.cicd.env.lock')}
+          </a>
+        ),
         <DeleteConfirmLink
           key="delete"
           title={t('pages.cicd.env.delete.title', { name: env.spec.name })}

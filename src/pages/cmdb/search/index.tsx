@@ -246,7 +246,7 @@ const SearchPage: React.FC = () => {
   const idle = hits === null && !loading;
 
   return (
-    <PageContainer title={false}>
+    <PageContainer title={false} breadcrumb={undefined}>
       <div className={cx(styles.stage, idle && styles.stageIdle)}>
         {idle && <div className={styles.backdrop} />}
         <div className={styles.box}>
@@ -256,6 +256,7 @@ const SearchPage: React.FC = () => {
               size="large"
               allowClear
               autoFocus
+              maxLength={128}
               className={styles.barInput}
               placeholder={t('pages.cmdb.search.placeholder')}
               value={input}

@@ -111,6 +111,7 @@ export const CMDB_ACTION_META: EnumMeta<CmdbHistory['action']> = {
   transition: { textId: 'enum.cmdb.action.transition', status: 'Warning' },
   delete: { textId: 'enum.cmdb.action.delete', status: 'Error' },
   restore: { textId: 'enum.cmdb.action.restore', status: 'Success' },
+  purge: { textId: 'enum.cmdb.action.purge', status: 'Error' },
   link: { textId: 'enum.cmdb.action.link', status: 'Processing' },
   unlink: { textId: 'enum.cmdb.action.unlink', status: 'Default' },
 };

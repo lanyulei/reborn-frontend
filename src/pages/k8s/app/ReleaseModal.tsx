@@ -14,7 +14,7 @@ import {
   Typography,
 } from 'antd';
 import type React from 'react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { NAME_REGEX } from '@/features/k8s/meta';
 import {
   getHelmChart,
@@ -30,7 +30,7 @@ import {
   upgradeHelmRelease,
 } from '@/services/k8s/helm';
 import { getK8sErrorMessage, isChangeSubmitted } from '@/services/k8s/request';
-import { useT } from '@/utils/i18n';
+import { inputPlaceholder, selectPlaceholder, useT } from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { ApprovalNotice } from '../components/approval';
 import { YamlDiff, YamlEditor } from '../components/YamlEditor';
@@ -118,6 +118,17 @@ export const ReleaseModal: React.FC<{
     () => charts.find((c) => c.name === chart)?.versions ?? [],
     [charts, chart],
   );
+
+  // 升级：Release 不记录来源仓库，仓库须由用户选择；选定的仓库里有当前 Chart 的当前版本时预选该版本
+  const currentChart = current?.release.chart;
+  const currentVersion = current?.release.chartVersion;
+  useEffect(() => {
+    if (!currentVersion || chart !== currentChart) return;
+    if (form.getFieldValue('version')) return;
+    if (versions.some((v) => v.version === currentVersion)) {
+      form.setFieldsValue({ version: currentVersion });
+    }
+  }, [versions, chart, currentChart, currentVersion, form]);
 
   // 选定版本：取缺省 values 供参考；安装时若还没填过 values 则预填
   const { data: defaults = '' } = useQuery({
@@ -317,6 +328,7 @@ export const ReleaseModal: React.FC<{
               ]}
             >
               <AutoComplete
+                placeholder={inputPlaceholder()}
                 disabled={upgrade}
                 options={namespaces.map((value) => ({ value }))}
               />
@@ -334,7 +346,11 @@ export const ReleaseModal: React.FC<{
                 },
               ]}
             >
-              <Input disabled={upgrade} maxLength={53} />
+              <Input
+                placeholder={inputPlaceholder()}
+                disabled={upgrade}
+                maxLength={53}
+              />
             </Form.Item>
           </Flex>
           <Flex gap={16}>
@@ -345,6 +361,7 @@ export const ReleaseModal: React.FC<{
               rules={[{ required: true }]}
             >
               <Select
+                placeholder={selectPlaceholder()}
                 showSearch={{ optionFilterProp: 'label' }}
                 options={repos.map((r) => ({
                   value: r.id,
@@ -365,12 +382,14 @@ export const ReleaseModal: React.FC<{
             >
               {oci ? (
                 <Input.Search
+                  placeholder={inputPlaceholder()}
                   enterButton={t('pages.k8s.app.chart.tags')}
                   loading={chartsLoading}
                   onSearch={() => void loadOciTags()}
                 />
               ) : (
                 <Select
+                  placeholder={selectPlaceholder()}
                   showSearch
                   loading={chartsLoading}
                   options={charts.map((c) => ({ value: c.name }))}
@@ -385,6 +404,7 @@ export const ReleaseModal: React.FC<{
               rules={[{ required: true }]}
             >
               <Select
+                placeholder={selectPlaceholder()}
                 showSearch
                 options={versions.map((v) => ({
                   value: v.version,

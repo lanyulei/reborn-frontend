@@ -146,6 +146,8 @@ export interface ResourceTableProps {
   flushToolbar?: boolean;
   /** 接口返回的列之后追加的列（数据由调用方另行提供，如命名空间的配额用量） */
   extraColumns?: ExtraColumn[];
+  /** 标签列最多占几行：给出后标签全部列出，放不下的以省略号收尾并悬停显示全部；缺省沿用「前几个 + N」 */
+  labelRows?: number;
   /** 批量操作：给出后表格可勾选，勾选后在表格上方显示这些操作（返回空数组则不可勾选） */
   /** 没有任何对象（且没有筛选条件）时的空状态内容，如带「新建」按钮的引导 */
   emptyHint?: React.ReactNode;
@@ -166,6 +168,7 @@ export const ResourceTable: React.FC<ResourceTableProps> = ({
   tabLayout,
   flushToolbar,
   extraColumns,
+  labelRows,
   batchActions,
   emptyHint,
   tableRef,
@@ -453,7 +456,8 @@ export const ResourceTable: React.FC<ResourceTableProps> = ({
         key: column.key,
         sorter: sortable && column.sortable === true,
         sortOrder: sortOrder(column.key),
-        render: (_, row) => renderCell(column, row.cells?.[column.key], empty),
+        render: (_, row) =>
+          renderCell(column, row.cells?.[column.key], empty, labelRows),
       });
     }
     for (const extra of extraColumns ?? []) {
@@ -495,6 +499,7 @@ export const ResourceTable: React.FC<ResourceTableProps> = ({
     onOpen,
     rowActions,
     extraColumns,
+    labelRows,
     caps,
     compact,
     tabLayout,

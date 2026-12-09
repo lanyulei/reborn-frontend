@@ -186,3 +186,23 @@ body .ant-card .ant-card-body {
     font-weight: normal;
   }
 }
+
+// 顶栏的菜单分组与 logo（站点标题）之间留 30px；类名重复一次以提升优先级。只作用于桌面端的顶栏菜单（窄屏下菜单收进抽屉，没有这个容器）
+.ant-pro-top-nav-header-menu.ant-pro-top-nav-header-menu {
+  padding-inline-start: 30px;
+}
+
+// 顶栏的菜单分组之间留 5px（相邻两项之间；第一项前面的间距由上面那条控制）
+.ant-pro-top-nav-header-menu .ant-menu-horizontal > .ant-menu-overflow-item + .ant-menu-overflow-item {
+  margin-inline-start: 5px;
+}
+
+// 顶栏菜单分组的悬停 / 选中底色块：高度与右侧操作图标（智能助手、语言切换）的 36px 一致，并垂直居中
+.ant-pro-top-nav-header-menu .ant-menu-horizontal {
+  align-items: center;
+
+  > .ant-menu-overflow-item {
+    height: 36px;
+    line-height: 36px;
+  }
+}

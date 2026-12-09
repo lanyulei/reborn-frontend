@@ -54,43 +54,41 @@ export default {
   'enum.incident.actor.2': 'System',
   'enum.incident.attach.1': 'Rule',
   'enum.incident.attach.2': 'Manual',
-  'enum.incident.attach.3': 'Merge',
+  'enum.incident.attach.4': 'Merge',
   'enum.incident.candidate.1': 'Pending',
   'enum.incident.candidate.2': 'Promoted',
   'enum.incident.candidate.3': 'Dismissed',
   'enum.incident.candidate.4': 'Expired',
   'enum.incident.relation.0': 'Unmarked',
   'enum.incident.relation.1': 'Suspected cause',
-  'enum.incident.relation.2': 'Ruled out',
-  'enum.incident.relation.3': 'Remediation',
+  'enum.incident.relation.2': 'Confirmed cause',
+  'enum.incident.relation.3': 'Unrelated',
   'enum.incident.proposal.1': 'Pending',
   'enum.incident.proposal.2': 'Approved',
   'enum.incident.proposal.3': 'Rejected',
   'enum.incident.proposal.4': 'Running',
   'enum.incident.proposal.5': 'Succeeded',
   'enum.incident.proposal.6': 'Failed',
-  'enum.incident.proposal.7': 'Cancelled',
-  'enum.incident.proposal.8': 'Expired',
+  'enum.incident.proposal.7': 'Expired',
+  'enum.incident.proposal.8': 'Cancelled',
   'enum.incident.risk.1': 'Low risk',
   'enum.incident.risk.2': 'Medium risk',
   'enum.incident.risk.3': 'High risk',
-  'enum.incident.approval.0': 'By risk',
-  'enum.incident.approval.1': 'Commander approval',
-  'enum.incident.approval.2': 'Auto-approve allowed',
-  'enum.incident.target.0': 'Affected resources',
-  'enum.incident.target.1': 'Alert resources',
-  'enum.incident.target.2': 'Template targets',
-  'enum.incident.update.1': 'Progress',
-  'enum.incident.update.2': 'Mitigated',
+  'enum.incident.approval.1': 'Run directly',
+  'enum.incident.approval.2': 'After commander approval',
+  'enum.incident.approval.3': 'Existing approval',
+  'enum.incident.target.1': 'Affected resources',
+  'enum.incident.target.2': 'Upstream of affected resources',
+  'enum.incident.target.3': 'Template default targets',
+  'enum.incident.update.1': 'Opened',
+  'enum.incident.update.2': 'Progress',
   'enum.incident.update.3': 'Resolved',
   'enum.incident.itemKind.1': 'Fix',
   'enum.incident.itemKind.2': 'Prevention',
   'enum.incident.itemKind.3': 'Monitoring',
   'enum.incident.itemKind.4': 'Process',
-  'enum.incident.itemStatus.1': 'To do',
-  'enum.incident.itemStatus.2': 'In progress',
-  'enum.incident.itemStatus.3': 'Done',
-  'enum.incident.itemStatus.4': 'Cancelled',
+  'enum.incident.itemStatus.1': 'Open',
+  'enum.incident.itemStatus.2': 'Done',
 
   'pages.incident.retry': 'Retry',
   'pages.incident.missing': 'deleted',
@@ -103,6 +101,8 @@ export default {
   'pages.incident.msg.updated': 'Updated',
   'pages.incident.msg.transitioned': 'Status updated',
   'pages.incident.msg.merged': 'Merged',
+  'pages.incident.validation.maxBytes':
+    'Too long: at most {max} bytes (a CJK character takes about 3), currently {size}',
 
   'pages.incident.field.number': 'Number',
   'pages.incident.field.title': 'Title',
@@ -197,7 +197,7 @@ export default {
   'pages.incident.close.forceRequired':
     'Force close must be checked while the postmortem is pending',
   'pages.incident.merge.hint':
-    'After merging, this incident is marked Merged; its alerts, members and updates move to the target and it no longer accepts actions.',
+    'After merging, this incident is marked Merged; its alerts, members and affected resources move to the target (updates, proposals and the postmortem stay here) and it no longer accepts actions.',
   'pages.incident.merge.target': 'Target incident',
   'pages.incident.attach.ids': 'Alert IDs',
   'pages.incident.attach.idsPlaceholder': 'One alert ID per line, up to 200',
@@ -220,6 +220,11 @@ export default {
   'pages.incident.members.title': 'Members',
   'pages.incident.overview.playbooks': 'Recommended playbooks',
   'pages.incident.overview.steps': '{n} steps',
+  'pages.incident.overview.docOnly': 'Runbook only',
+  'pages.incident.overview.noDoc': 'No runbook written',
+  'pages.incident.overview.playbookView': 'Click to view the runbook and steps',
+  'pages.incident.overview.playbookLoadFailed':
+    'Failed to load the playbook (viewing requires the Playbooks menu permission)',
   'pages.incident.overview.similar': 'Similar incidents',
 
   'pages.incident.timeline.filterPlaceholder': 'Filter by type',
@@ -275,6 +280,7 @@ export default {
 
   'pages.incident.alert.rule': 'Alert rule',
   'pages.incident.alert.severity': 'Alert severity',
+  'pages.incident.alert.status.0': 'Deleted',
   'pages.incident.alert.status.1': 'Firing',
   'pages.incident.alert.status.2': 'Resolved',
   'pages.incident.alert.status.3': 'Closed',
@@ -294,6 +300,7 @@ export default {
   'pages.incident.impact.truncated': 'Too many downstream levels; truncated',
   'pages.incident.change.title': 'Recent changes',
   'pages.incident.change.lookback': 'Last {h}h',
+  'pages.incident.change.lookbackDefault': 'Default (setting)',
   'pages.incident.change.mark': 'Mark a change',
   'pages.incident.change.time': 'Time',
   'pages.incident.change.source': 'Source',
@@ -355,7 +362,8 @@ export default {
   'pages.incident.share.name': 'Name',
   'pages.incident.share.nameHint': 'Who it is for, so it can be revoked later',
   'pages.incident.share.expireHours': 'Expires in (hours)',
-  'pages.incident.share.expireHint': 'Empty = never; 72 hours recommended',
+  'pages.incident.share.expireHint':
+    'Empty = 168 hours (7 days); up to 720 hours (30 days)',
   'pages.incident.share.expireTime': 'Expires',
   'pages.incident.share.neverExpire': 'Never',
   'pages.incident.share.accessCount': 'Visits',
@@ -402,6 +410,13 @@ export default {
   'pages.incident.postmortem.section.handling': 'Handling',
   'pages.incident.postmortem.section.wentWell': 'What went well',
   'pages.incident.postmortem.section.wentWrong': 'What went wrong',
+  'pages.incident.postmortem.detectionPlaceholder':
+    'Select how it was detected',
+  'pages.incident.postmortem.detection.monitor': 'Monitoring alert',
+  'pages.incident.postmortem.detection.user': 'User report',
+  'pages.incident.postmortem.detection.inspection': 'Inspection',
+  'pages.incident.postmortem.detection.change': 'During a change',
+  'pages.incident.postmortem.detection.other': 'Other',
   'pages.incident.postmortem.hint.summary':
     'What happened, who was affected, for how long',
   'pages.incident.postmortem.hint.impact':
@@ -411,8 +426,6 @@ export default {
   'pages.incident.postmortem.hint.rootCause': 'Direct and underlying causes',
   'pages.incident.postmortem.hint.trigger':
     'What triggered it (change / traffic / dependency)',
-  'pages.incident.postmortem.hint.detection':
-    'How it was detected and whether detection was timely',
   'pages.incident.postmortem.hint.handling': 'Response steps and key decisions',
   'pages.incident.postmortem.hint.wentWell': 'What to keep doing',
   'pages.incident.postmortem.hint.wentWrong': 'What to improve',
@@ -446,6 +459,7 @@ export default {
   'pages.incident.stats.trend': 'Trend',
   'pages.incident.stats.byDay': 'Daily',
   'pages.incident.stats.byWeek': 'Weekly',
+  'pages.incident.stats.byMonth': 'Monthly',
   'pages.incident.stats.efficiency': 'Efficiency',
   'pages.incident.stats.count': 'Incidents',
   'pages.incident.stats.reopenRate': 'Reopen rate',
@@ -466,7 +480,7 @@ export default {
   'pages.incident.stats.correlation': 'Candidates & correlation',
   'pages.incident.stats.promotedRate': 'Promotion rate {rate}',
   'pages.incident.stats.rateHint':
-    'MTTD = occurred→opened; MTTA = opened→responded; MTTM = opened→mitigated; MTTR = opened→resolved. Drills excluded.',
+    'MTTD = occurred→opened; MTTA = opened→responded; MTTM = occurred→mitigated; MTTR = occurred→resolved. Drills excluded.',
   'pages.incident.stats.range.hint':
     'By incident open time, at most {max} days; the overview shows the current state and ignores the range',
   'pages.incident.stats.itemCount': '{n} items',
@@ -477,6 +491,7 @@ export default {
   'pages.incident.stats.mttm': 'MTTM mitigate',
   'pages.incident.stats.mttr': 'MTTR resolve',
   'pages.incident.stats.alertPerIncident': '{n} alerts per incident on average',
+  'pages.incident.stats.allSeverities': 'All severities',
 
   'pages.incident.rule.create': 'New rule',
   'pages.incident.rule.edit': 'Edit rule',
@@ -518,7 +533,7 @@ export default {
   'pages.incident.rule.minAlerts': 'Min alerts',
   'pages.incident.rule.minCis': 'Min resources',
   'pages.incident.rule.minCisHint':
-    '0 = no limit; below threshold stays a candidate',
+    '1 = no limit; below threshold stays a candidate',
   'pages.incident.rule.severityAuto': 'Derived from alerts',
   'pages.incident.rule.severityHint':
     'Derived: critical → S2, major → S3, otherwise S4',
@@ -534,19 +549,24 @@ export default {
   'pages.incident.rule.commanderUser': 'Fixed commander',
   'pages.incident.rule.responderBackup': 'Add backup on-call',
   'pages.incident.rule.responderCiOwner': 'Add resource owners',
-  'pages.incident.rule.responderOncallGroup': 'Add on-call group',
+  'pages.incident.rule.responderOncallGroup': 'Add on-call group admins',
+  'pages.incident.rule.responderOncallGroupHint':
+    'Admins of this on-call group are added as responders; they are also notified at escalation level 2',
   'pages.incident.rule.responderUsers': 'Fixed responders',
   'pages.incident.rule.playbookMode': 'Playbook mode',
   'pages.incident.rule.playbookMode.1': 'Recommend only',
-  'pages.incident.rule.playbookMode.2': 'Auto-propose first step',
+  'pages.incident.rule.playbookMode.2': 'Auto-propose (commander approves)',
+  'pages.incident.rule.playbookMode.3': 'Auto-run per playbook approval policy',
   'pages.incident.rule.playbookModeHint':
-    'Auto proposals still follow risk and settings for approval',
-  'pages.incident.rule.autoResolve': 'Auto-resolve when all alerts recover',
-  'pages.incident.rule.autoResolve.0': 'Per severity setting',
-  'pages.incident.rule.autoResolve.1': 'On',
-  'pages.incident.rule.autoResolve.2': 'Off',
+    'Automatic modes propose the first runnable step of the playbook. "Auto-run" executes it directly only when the step is low risk, does not require commander approval and the severity allows auto-approve (S1 / S2 are always manual); otherwise it waits for the commander.',
+  'pages.incident.rule.playbookNoSteps':
+    'The selected playbook has no executable step; only "Recommend only" is available',
+  'pages.incident.rule.autoResolve': 'When all linked alerts recover',
+  'pages.incident.rule.autoResolve.1': 'Hint only',
+  'pages.incident.rule.autoResolve.2': 'Auto-mitigate',
+  'pages.incident.rule.autoResolve.3': 'Auto-resolve',
   'pages.incident.rule.autoResolveHint':
-    'Auto-resolved incidents reopen if alerts fire again within the reopen window',
+    'Hint only = just records "all linked alerts recovered" on the timeline. S1 / S2, and severities without "Allow auto-resolve" in settings, always only hint. An auto-resolved incident reopens when an alert with the same correlation key fires again within the correlation window (30 minutes at most).',
   'pages.incident.rule.aiSummary': 'Generate AI summary',
   'pages.incident.rule.aiSummaryHint':
     'Queues an AI summary when the incident opens (assistant model required)',
@@ -575,23 +595,23 @@ export default {
   'pages.incident.playbook.name': 'Playbook name',
   'pages.incident.playbook.agentUser': 'Agent account',
   'pages.incident.playbook.agentUserHint':
-    'Steps run jobs / workflows as this account with its permissions and risk gates; empty = run as the approver',
+    'Required when the playbook has steps: steps run jobs / workflows as this account with its permissions and risk gates; it must be an active user allowed to use the job templates the steps reference',
   'pages.incident.playbook.steps': 'Steps',
   'pages.incident.playbook.step.name': 'Step name',
   'pages.incident.playbook.step.ref': 'Job template / workflow',
   'pages.incident.playbook.step.add': 'Add step',
   'pages.incident.playbook.step.paramsPlaceholder':
-    "Params: key=value per line; '{{incident.number}}' '{{alert.labels.xxx}}' '{{ci.name}}' '{{business.code}}' available",
+    "Params: key=value per line, e.g. host='{{ci.name}}'",
   'pages.incident.playbook.step.hint':
-    "High-risk steps always need commander approval; parameters are key=value per line with '{{incident.number}}' '{{alert.labels.xxx}}' '{{ci.name}}' '{{business.code}}' available.",
+    "Steps are optional: a playbook with only a runbook is used for recommendation. High-risk steps always need commander approval. A \"Run directly\" step skips it when the step is low risk (or proposed by a person and at most medium risk) and the severity allows auto-approve, otherwise it also waits for the commander; the approval of the job / workflow itself still applies. Parameters are key=value per line with '{{number}}' '{{title}}' '{{severity}}' (s1–s4) '{{business}}' (business name) '{{incident_id}}' '{{labels.<name>}}' (first alert) '{{ci.name}}' '{{ci.attrs.<attr>}}' (first affected resource) available.",
   'pages.incident.playbook.stepsInvalid':
-    'At least one step, each with a name and a target',
+    'Every step needs a name and a target',
   'pages.incident.playbook.match': 'Recommendation',
   'pages.incident.playbook.matchBusinesses': 'Businesses',
   'pages.incident.playbook.anyBusiness': 'Any',
   'pages.incident.playbook.doc': 'Runbook',
   'pages.incident.playbook.docHint':
-    'Instructions for responders (Markdown), shown with the recommendation',
+    'Instructions for responders (plain text, URLs become links); open it by clicking the playbook under Recommended playbooks on the incident overview',
   'pages.incident.playbook.execCount': 'Executions',
   'pages.incident.playbook.delete.title': 'Delete playbook "{name}"?',
   'pages.incident.playbook.delete.desc':
@@ -604,7 +624,7 @@ export default {
   'pages.incident.business.codeHint':
     'Used by the open API; cannot be changed later',
   'pages.incident.business.codeRule':
-    'Lowercase letters, digits, underscore, hyphen; up to 64 chars',
+    'Starts with a lowercase letter; lowercase letters, digits, underscore, hyphen; up to 64 chars',
   'pages.incident.business.name': 'Name',
   'pages.incident.business.description': 'Description',
   'pages.incident.business.owner': 'Owner',
@@ -615,7 +635,7 @@ export default {
   'pages.incident.business.groupsHint':
     'Notification group identifiers starting with $ (e.g. $ops-pay), delivered via group bots',
   'pages.incident.business.groupsRule':
-    'Group identifiers must start with $ (letters, digits, underscore, hyphen)',
+    'Group identifiers must start with $ followed by 1–63 letters, digits or : _ . -',
   'pages.incident.business.ci': 'Resource',
   'pages.incident.business.labelValues': 'Label values',
   'pages.incident.business.labelValuesHint':
@@ -654,11 +674,14 @@ export default {
   'pages.incident.webhook.name': 'Name',
   'pages.incident.webhook.url': 'URL',
   'pages.incident.webhook.urlHint':
-    'http(s) only; private and reserved addresses are rejected',
-  'pages.incident.webhook.urlRule': 'Must be an http(s) URL',
+    'https only; private and reserved addresses are rejected',
+  'pages.incident.webhook.urlRule': 'Must be an https URL',
   'pages.incident.webhook.secret': 'Signing secret',
-  'pages.incident.webhook.secretHint': 'Optional; enables the HMAC signature',
-  'pages.incident.webhook.secretKeep': 'Leave empty to keep the current secret',
+  'pages.incident.webhook.secretHint':
+    'Required, at least 16 characters; used for the HMAC-SHA256 signature',
+  'pages.incident.webhook.secretKeep':
+    'Leave empty to keep the current secret; fill in to rotate it (at least 16 characters)',
+  'pages.incident.webhook.secretRule': 'At least 16 characters',
   'pages.incident.webhook.signed': 'Signed',
   'pages.incident.webhook.events': 'Events',
   'pages.incident.webhook.eventsHint': 'Empty = all events',
@@ -670,6 +693,8 @@ export default {
   'pages.incident.webhook.event.update': 'Update',
   'pages.incident.webhook.event.proposal': 'Proposal',
   'pages.incident.webhook.event.merged': 'Merged',
+  'pages.incident.webhook.event.alert': 'Alerts attached',
+  'pages.incident.webhook.event.comment': 'Comment',
   'pages.incident.webhook.queue': 'Delivery',
   'pages.incident.webhook.pending': '{n} pending',
   'pages.incident.webhook.failed': '{n} failed',
@@ -678,7 +703,7 @@ export default {
   'pages.incident.setting.severities': 'Severity policy',
   'pages.incident.setting.loadFailed': 'Failed to load settings',
   'pages.incident.setting.severitiesHint':
-    '0 = no limit / no reminder. Overdue responses escalate level by level; stale reminders go to the commander; postmortem deadline counts working days from resolution.',
+    '0 = no limit / no reminder. Overdue responses escalate level by level; stale reminders go to the commander; postmortem deadline counts working days from resolution. S1 / S2 are always manual: "Allow auto-resolve" and "Allow auto-approve" have no effect on them.',
   'pages.incident.setting.respondM': 'Respond within (min)',
   'pages.incident.setting.staleM': 'Stale reminder (min)',
   'pages.incident.setting.firstUpdateM': 'First update (min)',
@@ -704,16 +729,16 @@ export default {
   'pages.incident.setting.event.merged': 'Merged',
   'pages.incident.setting.stormThreshold': 'Storm threshold',
   'pages.incident.setting.stormThresholdHint':
-    'Incidents opened by one rule within a minute beyond this are merged',
+    'Once one rule has opened this many incidents within a minute, further alerts are merged into the latest one instead of opening more',
   'pages.incident.setting.candidateTtlM': 'Candidate TTL (min)',
   'pages.incident.setting.candidateTtlMHint':
     'Candidates below threshold expire after this',
   'pages.incident.setting.reopenWindowH': 'Reopen window (h)',
   'pages.incident.setting.reopenWindowHHint':
-    'Reopen allowed / auto-reopen on new alerts within this period after resolution',
+    'Manual reopen is allowed within this period after resolution',
   'pages.incident.setting.autoCloseDays': 'Auto-close (days)',
   'pages.incident.setting.autoCloseDaysHint':
-    'Resolved incidents with completed postmortem close automatically after this',
+    'Resolved incidents (no postmortem required, or postmortem completed) close automatically after this',
   'pages.incident.setting.proposalTtlM': 'Proposal TTL (min)',
   'pages.incident.setting.proposalTtlMHint':
     'Pending proposals expire after this',
@@ -722,12 +747,12 @@ export default {
     'How long alerts are observed after a proposal runs',
   'pages.incident.setting.changeLookbackH': 'Change lookback (h)',
   'pages.incident.setting.changeLookbackHHint':
-    'Default lookback for recent changes',
+    'Default lookback for recent changes, at most 72 hours',
   'pages.incident.setting.rootCauses': 'Root cause categories',
   'pages.incident.setting.addRootCause': 'Add category',
   'pages.incident.setting.rootCauseCode': 'Code',
   'pages.incident.setting.rootCauseCodeRule':
-    'Lowercase letters, digits, underscore, hyphen; up to 32 chars',
+    'Starts with a lowercase letter; lowercase letters, digits, underscore; up to 32 chars',
   'pages.incident.setting.rootCauseName': 'Name',
 
   'pages.incident.alertBlock.title': 'Incident',
