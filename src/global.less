@@ -168,7 +168,10 @@ body .ant-card .ant-card-body {
   }
 }
 
-.ant-pro-page-container > div.ant-page-header.ant-pro-page-container-warp-page-header.ant-page-header-has-breadcrumb.ant-page-header-has-footer.ant-page-header-ghost > div > div > div.ant-tabs-nav {
+// 页头里的页签栏（PageContainer 的 tabList）下方不再留 antd 默认的 16px：页签与内容区的间距
+// 由内容区自己的上内边距给出。按「页头底部区域里的页签栏」定位，不依赖中间的嵌套层数
+// 与面包屑等状态类；只作用于页头的页签，内容区里的 Tabs 不受影响
+.ant-pro-page-container-warp-page-header .ant-page-header-footer .ant-tabs-nav {
   margin-bottom: 0;
 }
 
@@ -272,6 +275,13 @@ body .ant-pro-card.ant-pro-card-border {
   background: color-mix(in srgb, var(--ant-color-primary) 4%, var(--ant-color-bg-container));
 }
 
+// 页头的上下内边距写死为 8px / 16px。ProComponents 里 PageContainer 与 PageHeader 各有一条规则在设它，
+// 优先级相同，谁生效取决于两段运行时样式的注入顺序：先进首页（只有 PageContainer、没有页头）再进别的页面时
+// 顺序会反过来，页头上方变 12px、带页签的页头下方变 0。类名重复一次以高于两者，结果不再依赖进入顺序
+.ant-pro-page-container.ant-pro-page-container .ant-pro-page-container-warp-page-header {
+  padding-block: 8px 16px;
+}
+
 // 页头面包屑上方不留白（ProLayout 默认给了 padding-block-start）；
 // 选择器重复一次类名以提升优先级，盖过组件运行时样式
 .ant-pro-page-container.ant-pro-page-container .ant-pro-page-container-warp-page-header .ant-page-header-breadcrumb {
@@ -291,4 +301,22 @@ body .ant-pro-card.ant-pro-card-border {
     background: color-mix(in srgb, var(--ant-color-primary) 10%, transparent);
     box-shadow: none;
   }
+}
+
+// —— 列表页：搜索栏与表格合成一张卡片 ——
+// ProTable 把搜索栏和表格渲染成上下两张卡片（中间隔 16px）。两者紧挨着时去掉间距，
+// 搜索栏只留上半圆角、表格只留下半圆角，接缝处是一条浅分割线（搜索栏的下边框）。
+// 只在「搜索栏后面紧跟表格卡片」时生效：没有搜索栏（search={false}）或两者之间插了别的内容
+// （tableExtraRender 等）的表格不受影响。类名重复一次以盖过组件运行时样式
+.ant-pro-table > .ant-pro-table-search.ant-pro-table-search:has(+ .ant-pro-card) {
+  margin-block-end: 0;
+  border-block-end-color: var(--ant-color-border-secondary);
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.ant-pro-table > .ant-pro-table-search + .ant-pro-card.ant-pro-card {
+  border-block-start: 0;
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
 }
