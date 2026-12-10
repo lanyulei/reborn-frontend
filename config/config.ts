@@ -160,6 +160,9 @@ const config: ReturnType<typeof defineConfig> = defineConfig({
       theme: {
         token: {
           fontFamily: 'AlibabaSans, sans-serif',
+          // 圆角整体放大一档：控件 8、卡片 / 表格 / 弹窗 12（默认 6 / 8）
+          borderRadius: 8,
+          borderRadiusLG: 12,
         },
         components: {
           // 卡片标题栏（.ant-card-head）最小高度：默认 56 → 50；小号卡片不受影响

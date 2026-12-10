@@ -231,17 +231,25 @@ export const HelpReader: React.FC<{
             ))}
           </div>
         </nav>
-        <main className={cx(styles.content, 'min-w-0 flex-1')}>
-          <div className={styles.contentInner}>{body()}</div>
-        </main>
-        {outline.length > 0 && (
-          <aside className={cx(styles.aside, 'hidden w-56 shrink-0 xl:block')}>
-            <div className={styles.sticky}>
-              <div className={styles.asideTitle}>{t('help.outline')}</div>
-              <Anchor affix={false} targetOffset={STICKY_TOP} items={outline} />
-            </div>
-          </aside>
-        )}
+        <div className={styles.card}>
+          <main className={cx(styles.content, 'min-w-0 flex-1')}>
+            <div className={styles.contentInner}>{body()}</div>
+          </main>
+          {outline.length > 0 && (
+            <aside
+              className={cx(styles.aside, 'hidden w-56 shrink-0 xl:block')}
+            >
+              <div className={styles.sticky}>
+                <div className={styles.asideTitle}>{t('help.outline')}</div>
+                <Anchor
+                  affix={false}
+                  targetOffset={STICKY_TOP}
+                  items={outline}
+                />
+              </div>
+            </aside>
+          )}
+        </div>
       </div>
     </div>
   );

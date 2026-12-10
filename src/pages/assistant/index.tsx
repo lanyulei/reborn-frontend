@@ -16,20 +16,27 @@ const useStyles = createStyles(({ token }) => ({
     '.ant-pro-page-container-children-container': {
       paddingBlock: 0,
       paddingInline: 0,
-      // 第一个子节点即下方 panel：贴边后不再需要圆角
-      '> div:first-child': {
-        borderRadius: 0,
-      },
     },
   },
-  // 定高 flex 列容器：ChatPanel 自身 flex 填满父级；高度由 inline style 按页脚实测动态给出
+  // 定高 flex 列容器：ChatPanel 自身 flex 填满父级；高度由 inline style 按页脚实测动态给出。
+  // 与其他页面同一套结构：会话侧栏不铺底、不画边线，直接落在页面底上（同布局侧栏）；
+  // 对话区是一张内容卡片，边框、圆角、投影与全局的内容卡片一致（见 global.less）。
+  // ChatPanel 的根是 layout，其下依次是会话侧栏与对话区（顶栏弹窗里用的是另一套外观，见 GlobalChat）
   panel: {
     display: 'flex',
     flexDirection: 'column',
     overflow: 'hidden',
-    backgroundColor: token.colorBgContainer,
-    border: `${token.lineWidth}px solid color-mix(in srgb, ${token.colorBorder} 25%, ${token.colorBorderSecondary})`,
-    borderRadius: token.borderRadiusLG,
+    '> div > div:first-child': {
+      background: 'transparent',
+      borderInlineEnd: 0,
+    },
+    '> div > div:last-child': {
+      marginBlock: `${token.marginXS}px 0`,
+      marginInline: `${token.marginSM}px ${token.marginLG}px`,
+      border: `${token.lineWidth}px solid color-mix(in srgb, ${token.colorBorder} 25%, ${token.colorBorderSecondary})`,
+      borderRadius: token.borderRadiusLG,
+      boxShadow: `0 2px 10px -4px color-mix(in srgb, ${token.colorPrimary} 14%, transparent)`,
+    },
   },
 }));
 

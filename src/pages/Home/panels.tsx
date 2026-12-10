@@ -12,8 +12,10 @@ export const Panel: React.FC<{
   loading?: boolean;
   /** 没有数据时的说明；有 children 时不显示 */
   empty?: string;
+  /** 列表上方固定显示的内容（如值班的本周条），加载中与空态时也在 */
+  header?: React.ReactNode;
   children?: React.ReactNode;
-}> = ({ title, more, loading, empty, children }) => {
+}> = ({ title, more, loading, empty, header, children }) => {
   const t = useT();
   const { styles } = useStyles();
   return (
@@ -22,6 +24,7 @@ export const Panel: React.FC<{
       title={title}
       extra={more && <Link to={more}>{t('pages.home.more')}</Link>}
     >
+      {header}
       {loading ? (
         <Skeleton active title={false} paragraph={{ rows: 3 }} />
       ) : (

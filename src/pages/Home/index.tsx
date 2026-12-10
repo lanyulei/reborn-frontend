@@ -10,6 +10,8 @@ import {
   AlertOutlined,
   CalendarOutlined,
   CodeOutlined,
+  DatabaseOutlined,
+  DesktopOutlined,
   FireOutlined,
   FormOutlined,
   QuestionCircleOutlined,
@@ -21,8 +23,8 @@ import {
   SolutionOutlined,
 } from '@ant-design/icons';
 import { PageContainer } from '@ant-design/pro-components';
-import { Link, useAccess, useModel, useQuery } from '@umijs/max';
-import { Avatar, Badge, Card, Col, Row as GridRow, Tag } from 'antd';
+import { Link, useAccess, useIntl, useModel, useQuery } from '@umijs/max';
+import { Badge, Card, Col, Row as GridRow, Tag } from 'antd';
 import dayjs from 'dayjs';
 import type React from 'react';
 import { useState } from 'react';
@@ -63,7 +65,8 @@ const greetingKey = (hour: number) => {
 const Home: React.FC = () => {
   const t = useT();
   const access = useAccess();
-  const { styles } = useStyles();
+  const { styles, cx } = useStyles();
+  const { locale } = useIntl();
   const { initialState } = useModel('@@initialState');
   const user = initialState?.currentUser;
   const ticketStatusText = useEnumText(TICKET_STATUS_META);
@@ -237,58 +240,53 @@ const Home: React.FC = () => {
   const submittedItems = submitted.data?.items ?? [];
   const incidentItems = incidents.data?.items ?? [];
 
-  const hasMain = canTicket || canIncident;
+  const hasSide = canOncall || canIncident;
 
-  const side = (
-    <>
-      <Card className={styles.panel} title={t('pages.home.links')}>
-        <div className={styles.links}>
-          {links.map((link) => (
-            <Link key={link.to} to={link.to} className={styles.link}>
-              {link.icon}
-              {link.label}
-            </Link>
-          ))}
-        </div>
-      </Card>
-      {canOncall && (
-        <Panel
-          title={t('pages.home.shifts')}
-          more="/oncall/calendar"
-          loading={shifts.isLoading}
-          empty={t('pages.home.shifts.empty', { days: SHIFT_DAYS })}
-        >
-          {upcoming.length > 0 &&
-            upcoming.map((shift) => (
-              <Row
-                key={`${shift.id ?? shift.scheduleId}-${shift.startTime}-${shift.role}`}
-                title={shift.scheduleName || t('common.empty')}
-                meta={`${dayjs(shift.startTime).format(SHIFT_TIME_FORMAT)} ~ ${dayjs(shift.endTime).format(SHIFT_TIME_FORMAT)}`}
-                side={
-                  <>
-                    <span>{shiftRoleText(shift.role)}</span>
-                    {!dayjs(shift.startTime).isAfter(now) && (
-                      <Tag color="processing" style={{ marginInlineEnd: 0 }}>
-                        {t('pages.home.shifts.onDuty')}
-                      </Tag>
-                    )}
-                  </>
-                }
-              />
-            ))}
-        </Panel>
-      )}
-    </>
-  );
+  // 「我的值班」顶部的本周条：周日起的七天，今天高亮，有我的班次的日子下面带一个点
+  const weekStart = now.startOf('day').subtract(now.day(), 'day');
+  const weekdayName = new Intl.DateTimeFormat(locale, { weekday: 'narrow' });
+  const week = Array.from({ length: 7 }, (_, index) => {
+    const day = weekStart.add(index, 'day');
+    const next = day.add(1, 'day');
+    return {
+      key: day.format('YYYY-MM-DD'),
+      weekday: weekdayName.format(day.toDate()),
+      date: day.date(),
+      today: day.isSame(now, 'day'),
+      onShift: (shifts.data?.items ?? []).some(
+        (shift) =>
+          dayjs(shift.startTime).isBefore(next) &&
+          dayjs(shift.endTime).isAfter(day),
+      ),
+    };
+  });
 
   return (
     <PageContainer title={false} breadcrumb={undefined}>
-      <div className={styles.hero}>
-        <div className={styles.who}>
-          <Avatar size={64} src={user?.avatar || undefined}>
-            {name.slice(0, 1).toUpperCase()}
-          </Avatar>
-          <div>
+      <GridRow gutter={16}>
+        <Col xs={24} xl={hasSide ? 17 : 24}>
+          <div className={styles.hero}>
+            {/* 纯装饰：一组光环与浮起的图标块，窄屏不显示 */}
+            <div className={styles.art} aria-hidden="true">
+              <span className={cx(styles.ring, styles.ringOuter)} />
+              <span className={cx(styles.ring, styles.ringMiddle)} />
+              <span className={cx(styles.ring, styles.ringInner)} />
+              <span className={styles.core}>
+                <DesktopOutlined />
+              </span>
+              <span className={cx(styles.chip, styles.chipA)}>
+                <SolutionOutlined />
+              </span>
+              <span className={cx(styles.chip, styles.chipB)}>
+                <CalendarOutlined />
+              </span>
+              <span className={cx(styles.chip, styles.chipC)}>
+                <AlertOutlined />
+              </span>
+              <span className={cx(styles.chip, styles.chipD)}>
+                <DatabaseOutlined />
+              </span>
+            </div>
             <div className={styles.greeting}>
               {t('pages.home.hello', {
                 greeting: t(greetingKey(now.hour())),
@@ -298,90 +296,185 @@ const Home: React.FC = () => {
             <div className={styles.sub}>
               {depts || user?.username || t('pages.home.welcome')}
             </div>
-          </div>
-        </div>
-        {stats.length > 0 && (
-          <div className={styles.stats}>
-            {stats.map((stat) => (
-              <Link key={stat.key} to={stat.to} className={styles.stat}>
-                <div className={styles.statLabel}>{stat.label}</div>
-                <div className={`${styles.statValue} home-stat-value`}>
-                  {stat.value}
-                </div>
-              </Link>
-            ))}
-          </div>
-        )}
-      </div>
-
-      <GridRow gutter={16}>
-        {hasMain && (
-          <Col xs={24} xl={16}>
-            {canTicket && (
-              <Panel
-                title={t('pages.home.todo')}
-                more="/ticket/mine?view=todo"
-                loading={todo.isLoading}
-                empty={t('pages.home.todo.empty')}
-              >
-                {todoItems.length > 0 &&
-                  todoItems.map((task) => (
-                    <Row
-                      key={task.key}
-                      title={task.title}
-                      to={
-                        task.businessId
-                          ? `/ticket/detail/${task.businessId}`
-                          : '/ticket/mine?view=todo'
-                      }
-                      meta={[
-                        task.definitionName,
-                        task.nodeName,
-                        task.initiatorName || task.initiator,
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                      side={formatTime(task.createTime)}
-                    />
-                  ))}
-              </Panel>
+            {stats.length > 0 && (
+              <div className={styles.stats}>
+                {stats.map((stat) => (
+                  <Link key={stat.key} to={stat.to} className={styles.stat}>
+                    <div className={styles.statLabel}>{stat.label}</div>
+                    <div className={`${styles.statValue} home-stat-value`}>
+                      {stat.value}
+                    </div>
+                  </Link>
+                ))}
+              </div>
             )}
-            {canTicket && (
+          </div>
+
+          <Card className={styles.panel} title={t('pages.home.links')}>
+            <div className={styles.links}>
+              {links.map((link) => (
+                <Link key={link.to} to={link.to} className={styles.link}>
+                  <span className={`${styles.linkIcon} home-link-icon`}>
+                    {link.icon}
+                  </span>
+                  <span className={styles.linkLabel}>{link.label}</span>
+                </Link>
+              ))}
+            </div>
+          </Card>
+
+          {canTicket && (
+            <GridRow gutter={16}>
+              <Col xs={24} lg={12}>
+                <Panel
+                  title={t('pages.home.todo')}
+                  more="/ticket/mine?view=todo"
+                  loading={todo.isLoading}
+                  empty={t('pages.home.todo.empty')}
+                >
+                  {todoItems.length > 0 &&
+                    todoItems.map((task) => (
+                      <Row
+                        key={task.key}
+                        prefix={
+                          <span className={styles.rowIcon}>
+                            <SolutionOutlined />
+                          </span>
+                        }
+                        title={task.title}
+                        to={
+                          task.businessId
+                            ? `/ticket/detail/${task.businessId}`
+                            : '/ticket/mine?view=todo'
+                        }
+                        meta={[
+                          task.definitionName,
+                          task.nodeName,
+                          task.initiatorName || task.initiator,
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                        side={formatTime(task.createTime)}
+                      />
+                    ))}
+                </Panel>
+              </Col>
+              <Col xs={24} lg={12}>
+                <Panel
+                  title={t('pages.home.submitted')}
+                  more="/ticket/mine?view=mine"
+                  loading={submitted.isLoading}
+                  empty={t('pages.home.submitted.empty')}
+                >
+                  {submittedItems.length > 0 &&
+                    submittedItems.map((ticket) => (
+                      <Row
+                        key={ticket.id}
+                        prefix={
+                          <span className={styles.rowIcon}>
+                            <FormOutlined />
+                          </span>
+                        }
+                        title={ticket.title}
+                        to={`/ticket/detail/${ticket.id}`}
+                        meta={[ticket.number, ticket.templateName]
+                          .filter(Boolean)
+                          .join(' · ')}
+                        side={
+                          <>
+                            <Badge
+                              status={
+                                TICKET_STATUS_META[
+                                  ticket.status
+                                ]?.status?.toLowerCase() as
+                                  | 'success'
+                                  | 'processing'
+                                  | 'error'
+                                  | 'default'
+                                  | 'warning'
+                              }
+                              text={ticketStatusText(ticket.status)}
+                            />
+                            <span>{formatTime(ticket.createTime)}</span>
+                          </>
+                        }
+                      />
+                    ))}
+                </Panel>
+              </Col>
+            </GridRow>
+          )}
+        </Col>
+
+        {hasSide && (
+          <Col xs={24} xl={7}>
+            {canOncall && (
               <Panel
-                title={t('pages.home.submitted')}
-                more="/ticket/mine?view=mine"
-                loading={submitted.isLoading}
-                empty={t('pages.home.submitted.empty')}
-              >
-                {submittedItems.length > 0 &&
-                  submittedItems.map((ticket) => (
-                    <Row
-                      key={ticket.id}
-                      title={ticket.title}
-                      to={`/ticket/detail/${ticket.id}`}
-                      meta={[ticket.number, ticket.templateName]
-                        .filter(Boolean)
-                        .join(' · ')}
-                      side={
-                        <>
-                          <Badge
-                            status={
-                              TICKET_STATUS_META[
-                                ticket.status
-                              ]?.status?.toLowerCase() as
-                                | 'success'
-                                | 'processing'
-                                | 'error'
-                                | 'default'
-                                | 'warning'
-                            }
-                            text={ticketStatusText(ticket.status)}
+                title={t('pages.home.shifts')}
+                more="/oncall/calendar"
+                loading={shifts.isLoading}
+                empty={t('pages.home.shifts.empty', { days: SHIFT_DAYS })}
+                header={
+                  <>
+                    <div className={styles.today}>
+                      {new Intl.DateTimeFormat(locale, {
+                        dateStyle: 'full',
+                      }).format(now.toDate())}
+                    </div>
+                    <div className={styles.week}>
+                      {week.map((day) => (
+                        <div key={day.key} className={styles.weekDay}>
+                          <span className={styles.weekName}>{day.weekday}</span>
+                          <span
+                            className={cx(
+                              styles.weekDate,
+                              day.today && styles.weekToday,
+                            )}
+                          >
+                            {day.date}
+                          </span>
+                          <span
+                            className={cx(
+                              styles.weekDot,
+                              day.onShift && styles.weekDotOn,
+                            )}
                           />
-                          <span>{formatTime(ticket.createTime)}</span>
-                        </>
-                      }
-                    />
-                  ))}
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                }
+              >
+                {upcoming.length > 0 &&
+                  upcoming.map((shift) => {
+                    const onDuty = !dayjs(shift.startTime).isAfter(now);
+                    return (
+                      <div
+                        key={`${shift.id ?? shift.scheduleId}-${shift.startTime}-${shift.role}`}
+                        className={cx(styles.shift, onDuty && styles.shiftOn)}
+                      >
+                        <div className={styles.rowMain}>
+                          <span className={styles.rowTitle}>
+                            {shift.scheduleName || t('common.empty')}
+                            <span className={styles.shiftRole}>
+                              {shiftRoleText(shift.role)}
+                            </span>
+                          </span>
+                          <div className={styles.rowMeta}>
+                            {`${dayjs(shift.startTime).format(SHIFT_TIME_FORMAT)} ~ ${dayjs(shift.endTime).format(SHIFT_TIME_FORMAT)}`}
+                          </div>
+                        </div>
+                        {onDuty && (
+                          <Tag
+                            color="processing"
+                            style={{ marginInlineEnd: 0 }}
+                          >
+                            {t('pages.home.shifts.onDuty')}
+                          </Tag>
+                        )}
+                      </div>
+                    );
+                  })}
               </Panel>
             )}
             {canIncident && (
@@ -406,9 +499,6 @@ const Home: React.FC = () => {
             )}
           </Col>
         )}
-        <Col xs={24} xl={hasMain ? 8 : 24}>
-          {side}
-        </Col>
       </GridRow>
     </PageContainer>
   );

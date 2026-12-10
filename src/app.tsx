@@ -1,4 +1,7 @@
-import type { Settings as LayoutSettings } from '@ant-design/pro-components';
+import type {
+  Settings as LayoutSettings,
+  ProLayoutProps,
+} from '@ant-design/pro-components';
 import { SettingDrawer } from '@ant-design/pro-components';
 import type {
   RequestConfig,
@@ -162,11 +165,31 @@ const ProfileLoadFailed: React.FC = () => (
   />
 );
 
+/**
+ * 外壳底：顶部一层主题色光晕，向下过渡到页面底色。
+ * 背景层不在主题的 CSS 变量作用域内（暗色下取不到暗色变量），所以按当前
+ * 主题色与明暗模式直接算出色值；底色与 antd 运行时配置里的 colorBgLayout 一致。
+ * 同一个值还以 CSS 变量 --shell-bg 挂在布局根节点上：固定的顶栏（及帮助文档的页签栏）
+ * 用它按视口定位铺同一张渐变（见 global.less），与页面底连成一整片，内容滚到下面也不透出。
+ */
+const shellBackground = (primary = '#2468f2', dark = false) => {
+  const base = dark ? '#000' : '#f3f6fb';
+  const glow = `color-mix(in srgb, ${primary} ${dark ? 22 : 13}%, transparent)`;
+  const top = `color-mix(in srgb, ${primary} ${dark ? 14 : 9}%, ${base})`;
+  return `radial-gradient(1100px 460px at 88% -8%, ${glow}, transparent 72%), linear-gradient(180deg, ${top} 0, ${base} 440px)`;
+};
+
 // ProLayout 支持的api https://procomponents.ant.design/components/layout
 export const layout: RunTimeLayoutConfig = ({
   initialState,
   setInitialState,
 }) => {
+  // token 不在 ProSettings 类型内（defaultSettings 里是 ProLayoutProps），收窄读取
+  const settings = initialState?.settings as ProLayoutProps | undefined;
+  const shellBg = shellBackground(
+    settings?.colorPrimary,
+    settings?.navTheme === 'realDark',
+  );
   return {
     // 侧边菜单宽度：默认 256，调小 20% 后约 205
     siderWidth: 205,
@@ -222,26 +245,6 @@ export const layout: RunTimeLayoutConfig = ({
         );
       }
     },
-    bgLayoutImgList: [
-      {
-        src: 'https://mdn.alipayobjects.com/yuyan_qk0oxh/afts/img/D2LWSqNny4sAAAAAAAAAAAAAFl94AQBr',
-        left: 85,
-        bottom: 100,
-        height: '303px',
-      },
-      {
-        src: 'https://mdn.alipayobjects.com/yuyan_qk0oxh/afts/img/C2TWRpJpiC0AAAAAAAAAAAAAFl94AQBr',
-        bottom: -68,
-        right: -45,
-        height: '303px',
-      },
-      {
-        src: 'https://mdn.alipayobjects.com/yuyan_qk0oxh/afts/img/F6vSTbj8KpYAAAAAAAAAAAAAFl94AQBr',
-        bottom: 0,
-        left: 0,
-        width: '331px',
-      },
-    ],
     // Replace ProLayout's default ErrorBoundary with our offline-aware version,
     // so chunk load errors show friendly messages instead of "Something went wrong."
     ErrorBoundary,
@@ -288,6 +291,8 @@ export const layout: RunTimeLayoutConfig = ({
       );
     },
     ...initialState?.settings,
+    token: { ...settings?.token, bgLayout: shellBg },
+    style: { '--shell-bg': shellBg } as React.CSSProperties,
   };
 };
 
@@ -304,18 +309,27 @@ export const request: RequestConfig = {
 
 /**
  * @name antd 运行时配置
- * 浅色主题的边框比 antd 默认略深一档（#d9d9d9 → #d0d0d0、#f0f0f0 → #e8e8e8）。
+ * 浅色主题的边框比 antd 默认略深一档并带一点冷色（#d9d9d9 → #d3d9e4、#f0f0f0 → #e6eaf1），
+ * 页面底色同样偏冷（#f5f5f5 → #f3f6fb），与页面顶部的主题色光晕衔接。
  * 写成算法而非固定 token：暗色主题下 ProLayout 会在其后追加 darkAlgorithm
  * 重新推导边框色，固定 token 则会把浅色边框带进暗色主题。
  */
 export const antd: RuntimeAntdConfig = (memo) => {
   memo.theme ??= {};
-  memo.theme.algorithm = (seed) => ({
-    ...theme.defaultAlgorithm(seed),
-    colorBorder: '#d0d0d0',
-    colorBorderDisabled: '#d0d0d0',
-    colorBorderSecondary: '#e8e8e8',
-  });
+  memo.theme.algorithm = (seed) => {
+    const map = theme.defaultAlgorithm(seed);
+    return {
+      ...map,
+      colorBorder: '#d3d9e4',
+      colorBorderDisabled: '#d3d9e4',
+      colorBorderSecondary: '#e6eaf1',
+      colorBgLayout: '#f3f6fb',
+      // 链接色跟随主题色（antd 默认取 colorInfo，换了主题色后链接仍是默认蓝）
+      colorLink: map.colorPrimary,
+      colorLinkHover: map.colorPrimaryHover,
+      colorLinkActive: map.colorPrimaryActive,
+    };
+  };
   return memo;
 };
 

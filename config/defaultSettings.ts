@@ -7,7 +7,7 @@ const Settings: ProLayoutProps & {
   logo?: string;
 } = {
   navTheme: 'light',
-  colorPrimary: '#1677ff',
+  colorPrimary: '#2468f2',
   layout: 'mix',
   // 顶栏显示一级分组，侧栏显示当前分组下的菜单（分组见 src/features/layout/menuGroups.ts）
   splitMenus: true,
@@ -19,11 +19,19 @@ const Settings: ProLayoutProps & {
   logo: 'https://gw.alipayobjects.com/zos/rmsportal/KDpgvguMpGfqaHPjicRK.svg',
   iconfontUrl: '',
   token: {
-    // 顶栏分组的选中态：主题色文字 + 主题色浅底，与侧栏的选中项一致（缺省只是略深的文字，不明显）。
-    // 用 CSS 变量而不是固定色值：跟随「主题色」设置与暗色主题
+    // 顶栏自己不铺底色：它的底是与页面底同一张渐变（见 global.less 的 --shell-bg）；
+    // 分组的选中态是一层很淡的主题色底 + 主题色文字（不加投影，融在顶栏的渐变里）
     header: {
+      colorBgHeader: 'transparent',
       colorTextMenuSelected: 'var(--ant-color-primary)',
-      colorBgMenuItemSelected: 'var(--ant-color-primary-bg)',
+      colorBgMenuItemSelected:
+        'color-mix(in srgb, var(--ant-color-primary) 12%, transparent)',
+    },
+    // 侧栏同样透明；选中项是实心主题色 + 白字（底色的渐变见 global.less）
+    sider: {
+      colorMenuBackground: 'transparent',
+      colorBgMenuItemSelected: 'var(--ant-color-primary)',
+      colorTextMenuSelected: '#fff',
     },
   },
 };

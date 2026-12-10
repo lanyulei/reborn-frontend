@@ -30,7 +30,7 @@ export const useHelpStyles = createStyles(({ token, css }) => ({
     height: 32px;
     padding: 0 8px 0 12px;
     color: ${token.colorTextTertiary};
-    background: ${token.colorFillQuaternary};
+    background: ${token.colorBgContainer};
     border: 1px solid ${token.colorBorderSecondary};
     border-radius: ${token.borderRadius}px;
     cursor: pointer;
@@ -157,12 +157,14 @@ export const useHelpStyles = createStyles(({ token, css }) => ({
   `,
 
   /* ---------- 阅读页 ---------- */
-  /** 铺满内容区：没有边框、圆角与四周间距，至少占满顶栏以下的一屏（--help-header 见 Reader） */
+  /**
+   * 铺满内容区、自己不铺底：页签栏与目录直接落在页面底上（与布局的顶栏、侧栏一致），
+   * 正文与本页目录在一张卡片里。至少占满顶栏以下的一屏（--help-header 见 Reader）
+   */
   panel: css`
     display: flex;
     flex-direction: column;
     min-height: calc(100vh - var(--help-header));
-    background: ${token.colorBgContainer};
   `,
   topbar: css`
     display: flex;
@@ -171,17 +173,16 @@ export const useHelpStyles = createStyles(({ token, css }) => ({
     align-items: center;
     justify-content: space-between;
     min-height: 52px;
-    padding: 0 16px 0 24px;
-    background: ${token.colorBgContainer};
-    border-bottom: 1px solid ${token.colorBorderSecondary};
+    padding: 0 24px;
     /* 宽屏下页签栏吸在固定顶栏下面；窄屏会折行、高度不定，不吸顶 */
     @media (min-width: 768px) {
       position: sticky;
       top: var(--help-header);
       z-index: 10;
-      /* 与顶栏同一种毛玻璃（六成不透明的底色 + 8px 模糊）：滚动时两条栏连成一体 */
-      background: color-mix(in srgb, ${token.colorBgContainer} 60%, transparent);
-      backdrop-filter: blur(8px);
+      /* 与顶栏一样按视口定位铺页面底的那张渐变（--shell-bg 见 global.less）：
+         两条栏与页面底连成一整片，内容滚到下面不透出 */
+      background: var(--shell-bg);
+      background-attachment: fixed;
     }
   `,
   tabs: css`
@@ -205,11 +206,22 @@ export const useHelpStyles = createStyles(({ token, css }) => ({
     border-bottom-color: ${token.colorPrimary};
   `,
   sidebar: css`
-    padding: 16px 12px;
-    border-bottom: 1px solid ${token.colorBorderSecondary};
+    padding: 8px 12px 16px;
+  `,
+  /** 正文与本页目录所在的卡片：边框、圆角、投影与全局的内容卡片一致（见 global.less） */
+  card: css`
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    margin: 0 16px 16px;
+    background: ${token.colorBgContainer};
+    border: 1px solid
+      color-mix(in srgb, ${token.colorBorder} 25%, ${token.colorBorderSecondary});
+    border-radius: ${token.borderRadiusLG}px;
+    box-shadow: 0 2px 10px -4px
+      color-mix(in srgb, ${token.colorPrimary} 14%, transparent);
     @media (min-width: 768px) {
-      border-inline-end: 1px solid ${token.colorBorderSecondary};
-      border-bottom: none;
+      margin: 8px 24px 24px 12px;
     }
   `,
   /** 目录与大纲在宽屏下吸顶；--help-top 是让开固定顶栏之后的位置（见 Reader） */
@@ -240,15 +252,22 @@ export const useHelpStyles = createStyles(({ token, css }) => ({
     text-overflow: ellipsis;
     white-space: nowrap;
     border-radius: ${token.borderRadius}px;
-    transition: all ${token.motionDurationMid};
+    /* 不做过渡：选中底是渐变（瞬间切换），文字颜色若渐变会慢半拍 */
     &:hover {
       color: ${token.colorText};
       background: ${token.colorFillTertiary};
     }
   `,
+  /** 与布局侧栏的选中项同一种样式：实心主题色渐变 + 白字（见 global.less） */
   navItemActive: css`
-    color: ${token.colorPrimary} !important;
-    background: ${token.colorPrimaryBg} !important;
+    color: ${token.colorWhite} !important;
+    background: linear-gradient(
+      90deg,
+      ${token.colorPrimary},
+      color-mix(in srgb, ${token.colorPrimary} 82%, ${token.colorWhite})
+    ) !important;
+    box-shadow: 0 4px 10px -4px
+      color-mix(in srgb, ${token.colorPrimary} 55%, transparent);
   `,
   content: css`
     padding: 32px 24px 24px;

@@ -11,7 +11,7 @@ export const useStyles = createStyles(({ css, token }) => ({
     overflow: hidden;
   `,
 
-  /* 会话侧栏：比主区低一档的底色；当前会话以白底凸起 */
+  /* 会话侧栏：比主区低一档的底色；当前会话是淡主题色底 */
   sidebar: css`
     flex: none;
     width: 264px;
@@ -60,14 +60,16 @@ export const useStyles = createStyles(({ css, token }) => ({
         color: ${token.colorText};
       }
     }
+    /* 当前会话：淡主题色底 + 主题色文字（与顶栏分组的选中态同一档）。会话列表紧挨布局侧栏，
+       侧栏的选中项已是实心主题色，这里再用实心会并排两块重色，所以低一档 */
     .ant-conversations .ant-conversations-item-active {
-      background: ${token.colorBgContainer};
-      box-shadow: ${token.boxShadowTertiary};
+      background: color-mix(in srgb, ${token.colorPrimary} 12%, transparent);
       &:not(.ant-conversations-item-disabled):hover {
-        background: ${token.colorBgContainer};
+        background: color-mix(in srgb, ${token.colorPrimary} 12%, transparent);
       }
-      .ant-conversations-label {
-        color: ${token.colorText};
+      .ant-conversations-label,
+      &:hover .ant-conversations-label {
+        color: ${token.colorPrimary};
       }
     }
   `,
