@@ -1,11 +1,8 @@
 import {
   DingtalkOutlined,
-  LockOutlined,
   LoginOutlined,
-  UserOutlined,
   WechatWorkOutlined,
 } from '@ant-design/icons';
-import { LoginForm, ProFormText } from '@ant-design/pro-components';
 import {
   FormattedMessage,
   Helmet,
@@ -14,7 +11,17 @@ import {
   useModel,
   useQuery,
 } from '@umijs/max';
-import { Alert, App, Button, Divider, Flex, Tabs } from 'antd';
+import {
+  Alert,
+  App,
+  Button,
+  ConfigProvider,
+  Flex,
+  Form,
+  Input,
+  Tabs,
+  Tooltip,
+} from 'antd';
 import { createStyles } from 'antd-style';
 import React, { useState } from 'react';
 import { Footer } from '@/components';
@@ -40,30 +47,188 @@ const PROVIDER_ICONS: Partial<Record<IdentityProviderType, React.ReactNode>> = {
   wecom: <WechatWorkOutlined />,
 };
 
-const useStyles = createStyles(({ token }) => {
+/** 登录页固定浅色视觉稿：配色取自设计稿，不随主题色变化 */
+const ACCENT = '#4788ec';
+const PAGE_BG = '#f0f2fb';
+/** 卡片提亮后输入框与胶囊按钮靠这条浅边与卡片底色区分 */
+const INPUT_BORDER = '#e1e7f7';
+const CARD_THEME = {
+  token: { colorPrimary: ACCENT, borderRadius: 4, controlHeightLG: 46 },
+};
+
+const useStyles = createStyles(({ token, css, responsive }) => {
   return {
-    lang: {
-      width: 42,
-      height: 42,
-      lineHeight: '42px',
-      position: 'fixed',
-      right: 16,
-      borderRadius: token.borderRadius,
-      ':hover': {
-        backgroundColor: token.colorBgTextHover,
-      },
-    },
-    container: {
-      display: 'flex',
-      flexDirection: 'column',
-      height: '100vh',
-      overflow: 'auto',
-      backgroundImage:
-        "url('https://mdn.alipayobjects.com/yuyan_qk0oxh/afts/img/V-_oS6r-i7wAAAAAAAAAAAAAFl94AQBr')",
-      backgroundSize: '100% 100%',
-    },
+    lang: css`
+      position: fixed;
+      top: 8px;
+      right: 16px;
+      z-index: 2;
+      width: 42px;
+      height: 42px;
+      line-height: 42px;
+      border-radius: ${token.borderRadius}px;
+      &:hover {
+        background-color: ${token.colorBgTextHover};
+      }
+    `,
+    /* 整页铺满：左侧等距插画与斜向地面都在背景图里，锚定左下角 */
+    container: css`
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      overflow: auto;
+      background: ${PAGE_BG} url('/login-bg.webp') left bottom / 100% auto
+        no-repeat;
+    `,
+    main: css`
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding: 24px 10.6vw 24px 24px;
+      ${responsive.lg} {
+        justify-content: center;
+        padding: 24px;
+      }
+    `,
+    cardWrap: css`
+      position: relative;
+      width: clamp(440px, 33.6vw, 594px);
+      max-width: 100%;
+    `,
+    /* 卡片两角的叠层三角装饰，压在卡片下面，被毛玻璃虚化一角 */
+    deco: css`
+      position: absolute;
+      width: 104px;
+      height: 104px;
+      pointer-events: none;
+      ${responsive.lg} {
+        display: none;
+      }
+    `,
+    decoTop: css`
+      top: -64px;
+      right: -60px;
+    `,
+    decoBottom: css`
+      right: -164px;
+      bottom: -72px;
+      transform: rotate(-8deg);
+    `,
+    /* 右侧毛玻璃登录卡片 */
+    card: css`
+      position: relative;
+      padding: clamp(40px, 10.5vh, 104px) clamp(24px, 6.3vw, 112px)
+        clamp(40px, 12vh, 124px);
+      border-radius: 40px;
+      border: 1px solid ${token.colorWhite};
+      background: linear-gradient(
+        145deg,
+        rgba(255, 255, 255, 0.94),
+        rgba(247, 249, 255, 0.88)
+      );
+      backdrop-filter: blur(22px);
+      box-shadow:
+        0 40px 80px -24px rgba(88, 104, 214, 0.45),
+        0 8px 24px -8px rgba(88, 104, 214, 0.2);
+    `,
+    brand: css`
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: ${ACCENT};
+      font-size: 22px;
+      font-weight: 600;
+      line-height: 1.3;
+      img {
+        height: 24px;
+      }
+    `,
+    heading: css`
+      margin: 10px 0 24px;
+      font-size: 34px;
+      font-weight: 600;
+      line-height: 1.3;
+      color: ${token.colorTextHeading};
+    `,
+    /* 仅在系统配置了登录页子标题时出现 */
+    subTitle: css`
+      margin: -12px 0 24px;
+      color: ${token.colorTextSecondary};
+    `,
+    tabs: css`
+      .ant-tabs-nav {
+        margin-bottom: 20px;
+      }
+    `,
+    form: css`
+      .ant-form-item {
+        margin-bottom: 24px;
+      }
+      && .ant-form-item-label {
+        padding: 0 0 6px;
+        line-height: 1;
+      }
+      && .ant-form-item-label > label {
+        height: auto;
+        font-size: ${token.fontSizeSM}px;
+        color: ${token.colorText};
+      }
+      .ant-input-outlined {
+        height: 46px;
+        font-size: ${token.fontSize}px;
+        background: ${token.colorBgContainer};
+        &:not(.ant-input-status-error):not(:focus):not(:focus-within) {
+          border-color: ${INPUT_BORDER};
+        }
+      }
+      .ant-input-affix-wrapper,
+      input.ant-input-outlined {
+        padding-inline: 20px;
+      }
+    `,
+    submit: css`
+      margin-top: 16px;
+      font-size: ${token.fontSizeLG}px;
+      font-weight: 500;
+      box-shadow: none;
+    `,
+    externalTitle: css`
+      margin: 44px 0 12px;
+      text-align: center;
+      font-size: ${token.fontSizeSM}px;
+      color: ${token.colorText};
+    `,
+    provider: css`
+      flex: 1;
+      height: 46px;
+      font-size: 20px;
+      border-color: ${INPUT_BORDER};
+      box-shadow: none;
+    `,
   };
 });
+
+/** 叠层三角装饰（设计稿里卡片右上、右下的半透明三角） */
+const Deco: React.FC<{ className: string }> = ({ className }) => (
+  <svg className={className} viewBox="0 0 104 104" aria-hidden="true">
+    <defs>
+      <linearGradient id="login-deco" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor="#a9bdf7" />
+        <stop offset="1" stopColor="#5b84ee" />
+      </linearGradient>
+    </defs>
+    {[0, 9, 18].map((offset) => (
+      <polygon
+        key={offset}
+        points="4,2 78,10 44,84"
+        fill="url(#login-deco)"
+        opacity="0.38"
+        transform={`translate(${offset} ${offset * 0.6})`}
+      />
+    ))}
+  </svg>
+);
 
 const Lang = () => {
   const { styles } = useStyles();
@@ -81,7 +246,7 @@ const LoginMessage: React.FC<{
   return (
     <Alert
       style={{
-        marginBottom: 24,
+        marginBottom: 20,
       }}
       title={content}
       type="error"
@@ -93,6 +258,7 @@ const LoginMessage: React.FC<{
 const Login: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState<string>('');
   const [method, setMethod] = useState(PASSWORD_METHOD);
+  const [submitting, setSubmitting] = useState(false);
   const [redirecting, setRedirecting] = useState<string>();
   const { initialState } = useModel('@@initialState');
   const enterApp = useEnterApp();
@@ -105,9 +271,11 @@ const Login: React.FC = () => {
   const configSubTitle = (
     initialState?.systemConfig as { subTitle?: string } | undefined
   )?.subTitle;
-  const { styles } = useStyles();
+  const { styles, cx } = useStyles();
   const { message } = App.useApp();
   const intl = useIntl();
+
+  const title = branding?.title || 'LanYuLei';
 
   // 三方登录入口：取不到或为空时登录页与只有密码登录时完全一样
   const { data: providers = [] } = useQuery({
@@ -146,6 +314,7 @@ const Login: React.FC = () => {
     password: string;
   }) => {
     setErrorMessage('');
+    setSubmitting(true);
     try {
       const credentials = {
         username: values.username,
@@ -172,6 +341,8 @@ const Login: React.FC = () => {
           }),
         ),
       );
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -187,122 +358,138 @@ const Login: React.FC = () => {
         </title>
       </Helmet>
       <Lang />
-      <div
-        style={{
-          flex: '1',
-          padding: '32px 0',
-        }}
-      >
-        <LoginForm
-          contentStyle={{
-            minWidth: 280,
-            maxWidth: '75vw',
-          }}
-          logo={<img alt="logo" src={branding?.logo || '/logo.svg'} />}
-          title={branding?.title || 'LanYuLei'}
-          subTitle={
-            configSubTitle ||
-            intl.formatMessage({
-              id: 'pages.layouts.userLayout.title',
-            })
-          }
-          onFinish={async (values) => {
-            await handleSubmit(
-              values as { username: string; password: string },
-            );
-          }}
-          actions={
-            redirectProviders.length > 0 && (
-              <>
-                <Divider plain>
-                  {intl.formatMessage({ id: 'pages.login.external.title' })}
-                </Divider>
-                <Flex vertical gap={8}>
-                  {redirectProviders.map((item) => (
-                    <Button
-                      key={item.code}
-                      block
-                      icon={PROVIDER_ICONS[item.type] ?? <LoginOutlined />}
-                      loading={redirecting === item.code}
-                      disabled={!!redirecting && redirecting !== item.code}
-                      onClick={() => handleExternal(item.code)}
-                    >
-                      {item.name}
-                    </Button>
-                  ))}
-                </Flex>
-              </>
-            )
-          }
-        >
-          {ldapProviders.length > 0 && (
-            <Tabs
-              centered
-              activeKey={method}
-              onChange={(key) => {
-                setMethod(key);
-                setErrorMessage('');
-              }}
-              items={[
-                {
-                  key: PASSWORD_METHOD,
-                  label: intl.formatMessage({
-                    id: 'pages.login.method.password',
-                  }),
-                },
-                ...ldapProviders.map((item) => ({
-                  key: item.code,
-                  label: item.name,
-                })),
-              ]}
-            />
-          )}
-          {errorMessage && <LoginMessage content={errorMessage} />}
-          <ProFormText
-            name="username"
-            fieldProps={{
-              size: 'large',
-              prefix: <UserOutlined />,
-            }}
-            placeholder={intl.formatMessage({
-              id: 'pages.login.username.placeholder',
-              defaultMessage: '请输入用户名',
-            })}
-            rules={[
-              {
-                required: true,
-                message: (
-                  <FormattedMessage
-                    id="pages.login.username.required"
-                    defaultMessage="请输入用户名!"
+      <div className={styles.main}>
+        <div className={styles.cardWrap}>
+          <Deco className={cx(styles.deco, styles.decoTop)} />
+          <Deco className={cx(styles.deco, styles.decoBottom)} />
+          <ConfigProvider theme={CARD_THEME}>
+            <div className={styles.card}>
+              <div className={styles.brand}>
+                <img alt="logo" src={branding?.logo || '/logo.svg'} />
+                <span>{title}</span>
+              </div>
+              <div className={styles.heading}>
+                {intl.formatMessage({
+                  id: 'menu.login',
+                  defaultMessage: '登录',
+                })}
+              </div>
+              {configSubTitle && (
+                <div className={styles.subTitle}>{configSubTitle}</div>
+              )}
+              {ldapProviders.length > 0 && (
+                <Tabs
+                  className={styles.tabs}
+                  activeKey={method}
+                  onChange={(key) => {
+                    setMethod(key);
+                    setErrorMessage('');
+                  }}
+                  items={[
+                    {
+                      key: PASSWORD_METHOD,
+                      label: intl.formatMessage({
+                        id: 'pages.login.method.password',
+                      }),
+                    },
+                    ...ldapProviders.map((item) => ({
+                      key: item.code,
+                      label: item.name,
+                    })),
+                  ]}
+                />
+              )}
+              {errorMessage && <LoginMessage content={errorMessage} />}
+              <Form<{ username: string; password: string }>
+                className={styles.form}
+                layout="vertical"
+                requiredMark={false}
+                size="large"
+                onFinish={handleSubmit}
+              >
+                <Form.Item
+                  name="username"
+                  label={intl.formatMessage({
+                    id: 'pages.login.username.label',
+                  })}
+                  rules={[
+                    {
+                      required: true,
+                      message: (
+                        <FormattedMessage
+                          id="pages.login.username.required"
+                          defaultMessage="请输入用户名!"
+                        />
+                      ),
+                    },
+                  ]}
+                >
+                  <Input
+                    placeholder={intl.formatMessage({
+                      id: 'pages.login.username.placeholder',
+                      defaultMessage: '请输入用户名',
+                    })}
                   />
-                ),
-              },
-            ]}
-          />
-          <ProFormText.Password
-            name="password"
-            fieldProps={{
-              size: 'large',
-              prefix: <LockOutlined />,
-            }}
-            placeholder={intl.formatMessage({
-              id: 'pages.login.password.placeholder',
-              defaultMessage: '请输入密码',
-            })}
-            rules={[
-              {
-                required: true,
-                message: (
-                  <FormattedMessage
-                    id="pages.login.password.required"
-                    defaultMessage="请输入密码！"
+                </Form.Item>
+                <Form.Item
+                  name="password"
+                  label={intl.formatMessage({
+                    id: 'pages.login.password.label',
+                  })}
+                  rules={[
+                    {
+                      required: true,
+                      message: (
+                        <FormattedMessage
+                          id="pages.login.password.required"
+                          defaultMessage="请输入密码！"
+                        />
+                      ),
+                    },
+                  ]}
+                >
+                  <Input.Password
+                    placeholder={intl.formatMessage({
+                      id: 'pages.login.password.placeholder',
+                      defaultMessage: '请输入密码',
+                    })}
                   />
-                ),
-              },
-            ]}
-          />
-        </LoginForm>
+                </Form.Item>
+                <Button
+                  className={styles.submit}
+                  type="primary"
+                  htmlType="submit"
+                  block
+                  loading={submitting}
+                >
+                  {intl.formatMessage({ id: 'pages.login.submit' })}
+                </Button>
+              </Form>
+              {redirectProviders.length > 0 && (
+                <>
+                  <div className={styles.externalTitle}>
+                    {intl.formatMessage({ id: 'pages.login.external.title' })}
+                  </div>
+                  <Flex gap={12}>
+                    {redirectProviders.map((item) => (
+                      <Tooltip key={item.code} title={item.name}>
+                        <Button
+                          className={styles.provider}
+                          shape="round"
+                          icon={PROVIDER_ICONS[item.type] ?? <LoginOutlined />}
+                          aria-label={item.name}
+                          loading={redirecting === item.code}
+                          disabled={!!redirecting && redirecting !== item.code}
+                          onClick={() => handleExternal(item.code)}
+                        />
+                      </Tooltip>
+                    ))}
+                  </Flex>
+                </>
+              )}
+            </div>
+          </ConfigProvider>
+        </div>
       </div>
       <Footer />
     </div>
