@@ -22,8 +22,8 @@ Helm 部署没有对应的备份脚本，见第 6 节。
 
 - `REBORN_NOTIFY_MASTER_KEY`（凭据加密主密钥）不可替代。通知渠道、云账号、集群令牌、作业凭据、代码平台凭据等都用它做 AES-256-GCM 加密后存库，
   没有这把密钥，这些密文解不开，只能在界面上把凭据逐个重新录入。它的指纹还登记在库里的 `system_key_check` 表，各服务启动时核对，不一致直接启动失败。
-- `REBORN_K8S_INTERNAL_KEY`、`REBORN_AI_INTERNAL_KEY`、`REBORN_CICD_INTERNAL_KEY` 是服务之间的签名密钥，不加密落库的数据，但同样按指纹核对：换了值，服务会拒绝启动。
-  真丢了可以补救：停掉相关服务，删除 `system_key_check` 里对应的行（`name` 分别是 `k8s_internal`、`ai_internal`、`cicd_internal`），再用新密钥先启动 core（由它重新登记）。
+- `REBORN_K8S_INTERNAL_KEY`、`REBORN_AI_INTERNAL_KEY`、`REBORN_CICD_INTERNAL_KEY`，以及启用了日志链路数据面时的 `REBORN_TELEMETRY_INTERNAL_KEY` 是服务之间的签名密钥，不加密落库的数据，但同样按指纹核对：换了值，服务会拒绝启动。
+  真丢了可以补救：停掉相关服务，删除 `system_key_check` 里对应的行（`name` 分别是 `k8s_internal`、`ai_internal`、`cicd_internal`、`telemetry_internal`），再用新密钥先启动 core（由它重新登记）。
 - `REBORN_SECURITY_JWT_SECRET` 丢了可以换新的，代价是全部用户重新登录。
 - `POSTGRES_PASSWORD`（compose）与各 `NATS_PASSWORD_*`：恢复到全新环境时用备份里的值初始化即可；在现有数据卷上换值不会改库里已有的口令。
 
@@ -117,7 +117,7 @@ sudo scripts/binary-restore.sh <备份目录> [--yes]
 
 必须使用备份时的那份密钥文件。备份目录里有 `env.backup` 时，脚本会先比对 `REBORN_NOTIFY_MASTER_KEY`、`REBORN_K8S_INTERNAL_KEY`、
 `REBORN_AI_INTERNAL_KEY` 三个键（二进制比对的是 `env.backup/reborn.env`），与当前的不一致就中止；没有 `env.backup` 时只给警告，密钥不对的话服务会启动失败。
-`REBORN_CICD_INTERNAL_KEY` 与 `REBORN_SECURITY_JWT_SECRET` 脚本不比对，请自己确认用的是备份时的值。
+`REBORN_CICD_INTERNAL_KEY`、`REBORN_TELEMETRY_INTERNAL_KEY` 与 `REBORN_SECURITY_JWT_SECRET` 脚本不比对，请自己确认用的是备份时的值。
 
 恢复到一台全新的主机：
 

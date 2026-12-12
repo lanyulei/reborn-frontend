@@ -4,7 +4,8 @@
 
 - 七个 Go 服务：core（8010）、notify（8020）、cmdb（8030）、monitor（8040）、job（8050，只跑 engine 角色）、k8s（8060）、ai（8070）
 - 可选的持续交付引擎 cicd（8080，只跑 engine 角色；`cicd.enabled=true`）
-- 前端：nginx 提供页面，并把 `/api/` 转给 core、`/ingress/` 转给 notify、`/webhook/v1/cmdb/` 转给 cmdb；整个平台只有它需要对外
+- 可选的日志链路数据面 telemetry（8090，日志与链路的检索；`telemetry.enabled=true`）
+- 前端：nginx 提供页面，并把 `/api/` 转给 core、`/ingress/` 与 `/callback/v1/voice/`（语音通知的供应商回调）转给 notify、`/webhook/v1/cmdb/` 转给 cmdb；整个平台只有它需要对外
 - 数据库迁移：升级前的 Job，加上 core 启动前的 initContainer
 - 评估用的 PostgreSQL（pgvector）与 NATS JetStream，各一个单节点 StatefulSet，缺省开启，可以分别换成外部的
 
@@ -19,7 +20,7 @@
 自己构建（改过代码、集群拉不到 ghcr.io）：`deploy/scripts/build-images.sh -p <前缀> -t <版本> --push` 构建全部镜像并推到集群能拉取的仓库（或 `helm-install.sh --build`），名字是 `<前缀>/<服务名>:<版本>`：
 
 ```
-<前缀>/core  notify  cmdb  monitor  job  k8s  ai  cicd  frontend  k8s-agent  k8s-shell
+<前缀>/core  notify  cmdb  monitor  job  k8s  ai  cicd  telemetry  frontend  k8s-agent  k8s-shell
 ```
 
 安装时用 `image.prefix`、`image.tag` 指过去（私有仓库另配 `image.pullSecrets`）。
@@ -84,6 +85,7 @@ ingress:
 | `REBORN_K8S_INTERNAL_KEY` | core 与 k8s 之间的内部签名密钥 |
 | `REBORN_AI_INTERNAL_KEY` | core 与 ai 之间的内部签名密钥 |
 | `REBORN_CICD_INTERNAL_KEY` | core 与持续交付引擎之间的内部密钥（引擎读到的变量名是 `REBORN_SERVER_INTERNAL_KEY`） |
+| `REBORN_TELEMETRY_INTERNAL_KEY` | core 与日志链路数据面之间的内部签名密钥（≥ 32 字节）。只有 `telemetry.enabled=true` 时需要；Chart 自己建 Secret 时启用后才生成 |
 | `NATS_PASSWORD_CORE` / `_MONITOR` / `_JOB` / `_CICD` | 各服务的 NATS 口令（字母开头、只含字母数字） |
 | `NATS_PASSWORD_BUSCTL` | 运维工具 busctl 的 NATS 口令，只有自带 NATS 时需要 |
 | `REBORN_LLM_API_KEY` 等可选键 | 清单见 `values.yaml` 的 `secret.values`；不提供 = 对应功能关闭 |
@@ -185,7 +187,7 @@ kubectl -n reborn logs job/reborn-migrate
 
 ## 多副本
 
-`values.yaml` 里每个服务的注释写了依据。概括：core、notify、cmdb、monitor、job、k8s、cicd、frontend 可以调 `replicaCount`；ai 固定 1 个副本（没有找到它的多实例说明）；自带的 PostgreSQL 和 NATS 固定 1 个副本。core 多副本时上传目录必须是共享卷（`core.uploads.accessModes: [ReadWriteMany]`）；cicd 多副本时依赖缓存必须用 S3（`cicd.cache.driver: s3`）。渲染时会按副本数核对数据库连接数（`postgresql.maxConnections`）。
+`values.yaml` 里每个服务的注释写了依据。概括：core、notify、cmdb、monitor、job、k8s、cicd、telemetry、frontend 可以调 `replicaCount`；ai 固定 1 个副本（没有找到它的多实例说明）；自带的 PostgreSQL 和 NATS 固定 1 个副本。core 多副本时上传目录必须是共享卷（`core.uploads.accessModes: [ReadWriteMany]`）；cicd 多副本时依赖缓存必须用 S3（`cicd.cache.driver: s3`）。渲染时会按副本数核对数据库连接数（`postgresql.maxConnections`）。
 
 ## 生产环境的配置
 
@@ -214,6 +216,16 @@ deploy/install.sh helm --prefix ... --tag ... --set cicd.enabled=true --set feat
 ```
 
 `features.monitorSiteUrl` 是代码平台回调 webhook 的地址，必须能从代码平台访问到。依赖缓存缺省是一个 PVC（`cicd.cache.persistence`），多副本时改 `cicd.cache.driver: s3`。执行节点在集群外用 `deploy/scripts/agent-install.sh cicd-runner` 部署，接入地址是 `<release>-cicd` Service 的 8081 端口，需要自行对外发布并终结 TLS（引擎配置 `server.runner.allow_plaintext` 缺省为 true，用 `cicd.configOverride` 收紧）。
+
+## 日志链路数据面
+
+```bash
+deploy/install.sh helm --prefix ... --tag ... --set telemetry.enabled=true
+```
+
+缺省关闭：不启用时 core 的环境变量里没有它的地址，日志与链路的页面提示服务不可用，其余功能不受影响。启用后多一个 `<release>-telemetry` 的 Deployment 与 Service（8090，只在集群内），core 多出 `REBORN_TELEMETRY_ADDR`（指向这个 Service）与 `REBORN_TELEMETRY_INTERNAL_KEY`（取自 Secret）。core 到它的调用有签名、没有加密，所以只走集群内的 Service，不要把 8090 对外发布。
+
+内部密钥在首次启用时随机生成并写进 Chart 建的 Secret，之后沿用；用 `existingSecret` 时要先在自己的 Secret 里加上 `REBORN_TELEMETRY_INTERNAL_KEY`（`openssl rand -hex 32`），否则 core 与数据面的 Pod 起不来。它需要数据库和主密钥，不接 NATS；每个副本按 17 条数据库连接计入 `postgresql.maxConnections` 的核对。镜像自带的开发配置放行私网与回环出站，生产环境用 `telemetry.configOverride` 贴一份完整配置，把 `outbound` 收窄到日志 / 链路后端所在的网段。
 
 ## 没有包含的部分
 

@@ -1,0 +1,261 @@
+/**
+ * 查询审计（只读）：谁在什么时候查了哪个数据源、查了什么、结果如何。成功、失败、被拒绝的查询都记；
+ * 展开一行看查询条件。时间范围必选（审计表按月分区，不带时间范围的查询会扫全部分区）。
+ */
+import type { ProColumns } from '@ant-design/pro-components';
+import { PageContainer, ProTable } from '@ant-design/pro-components';
+import { Descriptions, Space, Tag, Typography } from 'antd';
+import dayjs from 'dayjs';
+import type React from 'react';
+import { useMemo } from 'react';
+import { JsonView } from '@/components/JsonView';
+import { useAllTelemetryDatasources } from '@/features/telemetry/hooks';
+import {
+  AUDIT_OP_META,
+  AUDIT_OPS,
+  AUDIT_STATUS_META,
+  QUERY_SIGNAL_ORDER,
+  SIGNAL_META,
+} from '@/features/telemetry/meta';
+import { TelemetryUnavailableAlert } from '@/features/telemetry/UnavailableAlert';
+import { listQueryAudits } from '@/services/telemetry/audit';
+import { telemetryReasonText } from '@/services/telemetry/request';
+import type {
+  QueryAudit,
+  QueryAuditStatus,
+  TelemetryQuerySignal,
+} from '@/services/telemetry/typings';
+import { useEnumText, useT, useValueEnum } from '@/utils/i18n';
+import { parseBoolParam, timeRangeColumn, toTableResult } from '@/utils/table';
+
+const DATE_TIME = 'YYYY-MM-DD HH:mm:ss';
+const formatTime = (value?: string) =>
+  value ? dayjs(value).format(DATE_TIME) : undefined;
+
+const AuditList: React.FC = () => {
+  const t = useT();
+  const statusEnum = useValueEnum(AUDIT_STATUS_META);
+  const signalText = useEnumText(SIGNAL_META);
+  const opText = useEnumText(AUDIT_OP_META);
+  const { options: datasourceOptions } = useAllTelemetryDatasources();
+  const signalEnum = useMemo(
+    () =>
+      Object.fromEntries(
+        QUERY_SIGNAL_ORDER.map((signal) => [
+          signal,
+          { text: t(SIGNAL_META[signal].textId) },
+        ]),
+      ),
+    [t],
+  );
+  const opOptions = useMemo(
+    () => AUDIT_OPS.map((op) => ({ value: op, label: opText(op) })),
+    [opText],
+  );
+  const yesEnum = useMemo(
+    () => ({ true: { text: t('pages.telemetry.common.yes') } }),
+    [t],
+  );
+  // 缺省看最近一天
+  const defaultRange = useMemo(() => [dayjs().subtract(1, 'day'), dayjs()], []);
+
+  const columns: ProColumns<QueryAudit>[] = [
+    {
+      ...timeRangeColumn<QueryAudit>(t, {
+        start: 'startTime',
+        end: 'endTime',
+      }),
+      initialValue: defaultRange,
+      formItemProps: {
+        rules: [
+          {
+            required: true,
+            message: t('pages.telemetry.audit.timeRange.required'),
+          },
+        ],
+      },
+    },
+    {
+      title: t('pages.telemetry.audit.column.time'),
+      dataIndex: 'time',
+      valueType: 'dateTime',
+      search: false,
+      width: 170,
+    },
+    {
+      title: t('pages.telemetry.audit.column.user'),
+      dataIndex: 'keyword',
+      fieldProps: {
+        placeholder: t('pages.telemetry.audit.search.user'),
+        maxLength: 64,
+      },
+      render: (_, record) => record.username || t('common.empty'),
+    },
+    {
+      title: t('pages.telemetry.audit.column.datasource'),
+      dataIndex: 'datasourceId',
+      valueType: 'select',
+      fieldProps: { options: datasourceOptions, showSearch: true },
+      render: (_, record) => record.datasourceName || t('common.empty'),
+    },
+    {
+      title: t('pages.telemetry.audit.column.signal'),
+      dataIndex: 'signal',
+      valueEnum: signalEnum,
+      hideInTable: true,
+    },
+    {
+      title: t('pages.telemetry.audit.column.op'),
+      dataIndex: 'op',
+      valueType: 'select',
+      fieldProps: { options: opOptions, showSearch: true },
+      render: (_, record) => (
+        <Space size={4}>
+          {record.op ? opText(record.op) : t('common.empty')}
+          {record.native && <Tag>{t('pages.telemetry.audit.tag.native')}</Tag>}
+          {record.export && (
+            <Tag color="blue">{t('pages.telemetry.audit.tag.export')}</Tag>
+          )}
+        </Space>
+      ),
+    },
+    {
+      title: t('pages.telemetry.audit.column.status'),
+      dataIndex: 'status',
+      valueEnum: statusEnum,
+      width: 90,
+    },
+    {
+      title: t('pages.telemetry.audit.column.reason'),
+      dataIndex: 'reason',
+      search: false,
+      ellipsis: true,
+      width: 220,
+      renderText: (reason?: string) =>
+        reason ? (telemetryReasonText(reason, undefined) ?? reason) : undefined,
+    },
+    {
+      title: t('pages.telemetry.audit.column.rows'),
+      dataIndex: 'rows',
+      search: false,
+      width: 90,
+      renderText: (value?: number) => value ?? 0,
+    },
+    {
+      title: t('pages.telemetry.audit.column.dropped'),
+      dataIndex: 'dropped',
+      search: false,
+      width: 110,
+      tooltip: t('pages.telemetry.audit.column.dropped.tooltip'),
+      renderText: (value?: number) => value ?? 0,
+    },
+    {
+      title: t('pages.telemetry.audit.column.duration'),
+      dataIndex: 'durationMs',
+      search: false,
+      width: 110,
+      renderText: (value?: number) => value ?? 0,
+    },
+    {
+      title: t('pages.telemetry.audit.column.clientIp'),
+      dataIndex: 'clientIp',
+      search: false,
+      width: 140,
+    },
+    {
+      title: t('pages.telemetry.audit.filter.export'),
+      dataIndex: 'export',
+      valueEnum: yesEnum,
+      hideInTable: true,
+    },
+    {
+      title: t('pages.telemetry.audit.filter.native'),
+      dataIndex: 'native',
+      valueEnum: yesEnum,
+      hideInTable: true,
+    },
+  ];
+
+  return (
+    <PageContainer title={false}>
+      <TelemetryUnavailableAlert />
+      <ProTable<QueryAudit>
+        cardBordered
+        rowKey="id"
+        // 时间范围必选：搜索表单的校验规则要生效
+        form={{ ignoreRules: false }}
+        search={{ labelWidth: 'auto' }}
+        columns={columns}
+        columnEmptyText={t('common.empty')}
+        scroll={{ x: 'max-content' }}
+        expandable={{
+          expandedRowRender: (record) => (
+            <>
+              <Descriptions
+                size="small"
+                column={{ xs: 1, md: 2, xl: 4 }}
+                style={{ marginBottom: 8 }}
+                items={[
+                  {
+                    key: 'signal',
+                    label: t('pages.telemetry.audit.column.signal'),
+                    children: record.signal
+                      ? signalText(record.signal)
+                      : t('common.empty'),
+                  },
+                  {
+                    key: 'range',
+                    label: t('pages.telemetry.audit.column.queryRange'),
+                    children:
+                      record.fromTime || record.toTime
+                        ? `${formatTime(record.fromTime) ?? ''} ~ ${formatTime(record.toTime) ?? ''}`
+                        : t('common.empty'),
+                  },
+                  {
+                    key: 'reason',
+                    label: t('pages.telemetry.audit.column.reasonCode'),
+                    children: record.reason || t('common.empty'),
+                  },
+                  {
+                    key: 'id',
+                    label: t('pages.telemetry.audit.column.id'),
+                    children: (
+                      <Typography.Text copyable>{record.id}</Typography.Text>
+                    ),
+                  },
+                ]}
+              />
+              <JsonView
+                value={record.query}
+                maxHeight={320}
+                emptyText={t('pages.telemetry.audit.query.empty')}
+              />
+            </>
+          ),
+        }}
+        request={async (params) => {
+          const result = await listQueryAudits({
+            page: params.current,
+            pageSize: params.pageSize,
+            startTime: params.startTime,
+            endTime: params.endTime,
+            keyword: params.keyword || undefined,
+            datasourceId: params.datasourceId || undefined,
+            op: params.op || undefined,
+            signal: params.signal
+              ? (Number(params.signal) as TelemetryQuerySignal)
+              : undefined,
+            status: params.status
+              ? (Number(params.status) as QueryAuditStatus)
+              : undefined,
+            export: parseBoolParam(params.export),
+            native: parseBoolParam(params.native),
+          });
+          return toTableResult(result);
+        }}
+      />
+    </PageContainer>
+  );
+};
+
+export default AuditList;

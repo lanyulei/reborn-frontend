@@ -35,6 +35,13 @@ export type MenuPermissionCode =
   | 'monitor.explore'
   | 'monitor.stats'
   | 'monitor.engine'
+  | 'telemetry.log'
+  | 'telemetry.trace'
+  | 'telemetry.datasource'
+  | 'telemetry.collect'
+  | 'telemetry.scope'
+  | 'telemetry.audit'
+  | 'telemetry.setting'
   | 'job.template'
   | 'job.execution'
   | 'job.project'
@@ -152,6 +159,7 @@ export type ElementPermissionCode =
   | 'system.user.delete'
   | 'system.user.status'
   | 'system.user.reset_password'
+  | 'system.user.reset_mfa'
   | 'system.user.bind_role'
   | 'workflow.definition.create'
   | 'workflow.definition.edit'
@@ -267,6 +275,21 @@ export type ElementPermissionCode =
   | 'monitor.datasource.edit'
   | 'monitor.datasource.delete'
   | 'monitor.datasource.test'
+  | 'telemetry.log.save'
+  | 'telemetry.log.native'
+  | 'telemetry.log.export'
+  | 'telemetry.log.unmask'
+  | 'telemetry.trace.save'
+  | 'telemetry.trace.unmask'
+  | 'telemetry.datasource.create'
+  | 'telemetry.datasource.update'
+  | 'telemetry.datasource.delete'
+  | 'telemetry.datasource.test'
+  | 'telemetry.collect.render'
+  | 'telemetry.scope.manage'
+  | 'telemetry.setting.link'
+  | 'telemetry.setting.mask'
+  | 'telemetry.setting.limits'
   | 'job.template.create'
   | 'job.template.edit'
   | 'job.template.delete'
@@ -451,6 +474,13 @@ export const MENU_PERMISSIONS: MenuPermissionDef[] = [
   { code: 'monitor.explore', labelKey: 'menu.monitor.explore', parentKey: 'menu.monitor' },
   { code: 'monitor.stats', labelKey: 'menu.monitor.stats', parentKey: 'menu.monitor' },
   { code: 'monitor.engine', labelKey: 'menu.monitor.engine', parentKey: 'menu.monitor' },
+  { code: 'telemetry.log', labelKey: 'menu.telemetry.log', parentKey: 'menu.telemetry' },
+  { code: 'telemetry.trace', labelKey: 'menu.telemetry.trace', parentKey: 'menu.telemetry' },
+  { code: 'telemetry.datasource', labelKey: 'menu.telemetry.datasource', parentKey: 'menu.telemetry' },
+  { code: 'telemetry.collect', labelKey: 'menu.telemetry.collect', parentKey: 'menu.telemetry' },
+  { code: 'telemetry.scope', labelKey: 'menu.telemetry.scope', parentKey: 'menu.telemetry' },
+  { code: 'telemetry.audit', labelKey: 'menu.telemetry.audit', parentKey: 'menu.telemetry' },
+  { code: 'telemetry.setting', labelKey: 'menu.telemetry.setting', parentKey: 'menu.telemetry' },
   { code: 'job.template', labelKey: 'menu.job.template', parentKey: 'menu.job' },
   { code: 'job.execution', labelKey: 'menu.job.execution', parentKey: 'menu.job' },
   { code: 'job.project', labelKey: 'menu.job.project', parentKey: 'menu.job' },
@@ -539,6 +569,7 @@ export const ELEMENT_PERMISSIONS: ElementPermissionDef[] = [
   { code: 'system.user.edit', labelKey: 'permission.system.user.edit', parentCode: 'system.user' },
   { code: 'system.user.status', labelKey: 'permission.system.user.status', parentCode: 'system.user' },
   { code: 'system.user.reset_password', labelKey: 'permission.system.user.reset_password', parentCode: 'system.user' },
+  { code: 'system.user.reset_mfa', labelKey: 'permission.system.user.reset_mfa', parentCode: 'system.user' },
   { code: 'system.user.bind_role', labelKey: 'permission.system.user.bind_role', parentCode: 'system.user' },
   { code: 'system.user.delete', labelKey: 'permission.system.user.delete', parentCode: 'system.user' },
   { code: 'system.dept.create', labelKey: 'permission.system.dept.create', parentCode: 'system.dept' },
@@ -641,6 +672,21 @@ export const ELEMENT_PERMISSIONS: ElementPermissionDef[] = [
   { code: 'monitor.datasource.edit', labelKey: 'permission.monitor.datasource.edit', parentCode: 'monitor.datasource' },
   { code: 'monitor.datasource.delete', labelKey: 'permission.monitor.datasource.delete', parentCode: 'monitor.datasource' },
   { code: 'monitor.datasource.test', labelKey: 'permission.monitor.datasource.test', parentCode: 'monitor.datasource' },
+  { code: 'telemetry.log.save', labelKey: 'permission.telemetry.log.save', parentCode: 'telemetry.log' },
+  { code: 'telemetry.log.native', labelKey: 'permission.telemetry.log.native', parentCode: 'telemetry.log' },
+  { code: 'telemetry.log.export', labelKey: 'permission.telemetry.log.export', parentCode: 'telemetry.log' },
+  { code: 'telemetry.log.unmask', labelKey: 'permission.telemetry.log.unmask', parentCode: 'telemetry.log' },
+  { code: 'telemetry.trace.save', labelKey: 'permission.telemetry.trace.save', parentCode: 'telemetry.trace' },
+  { code: 'telemetry.trace.unmask', labelKey: 'permission.telemetry.trace.unmask', parentCode: 'telemetry.trace' },
+  { code: 'telemetry.datasource.create', labelKey: 'permission.telemetry.datasource.create', parentCode: 'telemetry.datasource' },
+  { code: 'telemetry.datasource.update', labelKey: 'permission.telemetry.datasource.update', parentCode: 'telemetry.datasource' },
+  { code: 'telemetry.datasource.delete', labelKey: 'permission.telemetry.datasource.delete', parentCode: 'telemetry.datasource' },
+  { code: 'telemetry.datasource.test', labelKey: 'permission.telemetry.datasource.test', parentCode: 'telemetry.datasource' },
+  { code: 'telemetry.collect.render', labelKey: 'permission.telemetry.collect.render', parentCode: 'telemetry.collect' },
+  { code: 'telemetry.scope.manage', labelKey: 'permission.telemetry.scope.manage', parentCode: 'telemetry.scope' },
+  { code: 'telemetry.setting.link', labelKey: 'permission.telemetry.setting.link', parentCode: 'telemetry.setting' },
+  { code: 'telemetry.setting.mask', labelKey: 'permission.telemetry.setting.mask', parentCode: 'telemetry.setting' },
+  { code: 'telemetry.setting.limits', labelKey: 'permission.telemetry.setting.limits', parentCode: 'telemetry.setting' },
   { code: 'job.template.create', labelKey: 'permission.job.template.create', parentCode: 'job.template' },
   { code: 'job.template.edit', labelKey: 'permission.job.template.edit', parentCode: 'job.template' },
   { code: 'job.template.delete', labelKey: 'permission.job.template.delete', parentCode: 'job.template' },

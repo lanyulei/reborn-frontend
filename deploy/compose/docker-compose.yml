@@ -7,6 +7,7 @@
 # 与 frontend（nginx：静态资源 + /api 反向代理到 core）。只有 frontend 对宿主机发布端口。
 # 可选 profile（.env 里 COMPOSE_PROFILES=cicd,observability）：
 #   cicd           持续交付引擎（engine 角色；执行节点另行部署，见 docs/components.md）
+#   telemetry      日志链路数据面（日志 / 链路的检索；另需在 .env 里给出 REBORN_TELEMETRY_ADDR 与 REBORN_TELEMETRY_INTERNAL_KEY）
 #   observability  自监控（Prometheus + 告警规则），见 observability/
 #
 # 各服务的配置来自镜像里的 <模块>/configs/config.yaml（即仓库里的那一份）+ 这里注入的 REBORN_* 环境变量。
@@ -65,6 +66,7 @@ services:
       POSTGRES_DB: reborn
       TZ: ${TZ:-Asia/Shanghai}
     # 各服务单实例时最多约占 185 条连接（连接池上限合计 144 + 每实例 1 条心跳连接 + 选主锁约 20 条 + 预留 10 条，含 cicd）；
+    # 再打开 telemetry profile 时加 17 条，已经贴近缺省的 200：两个可选组件都开时把 POSTGRES_MAX_CONNECTIONS 调到 220 以上。
     # 内存参数按 2~4GB 的小主机取值，大主机按需调高。
     command:
       - postgres
@@ -153,6 +155,14 @@ services:
       # 以下为可选项，写成「只有键名」：.env 里有才传进容器，没有就不设置（设成空串会盖掉配置文件里的缺省值）。
       REBORN_TRUSTED_PROXIES:
       REBORN_MONITOR_SITE_URL:
+      # 登录二次验证：谁必须开启、验证器里显示的名称、通行密钥（WebAuthn）的站点域名与页面来源。
+      REBORN_SECURITY_MFA_REQUIRE:
+      REBORN_SECURITY_MFA_ISSUER:
+      REBORN_SECURITY_MFA_RP_ID:
+      REBORN_SECURITY_MFA_RP_ORIGINS:
+      # 日志链路数据面（telemetry profile）的地址与内部密钥。不设置 = 未部署：日志与链路的页面提示服务不可用，其余功能不受影响。
+      REBORN_TELEMETRY_ADDR:
+      REBORN_TELEMETRY_INTERNAL_KEY:
       REBORN_KNOWLEDGE_EMBEDDING_API_KEY:
       REBORN_KNOWLEDGE_EMBEDDING_BASE_URL:
       REBORN_KNOWLEDGE_EMBEDDING_MODEL:
@@ -344,6 +354,34 @@ services:
       <<: *plane-depends
       nats:
         condition: service_healthy
+    stop_grace_period: 40s
+    logging: *logging
+    networks: [reborn]
+
+  # ── 可选：日志链路数据面（COMPOSE_PROFILES=telemetry）──────────────────────
+  # 执行日志 / 链路的检索：core 鉴权并算出数据范围后转发到这里，由它连接数据源（Elasticsearch、Loki、Jaeger 等）查询、
+  # 逐行复核与脱敏，并定时给数据源探活。只有 core 访问它（8090，未对宿主机发布）；core 侧要在 .env 里设置
+  # REBORN_TELEMETRY_ADDR=http://telemetry:8090，两边读同一个 REBORN_TELEMETRY_INTERNAL_KEY（安装 / 升级脚本在打开
+  # profile 时会补上这两项）。需要数据库（读数据源配置、写探活结果）与主密钥（解开数据源凭据），不接事件总线。
+  # 出站地址策略见镜像里的 configs/config.yaml 的 outbound 段（开发配置放行私网与回环，收紧办法见 docs/production.md）。
+  telemetry:
+    profiles: ["telemetry"]
+    image: ${REBORN_IMAGE_PREFIX:-ghcr.io/lanyulei/reborn}/telemetry:${REBORN_VERSION:-latest}
+    build:
+      <<: *go-build
+      args:
+        <<: *go-build-args
+        MODULE: telemetry
+        ENTRY: cmd/telemetry
+        PORT: "8090"
+    restart: unless-stopped
+    environment:
+      <<: *go-env
+      # 与 core 的 REBORN_TELEMETRY_INTERNAL_KEY 同一个变量、同一个值（≥ 32 字节）。写成「只有键名」而不是必填：
+      # compose 对没打开的 profile 也做变量插值，写成必填会让没用它的部署也起不来。没给值时本服务照常启动，
+      # 但拒绝全部请求（日志里有 server.internal_key is missing）。
+      REBORN_TELEMETRY_INTERNAL_KEY:
+    depends_on: *plane-depends
     stop_grace_period: 40s
     logging: *logging
     networks: [reborn]

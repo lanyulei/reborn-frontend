@@ -13,7 +13,9 @@ export type NotifyChannelType =
   | 'NOTIFY_CHANNEL_TYPE_DINGTALK'
   | 'NOTIFY_CHANNEL_TYPE_WECOM'
   | 'NOTIFY_CHANNEL_TYPE_FEISHU'
-  | 'NOTIFY_CHANNEL_TYPE_PLUGIN';
+  | 'NOTIFY_CHANNEL_TYPE_PLUGIN'
+  | 'NOTIFY_CHANNEL_TYPE_SMS'
+  | 'NOTIFY_CHANNEL_TYPE_VOICE';
 
 /** EmailChannelConfig 邮件渠道配置（type=EMAIL）；secret 为 SMTP 密码（必传） */
 export interface EmailChannelConfig {
@@ -72,6 +74,62 @@ export interface PluginChannelConfig {
   config?: Record<string, unknown>;
 }
 
+/** 短信 / 语音供应商 */
+export type TelecomProvider = 'aliyun' | 'tencent';
+
+/** TelecomTemplateParam 供应商模板的一个变量：平台只往报备好的模板里填变量 */
+export interface TelecomTemplateParam {
+  /** 变量名（阿里云按名字传；腾讯云按列表顺序传，名字只作标注） */
+  name: string;
+  /**
+   * 取值来源：title / subject / body / severity / time / count /
+   * payload:<点分路径>（事件载荷里的字段）/ const:<文字>（固定文字）
+   */
+  source: string;
+  /** 取值按字符截断的长度，0 = 按上限 500 */
+  maxLen?: number;
+}
+
+/**
+ * TelecomChannelConfig 短信 / 语音渠道配置（type=SMS / VOICE）。secret 为供应商密钥（必传）；
+ * signSecret 为语音渠道的回调令牌（开启按键认领 / 未接重拨时必须有）。
+ * 数值项不传 = 后端补缺省值。
+ */
+export interface TelecomChannelConfig {
+  /** 供应商；创建后不可改 */
+  provider: TelecomProvider;
+  /** 阿里云 AccessKey ID / 腾讯云 SecretId */
+  accessKeyId: string;
+  /** 地域：腾讯云必填；阿里云可空 */
+  region?: string;
+  /** 腾讯云应用 ID；阿里云不用 */
+  appId?: string;
+  /** 短信签名（仅短信，必填） */
+  signName?: string;
+  /** 已报备的模板编号 */
+  templateCode: string;
+  /** 模板变量，按顺序，至多 16 个 */
+  params?: TelecomTemplateParam[];
+  /** 没带国际区号的号码按它补全；缺省 86 */
+  countryCode?: string;
+  /** 语音外呼显示的主叫号码（仅阿里云语音） */
+  showNumber?: string;
+  /** 语音播报次数 1-3；缺省 2 */
+  playTimes?: number;
+  /** 接听后按这个键即认领（单个数字）；空 = 不开启 */
+  ackKey?: string;
+  /** 没接到时重拨的次数 0-3 */
+  redial?: number;
+  /** 两次重拨的间隔（秒，30-600）；缺省 60 */
+  redialIntervalS?: number;
+  /** 本渠道每天至多发出的条数 / 通话数；缺省 1000，0 = 不限 */
+  dailyLimit?: number;
+  /** 同一号码两次通知的最小间隔（秒）；缺省语音 120 / 短信 0 */
+  recipientIntervalS?: number;
+  /** 同一号码每小时至多收到的条数；缺省语音 10 / 短信 30 */
+  recipientHourlyLimit?: number;
+}
+
 /** NotifyChannelPlugin 可用于渠道的一个插件 */
 export interface NotifyChannelPlugin {
   name: string;
@@ -97,6 +155,12 @@ export interface NotifyChannel {
   robot?: RobotChannelConfig;
   /** 插件渠道配置（type=PLUGIN 时返回） */
   plugin?: PluginChannelConfig;
+  /** 短信 / 语音配置（type=SMS / VOICE 时返回） */
+  telecom?: TelecomChannelConfig;
+  /** 是否已配置签名密钥（语音渠道：是否已配置回调令牌）；密钥本身不返回 */
+  hasSignSecret?: boolean;
+  /** 语音渠道的供应商回调路径（通知管道服务上的路径，不含令牌）；其它类型为空 */
+  callbackPath?: string;
   rateLimit?: NotifyRateLimit;
   /** 启用状态；停用后管道路由匹配跳过（≤10s 生效） */
   enabled: boolean;
@@ -118,7 +182,9 @@ export type NotifyTemplateChannelType =
   | 'dingtalk'
   | 'wecom'
   | 'feishu'
-  | 'plugin';
+  | 'plugin'
+  | 'sms'
+  | 'voice';
 
 /** 模板输出格式 */
 export type NotifyTemplateFormat = 'text' | 'markdown' | 'html' | 'card';
@@ -309,7 +375,34 @@ export interface NotifyEvent {
 }
 
 /** 发送任务状态：1 pending / 2 sending / 3 sent / 4 failed（重试中）/ 5 dead（死信） */
-export type NotifyDispatchStatus = 1 | 2 | 3 | 4 | 5;
+export type NotifyDispatchStatus = 1 | 2 | 3 | 4 | 5 | 6;
+
+/** 语音通话结果：1 已接听 / 2 无人接听 / 3 忙线 / 4 拒接 / 5 关机或不在服务区 / 6 空号 / 7 其它失败 */
+export type NotifyCallResult = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+
+/** NotifyReceipt 一条供应商回执（语音渠道：通话结果、按键） */
+export interface NotifyReceipt {
+  /** 回执种类：1 通话结果 / 2 按键 */
+  kind: number;
+  /** 通话结果（kind=1） */
+  result?: NotifyCallResult;
+  /** 供应商返回的状态码原文 */
+  code?: string;
+  /** 供应商返回的状态描述 */
+  detail?: string;
+  /** 通话时长（秒） */
+  durationS?: number;
+  /** 按键（kind=2） */
+  digit?: string;
+  /** 这条回执要求的动作：空 = 无；ack = 认领 */
+  action?: string;
+  /** 动作的处理时间；未设置 = 待处理 */
+  handledTime?: string;
+  /** 处理结果说明 */
+  handleNote?: string;
+  /** 回执到达时间 */
+  createTime?: string;
+}
 
 /**
  * DispatchContentSnapshot 发送任务渲染快照（管道写入的 jsonb，键为 snake_case）：
@@ -340,8 +433,12 @@ export interface NotifyDispatch {
   eventId: string;
   /** 目标渠道实例标识（notify_channel.id） */
   channelId: string;
-  /** 收件目标：邮箱/群标识/webhook url/用户ID */
+  /** 收件目标：邮箱/群标识/webhook url/用户ID/手机号 */
   recipient: string;
+  /** 收件人对应的平台用户（能对应上时返回） */
+  userId?: string;
+  /** 供应商回执（语音渠道：通话结果、按键），按时间升序 */
+  receipts?: NotifyReceipt[];
   /** 渲染用模板版本；未设置表示无模板（纯文本通知） */
   templateId?: string;
   /** 渲染快照（排障复现用）；未设置表示无快照 */

@@ -2,7 +2,7 @@
 #
 # 部署形态与 deploy/compose/docker-compose.yml 一致：七个 Go 服务（core / notify / cmdb / monitor / job / k8s / ai）、
 # 前端（nginx：静态资源 + /api 反向代理到 core）、一次性的数据库迁移，外加评估用的 PostgreSQL（pgvector）与
-# NATS JetStream；持续交付引擎 cicd 可选（cicd.enabled）。
+# NATS JetStream；持续交付引擎 cicd 可选（cicd.enabled），日志链路数据面 telemetry 可选（telemetry.enabled）。
 #
 # 各服务的配置 = 镜像里的 <模块>/configs/config.yaml + 这里注入的 REBORN_* 环境变量；环境变量名、密钥的键名
 # 都与 deploy/compose/.env.example 相同，那份文件里的说明在这里同样适用。
@@ -44,6 +44,8 @@ clusterDomain: cluster.local
 #   必填  NATS_PASSWORD_CORE / NATS_PASSWORD_MONITOR / NATS_PASSWORD_JOB / NATS_PASSWORD_CICD（cicd 启用时）
 #                                      各服务的 NATS 用户口令（须以字母开头、只含字母数字）。
 #                                      外部 NATS 不需要认证（externalNats.auth.enabled=false）时不需要
+#   按需  REBORN_TELEMETRY_INTERNAL_KEY  core 与日志链路数据面之间的内部身份头签名密钥（≥ 32 字节）。只有
+#                                      telemetry.enabled=true 时才需要、才会生成；用 existingSecret 时要自己加上这个键
 #   必填  NATS_PASSWORD_BUSCTL         运维工具 busctl 的 NATS 口令；只有自带 NATS（nats.enabled=true）时需要
 #   可选  REBORN_LLM_API_KEY 等        见下面 secret.values 里的清单；不提供 = 对应功能关闭
 #
@@ -77,6 +79,9 @@ secret:
     NATS_PASSWORD_JOB: ""
     NATS_PASSWORD_CICD: ""
     NATS_PASSWORD_BUSCTL: ""
+    # 日志链路数据面的内部密钥，只在 telemetry.enabled=true 时使用：不写则首次启用时随机生成，之后沿用集群里已有的值。
+    # 这里故意保持注释（加进缺省值会改变各服务的 checksum/secret-values，让没启用它的安装也滚动重启）。
+    # REBORN_TELEMETRY_INTERNAL_KEY: ""
     # ── 以下可选 ──
     # AI 助手与智能体的对话模型密钥（接入点与模型见 ai/configs/config.yaml 的 llm 段）。不设置 = 助手与智能体停用。
     REBORN_LLM_API_KEY: ""
@@ -111,6 +116,19 @@ security:
   # 可信反向代理清单（CIDR / IP，逗号分隔；REBORN_TRUSTED_PROXIES）。留空 = 对端是私网地址时采信
   # X-Forwarded-For 最右一段——core 的对端是前端 nginx 的 Pod，这个口径已经能拿到 Ingress 传下来的地址。
   trustedProxies: ""
+  # 登录二次验证（动态口令 / 通行密钥 / 恢复码）。留空 = 沿用服务自身的缺省值：自愿开启、不启用通行密钥。
+  mfa:
+    # 谁必须开启（REBORN_SECURITY_MFA_REQUIRE）：off（缺省，自愿）/ admin（超级管理员必须）/ all（所有人必须）。
+    # 必须开启而没开启的账号登录后只能看自己、改密、登出和开启二次验证。写错取值 core 启动失败。
+    require: ""
+    # 动态口令在验证器 App 里显示的名称（REBORN_SECURITY_MFA_ISSUER），缺省 Reborn。
+    issuer: ""
+    # 通行密钥（WebAuthn）的站点域名（REBORN_SECURITY_MFA_RP_ID），如 ops.example.com。留空 = 不启用通行密钥；
+    # 改了之后已登记的通行密钥全部失效。
+    rpId: ""
+    # 允许发起通行密钥验证的页面来源（REBORN_SECURITY_MFA_RP_ORIGINS），逗号分隔，如 https://ops.example.com；
+    # 设置了 rpId 时必填，除 localhost 外必须 https。
+    rpOrigins: ""
 
 # ── 可选功能的非密钥配置（留空 = 沿用服务配置文件里的缺省值）──────────────────
 features:
@@ -355,6 +373,32 @@ cicd:
       endpoint: ""
       region: ""
       bucket: ""
+
+# 日志链路数据面（可选，缺省关闭）。执行日志 / 链路的检索：core 鉴权并算出数据范围后转发到这里，由它连接数据源
+# （Elasticsearch、Loki、Jaeger 等）查询、逐行复核与脱敏，并定时给数据源探活。没有启用时 core 不会拿到它的地址，
+# 日志与链路的页面提示服务不可用，其余功能不受影响。
+# 启用后 core 多出两个环境变量：REBORN_TELEMETRY_ADDR（指向本服务的 Service，8090）与 REBORN_TELEMETRY_INTERNAL_KEY
+# （取自 Secret，两边同一个键）。这条调用有签名、没有加密，只走集群内的 Service；8090 不对外发布。
+# 它需要数据库（读数据源配置、写探活结果）和主密钥（解开数据源凭据），不接 NATS。
+telemetry:
+  enabled: false
+  # 查询接口无状态，数据源探活自己选主，可以多副本。
+  replicaCount: 1
+  image: ""
+  # 保守的起步值，没有经过压测：单次查询的结果在内存里复核与脱敏，并发查询多、单页行数大时按实际调高内存上限。
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: "1"
+      memory: 512Mi
+  # 生产环境建议在这里给 REBORN_DATA_DATABASE_SOURCE 换成 telemetry_plane_role 的成员账号
+  # （只读 telemetry_* 配置表、只写数据源探活结果）。
+  extraEnv: []
+  # 镜像自带的开发配置里，出站地址策略 outbound 放行了私网与回环（日志 / 链路后端通常在内网）。生产环境把完整配置
+  # 贴在这里，用 outbound.allow_cidrs 收窄到后端所在的网段；被拒绝的查询返回 400 TELEMETRY_DATASOURCE_ADDRESS_BLOCKED。
+  configOverride: ""
 
 frontend:
   # nginx 无状态，可以多副本。

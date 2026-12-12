@@ -51,6 +51,7 @@ export const LOGIN_LOG_RESULT_META: EnumMeta<LoginLogResult> = {
   5: { textId: 'enum.loginLogResult.5', status: 'Default' },
   6: { textId: 'enum.loginLogResult.6', status: 'Warning' },
   7: { textId: 'enum.loginLogResult.7', status: 'Error' },
+  8: { textId: 'enum.loginLogResult.8', status: 'Error' },
 };
 
 /** 渠道类型元数据：展示文案 / 标签色 / 配置表单分支 / 凭据语义的唯一数据源 */
@@ -59,15 +60,15 @@ export interface NotifyChannelTypeMeta {
   textId: string;
   /** Tag 颜色 */
   color: string;
-  /** 配置表单分支：email / webhook / robot（钉钉/企微/飞书共用 robot）/ plugin（由渠道插件发送） */
-  kind: 'email' | 'webhook' | 'robot' | 'plugin';
+  /** 配置表单分支：email / webhook / robot（钉钉/企微/飞书共用 robot）/ plugin（由渠道插件发送）/ telecom（短信、语音共用） */
+  kind: 'email' | 'webhook' | 'robot' | 'plugin' | 'telecom';
   /** 凭据表单项标签 i18n 键 */
   secretLabelId: string;
   /** 凭据是否必传（email/群机器人必传，webhook 可选） */
   secretRequired: boolean;
   /** 凭据占位 i18n 键 */
   secretPlaceholderId: string;
-  /** 是否支持机器人签名密钥 sign_secret（钉钉加签 / 飞书签名校验；只写不读，可选） */
+  /** 是否支持 sign_secret（钉钉加签 / 飞书签名校验；语音渠道里是供应商回调令牌；只写不读） */
   signSecretSupported: boolean;
 }
 
@@ -130,6 +131,25 @@ export const NOTIFY_CHANNEL_TYPE_META: Record<
     secretPlaceholderId: 'enum.channelType.plugin.secretPlaceholder',
     signSecretSupported: false,
   },
+  // 短信 / 语音：凭据是供应商密钥（必传）；语音另有回调令牌（走 sign_secret，表单单独渲染）
+  NOTIFY_CHANNEL_TYPE_SMS: {
+    textId: 'enum.channelType.sms',
+    color: 'gold',
+    kind: 'telecom',
+    secretLabelId: 'enum.channelType.telecom.secretLabel',
+    secretRequired: true,
+    secretPlaceholderId: 'enum.channelType.telecom.secretPlaceholder',
+    signSecretSupported: false,
+  },
+  NOTIFY_CHANNEL_TYPE_VOICE: {
+    textId: 'enum.channelType.voice',
+    color: 'volcano',
+    kind: 'telecom',
+    secretLabelId: 'enum.channelType.telecom.secretLabel',
+    secretRequired: true,
+    secretPlaceholderId: 'enum.channelType.telecom.secretPlaceholder',
+    signSecretSupported: true,
+  },
 };
 
 /** Webhook 出站超时缺省值（秒，1-10）；与后端 biz.DefaultWebhookTimeoutS 一致，表单必填并以此预填 */
@@ -155,14 +175,18 @@ export const NOTIFY_TEMPLATE_CHANNEL_META: Record<
   wecom: { textId: 'enum.templateChannel.wecom' },
   feishu: { textId: 'enum.templateChannel.feishu' },
   plugin: { textId: 'enum.templateChannel.plugin' },
+  sms: { textId: 'enum.templateChannel.sms' },
+  voice: { textId: 'enum.templateChannel.voice' },
 };
 
-/** 可订阅渠道类型（webhook 为系统目标非用户可达，不参与订阅） */
+/** 可订阅渠道类型（webhook 为系统目标非用户可达，不参与订阅）；sms / voice 只有开关，号码取个人资料里的手机号 */
 export const NOTIFY_SUBSCRIBABLE_CHANNEL_TYPES = [
   'email',
   'dingtalk',
   'wecom',
   'feishu',
+  'sms',
+  'voice',
 ] as const;
 
 /**
@@ -193,6 +217,8 @@ export const NOTIFY_DISPATCH_STATUS_META: EnumMeta<NotifyDispatchStatus> = {
   3: { textId: 'enum.dispatchStatus.3', status: 'Success' },
   4: { textId: 'enum.dispatchStatus.4', status: 'Warning' },
   5: { textId: 'enum.dispatchStatus.5', status: 'Error' },
+  // 已跳过：同一号码被去重 / 限频，或告警已有人处理后不再打出
+  6: { textId: 'enum.dispatchStatus.6', status: 'Default' },
 };
 
 /** 死信重放状态元数据：1 none / 2 pending / 3 replayed */

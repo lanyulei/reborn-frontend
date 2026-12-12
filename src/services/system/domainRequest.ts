@@ -15,7 +15,7 @@ import { genericReasonText } from './errorReasons';
 import {
   authRequest,
   getErrorMessage,
-  isPasswordChangeRequired,
+  isAccountGate,
 } from './request';
 
 interface ErrorLike {
@@ -162,8 +162,8 @@ export const createDomainRequest = ({
       });
     } catch (error) {
       if (silent) throw error;
-      // 必须先修改初始密码：authRequest 已提示并跳转，这里不再弹一次
-      if (isPasswordChangeRequired(error)) throw error;
+      // 必须先修改初始密码 / 开启二次验证：authRequest 已提示并跳转，这里不再弹一次
+      if (isAccountGate(error)) throw error;
       if (getErrorStatus(error) !== 401) {
         message.error(domainErrorMessage(error));
       } else if (retryHintOn401 && getAccessToken() !== null) {

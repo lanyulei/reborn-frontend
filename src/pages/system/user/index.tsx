@@ -41,6 +41,7 @@ import {
   getUser,
   listUserRoles,
   listUsers,
+  resetUserMfa,
   resetUserPassword,
   updateUser,
   updateUserStatus,
@@ -193,6 +194,7 @@ const UserList: React.FC = () => {
   const hasAnyAction =
     has('system.user.edit') ||
     has('system.user.reset_password') ||
+    has('system.user.reset_mfa') ||
     has('system.user.bind_role') ||
     has('system.user.status') ||
     has('system.user.delete');
@@ -235,6 +237,19 @@ const UserList: React.FC = () => {
       onOk: async () => {
         await deleteUser(row.id);
         message.success(t('common.msg.deleted'));
+        reload();
+      },
+    });
+  };
+
+  const handleResetMfa = (row: SystemUser) => {
+    modal.confirm({
+      title: t('pages.system.user.resetMfa.title', { name: row.username }),
+      content: t('pages.system.user.resetMfa.content'),
+      okButtonProps: { danger: true },
+      onOk: async () => {
+        await resetUserMfa(row.id);
+        message.success(t('pages.system.user.resetMfa.success'));
         reload();
       },
     });
@@ -311,6 +326,18 @@ const UserList: React.FC = () => {
         ),
     },
     {
+      title: t('pages.system.user.column.mfa'),
+      dataIndex: 'mfaEnabled',
+      search: false,
+      width: 100,
+      render: (_, record) =>
+        record.mfaEnabled ? (
+          <Tag color="success">{t('pages.system.user.mfa.on')}</Tag>
+        ) : (
+          <Tag>{t('pages.system.user.mfa.off')}</Tag>
+        ),
+    },
+    {
       title: t('common.column.status'),
       dataIndex: 'status',
       valueEnum: userStatusEnum,
@@ -338,6 +365,15 @@ const UserList: React.FC = () => {
           items.push({
             key: 'resetPassword',
             label: t('pages.system.user.action.resetPassword'),
+            disabled: !!blocked,
+            title: blocked,
+          });
+        }
+        // 没开启二次验证的账号没有可重置的东西
+        if (has('system.user.reset_mfa') && record.mfaEnabled) {
+          items.push({
+            key: 'resetMfa',
+            label: t('pages.system.user.action.resetMfa'),
             disabled: !!blocked,
             title: blocked,
           });
@@ -395,6 +431,10 @@ const UserList: React.FC = () => {
                 onClick: ({ key }) => {
                   if (key === 'resetPassword') {
                     setResetRow(record);
+                    return;
+                  }
+                  if (key === 'resetMfa') {
+                    handleResetMfa(record);
                     return;
                   }
                   if (key === 'roles') {

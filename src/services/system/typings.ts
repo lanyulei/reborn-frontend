@@ -152,6 +152,8 @@ export interface SystemUser {
   avatar?: string;
   /** 所属部门（主部门在前）；仅用户详情与用户列表填充 */
   depts?: UserDept[];
+  /** 是否已开启登录二次验证；仅用户详情与用户列表填充 */
+  mfaEnabled?: boolean;
   createTime?: string;
   updateTime?: string;
 }
@@ -160,9 +162,10 @@ export interface SystemUser {
  * 登录结果：1=成功 2=用户不存在 3=密码错误 4=账号禁用 5=签发令牌失败
  * 6=登录被锁定（失败次数过多的锁定期内的尝试，每轮锁定记一条，没有做口令校验）。
  * 7=第三方登录未完成（跳转授权的状态无效 / 过期，或向身份源换取身份失败；这时没有登录名）。
+ * 8=二次验证未通过（口令或外部身份已通过，第二步的动态口令 / 恢复码 / 通行密钥没有通过）。
  * 对外登录接口 2/3 统一口径防枚举，细分值仅供审计检索。
  */
-export type LoginLogResult = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+export type LoginLogResult = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 
 /** LoginLog 登录日志实体（append-only 审计，由登录链路自动落库，无写接口） */
 export interface LoginLog {

@@ -83,4 +83,22 @@ export default {
   'enum.channelType.plugin.secretPlaceholder':
     '可選，原樣交給插件（含義見插件的說明）',
   'enum.templateChannel.plugin': '插件',
+  'enum.loginLogResult.8': '二次驗證未通過',
+  'enum.channelType.sms': '簡訊',
+  'enum.channelType.voice': '語音電話',
+  'enum.channelType.telecom.secretLabel': '供應商金鑰',
+  'enum.channelType.telecom.secretPlaceholder':
+    '阿里雲 AccessKey Secret / 騰訊雲 SecretKey',
+  'enum.templateChannel.sms': '簡訊',
+  'enum.templateChannel.voice': '語音電話',
+  'enum.dispatchStatus.6': '已略過',
+  'enum.telecomProvider.aliyun': '阿里雲',
+  'enum.telecomProvider.tencent': '騰訊雲',
+  'enum.callResult.1': '已接聽',
+  'enum.callResult.2': '無人接聽',
+  'enum.callResult.3': '忙線',
+  'enum.callResult.4': '拒接',
+  'enum.callResult.5': '關機或不在服務區',
+  'enum.callResult.6': '空號',
+  'enum.callResult.7': '其他失敗',
 };

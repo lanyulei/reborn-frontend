@@ -16,9 +16,13 @@ import {
 } from '@/constants';
 import { FULL, HALF } from '@/constants/layout';
 import { listChannelPlugins } from '@/services/notify/channel';
-import type { NotifyChannelType } from '@/services/notify/typings';
+import type {
+  NotifyChannel,
+  NotifyChannelType,
+} from '@/services/notify/typings';
 import { useFormRules, useT } from '@/utils/i18n';
 import { PLUGIN_CONFIG_MAX_BYTES, parsePluginChannelConfig } from './helpers';
+import { TelecomChannelFields } from './TelecomChannelFields';
 
 /** 不能写进 Webhook 附加请求头的凭据类键名（小写比较；后端 biz/notify sensitiveHeaderKeys） */
 const SENSITIVE_HEADER_KEYS = new Set([
@@ -96,17 +100,71 @@ const PluginChannelFields: React.FC<{ editing?: boolean }> = ({ editing }) => {
 
 /**
  * 类型化配置 + 凭据表单字段组（新建/编辑共用，两列栅格）：
- * 按 meta.kind 切换 email / webhook / robot / plugin 分支，凭据标签与必填语义随类型变化；
- * editing 模式下凭据可选（留空=保留旧密文，填写=轮换）。
+ * 按 meta.kind 切换 email / webhook / robot / plugin / telecom 分支，凭据标签与必填语义随类型变化；
+ * editing 模式下凭据可选（留空=保留旧密文，填写=轮换）。channel 是编辑态已落库的渠道
+ * （短信 / 语音用它判断 AccessKey ID 有没有改、回调令牌是否已配置）。
  */
 export const ChannelConfigFields: React.FC<{
   type: NotifyChannelType;
   editing?: boolean;
-}> = ({ type, editing }) => {
+  channel?: NotifyChannel | null;
+}> = ({ type, editing, channel }) => {
   const t = useT();
   const rules = useFormRules();
   const meta = NOTIFY_CHANNEL_TYPE_META[type];
+  const telecom = meta.kind === 'telecom';
   const secretLabel = t(meta.secretLabelId);
+  const secretField = (
+    <ProFormText.Password
+      name="secret"
+      label={secretLabel}
+      colProps={HALF}
+      tooltip={
+        editing && meta.kind === 'email'
+          ? t('pages.notify.channel.form.secret.emailEditTooltip')
+          : undefined
+      }
+      placeholder={
+        editing
+          ? t('pages.notify.channel.form.secret.editPlaceholder')
+          : t(meta.secretPlaceholderId)
+      }
+      // 这是新凭据而不是登录密码，不让浏览器自动填充
+      fieldProps={{ autoComplete: 'new-password' }}
+      dependencies={telecom ? ['tcAccessKeyId'] : undefined}
+      rules={[
+        {
+          required: !editing && meta.secretRequired,
+          message: t('common.validation.required', { label: secretLabel }),
+        },
+        rules.lengthRange(1, 512),
+        // 短信 / 语音：换了 AccessKey ID 而不换密钥，旧密钥对不上新标识，后端会拒绝
+        ...(telecom && editing
+          ? [
+              ({
+                getFieldValue,
+              }: {
+                getFieldValue: (name: string) => unknown;
+              }) => ({
+                validator: (_: unknown, value?: string) => {
+                  const current = String(
+                    getFieldValue('tcAccessKeyId') ?? '',
+                  ).trim();
+                  const saved = channel?.telecom?.accessKeyId;
+                  return !value && saved !== undefined && current !== saved
+                    ? Promise.reject(
+                        new Error(
+                          t('pages.notify.channel.telecom.secret.rekey'),
+                        ),
+                      )
+                    : Promise.resolve();
+                },
+              }),
+            ]
+          : []),
+      ]}
+    />
+  );
   return (
     <>
       {meta.kind === 'email' && (
@@ -320,32 +378,18 @@ export const ChannelConfigFields: React.FC<{
         </>
       )}
       {meta.kind === 'plugin' && <PluginChannelFields editing={editing} />}
-      <ProFormText.Password
-        name="secret"
-        label={secretLabel}
-        colProps={HALF}
-        tooltip={
-          editing && meta.kind === 'email'
-            ? t('pages.notify.channel.form.secret.emailEditTooltip')
-            : undefined
-        }
-        placeholder={
-          editing
-            ? t('pages.notify.channel.form.secret.editPlaceholder')
-            : t(meta.secretPlaceholderId)
-        }
-        // 同上：这是新凭据而不是登录密码，不让浏览器自动填充
-        fieldProps={{ autoComplete: 'new-password' }}
-        rules={[
-          {
-            required: !editing && meta.secretRequired,
-            message: t('common.validation.required', { label: secretLabel }),
-          },
-          rules.lengthRange(1, 512),
-        ]}
-      />
-      {/* 机器人签名密钥（钉钉加签 / 飞书签名校验）：可选、只写不读 */}
-      {meta.signSecretSupported && (
+      {telecom ? (
+        <TelecomChannelFields
+          type={type}
+          editing={editing}
+          channel={channel}
+          secretField={secretField}
+        />
+      ) : (
+        secretField
+      )}
+      {/* 机器人签名密钥（钉钉加签 / 飞书签名校验）：可选、只写不读；语音渠道的回调令牌在其字段组里单独渲染 */}
+      {meta.signSecretSupported && !telecom && (
         <>
           <ProFormText.Password
             name="signSecret"

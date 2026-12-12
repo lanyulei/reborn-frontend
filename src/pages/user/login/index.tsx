@@ -13,7 +13,6 @@ import {
 } from '@umijs/max';
 import {
   Alert,
-  App,
   Button,
   ConfigProvider,
   Flex,
@@ -25,16 +24,12 @@ import {
 import { createStyles } from 'antd-style';
 import React, { useState } from 'react';
 import { Footer } from '@/components';
-import {
-  getSafeRedirectUrl,
-  startExternalAuth,
-  useEnterApp,
-} from '@/features/identity/flow';
-import { login } from '@/services/system/auth';
+import { startExternalAuth, useFinishLogin } from '@/features/identity/flow';
+import MfaChallenge from '@/features/identity/MfaChallenge';
+import { login, type MfaMethod } from '@/services/system/auth';
 import { ldapLogin, listLoginProviders } from '@/services/system/identity';
 import { getErrorMessage } from '@/services/system/request';
 import type { IdentityProviderType } from '@/services/system/typings';
-import { setTokens } from '@/utils/auth';
 import { encodeSensitive } from '@/utils/encoding';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 
@@ -260,8 +255,10 @@ const Login: React.FC = () => {
   const [method, setMethod] = useState(PASSWORD_METHOD);
   const [submitting, setSubmitting] = useState(false);
   const [redirecting, setRedirecting] = useState<string>();
+  // 第一步通过、账号开启了二次验证：卡片换成第二步（票据只在内存里，刷新页面即回到第一步）
+  const [mfa, setMfa] = useState<{ token: string; methods: MfaMethod[] }>();
   const { initialState } = useModel('@@initialState');
-  const enterApp = useEnterApp();
+  const finishLogin = useFinishLogin();
   // settings 的 logo 不在 ProSettings 类型内（见 app.tsx 合并逻辑），收窄读取；
   // 子标题仅登录页展示：直接读 systemConfig（不进 settings，避免 ProLayout
   // 向各页面页头下发 subTitle）
@@ -272,7 +269,6 @@ const Login: React.FC = () => {
     initialState?.systemConfig as { subTitle?: string } | undefined
   )?.subTitle;
   const { styles, cx } = useStyles();
-  const { message } = App.useApp();
   const intl = useIntl();
 
   const title = branding?.title || 'LanYuLei';
@@ -324,13 +320,11 @@ const Login: React.FC = () => {
         method === PASSWORD_METHOD
           ? await login(credentials)
           : await ldapLogin({ provider: method, ...credentials });
-      setTokens(result.accessToken, result.refreshToken, result.expiresIn);
-      const defaultLoginSuccessMessage = intl.formatMessage({
-        id: 'pages.login.success',
-        defaultMessage: '登录成功！',
-      });
-      message.success(defaultLoginSuccessMessage);
-      await enterApp(getSafeRedirectUrl(redirectParam()));
+      if (result.mfaRequired && result.mfaToken) {
+        setMfa({ token: result.mfaToken, methods: result.mfaMethods ?? [] });
+        return;
+      }
+      await finishLogin(result, redirectParam());
     } catch (error) {
       setErrorMessage(
         getErrorMessage(
@@ -369,15 +363,27 @@ const Login: React.FC = () => {
                 <span>{title}</span>
               </div>
               <div className={styles.heading}>
-                {intl.formatMessage({
-                  id: 'menu.login',
-                  defaultMessage: '登录',
-                })}
+                {intl.formatMessage(
+                  mfa
+                    ? { id: 'pages.login.mfa.title' }
+                    : { id: 'menu.login', defaultMessage: '登录' },
+                )}
               </div>
-              {configSubTitle && (
+              {mfa && (
+                <MfaChallenge
+                  mfaToken={mfa.token}
+                  methods={mfa.methods}
+                  onSuccess={(result) => finishLogin(result, redirectParam())}
+                  onRestart={(text) => {
+                    setMfa(undefined);
+                    setErrorMessage(text ?? '');
+                  }}
+                />
+              )}
+              {!mfa && configSubTitle && (
                 <div className={styles.subTitle}>{configSubTitle}</div>
               )}
-              {ldapProviders.length > 0 && (
+              {!mfa && ldapProviders.length > 0 && (
                 <Tabs
                   className={styles.tabs}
                   activeKey={method}
@@ -399,9 +405,10 @@ const Login: React.FC = () => {
                   ]}
                 />
               )}
-              {errorMessage && <LoginMessage content={errorMessage} />}
+              {!mfa && errorMessage && <LoginMessage content={errorMessage} />}
               <Form<{ username: string; password: string }>
                 className={styles.form}
+                hidden={!!mfa}
                 layout="vertical"
                 requiredMark={false}
                 size="large"
@@ -465,7 +472,7 @@ const Login: React.FC = () => {
                   {intl.formatMessage({ id: 'pages.login.submit' })}
                 </Button>
               </Form>
-              {redirectProviders.length > 0 && (
+              {!mfa && redirectProviders.length > 0 && (
                 <>
                   <div className={styles.externalTitle}>
                     {intl.formatMessage({ id: 'pages.login.external.title' })}

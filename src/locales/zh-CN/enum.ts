@@ -83,4 +83,22 @@ export default {
   'enum.channelType.plugin.secretPlaceholder':
     '可选，原样交给插件（含义见插件的说明）',
   'enum.templateChannel.plugin': '插件',
+  'enum.loginLogResult.8': '二次验证未通过',
+  'enum.channelType.sms': '短信',
+  'enum.channelType.voice': '语音电话',
+  'enum.channelType.telecom.secretLabel': '供应商密钥',
+  'enum.channelType.telecom.secretPlaceholder':
+    '阿里云 AccessKey Secret / 腾讯云 SecretKey',
+  'enum.templateChannel.sms': '短信',
+  'enum.templateChannel.voice': '语音电话',
+  'enum.dispatchStatus.6': '已跳过',
+  'enum.telecomProvider.aliyun': '阿里云',
+  'enum.telecomProvider.tencent': '腾讯云',
+  'enum.callResult.1': '已接听',
+  'enum.callResult.2': '无人接听',
+  'enum.callResult.3': '忙线',
+  'enum.callResult.4': '拒接',
+  'enum.callResult.5': '关机或不在服务区',
+  'enum.callResult.6': '空号',
+  'enum.callResult.7': '其它失败',
 };

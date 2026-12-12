@@ -1,0 +1,4 @@
+# 校验用：启用日志链路数据面（两副本）。
+telemetry:
+  enabled: true
+  replicaCount: 2

@@ -60,21 +60,44 @@ export const isPasswordChangeRequired = (error: unknown): boolean => {
   );
 };
 
+/** 个人设置页的「安全设置」：被要求开启二次验证时带 mfa=required，页面上给出说明 */
+export const MFA_ENROLLMENT_URL = `${PASSWORD_CHANGE_PATH}?tab=security&mfa=required`;
+
 /**
- * 处理「必须先修改初始密码」的拒绝：是则给一条说明并跳到修改密码处，返回 true（调用方不再弹通用错误）。
+ * 是否「必须先开启二次验证」的拒绝：部署要求开启（security.mfa.require）而账号还没有开启时，除查看本人信息、
+ * 修改本人密码、登出与二次验证自助接口之外的接口一律 403 + reason MFA_ENROLLMENT_REQUIRED。
+ */
+export const isMfaEnrollmentRequired = (error: unknown): boolean => {
+  const response = (
+    error as { response?: { status?: number; data?: { reason?: string } } }
+  )?.response;
+  return (
+    response?.status === 403 &&
+    response.data?.reason === 'MFA_ENROLLMENT_REQUIRED'
+  );
+};
+
+/** 是否账号级的拦截（必须先修改初始密码 / 必须先开启二次验证）：这两种都要引导到个人设置，不弹通用错误 */
+export const isAccountGate = (error: unknown): boolean =>
+  isPasswordChangeRequired(error) || isMfaEnrollmentRequired(error);
+
+/**
+ * 处理账号级的拦截：是则给一条说明并跳到个人设置的对应位置，返回 true（调用方不再弹通用错误）。
  * 一个页面往往并发多个请求、个个被拒：提示以文案为 key 合并成一条；已在个人设置页就不再跳转，
  * 这时静默请求（页面背后的辅助查询）也不提示，只有用户自己发起的操作被拒才再说明一次。
+ * 两种同时成立时后端先报改密，改完再报二次验证。
  */
-export function handlePasswordChangeRequired(
-  error: unknown,
-  silent = false,
-): boolean {
-  if (!isPasswordChangeRequired(error)) return false;
+export function handleAccountGate(error: unknown, silent = false): boolean {
+  const passwordChange = isPasswordChangeRequired(error);
+  if (!passwordChange && !isMfaEnrollmentRequired(error)) return false;
+  const text = t(
+    passwordChange ? 'app.passwordChangeRequired' : 'app.mfaEnrollmentRequired',
+  );
   if (history.location.pathname !== PASSWORD_CHANGE_PATH) {
-    message.error(t('app.passwordChangeRequired'));
-    history.push(PASSWORD_CHANGE_URL);
+    message.error(text);
+    history.push(passwordChange ? PASSWORD_CHANGE_URL : MFA_ENROLLMENT_URL);
   } else if (!silent) {
-    message.error(t('app.passwordChangeRequired'));
+    message.error(text);
   }
   return true;
 }
@@ -103,6 +126,7 @@ export function getErrorMessage(
   // 限流（全局限流 / 登录、改密、刷新令牌的失败次数限制）：后端文案是英文原文，统一给本地化提示
   if (err?.response?.status === 429) return t('app.request.tooFrequent');
   if (isPasswordChangeRequired(error)) return t('app.passwordChangeRequired');
+  if (isMfaEnrollmentRequired(error)) return t('app.mfaEnrollmentRequired');
   const body = err?.response?.data?.message || err?.data?.message;
   // 后端原文是英文：有通用文案的错误码按当前语言提示（流式请求的错误对象直接带 reason / message）
   const reason =
@@ -247,8 +271,8 @@ export async function authRequest<T>(
       (error as { transient?: boolean }).transient = true;
       throw error;
     }
-    // 必须先修改初始密码：无论是否静默都引导去改密（提示只出一条），不再弹通用错误
-    if (handlePasswordChangeRequired(error, silent)) throw error;
+    // 必须先修改初始密码 / 开启二次验证：无论是否静默都引导过去（提示只出一条），不再弹通用错误
+    if (handleAccountGate(error, silent)) throw error;
     if (!silent) message.error(getErrorMessage(error));
     throw error;
   }

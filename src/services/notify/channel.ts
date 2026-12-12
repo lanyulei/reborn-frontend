@@ -15,6 +15,7 @@ import type {
   NotifyRateLimit,
   PluginChannelConfig,
   RobotChannelConfig,
+  TelecomChannelConfig,
   WebhookChannelConfig,
 } from './typings';
 
@@ -37,13 +38,18 @@ export interface CreateChannelParams {
   webhook?: WebhookChannelConfig;
   robot?: RobotChannelConfig;
   plugin?: PluginChannelConfig;
+  /** 短信 / 语音配置（type=SMS / VOICE） */
+  telecom?: TelecomChannelConfig;
   /** 未指定默认不限（qps=0/burst=0） */
   rateLimit?: NotifyRateLimit;
   /** 未指定默认启用 */
   enabled?: boolean;
   /** 渠道凭据明文（AES-256-GCM 加密落库，任何响应不返回）；email/群机器人必传，webhook 可选，1-512 位 */
   secret?: string;
-  /** 机器人签名密钥（钉钉加签 / 飞书签名校验），可选、只写不读；仅 dingtalk/feishu 接受，1-512 位 */
+  /**
+   * 机器人签名密钥（钉钉加签 / 飞书签名校验），可选、只写不读，1-512 位。
+   * 语音渠道里它是供应商回调令牌：24-128 位字母、数字、- _，须用随机串
+   */
   signSecret?: string;
 }
 
@@ -55,11 +61,13 @@ export interface UpdateChannelParams {
   robot?: RobotChannelConfig;
   /** 插件渠道：插件名不可改，只能改 config */
   plugin?: PluginChannelConfig;
+  /** 短信 / 语音配置：供应商不可改 */
+  telecom?: TelecomChannelConfig;
   rateLimit?: NotifyRateLimit;
   enabled?: boolean;
   /** 不传=保留旧密文，传新值=轮换（旧凭据即刻作废） */
   secret?: string;
-  /** 机器人签名密钥：不传 = 保留；传非空 = 轮换；传空串 = 清除（停用签名） */
+  /** 机器人签名密钥 / 语音回调令牌：不传 = 保留；传非空 = 轮换；传空串 = 清除（语音渠道开着按键认领或重拨时不能清除） */
   signSecret?: string;
 }
 
@@ -130,7 +138,8 @@ export interface SendTestEventParams {
   title?: string;
   /**
    * 显式测试收件列表；空 = 交路由解析（与生产事件同链路）。只允许操作者本人的用户 ID、绑定该渠道的
-   * 路由里的固定收件人，机器人 / 插件渠道另可填 $bot；其余取值后端以 NOTIFY_CHANNEL_CONFIG_INVALID 拒绝
+   * 路由里的固定收件人，机器人 / 插件渠道另可填 $bot；其余取值后端以 NOTIFY_CHANNEL_CONFIG_INVALID 拒绝。
+   * 短信 / 语音渠道的测试只发给操作者本人（留空即本人）
    */
   recipients?: string[];
   /** 附加测试载荷（合并进事件 payload 的 test 上下文） */

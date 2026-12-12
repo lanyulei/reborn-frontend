@@ -1,6 +1,7 @@
 import type { ActionType, ProColumns } from '@ant-design/pro-components';
 import {
   ModalForm,
+  ProFormDependency,
   ProFormSelect,
   ProFormSwitch,
   ProFormText,
@@ -222,14 +223,26 @@ const TemplateList: React.FC = () => {
           },
         ]}
       />
-      <ProFormSelect
-        name="channelType"
-        label={t('pages.notify.template.column.channelType')}
-        colProps={HALF}
-        tooltip={t('pages.notify.template.form.channelType.tooltip')}
-        valueEnum={channelEnum}
-        rules={[rules.select(t('pages.notify.template.column.channelType'))]}
-      />
+      {/* 短信 / 语音：渲染结果不是直接发出去的正文，而是填进供应商模板变量的文字，选中时给出说明 */}
+      <ProFormDependency name={['channelType']}>
+        {({ channelType }) => (
+          <ProFormSelect
+            name="channelType"
+            label={t('pages.notify.template.column.channelType')}
+            colProps={HALF}
+            tooltip={t('pages.notify.template.form.channelType.tooltip')}
+            valueEnum={channelEnum}
+            extra={
+              channelType === 'sms' || channelType === 'voice'
+                ? t('pages.notify.template.form.channelType.telecom')
+                : undefined
+            }
+            rules={[
+              rules.select(t('pages.notify.template.column.channelType')),
+            ]}
+          />
+        )}
+      </ProFormDependency>
       <ProFormText
         name="subject"
         label={t('pages.notify.template.column.subject')}

@@ -8,6 +8,7 @@ import { Empty, Modal } from 'antd';
 import type React from 'react';
 import { useMemo, useState } from 'react';
 import { detailPath, GVRS, isNamespaced, sameGVR } from '@/features/k8s/meta';
+import { TelemetryLink } from '@/features/telemetry/TelemetryLink';
 import type { GVR, K8sObject, ResourceRef } from '@/services/k8s/typings';
 import { usePermissions } from '@/services/system/permissions';
 import { useT } from '@/utils/i18n';
@@ -18,6 +19,7 @@ import { PodResizeModal } from '../../components/PodResizeModal';
 import { isRbacGVR, RbacSection } from '../../components/RbacSection';
 import { DataSection } from '../../components/ResourceDetail';
 import { ResourceTable } from '../../components/ResourceTable';
+import { useClusterName } from '../../components/scope';
 import { useTerminal } from '../../components/Terminal';
 import { LIST_ROWS_LIMIT } from '../../forms/shared/kube';
 import DetailShell, { type DetailTabItem } from '../shared/DetailShell';
@@ -135,6 +137,7 @@ const ResourceDetailPage: React.FC<ResourceDetailPageProps> = ({
   tab: initialTab,
 }) => {
   const t = useT();
+  const clusterName = useClusterName();
   const has = usePermissions();
   const terminal = useTerminal();
   const ref = useMemo<ResourceRef>(
@@ -312,16 +315,27 @@ const ResourceDetailPage: React.FC<ResourceDetailPageProps> = ({
               key: 'logs',
               label: t('pages.k8s.detail.tab.logs'),
               children: (
-                <LogViewer
-                  clusterId={clusterId}
-                  height={560}
-                  target={{
-                    mode: 'pod' as const,
-                    namespace: namespace ?? '',
-                    pod: name,
-                    containers: podContainers(object),
-                  }}
-                />
+                <>
+                  {clusterName && (
+                    <TelemetryLink
+                      signal="log"
+                      className="mb-2 inline-block"
+                      ctx={{ cluster: clusterName, namespace, pod: name }}
+                    >
+                      {t('pages.telemetry.link.historyLogs')}
+                    </TelemetryLink>
+                  )}
+                  <LogViewer
+                    clusterId={clusterId}
+                    height={560}
+                    target={{
+                      mode: 'pod' as const,
+                      namespace: namespace ?? '',
+                      pod: name,
+                      containers: podContainers(object),
+                    }}
+                  />
+                </>
               ),
             },
           ]

@@ -18,9 +18,23 @@ export interface TokenPair {
   refreshToken: string;
 }
 
+/**
+ * 登录应答（口令 / LDAP / 三方登录同口径）。账号开启了二次验证时 mfaRequired 为真：这次没有签发令牌
+ * （accessToken / refreshToken / user 为空），须凭 mfaToken 走第二步（services/system/mfa.ts 的 completeMfaLogin）。
+ */
 export interface LoginResult extends TokenPair {
   user: SystemUser;
+  mfaRequired?: boolean;
+  /** 第二步用的一次性票据（五分钟有效、至多试五次） */
+  mfaToken?: string;
+  /** 该账号可用的验证方式 */
+  mfaMethods?: MfaMethod[];
+  /** 部署要求开启二次验证而该账号还没有开启：令牌照常签发，开启之前其它接口一律 403 MFA_ENROLLMENT_REQUIRED */
+  mfaEnrollmentRequired?: boolean;
 }
+
+/** 二次验证方式：动态口令 / 通行密钥 / 恢复码 */
+export type MfaMethod = 'totp' | 'passkey' | 'recovery_code';
 
 export interface LoginProfile {
   user: SystemUser;
@@ -35,6 +49,10 @@ export interface LoginProfile {
   bizScope?: string[];
   /** 通知 biz 不受限（超管或任一启用角色 scope 为空）；受限用户列表查询须带 biz 过滤 */
   bizUnrestricted?: boolean;
+  /** 当前用户是否已开启二次验证 */
+  mfaEnabled?: boolean;
+  /** 同 LoginResult.mfaEnrollmentRequired */
+  mfaEnrollmentRequired?: boolean;
 }
 
 /** Login 登录：校验用户名密码，签发 access + refresh 双令牌 */

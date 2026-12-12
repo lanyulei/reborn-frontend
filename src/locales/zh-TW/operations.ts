@@ -744,6 +744,63 @@ export default {
   'operation.SystemConfigService_UpdateSystemConfig': '更新系統配置',
   'operation.SystemConfigService_UploadSystemLogo': '上傳系統 Logo',
   'operation.SystemStatusService_GetSystemStatusOverview': '檢視系統狀態',
+  'operation.TelemetryAuditService_ListQueryAudits': '查詢日誌鏈路查詢稽核',
+  'operation.TelemetryCollectService_ListCollectCoverage': '查詢採集覆蓋度',
+  'operation.TelemetryCollectService_RenderCollectManifest': '產生採集接入清單',
+  'operation.TelemetryDatasourceService_CreateTelemetryDatasource':
+    '新建日誌鏈路資料來源',
+  'operation.TelemetryDatasourceService_DeleteTelemetryDatasource':
+    '刪除日誌鏈路資料來源',
+  'operation.TelemetryDatasourceService_GetTelemetryDatasource':
+    '查詢日誌鏈路資料來源詳情',
+  'operation.TelemetryDatasourceService_ListTelemetryDatasourceOptions':
+    '查詢日誌鏈路資料來源選項',
+  'operation.TelemetryDatasourceService_ListTelemetryDatasources':
+    '查詢日誌鏈路資料來源',
+  'operation.TelemetryDatasourceService_TestTelemetryDatasource':
+    '測試日誌鏈路資料來源連線',
+  'operation.TelemetryDatasourceService_TestTelemetryDatasourceConfig':
+    '測試日誌鏈路資料來源設定',
+  'operation.TelemetryDatasourceService_UpdateTelemetryDatasource':
+    '編輯日誌鏈路資料來源',
+  'operation.TelemetryLinkService_CreateLinkRule': '新建日誌鏈路關聯規則',
+  'operation.TelemetryLinkService_DeleteLinkRule': '刪除日誌鏈路關聯規則',
+  'operation.TelemetryLinkService_ListLinkRules': '查詢日誌鏈路關聯規則',
+  'operation.TelemetryLinkService_ResolveTelemetryLink': '解析日誌鏈路跳轉',
+  'operation.TelemetryLinkService_UpdateLinkRule': '編輯日誌鏈路關聯規則',
+  'operation.TelemetryLogService_CheckLogExport': '匯出日誌',
+  'operation.TelemetryLogService_CheckLogNative': '使用原生查詢',
+  'operation.TelemetryLogService_GetLogContext': '查詢日誌上下文',
+  'operation.TelemetryLogService_GetLogHistogram': '查詢日誌數量分佈',
+  'operation.TelemetryLogService_ListLogFieldValues': '查詢日誌欄位取值',
+  'operation.TelemetryLogService_ListLogFields': '查詢日誌欄位',
+  'operation.TelemetryLogService_SearchLogs': '檢索日誌',
+  'operation.TelemetryMaskService_CheckUnmask': '檢視未遮罩內容',
+  'operation.TelemetryMaskService_CreateMaskRule': '新建遮罩規則',
+  'operation.TelemetryMaskService_DeleteMaskRule': '刪除遮罩規則',
+  'operation.TelemetryMaskService_ListMaskRules': '查詢遮罩規則',
+  'operation.TelemetryMaskService_TestMaskRule': '測試遮罩規則',
+  'operation.TelemetryMaskService_UpdateMaskRule': '編輯遮罩規則',
+  'operation.TelemetrySavedQueryService_CreateSavedQuery': '儲存日誌鏈路查詢',
+  'operation.TelemetrySavedQueryService_DeleteSavedQuery':
+    '刪除已儲存的日誌鏈路查詢',
+  'operation.TelemetrySavedQueryService_ListSavedQueries':
+    '查詢已儲存的日誌鏈路查詢',
+  'operation.TelemetrySavedQueryService_UpdateSavedQuery':
+    '修改已儲存的日誌鏈路查詢',
+  'operation.TelemetryScopeService_CreateScopeRule': '新建日誌鏈路範圍規則',
+  'operation.TelemetryScopeService_DeleteScopeRule': '刪除日誌鏈路範圍規則',
+  'operation.TelemetryScopeService_ListScopeRules': '查詢日誌鏈路範圍規則',
+  'operation.TelemetryScopeService_UpdateScopeRule': '編輯日誌鏈路範圍規則',
+  'operation.TelemetrySettingService_GetTelemetrySettings': '檢視日誌鏈路設定',
+  'operation.TelemetrySettingService_GetTelemetryStatus':
+    '檢視日誌鏈路可用狀態',
+  'operation.TelemetrySettingService_UpdateTelemetrySettings':
+    '修改日誌鏈路設定',
+  'operation.TelemetryTraceService_GetTrace': '查詢鏈路詳情',
+  'operation.TelemetryTraceService_ListTraceOperations': '查詢鏈路操作列表',
+  'operation.TelemetryTraceService_ListTraceServices': '查詢鏈路服務列表',
+  'operation.TelemetryTraceService_SearchTraces': '檢索鏈路',
   'operation.TicketCatalogService_CreateCategory': '建立工單分類',
   'operation.TicketCatalogService_CreateTemplate': '建立工單模板',
   'operation.TicketCatalogService_DeleteCategory': '刪除工單分類',
@@ -825,4 +882,5 @@ export default {
   'operation.WorkflowTaskService_RejectTask': '拒絕任務',
   'operation.WorkflowTaskService_ReturnTask': '退回任務',
   'operation.WorkflowTaskService_TransferTask': '轉辦任務',
+  'operation.UserService_ResetUserMfa': '重設使用者二次驗證',
 };

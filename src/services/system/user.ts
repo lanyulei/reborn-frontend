@@ -110,6 +110,17 @@ export async function resetUserPassword(
   });
 }
 
+/**
+ * ResetUserMfa 管理员重置用户的登录二次验证：清除其全部验证方式与恢复码，并登出其全部会话。
+ * 口径同重置密码：不接受对本人操作；重置超级管理员须由超级管理员操作
+ */
+export async function resetUserMfa(id: string): Promise<void> {
+  await authRequest<void>(`/api/v1/system/user/${id}/mfa/reset`, {
+    method: 'POST',
+    data: {},
+  });
+}
+
 /** ListUserRoles 查询用户已绑定的角色列表 */
 export async function listUserRoles(
   id: string,

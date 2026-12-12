@@ -1,6 +1,6 @@
 # 组件：执行节点、Agent 与外部服务
 
-平台主体（core 与各数据面）装好之后，下面这些东西按需在别的机器上装，或者接外部服务。
+平台主体（core 与各数据面）装好之后，下面这些东西按需在别的机器上装，或者接外部服务。可选的日志链路数据面随平台一起装，但缺省不启用，见第 8 节。
 
 ## 1. 一条命令
 
@@ -67,3 +67,33 @@ Agent 侧用 `--ca-file` 指定私有 CA，`--insecure` 只用于开发。
 
 每个服务都有 `/metrics`（Prometheus 格式）与 `/healthz`、`/livez`（core 只有 `/healthz`）。compose 的 `observability` profile 起一个 Prometheus，抓全部服务并带一组告警规则（`compose/observability/`），只绑定宿主机回环地址的 9090，自己接 Grafana / Alertmanager。
 二进制与 Helm 部署把同一份 `prometheus.yml` 里的目标地址改掉即可复用；Helm 也可以给 Service 加抓取注解或写 ServiceMonitor。
+
+## 8. 日志链路数据面（telemetry，可选）
+
+日志检索与链路追踪的查询由这个服务执行。core 负责鉴权、算出当前用户能看的数据范围、记审计，然后把查询转发给它；它连接登记的数据源（Elasticsearch、Loki、Jaeger 等日志 / 链路后端）执行查询，把数据范围加进查询条件并逐行复核，按脱敏规则处理后返回，另外定时给数据源探活。
+
+什么时候启用：要在平台里查日志、看链路时。不启用时 core 拿不到它的地址，日志与链路的菜单照常显示（只看权限）、各页提示「日志链路服务不可用」，其它页面上的「查看日志」「查看链路」入口隐藏，数据源、范围规则、脱敏规则等管理页面照常可用，其余功能不受影响。这是缺省状态，已有的部署升级后不用做任何改动。
+
+| 部署方式 | 启用办法 |
+|---|---|
+| compose | `.env` 的 `COMPOSE_PROFILES` 加上 `telemetry`，重跑 `install.sh compose` 或 `scripts/compose-upgrade.sh`。脚本会在 `.env` 里补上 `REBORN_TELEMETRY_ADDR=http://telemetry:8090` 与随机的 `REBORN_TELEMETRY_INTERNAL_KEY`（已有值的不动） |
+| 二进制 | `sudo ./install.sh binary --with-telemetry`（沿用已有 env，在 `reborn.env` 里补上地址 `http://127.0.0.1:8090` 与内部密钥，多起一个 `reborn@telemetry`） |
+| Helm | `--set telemetry.enabled=true`。密钥自动生成并放进 Secret；用 `existingSecret` 时要先在自己的 Secret 里加上 `REBORN_TELEMETRY_INTERNAL_KEY` |
+
+它连接什么：
+
+- 端口只有一个 8090（内部查询接口，以及 `/healthz`、`/livez`、`/metrics`），只有 core 访问，不需要对外发布，也不经过前端 nginx。
+- 数据库：读数据源、范围规则、脱敏规则等配置，写数据源探活结果。生产环境可以给它单独的数据库账号（角色 `telemetry_plane_role` 的成员）。
+- 凭据加密主密钥：数据源的凭据由 core 加密保存，它解开后连接后端，所以主密钥必须与 core 相同。
+- 内部密钥 `REBORN_TELEMETRY_INTERNAL_KEY`：core 给每次调用签名，它校验。两边读同一个变量，启动时按指纹核对。
+- 日志 / 链路后端：按数据源里登记的地址出站访问，受它自己配置文件的出站地址策略 `outbound` 约束。
+- 不接事件总线（NATS）。
+
+要注意的几点：
+
+- core 到它的调用有签名、没有加密。地址应当是容器网络内的服务名（compose）、集群内的 Service（Helm）或本机回环（二进制单机）；分机部署要跨主机时走内网，或在它前面放一层 TLS 并把 `REBORN_TELEMETRY_ADDR` 写成 `https://` 地址。
+- 内部密钥登记指纹以后不要随意更换，换了 core 会拒绝启动。轮换办法是两边同时写成 `新,旧`；密钥丢了的补救办法见 [backup-restore.md](backup-restore.md)（`system_key_check` 里的名字是 `telemetry_internal`）。
+- 出站地址策略：镜像与安装包里的开发配置放行私网与回环（日志 / 链路后端通常在内网）。生产环境建议用 `outbound.allow_cidrs` 收窄到后端所在的网段，改法见 [production.md](production.md) 第 5 节；被拒绝的查询返回 400 `TELEMETRY_DATASOURCE_ADDRESS_BLOCKED`。
+- 可以跑多个实例：查询接口无状态，探活自己选主。每个实例约占 17 条数据库连接。
+- 停用：compose 去掉 profile 的同时把 `.env` 里的 `REBORN_TELEMETRY_ADDR` 注释掉再重跑脚本（地址还在的话 core 仍会去连，查询报「数据面不可达」而不是「未部署」）；二进制同样注释掉地址、`systemctl disable --now reborn@telemetry` 并重启 core；Helm 设回 `telemetry.enabled=false`。内部密钥留着不用删。
+- 自监控：compose 的 `observability` profile 缺省不抓它，打开 `telemetry` 后把 `compose/observability/prometheus.yml` 里 `telemetry:8090` 那两行的注释去掉。

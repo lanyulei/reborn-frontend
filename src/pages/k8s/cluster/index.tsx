@@ -2,6 +2,7 @@
  * 集群列表：集群的接入 / 连通性 / Agent，面向集群管理员，不受作用域栏约束。
  * 同文件里还有命名空间页的内容（NamespaceList），由 /k8s/namespaces 使用。
  */
+import { DownOutlined } from '@ant-design/icons';
 import type { ActionType, ProColumns } from '@ant-design/pro-components';
 import { ProTable } from '@ant-design/pro-components';
 import { history, useQuery, useQueryClient, useSearchParams } from '@umijs/max';
@@ -11,8 +12,10 @@ import {
   Badge,
   Button,
   Drawer,
+  Dropdown,
   Form,
   Input,
+  type MenuProps,
   Modal,
   Popover,
   Progress,
@@ -25,11 +28,7 @@ import {
 import { createStyles } from 'antd-style';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import SectionTitle from '@/components/SectionTitle';
-import {
-  ConfirmLink,
-  CreateButton,
-  DeleteConfirmLink,
-} from '@/components/TableActions';
+import { CreateButton } from '@/components/TableActions';
 import { AgeText, formatTime } from '@/features/k8s/cells';
 import { GVRS, isProdEnv, NAME_REGEX } from '@/features/k8s/meta';
 import {
@@ -116,7 +115,7 @@ const ClusterList: React.FC = () => {
   const { token } = theme.useToken();
   const t = useT();
   const has = usePermissions();
-  const { message } = App.useApp();
+  const { message, modal } = App.useApp();
   const terminal = useTerminal();
   const queryClient = useQueryClient();
   const actionRef = useRef<ActionType>(null);
@@ -132,6 +131,9 @@ const ClusterList: React.FC = () => {
     actionRef.current?.reload();
     void queryClient.invalidateQueries({ queryKey: CLUSTER_OPTIONS_KEY });
   };
+
+  // 确认弹窗里的操作：失败已由请求层提示，这里吞掉让弹窗照常关闭（与 ConfirmLink 一致）
+  const settle = (run: () => Promise<void>) => run().catch(console.error);
 
   const openAgent = async (cluster: Cluster) => {
     try {
@@ -293,7 +295,7 @@ const ClusterList: React.FC = () => {
       title: t('common.column.action'),
       valueType: 'option',
       fixed: 'right',
-      width: 260,
+      width: 170,
       render: (_, row) => {
         const actions: React.ReactNode[] = [];
         if (has('k8s.cluster.terminal')) {
@@ -339,61 +341,75 @@ const ClusterList: React.FC = () => {
             </a>,
           );
         }
+        // 不常用的收进「更多」：Agent 安装 / 吊销、移除
+        const items: NonNullable<MenuProps['items']> = [];
         if (row.spec.accessMode === 1 && has('k8s.cluster.agent')) {
-          actions.push(
-            (row.agentTokens ?? 0) > 0 ? (
-              <ConfirmLink
-                key="install"
-                title={t('pages.k8s.agent.install.title', {
+          const installed = (row.agentTokens ?? 0) > 0;
+          items.push({
+            key: 'install',
+            label: t('pages.k8s.agent.install'),
+            onClick: () => {
+              if (!installed) return void openAgent(row);
+              modal.confirm({
+                title: t('pages.k8s.agent.install.title', {
                   name: row.spec.name,
-                })}
-                description={t('pages.k8s.agent.install.again')}
-                onConfirm={() => openAgent(row)}
-              >
-                {t('pages.k8s.agent.install')}
-              </ConfirmLink>
-            ) : (
-              <a key="install" onClick={() => openAgent(row)}>
-                {t('pages.k8s.agent.install')}
-              </a>
-            ),
-          );
-          if ((row.agentTokens ?? 0) > 0) {
-            actions.push(
-              <ConfirmLink
-                key="revoke"
-                danger
-                title={t('pages.k8s.agent.revoke.title', {
-                  name: row.spec.name,
-                })}
-                description={t('pages.k8s.agent.revoke.content')}
-                onConfirm={async () => {
-                  await revokeAgent(row.id);
-                  message.success(t('pages.k8s.agent.revoke.done'));
-                  reload();
-                }}
-              >
-                {t('pages.k8s.agent.revoke')}
-              </ConfirmLink>,
-            );
+                }),
+                content: t('pages.k8s.agent.install.again'),
+                onOk: () => openAgent(row),
+              });
+            },
+          });
+          if (installed) {
+            items.push({
+              key: 'revoke',
+              danger: true,
+              label: t('pages.k8s.agent.revoke'),
+              onClick: () =>
+                modal.confirm({
+                  title: t('pages.k8s.agent.revoke.title', {
+                    name: row.spec.name,
+                  }),
+                  content: t('pages.k8s.agent.revoke.content'),
+                  okButtonProps: { danger: true },
+                  onOk: () =>
+                    settle(async () => {
+                      await revokeAgent(row.id);
+                      message.success(t('pages.k8s.agent.revoke.done'));
+                      reload();
+                    }),
+                }),
+            });
           }
         }
         if (has('k8s.cluster.delete')) {
+          if (items.length > 0) items.push({ type: 'divider' });
+          items.push({
+            key: 'delete',
+            danger: true,
+            label: t('pages.k8s.cluster.delete'),
+            onClick: () =>
+              modal.confirm({
+                title: t('pages.k8s.cluster.delete.title', {
+                  name: row.spec.name,
+                }),
+                content: t('pages.k8s.cluster.delete.content'),
+                okButtonProps: { danger: true },
+                onOk: () =>
+                  settle(async () => {
+                    await deleteCluster(row.id);
+                    message.success(t('common.msg.deleted'));
+                    reload();
+                  }),
+              }),
+          });
+        }
+        if (items.length > 0) {
           actions.push(
-            <DeleteConfirmLink
-              key="delete"
-              title={t('pages.k8s.cluster.delete.title', {
-                name: row.spec.name,
-              })}
-              description={t('pages.k8s.cluster.delete.content')}
-              onConfirm={async () => {
-                await deleteCluster(row.id);
-                message.success(t('common.msg.deleted'));
-                reload();
-              }}
-            >
-              {t('pages.k8s.cluster.delete')}
-            </DeleteConfirmLink>,
+            <Dropdown key="more" menu={{ items }}>
+              <a>
+                {t('common.action.more')} <DownOutlined />
+              </a>
+            </Dropdown>,
           );
         }
         return actions;

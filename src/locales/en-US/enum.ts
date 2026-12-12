@@ -84,4 +84,22 @@ export default {
   'enum.channelType.plugin.secretPlaceholder':
     'Optional; passed to the plugin as is (see its documentation)',
   'enum.templateChannel.plugin': 'Plugin',
+  'enum.loginLogResult.8': 'Two-step verification failed',
+  'enum.channelType.sms': 'SMS',
+  'enum.channelType.voice': 'Voice call',
+  'enum.channelType.telecom.secretLabel': 'Provider secret',
+  'enum.channelType.telecom.secretPlaceholder':
+    'Alibaba Cloud AccessKey Secret / Tencent Cloud SecretKey',
+  'enum.templateChannel.sms': 'SMS',
+  'enum.templateChannel.voice': 'Voice call',
+  'enum.dispatchStatus.6': 'Skipped',
+  'enum.telecomProvider.aliyun': 'Alibaba Cloud',
+  'enum.telecomProvider.tencent': 'Tencent Cloud',
+  'enum.callResult.1': 'Answered',
+  'enum.callResult.2': 'No answer',
+  'enum.callResult.3': 'Busy',
+  'enum.callResult.4': 'Rejected',
+  'enum.callResult.5': 'Powered off or out of service',
+  'enum.callResult.6': 'Number not in use',
+  'enum.callResult.7': 'Other failure',
 };

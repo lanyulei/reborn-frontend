@@ -46,6 +46,7 @@ APP_SERVICES="core $PLANE_SERVICES frontend"
 BUILD_SERVICES="core notify cmdb monitor job k8s ai frontend"
 # 可选 profile 带的服务（.env 里 COMPOSE_PROFILES 打开后才会启动）。
 PROFILE_SERVICES_cicd="cicd"
+PROFILE_SERVICES_telemetry="telemetry"
 PROFILE_SERVICES_observability="prometheus"
 
 # 全部 Go 服务：<服务名>:<模块目录>:<入口>:<健康检查端口>[:<额外入口>]。compose、镜像构建、二进制打包共用这一份。
@@ -58,6 +59,7 @@ job:job:cmd/job:8050
 k8s:k8s:cmd/k8s:8060
 ai:ai:cmd/ai:8070
 cicd:cicd:cmd/cicd:8080
+telemetry:telemetry:cmd/telemetry:8090
 "
 
 info() { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
@@ -357,13 +359,32 @@ app_services() {
   printf '%s' "$out"
 }
 
-# build_services：需要本机构建镜像的服务（cicd 只在打开 profile 时构建）。
+# build_services：需要本机构建镜像的服务（cicd / telemetry 只在打开 profile 时构建）。
 build_services() {
   local out=$BUILD_SERVICES p
   for p in $(profiles); do
     [[ "$p" == "cicd" ]] && out="$out cicd"
+    [[ "$p" == "telemetry" ]] && out="$out telemetry"
   done
   printf '%s' "$out"
+}
+
+# ensure_telemetry_env：打开了 telemetry profile 时，补上 core 找到日志链路数据面要用的两项（已有值的不动）。
+# 没打开 profile 时什么都不做：这两项不是必填，老的 env 文件不需要它们。
+ensure_telemetry_env() {
+  local p on=0
+  for p in $(profiles); do
+    [[ "$p" == "telemetry" ]] && on=1
+  done
+  (( on )) || return 0
+  if [[ -z "$(env_get REBORN_TELEMETRY_INTERNAL_KEY)" ]]; then
+    set_key "$ENV_FILE" REBORN_TELEMETRY_INTERNAL_KEY "$(rand_hex 32)"
+    info "已在 $ENV_FILE 里生成 REBORN_TELEMETRY_INTERNAL_KEY（日志链路数据面的内部密钥）"
+  fi
+  if [[ -z "$(env_get REBORN_TELEMETRY_ADDR)" ]]; then
+    set_key "$ENV_FILE" REBORN_TELEMETRY_ADDR "http://telemetry:8090"
+    info "已在 $ENV_FILE 里写入 REBORN_TELEMETRY_ADDR=http://telemetry:8090"
+  fi
 }
 
 # dc ...：带上项目名、env 文件、profile 与 compose 文件的 docker compose。

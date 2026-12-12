@@ -31,6 +31,7 @@ import pages from './zh-TW/pages';
 import plugin from './zh-TW/plugin';
 import status from './zh-TW/status';
 import system from './zh-TW/system';
+import telemetry from './zh-TW/telemetry';
 import ticket from './zh-TW/ticket';
 import workflow from './zh-TW/workflow';
 
@@ -59,6 +60,7 @@ export default {
   ...cicdInsight,
   ...oncall,
   ...monitor,
+  ...telemetry,
   ...job,
   ...k8s,
   ...k8sApps,

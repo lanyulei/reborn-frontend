@@ -43,6 +43,7 @@ REBORN_HTTP_PORT=8080 COMPOSE_PROFILES=cicd,observability ./install.sh compose
 | profile | 服务 | 说明 |
 |---|---|---|
 | `cicd` | 持续交付引擎（engine 角色） | 还需要 `REBORN_MONITOR_SITE_URL`（代码平台回调的地址）。执行节点另行部署，见 [components.md](components.md) |
+| `telemetry` | 日志链路数据面 | 日志与链路的检索。脚本会在 `.env` 里补上 `REBORN_TELEMETRY_ADDR` 与 `REBORN_TELEMETRY_INTERNAL_KEY`；不经脚本手工起服务时要自己写上这两项。说明见 [components.md](components.md) 第 8 节 |
 | `observability` | Prometheus + 告警规则 | 界面只绑定宿主机回环地址的 9090；配置在 `compose/observability/` |
 
 没有包含：作业执行节点（job 的 runner 角色）、持续交付执行节点、容器平台 Agent。它们接入的端口（job 8051、cicd 8081、k8s 8061）没有对宿主机发布。

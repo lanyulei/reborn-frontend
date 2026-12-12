@@ -101,6 +101,7 @@ helm upgrade --install reborn oci://ghcr.io/lanyulei/charts/reborn -n reborn --c
 - 迁移预置了四个按岗位划好的角色（只读访客、运维工程师、研发工程师、值班响应），创建账号后可以直接绑定；它们只含功能权限，资源可见范围、集群与命名空间档位等数据范围仍要在各自页面给角色划。
 - AI 助手与智能体需要配置 `REBORN_LLM_API_KEY`（compose 在 `compose/.env`，二进制在 `/etc/reborn/reborn.env`，Helm 在 Secret），然后重跑安装脚本 / 重启 ai 服务。预置的四个智能体缺省停用。
 - 作业执行节点、持续交付执行节点、容器平台 Agent 在各自的机器上装：见 [components.md](components.md)。
+- 要在平台里查日志、看链路，再启用日志链路数据面（缺省不装，日志与链路的页面提示服务不可用）：见 [components.md](components.md) 第 8 节。
 - 其它可选项（知识库向量化、站点对外地址等）见 [配置参考](configuration.md)。
 
 ## 五、本地开发
@@ -121,7 +122,7 @@ make dev-run             # 前台起全部服务，Ctrl-C 全部停
 - 停掉基础设施：`make dev-down`（保留数据）；`make dev-clean` 连数据卷一起删。
 - 基础设施的口令与端口可以用 `DEV_PG_PASSWORD`、`DEV_PG_PORT`、`DEV_NATS_PORT` 覆盖（`backend/deploy/docker-compose.dev.yml`）。
 - 自检：`make check-all`；集成测试：`make integration`。
-- 服务端口：core 8010、notify 8020、cmdb 8030、monitor 8040、job 8050、k8s 8060、ai 8070、cicd 8080。
+- 服务端口：core 8010、notify 8020、cmdb 8030、monitor 8040、job 8050、k8s 8060、ai 8070、cicd 8080、telemetry 8090（后两个是可选组件）。
 
 前端：
 

@@ -158,6 +158,21 @@ export default function access(
       has('monitor.explore') ||
       has('monitor.stats') ||
       has('monitor.engine'),
+    canTelemetryLog: has('telemetry.log'),
+    canTelemetryTrace: has('telemetry.trace'),
+    canTelemetryDatasource: has('telemetry.datasource'),
+    canTelemetryCollect: has('telemetry.collect'),
+    canTelemetryScope: has('telemetry.scope'),
+    canTelemetryAudit: has('telemetry.audit'),
+    canTelemetrySetting: has('telemetry.setting'),
+    canTelemetry:
+      has('telemetry.log') ||
+      has('telemetry.trace') ||
+      has('telemetry.datasource') ||
+      has('telemetry.collect') ||
+      has('telemetry.scope') ||
+      has('telemetry.audit') ||
+      has('telemetry.setting'),
     canJobTemplate: has('job.template'),
     canJobExecution: has('job.execution'),
     canJobProject: has('job.project'),

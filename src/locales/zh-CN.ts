@@ -31,6 +31,7 @@ import pages from './zh-CN/pages';
 import plugin from './zh-CN/plugin';
 import status from './zh-CN/status';
 import system from './zh-CN/system';
+import telemetry from './zh-CN/telemetry';
 import ticket from './zh-CN/ticket';
 import workflow from './zh-CN/workflow';
 
@@ -59,6 +60,7 @@ export default {
   ...cicdInsight,
   ...oncall,
   ...monitor,
+  ...telemetry,
   ...job,
   ...k8s,
   ...k8sApps,

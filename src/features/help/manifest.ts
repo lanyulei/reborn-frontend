@@ -197,6 +197,36 @@ export const HELP_DOCS: HelpEntry[] = [
     group: 'monitor',
     routes: ['/monitor/subscription', '/monitor/escalation'],
   },
+  {
+    slug: 'guide/telemetry-overview',
+    group: 'telemetry',
+    routes: ['/telemetry'],
+  },
+  {
+    slug: 'guide/telemetry-log',
+    group: 'telemetry',
+    routes: ['/telemetry/log'],
+  },
+  {
+    slug: 'guide/telemetry-trace',
+    group: 'telemetry',
+    routes: ['/telemetry/trace'],
+  },
+  {
+    slug: 'guide/telemetry-config',
+    group: 'telemetry',
+    routes: [
+      '/telemetry/datasource',
+      '/telemetry/scope',
+      '/telemetry/audit',
+      '/telemetry/setting',
+    ],
+  },
+  {
+    slug: 'guide/telemetry-collect',
+    group: 'telemetry',
+    routes: ['/telemetry/collect'],
+  },
   { slug: 'guide/incident-overview', group: 'incident', routes: ['/incident'] },
   {
     slug: 'guide/incident-handle',
@@ -299,6 +329,7 @@ export const HELP_DOCS: HelpEntry[] = [
     group: 'notify',
     routes: ['/notify/channel', '/notify/rule/template'],
   },
+  { slug: 'guide/notify-telecom', group: 'notify' },
   {
     slug: 'guide/notify-rule',
     group: 'notify',

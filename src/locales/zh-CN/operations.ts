@@ -743,6 +743,63 @@ export default {
   'operation.SystemConfigService_UpdateSystemConfig': '更新系统配置',
   'operation.SystemConfigService_UploadSystemLogo': '上传系统 Logo',
   'operation.SystemStatusService_GetSystemStatusOverview': '查看系统状态',
+  'operation.TelemetryAuditService_ListQueryAudits': '查询日志链路查询审计',
+  'operation.TelemetryCollectService_ListCollectCoverage': '查询采集覆盖度',
+  'operation.TelemetryCollectService_RenderCollectManifest': '生成采集接入清单',
+  'operation.TelemetryDatasourceService_CreateTelemetryDatasource':
+    '新建日志链路数据源',
+  'operation.TelemetryDatasourceService_DeleteTelemetryDatasource':
+    '删除日志链路数据源',
+  'operation.TelemetryDatasourceService_GetTelemetryDatasource':
+    '查询日志链路数据源详情',
+  'operation.TelemetryDatasourceService_ListTelemetryDatasourceOptions':
+    '查询日志链路数据源选项',
+  'operation.TelemetryDatasourceService_ListTelemetryDatasources':
+    '查询日志链路数据源',
+  'operation.TelemetryDatasourceService_TestTelemetryDatasource':
+    '测试日志链路数据源连接',
+  'operation.TelemetryDatasourceService_TestTelemetryDatasourceConfig':
+    '测试日志链路数据源配置',
+  'operation.TelemetryDatasourceService_UpdateTelemetryDatasource':
+    '编辑日志链路数据源',
+  'operation.TelemetryLinkService_CreateLinkRule': '新建日志链路关联规则',
+  'operation.TelemetryLinkService_DeleteLinkRule': '删除日志链路关联规则',
+  'operation.TelemetryLinkService_ListLinkRules': '查询日志链路关联规则',
+  'operation.TelemetryLinkService_ResolveTelemetryLink': '解析日志链路跳转',
+  'operation.TelemetryLinkService_UpdateLinkRule': '编辑日志链路关联规则',
+  'operation.TelemetryLogService_CheckLogExport': '导出日志',
+  'operation.TelemetryLogService_CheckLogNative': '使用原生查询',
+  'operation.TelemetryLogService_GetLogContext': '查询日志上下文',
+  'operation.TelemetryLogService_GetLogHistogram': '查询日志数量分布',
+  'operation.TelemetryLogService_ListLogFieldValues': '查询日志字段取值',
+  'operation.TelemetryLogService_ListLogFields': '查询日志字段',
+  'operation.TelemetryLogService_SearchLogs': '检索日志',
+  'operation.TelemetryMaskService_CheckUnmask': '查看未脱敏内容',
+  'operation.TelemetryMaskService_CreateMaskRule': '新建脱敏规则',
+  'operation.TelemetryMaskService_DeleteMaskRule': '删除脱敏规则',
+  'operation.TelemetryMaskService_ListMaskRules': '查询脱敏规则',
+  'operation.TelemetryMaskService_TestMaskRule': '测试脱敏规则',
+  'operation.TelemetryMaskService_UpdateMaskRule': '编辑脱敏规则',
+  'operation.TelemetrySavedQueryService_CreateSavedQuery': '保存日志链路查询',
+  'operation.TelemetrySavedQueryService_DeleteSavedQuery':
+    '删除保存的日志链路查询',
+  'operation.TelemetrySavedQueryService_ListSavedQueries':
+    '查询保存的日志链路查询',
+  'operation.TelemetrySavedQueryService_UpdateSavedQuery':
+    '修改保存的日志链路查询',
+  'operation.TelemetryScopeService_CreateScopeRule': '新建日志链路范围规则',
+  'operation.TelemetryScopeService_DeleteScopeRule': '删除日志链路范围规则',
+  'operation.TelemetryScopeService_ListScopeRules': '查询日志链路范围规则',
+  'operation.TelemetryScopeService_UpdateScopeRule': '编辑日志链路范围规则',
+  'operation.TelemetrySettingService_GetTelemetrySettings': '查看日志链路设置',
+  'operation.TelemetrySettingService_GetTelemetryStatus':
+    '查看日志链路可用状态',
+  'operation.TelemetrySettingService_UpdateTelemetrySettings':
+    '修改日志链路设置',
+  'operation.TelemetryTraceService_GetTrace': '查询链路详情',
+  'operation.TelemetryTraceService_ListTraceOperations': '查询链路操作列表',
+  'operation.TelemetryTraceService_ListTraceServices': '查询链路服务列表',
+  'operation.TelemetryTraceService_SearchTraces': '检索链路',
   'operation.TicketCatalogService_CreateCategory': '创建工单分类',
   'operation.TicketCatalogService_CreateTemplate': '创建工单模板',
   'operation.TicketCatalogService_DeleteCategory': '删除工单分类',
@@ -824,4 +881,5 @@ export default {
   'operation.WorkflowTaskService_RejectTask': '拒绝任务',
   'operation.WorkflowTaskService_ReturnTask': '退回任务',
   'operation.WorkflowTaskService_TransferTask': '转办任务',
+  'operation.UserService_ResetUserMfa': '重置用户二次验证',
 };

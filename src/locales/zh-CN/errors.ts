@@ -339,4 +339,10 @@ export default {
   'app.reason.WORKFLOW_DEFINITION_BUILTIN': '内置流程不能删除，可以停用',
   'app.reason.VALIDATOR': '请求参数不合法',
   'app.reason.CODEC': '请求内容无法解析',
+  'app.reason.MFA_CHALLENGE_INVALID': '验证已超时或尝试次数过多，请重新登录',
+  'app.reason.MFA_CODE_INVALID': '验证没有通过：验证码不正确、已过期或刚用过',
+  'app.reason.MFA_ENROLLMENT_REQUIRED': '请先开启二次验证',
+  'app.reason.MFA_VERIFICATION_REQUIRED': '请先用现有的验证方式验证身份',
+  'app.reason.MFA_UNAVAILABLE': '这种验证方式不可用',
+  'app.reason.MFA_STATE_INVALID': '当前状态下不能执行此操作，请刷新后重试',
 };

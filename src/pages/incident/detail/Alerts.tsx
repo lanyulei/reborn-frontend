@@ -10,6 +10,8 @@ import { ConfirmLink } from '@/components/TableActions';
 import { NOTIFY_SEVERITY_META } from '@/constants';
 import { ATTACH_METHOD_META } from '@/features/incident/meta';
 import { CiLink, RefName } from '@/features/incident/tags';
+import { AlertLogLink } from '@/features/telemetry/AlertLogLink';
+import { useTelemetryEntry } from '@/features/telemetry/TelemetryLink';
 import { detachAlert, listIncidentAlerts } from '@/services/incident/incident';
 import type { Incident, IncidentAlert } from '@/services/incident/typings';
 import { usePermissions } from '@/services/system/permissions';
@@ -30,6 +32,7 @@ export const AlertsPanel: React.FC<{
   const t = useT();
   const access = useAccess();
   const has = usePermissions();
+  const canViewLogs = useTelemetryEntry('log');
   const { message } = App.useApp();
   const [page, setPage] = useState(1);
   const [attachOpen, setAttachOpen] = useState(false);
@@ -165,6 +168,21 @@ export const AlertsPanel: React.FC<{
                   </span>
                 )}
               </>
+            ),
+          },
+          {
+            title: t('pages.telemetry.link.logsColumn'),
+            key: 'logs',
+            width: 120,
+            hidden: !canViewLogs,
+            render: (_, row) => (
+              <AlertLogLink
+                labels={row.labels}
+                fireTime={row.firstFireTime}
+                resolveTime={row.resolveTime}
+              >
+                {t('pages.telemetry.link.relatedLogs')}
+              </AlertLogLink>
             ),
           },
           {

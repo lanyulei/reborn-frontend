@@ -8,6 +8,7 @@ import { getErrorMessage, redirectToLogin } from '@/services/system/request';
 import { encodeSensitive } from '@/utils/encoding';
 import { useFormRules, useT } from '@/utils/i18n';
 import useStyles from '../style';
+import MfaView from './mfa';
 
 const maskPhone = (phone: string) =>
   `${phone.slice(0, 3)}****${phone.slice(-4)}`;
@@ -105,6 +106,8 @@ const SecurityView: React.FC = () => {
           </Flex>
         )}
       ></Listy>
+
+      <MfaView />
 
       {/* 修改密码：需校验当前密码；与登录/重置密码一致，密码经 Base64 编码后传输 */}
       <ModalForm

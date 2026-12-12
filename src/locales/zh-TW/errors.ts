@@ -341,4 +341,10 @@ export default {
   'app.reason.WORKFLOW_DEFINITION_BUILTIN': '內建流程不能刪除，可以停用',
   'app.reason.VALIDATOR': '請求引數不合法',
   'app.reason.CODEC': '請求內容無法解析',
+  'app.reason.MFA_CHALLENGE_INVALID': '驗證已逾時或嘗試次數過多，請重新登入',
+  'app.reason.MFA_CODE_INVALID': '驗證沒有通過：驗證碼不正確、已過期或剛用過',
+  'app.reason.MFA_ENROLLMENT_REQUIRED': '請先開啟二次驗證',
+  'app.reason.MFA_VERIFICATION_REQUIRED': '請先用現有的驗證方式驗證身分',
+  'app.reason.MFA_UNAVAILABLE': '這種驗證方式無法使用',
+  'app.reason.MFA_STATE_INVALID': '目前狀態下不能執行此操作，請重新整理後重試',
 };

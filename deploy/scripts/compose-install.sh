@@ -40,6 +40,7 @@ else
   # shellcheck disable=SC2086
   generate_env "$COMPOSE_DIR/.env.example" "$ENV_FILE" $PRESET_KEYS
 fi
+ensure_telemetry_env
 # shellcheck disable=SC2086
 check_keys "$ENV_FILE" $HEX_KEYS $NATS_KEYS
 prepare_images_mode
@@ -67,6 +68,7 @@ cat <<EOF
 
  查看状态：$(compose_cmd) ps
  没有随本机部署的：作业执行节点、持续交付执行节点、容器平台 Agent（见 docs/components.md）；
- AI 助手需要在 .env 里配置 REBORN_LLM_API_KEY；持续交付引擎在 .env 里加 COMPOSE_PROFILES=cicd 后重跑本脚本。
+ AI 助手需要在 .env 里配置 REBORN_LLM_API_KEY；持续交付引擎、日志链路数据面在 .env 的 COMPOSE_PROFILES 里
+ 加上 cicd / telemetry 后重跑本脚本。
 ────────────────────────────────────────────────────────────────────────
 EOF

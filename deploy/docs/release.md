@@ -20,7 +20,7 @@ cd reborn-frontend && git tag v1.2.0 && git push origin v1.2.0
 
 推送前端标签后流水线自动跑，大约 20 到 30 分钟：
 
-1. `images`（十个并行任务）：`build-images.sh -p ghcr.io/<owner>/reborn -t 1.2.0 --only <镜像> --platform linux/amd64,linux/arm64 --push --also-tag latest`。
+1. `images`（十二个并行任务）：`build-images.sh -p ghcr.io/<owner>/reborn -t 1.2.0 --only <镜像> --platform linux/amd64,linux/arm64 --push --also-tag latest`。
 2. `artifacts`：`build-release.sh -t 1.2.0` 打出两种架构的安装包、部署包、Chart 与 `SHA256SUMS`，`helm push` 到 `oci://ghcr.io/<owner>/charts`。
 3. `release`：`gh release create v1.2.0 dist/*`，说明里带安装命令与文件清单。
 

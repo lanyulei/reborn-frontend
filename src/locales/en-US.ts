@@ -31,6 +31,7 @@ import pages from './en-US/pages';
 import plugin from './en-US/plugin';
 import status from './en-US/status';
 import system from './en-US/system';
+import telemetry from './en-US/telemetry';
 import ticket from './en-US/ticket';
 import workflow from './en-US/workflow';
 
@@ -59,6 +60,7 @@ export default {
   ...cicdInsight,
   ...oncall,
   ...monitor,
+  ...telemetry,
   ...job,
   ...k8s,
   ...k8sApps,

@@ -3,6 +3,7 @@
 #   deploy/install.sh helm                                   发布的镜像（ghcr.io/lanyulei/reborn）+ 本目录的 Chart；
 #                                                            版本取部署包自带的版本，没有则最新发布
 #   deploy/install.sh helm --tag 1.2.0 -f my-values.yaml --set cicd.enabled=true
+#   deploy/install.sh helm --tag 1.2.0 --set telemetry.enabled=true        同时装日志链路数据面
 #   deploy/install.sh helm --oci --tag 1.2.0                 Chart 也用发布的（oci://ghcr.io/lanyulei/charts/reborn）
 #   deploy/install.sh helm --prefix registry.example.com/reborn --tag 1.2.0 --build   自己构建推送镜像再安装
 # 选项：
@@ -34,7 +35,7 @@ while (( $# )); do
     --wait) wait=1; shift ;;
     --no-wait) wait=0; shift ;;
     --timeout) timeout=$2; shift 2 ;;
-    -h|--help) sed -n '2,18p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,19p' "$0"; exit 0 ;;
     *) die "未知参数 $1（--help 看用法）" ;;
   esac
 done

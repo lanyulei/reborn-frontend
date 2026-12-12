@@ -31,7 +31,7 @@ scripts/build-binaries.sh --os linux --arch amd64 -t 1.0.0       # 缺源码会�
 
 ```
 reborn-1.0.0-linux-amd64/
-  bin/        core migrate notify cmdb monitor job k8s ai cicd k8s-agent（纯 Go，静态链接）
+  bin/        core migrate notify cmdb monitor job k8s ai cicd telemetry k8s-agent（纯 Go，静态链接）
   configs/    <服务>/config.yaml（仓库里的配置，密钥都从环境变量注入）
   frontend/   前端静态文件
   deploy/     本目录（安装脚本、systemd 模板、文档）
@@ -51,7 +51,7 @@ curl -fsSL https://raw.githubusercontent.com/lanyulei/reborn-frontend/main/deplo
 tar -xzf reborn-1.0.0-linux-amd64.tar.gz && cd reborn-1.0.0-linux-amd64/deploy
 sudo ./install.sh binary \
   --db 'host=127.0.0.1 user=postgres password=<口令> dbname=reborn port=5432 sslmode=disable' \
-  [--nats nats://127.0.0.1:4222] [--with-cicd] [--http-port 80] [--site-url https://ops.example.com]
+  [--nats nats://127.0.0.1:4222] [--with-cicd] [--with-telemetry] [--http-port 80] [--site-url https://ops.example.com]
 ```
 
 | 选项 | 说明 |
@@ -61,6 +61,7 @@ sudo ./install.sh binary \
 | `--db DSN` | PostgreSQL 连接串（libpq key=value）。首次安装必填，之后取 `/etc/reborn/reborn.env` |
 | `--nats URL` | 接入事件总线。会生成各服务的 NATS 账号口令写进 env 文件；nats-server 的配置见下文 |
 | `--with-cicd` | 一并安装持续交付引擎（engine 角色）。执行节点另行部署 |
+| `--with-telemetry` | 一并安装日志链路数据面（日志与链路的检索），并在 `reborn.env` 里补上它的地址与内部密钥。见 [components.md](components.md) 第 8 节 |
 | `--http-port N` / `--no-nginx` | nginx 监听端口（缺省 80）/ 不配置 nginx |
 | `--prefix DIR` | 安装目录，缺省 `/opt/reborn` |
 | `--site-url URL` | 站点对外地址（通知里的链接、持续交付 webhook 回调） |
@@ -78,7 +79,7 @@ sudo ./install.sh binary \
 | `/etc/reborn/<服务>.env` | 服务自己的变量：`job.env` / `cicd.env` 里 `SERVER_ROLES=engine`，`k8s.env` 里回连地址，`cicd.env` 里引擎密钥与缓存目录 |
 | `/var/lib/reborn/<服务>/` | 工作目录。core 的上传文件在 `/var/lib/reborn/core/uploads`，cicd 的依赖缓存在 `/var/lib/reborn/cicd/cache` |
 | `/etc/systemd/system/reborn@.service` | 模板单元；`reborn@<服务>.service.d/10-after-core.conf` 让数据面在 core 之后启动 |
-| `/etc/nginx/conf.d/reborn.conf` | 站点配置（静态文件 + `/api/` → 8010、`/ingress/` → 8020、`/webhook/v1/cmdb/` → 8030） |
+| `/etc/nginx/conf.d/reborn.conf` | 站点配置（静态文件 + `/api/` → 8010、`/ingress/` 与 `/callback/v1/voice/` → 8020、`/webhook/v1/cmdb/` → 8030） |
 
 日志走 journald：`journalctl -u reborn@core -f`。
 
@@ -88,7 +89,7 @@ sudo ./install.sh binary \
 systemctl status reborn.target                 # 全部服务
 systemctl restart reborn@core                  # 单个服务（改了 /etc/reborn 下的文件后要重启对应服务）
 journalctl -u reborn@monitor -n 200 --no-pager
-curl -s http://127.0.0.1:8010/healthz          # 各服务的就绪探针：8010 / 8020 / 8030 / 8040 / 8050 / 8060 / 8070 / 8080
+curl -s http://127.0.0.1:8010/healthz          # 各服务的就绪探针：8010 / 8020 / 8030 / 8040 / 8050 / 8060 / 8070 / 8080（装了日志链路数据面还有 8090）
 ```
 
 | 操作 | 命令 |
@@ -97,6 +98,7 @@ curl -s http://127.0.0.1:8010/healthz          # 各服务的就绪探针：8010
 | 回退 | `sudo scripts/binary-upgrade.sh --rollback`：切回上一个版本并重启。数据库不回退，见 [upgrade.md](upgrade.md) 第 7 节 |
 | 备份 / 恢复 | `sudo scripts/binary-backup.sh [目录]`（需要 postgresql-client）、`sudo scripts/binary-restore.sh <备份目录>`，见 [backup-restore.md](backup-restore.md) |
 | 加装 cicd | `sudo ./install.sh binary --with-cicd`（沿用已有 env，只多起一个服务） |
+| 加装日志链路数据面 | `sudo ./install.sh binary --with-telemetry`（沿用已有 env，补上 `REBORN_TELEMETRY_ADDR` 与 `REBORN_TELEMETRY_INTERNAL_KEY`，重启各服务并多起一个 `reborn@telemetry`） |
 
 升级会保留最近 3 个版本（`--keep N` 可调）。
 
@@ -114,8 +116,8 @@ sudo systemctl restart reborn.target
 
 ## 分机部署与多实例
 
-- 分机：每台机器都跑安装脚本（同一份 `reborn.env`：主密钥、内部密钥、数据库连接串必须一致），然后在不需要的机器上 `systemctl disable --now reborn@<服务>`。服务之间的地址（`REBORN_AI_ADDR`、`REBORN_AI_CORE_ADDR`、`REBORN_CICD_ENGINE_ADDR`、k8s 的 `REBORN_SERVER_HTTP_ADVERTISE_ADDR`）改成对方可达的地址。
-- 多实例：core、notify、cmdb、monitor、job（engine）、k8s、cicd（engine）都可以跑多个实例；ai 目前保持单实例。core 多实例时 `/var/lib/reborn/core/uploads` 必须是共享存储，或改用 S3；cicd 多实例时依赖缓存改用 S3。
+- 分机：每台机器都跑安装脚本（同一份 `reborn.env`：主密钥、内部密钥、数据库连接串必须一致），然后在不需要的机器上 `systemctl disable --now reborn@<服务>`。服务之间的地址（`REBORN_AI_ADDR`、`REBORN_AI_CORE_ADDR`、`REBORN_CICD_ENGINE_ADDR`、`REBORN_TELEMETRY_ADDR`、k8s 的 `REBORN_SERVER_HTTP_ADVERTISE_ADDR`）改成对方可达的地址。core 到日志链路数据面的调用有签名、没有加密，跨主机时走内网或加一层 TLS。
+- 多实例：core、notify、cmdb、monitor、job（engine）、k8s、cicd（engine）、telemetry 都可以跑多个实例；ai 目前保持单实例。core 多实例时 `/var/lib/reborn/core/uploads` 必须是共享存储，或改用 S3；cicd 多实例时依赖缓存改用 S3。
 - 数据库连接数按实例数预留，每个实例约 17 条（notify 33 条），详见 [production.md](production.md)。
 - 服务必须直连 PostgreSQL（选主用会话级 advisory lock，不能经事务级连接池）。
 

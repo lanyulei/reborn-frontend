@@ -12,7 +12,7 @@ import {
   ProTable,
 } from '@ant-design/pro-components';
 import { Link, useAccess, useModel } from '@umijs/max';
-import { App, Col, Modal, Tag, Typography } from 'antd';
+import { Alert, App, Col, Modal, Tag, Typography } from 'antd';
 import React, { useRef, useState } from 'react';
 import { CreateButton, DeleteConfirmLink } from '@/components/TableActions';
 import {
@@ -60,6 +60,8 @@ import {
   buildSignSecret,
   type ChannelFormValues,
   headersMapToList,
+  isVoiceChannel,
+  telecomConfigToForm,
 } from './helpers';
 
 /** 两列栅格：半行 / 整行 */
@@ -101,6 +103,10 @@ const ChannelList: React.FC = () => {
   const [testRow, setTestRow] = useState<NotifyChannel | null>(null);
   // 已落库的测试事件 ID（异步投递结果经事件/任务/明细页跟踪）
   const [testEventId, setTestEventId] = useState<string | null>(null);
+  // 编辑态拉到的渠道详情（短信 / 语音表单要用：原 AccessKey ID、回调令牌是否已配置、回调路径）
+  const [editDetail, setEditDetail] = useState<NotifyChannel | null>(null);
+  // 语音渠道刚保存的完整回调地址（路径 + 令牌）：令牌只写不读，这是唯一一次能看到完整地址的机会
+  const [callbackAddress, setCallbackAddress] = useState<string | null>(null);
 
   const reload = () => actionRef.current?.reload();
 
@@ -159,6 +165,10 @@ const ChannelList: React.FC = () => {
         }
         // 插件渠道：摘要给出由哪个插件发送（配置结构由插件自己定义，这里不展开）
         if (record.plugin) return record.plugin.plugin;
+        // 短信 / 语音：供应商 + 模板编号
+        if (record.telecom) {
+          return `${t(`enum.telecomProvider.${record.telecom.provider}`)} · ${record.telecom.templateCode}`;
+        }
         return t('common.empty');
       },
     },
@@ -319,7 +329,7 @@ const ChannelList: React.FC = () => {
         }}
         submitter={submitter.create}
         onFinish={async (values) => {
-          await createChannel({
+          const { channel } = await createChannel({
             bizId: values.bizId || undefined,
             name: values.name,
             type: values.type,
@@ -330,6 +340,9 @@ const ChannelList: React.FC = () => {
             ...buildSignSecret(values, false),
           });
           message.success(t('common.msg.created'));
+          if (channel?.callbackPath && values.signSecret) {
+            setCallbackAddress(`${channel.callbackPath}/${values.signSecret}`);
+          }
           reload();
           return true;
         }}
@@ -375,12 +388,16 @@ const ChannelList: React.FC = () => {
           rowProps={{ gutter: 16 }}
           open={!!editRow}
           onOpenChange={(open) => {
-            if (!open) setEditRow(null);
+            if (!open) {
+              setEditRow(null);
+              setEditDetail(null);
+            }
           }}
           drawerProps={{ destroyOnHidden: true }}
           params={{ id: editRow.id }}
           request={async ({ id }) => {
             const { channel } = await getChannel(id);
+            setEditDetail(channel);
             // name/type 必有（type 不可改），其余按类型补齐，构成完整表单值
             const values: ChannelFormValues = {
               name: channel.name,
@@ -414,6 +431,9 @@ const ChannelList: React.FC = () => {
                 2,
               );
             }
+            if (channel.telecom) {
+              Object.assign(values, telecomConfigToForm(channel.telecom));
+            }
             if (channel.rateLimit) {
               values.qps = Number(channel.rateLimit.qps);
               values.burst = Number(channel.rateLimit.burst);
@@ -433,6 +453,15 @@ const ChannelList: React.FC = () => {
               ...buildSignSecret(values, true),
             });
             message.success(t('common.msg.saved'));
+            if (
+              editDetail?.callbackPath &&
+              values.signSecret &&
+              !values.clearSignSecret
+            ) {
+              setCallbackAddress(
+                `${editDetail.callbackPath}/${values.signSecret}`,
+              );
+            }
             reload();
             return true;
           }}
@@ -459,7 +488,10 @@ const ChannelList: React.FC = () => {
           />
           <ProFormDependency name={['type']}>
             {({ type }) =>
-              type ? <ChannelConfigFields type={type} editing /> : null
+              // 详情到了再渲染：短信 / 语音的校验依赖已落库的值
+              type ? (
+                <ChannelConfigFields type={type} editing channel={editDetail} />
+              ) : null
             }
           </ProFormDependency>
           {rateLimitFields}
@@ -542,60 +574,82 @@ const ChannelList: React.FC = () => {
             colProps={HALF}
             rules={[rules.max(255)]}
           />
-          <ProFormSelect
-            name="recipients"
-            label={t('pages.notify.channel.test.recipients')}
-            colProps={FULL}
-            tooltip={t('pages.notify.channel.test.recipients.tooltip')}
-            // 候选项只列得出本人与机器人 / 插件渠道的 $bot；路由里的固定收件人需手动输入
-            options={[
-              ...(currentUser
-                ? [
-                    {
-                      value: currentUser.id,
-                      label: t('pages.notify.channel.test.recipients.self', {
-                        name: currentUser.nickname || currentUser.username,
-                      }),
-                    },
-                  ]
-                : []),
-              ...(['robot', 'plugin'].includes(
-                NOTIFY_CHANNEL_TYPE_META[testRow.type].kind,
-              )
-                ? [
-                    {
-                      value: '$bot',
-                      label: t('pages.notify.channel.test.recipients.bot'),
-                    },
-                  ]
-                : []),
-            ]}
-            fieldProps={{
-              mode: 'tags',
-              tokenSeparators: [',', ' '],
-              placeholder: t(
-                'pages.notify.channel.test.recipients.placeholder',
-              ),
-            }}
-            rules={[
-              {
-                validator: (_, value?: string[]) => {
-                  const list = value ?? [];
-                  if (list.length > 20) {
-                    return Promise.reject(
-                      new Error(t('pages.notify.channel.test.recipients.max')),
-                    );
-                  }
-                  if (list.some((item) => !item || item.length > 255)) {
-                    return Promise.reject(
-                      new Error(t('pages.notify.common.recipientLength')),
-                    );
-                  }
-                  return Promise.resolve();
+          {/* 短信 / 语音：后端只发给操作者本人，不给收件人输入；这类测试会产生真实的短信 / 通话 */}
+          {NOTIFY_CHANNEL_TYPE_META[testRow.type].kind === 'telecom' ? (
+            <Col span={24} style={{ marginBottom: 24 }}>
+              <Alert
+                type="warning"
+                showIcon
+                title={t(
+                  isVoiceChannel(testRow.type)
+                    ? 'pages.notify.channel.test.telecom.voice'
+                    : 'pages.notify.channel.test.telecom.sms',
+                )}
+                description={
+                  currentUser?.phone
+                    ? undefined
+                    : t('pages.notify.channel.test.telecom.noPhone')
+                }
+              />
+            </Col>
+          ) : (
+            <ProFormSelect
+              name="recipients"
+              label={t('pages.notify.channel.test.recipients')}
+              colProps={FULL}
+              tooltip={t('pages.notify.channel.test.recipients.tooltip')}
+              // 候选项只列得出本人与机器人 / 插件渠道的 $bot；路由里的固定收件人需手动输入
+              options={[
+                ...(currentUser
+                  ? [
+                      {
+                        value: currentUser.id,
+                        label: t('pages.notify.channel.test.recipients.self', {
+                          name: currentUser.nickname || currentUser.username,
+                        }),
+                      },
+                    ]
+                  : []),
+                ...(['robot', 'plugin'].includes(
+                  NOTIFY_CHANNEL_TYPE_META[testRow.type].kind,
+                )
+                  ? [
+                      {
+                        value: '$bot',
+                        label: t('pages.notify.channel.test.recipients.bot'),
+                      },
+                    ]
+                  : []),
+              ]}
+              fieldProps={{
+                mode: 'tags',
+                tokenSeparators: [',', ' '],
+                placeholder: t(
+                  'pages.notify.channel.test.recipients.placeholder',
+                ),
+              }}
+              rules={[
+                {
+                  validator: (_, value?: string[]) => {
+                    const list = value ?? [];
+                    if (list.length > 20) {
+                      return Promise.reject(
+                        new Error(
+                          t('pages.notify.channel.test.recipients.max'),
+                        ),
+                      );
+                    }
+                    if (list.some((item) => !item || item.length > 255)) {
+                      return Promise.reject(
+                        new Error(t('pages.notify.common.recipientLength')),
+                      );
+                    }
+                    return Promise.resolve();
+                  },
                 },
-              },
-            ]}
-          />
+              ]}
+            />
+          )}
           <ProFormTextArea
             name="payloadText"
             label={t('pages.notify.channel.test.payload')}
@@ -634,6 +688,34 @@ const ChannelList: React.FC = () => {
           />
         </ModalForm>
       )}
+
+      {/* 语音渠道刚保存的完整回调地址：令牌只写不读，关掉之后只能看到路径 */}
+      <Modal
+        title={t('pages.notify.channel.telecom.callback.savedTitle')}
+        open={!!callbackAddress}
+        onOk={() => {
+          setCallbackAddress(null);
+        }}
+        onCancel={() => {
+          setCallbackAddress(null);
+        }}
+        cancelButtonProps={{ style: { display: 'none' } }}
+        destroyOnHidden
+      >
+        <Typography.Paragraph
+          code
+          copyable={{ text: callbackAddress ?? '' }}
+          style={{ wordBreak: 'break-all' }}
+        >
+          {callbackAddress}
+        </Typography.Paragraph>
+        <Typography.Paragraph type="secondary">
+          {t('pages.notify.channel.telecom.callback.savedDesc')}
+        </Typography.Paragraph>
+        <Typography.Paragraph type="secondary">
+          {t('pages.notify.channel.telecom.callback.desc')}
+        </Typography.Paragraph>
+      </Modal>
 
       {/* 测试事件创建结果：事件 ID 是异步链路的跟踪线索，可直接下钻到投递追踪 */}
       <Modal

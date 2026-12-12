@@ -163,7 +163,7 @@ export default {
   'pages.notify.route.form.channels.max': '最多 50 个',
   'pages.notify.route.form.recipientFixed': '固定收件人',
   'pages.notify.route.form.recipientFixed.tooltip':
-    '邮件渠道的收件地址：所选渠道含邮件时，必须填固定收件人或开启「追加订阅者」。Webhook 发到渠道自己的地址，钉钉 / 企业微信 / 飞书机器人发到渠道自己绑定的群，都不看这里；插件渠道按这里的每一项各发一次（留空则发到渠道的缺省目标）',
+    '邮件渠道的收件地址：所选渠道含邮件时，必须填固定收件人或开启「追加订阅者」。短信 / 语音渠道填手机号（可带加号与国际区号，不带的按渠道的缺省区号补全），不是手机号的项这两类渠道不发。Webhook 发到渠道自己的地址，钉钉 / 企业微信 / 飞书机器人发到渠道自己绑定的群，都不看这里；插件渠道按这里的每一项各发一次（留空则发到渠道的缺省目标）',
   'pages.notify.route.form.recipientFixed.placeholder.email':
     '邮件渠道需要收件地址：输入后回车确认，最多 100 个',
   'pages.notify.route.form.recipientFixed.placeholder':
@@ -397,4 +397,142 @@ export default {
   'pages.notify.channel.form.pluginConfig.rule':
     '应为 JSON 对象（花括号包起来的键值对），不能是数组或其他类型',
   'pages.notify.channel.form.pluginConfig.tooLarge': '配置不能超过 64KB',
+  'pages.notify.channel.telecom.provider': '供应商',
+  'pages.notify.channel.telecom.provider.tooltip':
+    '短信 / 语音由云厂商发出。创建后不可修改，换供应商须新建渠道',
+  'pages.notify.channel.telecom.accessKeyId.editTooltip':
+    '修改后必须同时重新填写供应商密钥',
+  'pages.notify.channel.telecom.secret.rekey':
+    '已修改访问密钥标识，请同时填写对应的供应商密钥',
+  'pages.notify.channel.telecom.id.rule':
+    '1-64 位字母、数字、下划线、点、短横线',
+  'pages.notify.channel.telecom.region': '地域',
+  'pages.notify.channel.telecom.region.tooltip':
+    '腾讯云必填（如 ap-guangzhou）；阿里云可不填',
+  'pages.notify.channel.telecom.region.aliyunPlaceholder':
+    '可选，如 cn-hangzhou',
+  'pages.notify.channel.telecom.region.rule': '1-32 位小写字母、数字、短横线',
+  'pages.notify.channel.telecom.appId': '应用 ID',
+  'pages.notify.channel.telecom.appId.tooltip':
+    '腾讯云控制台里短信 / 语音应用的 SdkAppId',
+  'pages.notify.channel.telecom.signName': '短信签名',
+  'pages.notify.channel.telecom.signName.tooltip':
+    '已在供应商处报备通过的签名，原样填写',
+  'pages.notify.channel.telecom.templateCode': '模板编号',
+  'pages.notify.channel.telecom.templateCode.tooltip':
+    '已在供应商处报备通过的模板。正文在供应商那边，平台只往模板里填变量',
+  'pages.notify.channel.telecom.templateCode.tencentPlaceholder': '模板 ID',
+  'pages.notify.channel.telecom.countryCode': '缺省区号',
+  'pages.notify.channel.telecom.countryCode.tooltip':
+    '没带国际区号的号码按它补全，不带加号；留空为 86',
+  'pages.notify.channel.telecom.countryCode.aliyunVoiceTooltip':
+    '没带国际区号的号码按它补全，不带加号；留空为 86。阿里云语音只支持中国大陆号码',
+  'pages.notify.channel.telecom.countryCode.rule': '1-4 位数字，不以 0 开头',
+  'pages.notify.channel.telecom.params': '模板变量',
+  'pages.notify.channel.telecom.params.aliyunTooltip':
+    '与供应商模板里的变量一一对应，至多 16 个。阿里云按变量名传值，名字须与模板里的一致。取值一律压成一行，超过最大长度会被截断',
+  'pages.notify.channel.telecom.params.tencentTooltip':
+    '与供应商模板里的变量一一对应，至多 16 个。腾讯云按这里的顺序传值，名字只作标注，可用箭头调整顺序。取值一律压成一行，超过最大长度会被截断',
+  'pages.notify.channel.telecom.params.add': '添加变量',
+  'pages.notify.channel.telecom.params.name': '变量名',
+  'pages.notify.channel.telecom.params.name.rule':
+    '字母或下划线开头，只含字母、数字、下划线，至多 32 位',
+  'pages.notify.channel.telecom.params.name.duplicate': '变量名不能重复',
+  'pages.notify.channel.telecom.params.source': '取值来源',
+  'pages.notify.channel.telecom.params.payload.placeholder':
+    '字段路径，如 labels.instance',
+  'pages.notify.channel.telecom.params.payload.rule':
+    '点分路径，每段只含字母、数字、下划线、短横线，至多 8 段',
+  'pages.notify.channel.telecom.params.const.placeholder': '固定文字',
+  'pages.notify.channel.telecom.params.maxLen': '最大长度',
+  'pages.notify.channel.telecom.source.title': '事件标题',
+  'pages.notify.channel.telecom.source.subject': '渲染后的标题',
+  'pages.notify.channel.telecom.source.body': '渲染后的正文',
+  'pages.notify.channel.telecom.source.severity': '级别',
+  'pages.notify.channel.telecom.source.time': '事件时间',
+  'pages.notify.channel.telecom.source.count': '聚合条数',
+  'pages.notify.channel.telecom.source.payload': '载荷字段',
+  'pages.notify.channel.telecom.source.const': '固定文字',
+  'pages.notify.channel.telecom.dailyLimit': '每日上限',
+  'pages.notify.channel.telecom.dailyLimit.tooltip':
+    '本渠道每天（按 UTC 日）至多发出的条数 / 通话数，0 为不限。到上限后当天的任务进入死信，可在次日重放',
+  'pages.notify.channel.telecom.dailyLimit.placeholder':
+    '留空为 1000，0 为不限',
+  'pages.notify.channel.telecom.recipientInterval': '同一号码最小间隔（秒）',
+  'pages.notify.channel.telecom.recipientInterval.tooltip':
+    '同一号码两次通知之间至少隔多久，跨事件、跨同类型的渠道一起算；0 为不限。间隔内的通知显示为「已跳过」。同一事件的重试与重拨不受限制',
+  'pages.notify.channel.telecom.recipientInterval.voicePlaceholder':
+    '留空为 120，0 为不限',
+  'pages.notify.channel.telecom.recipientInterval.smsPlaceholder':
+    '留空为 0（不限）',
+  'pages.notify.channel.telecom.recipientHourly': '同一号码每小时上限',
+  'pages.notify.channel.telecom.recipientHourly.tooltip':
+    '同一号码每小时至多收到的条数 / 通话数，跨同类型的渠道一起算；0 为不限。超出的显示为「已跳过」',
+  'pages.notify.channel.telecom.recipientHourly.voicePlaceholder':
+    '留空为 10，0 为不限',
+  'pages.notify.channel.telecom.recipientHourly.smsPlaceholder':
+    '留空为 30，0 为不限',
+  'pages.notify.channel.telecom.showNumber': '主叫显示号码',
+  'pages.notify.channel.telecom.showNumber.tooltip':
+    '在阿里云购买的外呼号码；留空使用公共号码池',
+  'pages.notify.channel.telecom.showNumber.placeholder': '可选',
+  'pages.notify.channel.telecom.showNumber.rule': '只能是数字，可带加号',
+  'pages.notify.channel.telecom.playTimes': '播报次数',
+  'pages.notify.channel.telecom.playTimes.placeholder': '1-3，留空为 2',
+  'pages.notify.channel.telecom.ackKey': '认领按键',
+  'pages.notify.channel.telecom.ackKey.tooltip':
+    '接听后按这个数字键即认领告警；留空不开启。模板的播报内容里要自己说明按哪个键。需要配置回调令牌，并且被叫号码要能对应到平台用户、且是这条告警的通知接收人',
+  'pages.notify.channel.telecom.ackKey.placeholder': '单个数字，留空不开启',
+  'pages.notify.channel.telecom.ackKey.rule': '只能是一个数字（0-9）',
+  'pages.notify.channel.telecom.redial': '未接重拨次数',
+  'pages.notify.channel.telecom.redial.tooltip':
+    '无人接听、忙线、关机时再拨几次；0 为不重拨。需要配置回调令牌',
+  'pages.notify.channel.telecom.redial.placeholder': '0-3，留空为 0',
+  'pages.notify.channel.telecom.redialInterval': '重拨间隔（秒）',
+  'pages.notify.channel.telecom.redialInterval.placeholder':
+    '30-600，留空为 60',
+  'pages.notify.channel.telecom.token': '回调令牌',
+  'pages.notify.channel.telecom.token.tooltip':
+    '供应商把通话结果、按键回传给平台时的唯一凭据，拼在回调地址末尾。必须用随机串，保存后不可再查看',
+  'pages.notify.channel.telecom.token.placeholder':
+    '24-128 位字母、数字、短横线、下划线',
+  'pages.notify.channel.telecom.token.editPlaceholder':
+    '已配置；留空保持不变，填写即更换',
+  'pages.notify.channel.telecom.token.generate': '随机生成',
+  'pages.notify.channel.telecom.token.rule':
+    '24-128 位，只含字母、数字、短横线、下划线',
+  'pages.notify.channel.telecom.token.required':
+    '开启认领按键或未接重拨时必须配置回调令牌',
+  'pages.notify.channel.telecom.token.clear': '清除回调令牌',
+  'pages.notify.channel.telecom.token.clear.tooltip':
+    '清除后供应商的回调不再被接受。开着认领按键或未接重拨时不能清除',
+  'pages.notify.channel.telecom.callback.title': '供应商回调地址',
+  'pages.notify.channel.telecom.callback.afterCreate':
+    '保存后给出。地址里带渠道标识，创建完成才能确定',
+  'pages.notify.channel.telecom.callback.tokenMark': '<回调令牌>',
+  'pages.notify.channel.telecom.callback.tokenHidden':
+    '回调令牌已配置，不可再查看。忘记了就填一个新的，并把供应商控制台里的地址一起换掉',
+  'pages.notify.channel.telecom.callback.noToken':
+    '还没有回调令牌：填写或随机生成一个后，这里给出完整地址',
+  'pages.notify.channel.telecom.callback.desc':
+    '在前面加上通知管道服务对外的域名（https），填到供应商控制台的通话回执 / 按键回调地址里；通知管道服务的 /callback/v1/voice/ 要能从公网访问。地址本身就是凭据，不要外传',
+  'pages.notify.channel.telecom.callback.savedTitle': '请保存回调地址',
+  'pages.notify.channel.telecom.callback.savedDesc':
+    '这是唯一一次能看到带令牌的完整地址，关闭后只能看到路径。',
+  'pages.notify.channel.test.telecom.sms':
+    '会真的给你个人资料里的手机号发一条短信，并产生费用。测试只发给你自己',
+  'pages.notify.channel.test.telecom.voice':
+    '会真的给你个人资料里的手机号打一通电话，并产生费用。测试只打给你自己',
+  'pages.notify.channel.test.telecom.noPhone':
+    '你的个人资料里还没有手机号，请先到「个人资料」填写，否则测试发不出去',
+  'pages.notify.dispatch.detail.userId': '对应用户',
+  'pages.notify.dispatch.detail.receipts': '供应商回执',
+  'pages.notify.dispatch.receipt.digit': '按键 {digit}',
+  'pages.notify.dispatch.receipt.duration': '通话 {seconds} 秒',
+  'pages.notify.dispatch.receipt.ack.pending': '认领待处理',
+  'pages.notify.dispatch.receipt.ack.handled': '认领已处理（{time}）：{note}',
+  'pages.notify.subscription.form.phone.tooltip':
+    '发到个人资料里的手机号，没有可填的目标。资料里没有手机号时收不到',
+  'pages.notify.template.form.channelType.telecom':
+    '短信 / 语音的正文在供应商报备的模板里。这里渲染出的标题与正文是纯文本，只在渠道的模板变量选了「渲染后的标题 / 正文」时填进去，并被压成一行',
 };

@@ -3,7 +3,7 @@
 #   curl -fsSL https://raw.githubusercontent.com/lanyulei/reborn-frontend/main/deploy/get.sh | bash -s -- compose
 #   curl -fsSL .../deploy/get.sh | REBORN_VERSION=1.2.0 bash -s -- compose
 #   curl -fsSL .../deploy/get.sh | sudo bash -s -- binary --db 'host=... user=... password=... dbname=reborn'
-#   curl -fsSL .../deploy/get.sh | bash -s -- helm --set cicd.enabled=true
+#   curl -fsSL .../deploy/get.sh | bash -s -- helm --set cicd.enabled=true --set telemetry.enabled=true
 #   curl -fsSL .../deploy/get.sh | bash                 只下载部署包，不安装
 # 后面的参数原样传给 reborn-deploy/install.sh（compose | binary | helm | agent ...）。
 # 环境变量：REBORN_VERSION（版本，缺省最新发布）、REBORN_RELEASE_BASE（发布页，缺省 GitHub；可换成代理 / 镜像）、

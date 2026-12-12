@@ -476,4 +476,14 @@ export default {
     'Built-in workflows cannot be deleted, but can be disabled',
   'app.reason.VALIDATOR': 'Invalid request',
   'app.reason.CODEC': 'The request could not be parsed',
+  'app.reason.MFA_CHALLENGE_INVALID':
+    'Verification timed out or too many attempts. Please sign in again',
+  'app.reason.MFA_CODE_INVALID':
+    'Verification failed: the code is wrong, expired or already used',
+  'app.reason.MFA_ENROLLMENT_REQUIRED': 'Turn on two-step verification first',
+  'app.reason.MFA_VERIFICATION_REQUIRED':
+    'Verify with an existing method first',
+  'app.reason.MFA_UNAVAILABLE': 'This verification method is not available',
+  'app.reason.MFA_STATE_INVALID':
+    'This cannot be done in the current state. Refresh and try again',
 };

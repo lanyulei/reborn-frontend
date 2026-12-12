@@ -148,4 +148,5 @@ export default {
   'menu.editor.flow': 'Flow Editor',
   'menu.editor.mind': 'Mind Editor',
   'menu.editor.koni': 'Koni Editor',
+  'permission.system.user.reset_mfa': 'Reset Two-step Verification',
 };

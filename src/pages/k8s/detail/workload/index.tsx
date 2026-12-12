@@ -6,12 +6,14 @@ import { useCallback, useMemo, useState } from 'react';
 import SectionTitle from '@/components/SectionTitle';
 import { formatTime } from '@/features/k8s/cells';
 import { useKindName } from '@/features/k8s/meta';
+import { TelemetryLink } from '@/features/telemetry/TelemetryLink';
 import { scaleWorkload } from '@/services/k8s/resource';
 import type { GVR, ResourceRef } from '@/services/k8s/typings';
 import { usePermissions } from '@/services/system/permissions';
 import { useT } from '@/utils/i18n';
 import { useDangerConfirm } from '../../components/confirm';
 import { RevisionsTab } from '../../components/ResourceDetail';
+import { useClusterName } from '../../components/scope';
 import CollapsibleField from '../../forms/shared/CollapsibleField';
 import { LIST_ROWS_LIMIT } from '../../forms/shared/kube';
 import type { WorkloadKind } from '../../forms/workload/types';
@@ -71,6 +73,7 @@ const WorkloadDetail: React.FC<WorkloadDetailProps> = ({
   name,
 }) => {
   const t = useT();
+  const clusterName = useClusterName();
   const has = usePermissions();
   const kindName = useKindName();
   const confirm = useDangerConfirm();
@@ -238,6 +241,15 @@ const WorkloadDetail: React.FC<WorkloadDetailProps> = ({
         containers={containers}
       />
       <SectionTitle>{t('pages.k8s.kind.Pod')}</SectionTitle>
+      {clusterName && (
+        <TelemetryLink
+          signal="log"
+          className="mb-2 inline-block"
+          ctx={{ cluster: clusterName, namespace }}
+        >
+          {t('pages.telemetry.link.historyLogs')}
+        </TelemetryLink>
+      )}
       <PodTable
         clusterId={clusterId}
         containers={containerNames}

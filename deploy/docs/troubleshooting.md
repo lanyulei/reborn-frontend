@@ -37,6 +37,9 @@
 | 现象 | 原因与处理 |
 |---|---|
 | 页面能开，登录后一直 403 | 强制改密：用初始口令登录的账号只能改密码。改完立即恢复。要关闭设 `REBORN_SECURITY_FORCE_PASSWORD_CHANGE=false` |
+| 登录后一直被带到个人设置，提示先开启二次验证 | `REBORN_SECURITY_MFA_REQUIRE` 是 `admin` 或 `all` 而账号还没有开启：在安全设置里开启动态口令或通行密钥后立即恢复。要取消设回 `off` 并重启 core |
+| 动态口令总是提示不正确 | core 主机或手机的时钟不准（允许前后各 30 秒）；同一个验证码用过一次即失效，等下一个。仍不行由管理员在用户管理里「重置二次验证」 |
+| 个人设置里通行密钥不能添加 | 没有设置 `REBORN_SECURITY_MFA_RP_ID` / `REBORN_SECURITY_MFA_RP_ORIGINS`，或页面不是通过 https 访问，或来源与配置的不一致（改了域名、端口） |
 | 页面能开，接口 502 | nginx 到 core 不通。compose 看 `core` 容器健康状态；二进制 `curl http://127.0.0.1:8010/healthz`，再看 `/etc/nginx/conf.d/reborn.conf` 的上游端口 |
 | AI 对话没有流式输出 / 容器终端连不上 | 中间的反向代理没放开 SSE / WebSocket：`proxy_buffering off`、`proxy_read_timeout` 加大、放行 `Upgrade` 头，见 [production.md](production.md) 第 1 节 |
 | 上传报 413 | 反向代理的 `client_max_body_size` 太小 |
@@ -46,6 +49,9 @@
 | 系统状态页「向量检索未配置」 | 只检查 `REBORN_KNOWLEDGE_EMBEDDING_API_KEY` 是否设置，不探测服务；配了还不行看 core 日志里的向量化请求错误 |
 | 容器平台资源接口 503 | `REBORN_K8S_INTERNAL_KEY` 没设或 core 与 k8s 不一致 |
 | 持续交付调试终端 409 | core 没配 `REBORN_CICD_ENGINE_ADDR` / `REBORN_CICD_INTERNAL_KEY`，或引擎没装（compose profile `cicd`、二进制 `--with-cicd`、Helm `cicd.enabled`） |
+| 日志与链路的页面提示「日志链路服务不可用」 / 查询接口 503 `TELEMETRY_PLANE_UNAVAILABLE` | core 没配 `REBORN_TELEMETRY_ADDR`（没有地址 = 未部署，这是缺省状态），或 `REBORN_TELEMETRY_INTERNAL_KEY` 没设、不足 32 字节（core 日志里有 `telemetry.internal_key is missing or shorter than 32 bytes`），或数据面没装（compose profile `telemetry`、二进制 `--with-telemetry`、Helm `telemetry.enabled`）。改完要重启 core |
+| 日志链路数据面日志里 `server.internal_key is missing`，查询全部失败 | 数据面自己没拿到 `REBORN_TELEMETRY_INTERNAL_KEY`：手工起 compose 时 `.env` 里要写这一项（脚本会自动补），值与 core 相同 |
+| 日志 / 链路查询 400 `TELEMETRY_DATASOURCE_ADDRESS_BLOCKED` | 数据源的后端地址被数据面的出站地址策略拒绝：在它的配置文件 `outbound` 段放行后端所在的网段，见 [production.md](production.md) 第 5 节 |
 
 ## 执行节点与 Agent
 

@@ -5,7 +5,7 @@
 #   deploy/scripts/build-binaries.sh --skip-frontend         只编后端（前端另行构建或复用上一次的 dist）
 # 产物：deploy/dist/reborn-<版本>-<os>-<arch>.tar.gz，解开后是
 #   reborn-<版本>-<os>-<arch>/
-#     bin/        core migrate notify cmdb monitor job k8s ai cicd k8s-agent
+#     bin/        core migrate notify cmdb monitor job k8s ai cicd telemetry k8s-agent
 #     configs/    <服务>/config.yaml（仓库里的配置；密钥都从环境变量注入）
 #     frontend/   前端静态文件
 #     deploy/     本目录（安装脚本、systemd 模板、文档），安装包自带、不依赖源码

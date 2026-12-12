@@ -32,6 +32,7 @@ done
 for key in $NATS_KEYS; do
   grep -qE "^#?$key=" "$ENV_FILE" || { set_key "$ENV_FILE" "$key" "n$(rand_hex 24)"; info "已补上新密钥 $key"; }
 done
+ensure_telemetry_env
 # shellcheck disable=SC2086
 check_keys "$ENV_FILE" $HEX_KEYS $NATS_KEYS
 prepare_images_mode
@@ -50,10 +51,10 @@ for svc in $PLANE_SERVICES; do
   wait_healthy "$svc" || die "$svc 没有就绪，已停止升级"
 done
 for p in $(profiles); do
-  [[ "$p" == "cicd" ]] || continue
-  info "更新 cicd"
-  dc up -d --no-deps cicd
-  wait_healthy cicd || die "cicd 没有就绪，已停止升级"
+  [[ "$p" == "cicd" || "$p" == "telemetry" ]] || continue
+  info "更新 $p"
+  dc up -d --no-deps "$p"
+  wait_healthy "$p" || die "$p 没有就绪，已停止升级"
 done
 
 info "更新 frontend"

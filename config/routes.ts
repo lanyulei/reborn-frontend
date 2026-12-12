@@ -593,6 +593,65 @@ export default [
     ],
   },
   {
+    // 日志与链路追踪：日志检索 / 链路检索 / 数据源 / 采集接入 / 访问范围 / 查询审计 / 设置
+    // （设置页内有关联规则 / 脱敏规则 / 限额三个页签，?tab= 切换）。数据面未部署时整个模块不可见（见 src/access.ts）
+    path: '/telemetry',
+    name: 'telemetry',
+    icon: 'fileSearch',
+    access: 'canTelemetry',
+    routes: [
+      {
+        // 按权限落到第一个可访问的子页（见 src/pages/telemetry/index.tsx）
+        path: '/telemetry',
+        hideInMenu: true,
+        component: './telemetry',
+      },
+      {
+        path: '/telemetry/log',
+        name: 'log',
+        component: './telemetry/log',
+        access: 'canTelemetryLog',
+      },
+      {
+        // ?traceId= 打开链路详情
+        path: '/telemetry/trace',
+        name: 'trace',
+        component: './telemetry/trace',
+        access: 'canTelemetryTrace',
+      },
+      {
+        path: '/telemetry/datasource',
+        name: 'datasource',
+        component: './telemetry/datasource',
+        access: 'canTelemetryDatasource',
+      },
+      {
+        path: '/telemetry/collect',
+        name: 'collect',
+        component: './telemetry/collect',
+        access: 'canTelemetryCollect',
+      },
+      {
+        path: '/telemetry/scope',
+        name: 'scope',
+        component: './telemetry/scope',
+        access: 'canTelemetryScope',
+      },
+      {
+        path: '/telemetry/audit',
+        name: 'audit',
+        component: './telemetry/audit',
+        access: 'canTelemetryAudit',
+      },
+      {
+        path: '/telemetry/setting',
+        name: 'setting',
+        component: './telemetry/setting',
+        access: 'canTelemetrySetting',
+      },
+    ],
+  },
+  {
     // 作业中心：快速执行 / 作业管理 / 定时触发 / 资源配置 / 安全策略 / 执行记录 / 执行统计
     // （作业管理 / 定时触发 / 资源配置是菜单分组，做法同容器平台）；执行详情隐藏于菜单
     path: '/job',

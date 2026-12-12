@@ -458,4 +458,105 @@ export default {
   'app.request.error': 'Request error, please retry.',
   // Domain error text + backend detail (domainRequest / k8s request)
   'app.request.withDetail': '{text}: {detail}',
+  'app.mfaEnrollmentRequired':
+    'Two-step verification is required for this account. Turn it on under Security settings before using anything else.',
+  'pages.system.user.column.mfa': 'Two-step',
+  'pages.system.user.mfa.on': 'On',
+  'pages.system.user.mfa.off': 'Off',
+  'pages.system.user.action.resetMfa': 'Reset two-step verification',
+  'pages.system.user.resetMfa.title': 'Reset two-step verification for {name}?',
+  'pages.system.user.resetMfa.content':
+    'This removes the authenticator app, all passkeys and recovery codes of this user and signs out all of their sessions. They can then sign in with the password alone until they turn two-step verification on again. Confirm their identity first.',
+  'pages.system.user.resetMfa.success': 'Two-step verification reset',
+  'pages.login.mfa.title': 'Two-step verification',
+  'pages.login.mfa.totp.hint':
+    'Enter the 6-digit code from your authenticator app',
+  'pages.login.mfa.recovery.hint':
+    'Enter an unused recovery code. Each code works only once',
+  'pages.login.mfa.passkey.hint':
+    'Verify with a passkey or security key you registered',
+  'pages.login.mfa.recovery.placeholder':
+    'Recovery code, e.g. abcd-efgh-ijkl-mnop',
+  'pages.login.mfa.verify': 'Verify',
+  'pages.login.mfa.usePasskey': 'Use a passkey',
+  'pages.login.mfa.useRecovery': 'Use a recovery code',
+  'pages.login.mfa.useTotp': 'Use an authenticator code',
+  'pages.login.mfa.backToPasskey': 'Back to passkey',
+  'pages.login.mfa.restart': 'Back to sign-in',
+  'pages.login.mfa.expired':
+    'Verification timed out or too many attempts. Please sign in again',
+  'pages.login.mfa.invalid':
+    'Verification failed: the code is wrong, expired or already used. Try again',
+  'pages.login.mfa.recoveryLow':
+    '{count} recovery codes left. Generate new ones under Account settings → Security',
+  'pages.mfa.title': 'Two-step verification',
+  'pages.mfa.status.on': 'On',
+  'pages.mfa.status.off': 'Off',
+  'pages.mfa.desc':
+    'When on, signing in takes one more verification step after your password or third-party sign-in.',
+  'pages.mfa.totp.title': 'Authenticator app',
+  'pages.mfa.totp.on': 'On since {time}',
+  'pages.mfa.totp.off':
+    'Use an authenticator app (Google Authenticator, Microsoft Authenticator, …) to generate 6-digit codes',
+  'pages.mfa.totp.unavailable':
+    'The server has no master key configured, so an authenticator app cannot be set up. Contact your administrator',
+  'pages.mfa.totp.enabled': 'Authenticator app turned on',
+  'pages.mfa.totp.remove.title': 'Remove the authenticator app?',
+  'pages.mfa.totp.enroll.title': 'Set up an authenticator app',
+  'pages.mfa.totp.enroll.scan': 'Scan this QR code with your authenticator app',
+  'pages.mfa.totp.enroll.manual': 'Cannot scan? Enter this key manually',
+  'pages.mfa.totp.enroll.code':
+    'Then enter the 6-digit code shown in the app to finish',
+  'pages.mfa.passkey.title': 'Passkeys',
+  'pages.mfa.passkey.count': '{count} registered',
+  'pages.mfa.passkey.off':
+    'Verify with fingerprint, face, device PIN or a hardware security key instead of typing a code',
+  'pages.mfa.passkey.unavailable':
+    'Passkeys are not configured on the server. Contact your administrator',
+  'pages.mfa.passkey.unsupported':
+    'This browser or connection does not support passkeys (a recent browser and https are required)',
+  'pages.mfa.passkey.limit': 'You can register up to {max} passkeys',
+  'pages.mfa.passkey.cancelled':
+    'The passkey prompt was cancelled or timed out',
+  'pages.mfa.passkey.failed':
+    'The passkey could not be used. Try another method',
+  'pages.mfa.passkey.duplicate': 'This passkey is already registered',
+  'pages.mfa.passkey.added': 'Passkey registered',
+  'pages.mfa.passkey.remove.title': 'Remove the passkey "{name}"?',
+  'pages.mfa.passkey.item.used': 'Added {created}, last used {used}',
+  'pages.mfa.passkey.item.unused': 'Added {created}, never used',
+  'pages.mfa.passkey.add.title': 'Register a passkey',
+  'pages.mfa.passkey.add.desc':
+    'Give it a name you will recognise, then follow the browser prompt.',
+  'pages.mfa.passkey.add.placeholder': 'e.g. Work laptop, YubiKey',
+  'pages.mfa.passkey.add.submit': 'Continue',
+  'pages.mfa.recovery.title': 'Recovery codes',
+  'pages.mfa.recovery.left':
+    'Use one to sign in when your authenticator or key is unavailable. Each works once; {count} left',
+  'pages.mfa.recovery.regenerate.title': 'Generate new recovery codes?',
+  'pages.mfa.recovery.regenerate.content':
+    'All existing recovery codes stop working.',
+  'pages.mfa.recovery.show.title': 'Save your recovery codes',
+  'pages.mfa.recovery.show.desc':
+    'These codes are shown only once. Keep them somewhere safe, such as a password manager. They are the only way to get back in by yourself if you lose your authenticator or key.',
+  'pages.mfa.recovery.show.done': 'Done',
+  'pages.mfa.recovery.show.copy': 'Copy',
+  'pages.mfa.recovery.show.copied': 'Copied',
+  'pages.mfa.recovery.show.copyFailed':
+    'Copy failed. Write the codes down or download them',
+  'pages.mfa.recovery.show.download': 'Download',
+  'pages.mfa.recovery.show.saved': 'I have saved these codes',
+  'pages.mfa.remove.content':
+    'You will no longer be able to verify with it when signing in.',
+  'pages.mfa.remove.last':
+    'This is your last method: removing it turns two-step verification off, voids your recovery codes, and sign-in will need the password only.',
+  'pages.mfa.removed': 'Removed',
+  'pages.mfa.action.enable': 'Turn on',
+  'pages.mfa.action.remove': 'Remove',
+  'pages.mfa.action.add': 'Add',
+  'pages.mfa.action.regenerate': 'Regenerate',
+  'pages.mfa.verify.title': 'Verify it is you',
+  'pages.mfa.verify.desc':
+    'Before changing two-step verification, verify once with a method you already have. It stays valid for ten minutes. A recovery code used here is spent.',
+  'pages.mfa.verify.placeholder': '6-digit code or recovery code',
 };

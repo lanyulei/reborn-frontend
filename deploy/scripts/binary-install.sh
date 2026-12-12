@@ -9,6 +9,7 @@
 #   --db DSN           PostgreSQL 连接串（libpq key=value；首次安装必填，之后取 /etc/reborn/reborn.env）
 #   --nats URL         NATS 地址（可选，如 nats://127.0.0.1:4222；不填 = 不接事件总线）
 #   --with-cicd        同时安装持续交付引擎（engine 角色）
+#   --with-telemetry   同时安装日志链路数据面（日志 / 链路的检索；在 reborn.env 里补上它的地址与内部密钥）
 #   --http-port N      宿主机 nginx 的监听端口，缺省 80；--no-nginx 不配置 nginx
 #   --prefix DIR       安装目录，缺省 /opt/reborn（或环境变量 REBORN_PREFIX）
 #   --site-url URL     站点对外地址（通知里的链接、持续交付 webhook 回调）
@@ -21,7 +22,7 @@ set -euo pipefail
 # shellcheck source=binary-lib.sh
 . "$(dirname "$0")/binary-lib.sh"
 
-package="" version="" dsn="" nats_url="" with_cicd=0 http_port=80 nginx=1 site_url_opt=""
+package="" version="" dsn="" nats_url="" with_cicd=0 with_telemetry=0 http_port=80 nginx=1 site_url_opt=""
 while (( $# )); do
   case "$1" in
     --package) package=$2; shift 2 ;;
@@ -29,11 +30,12 @@ while (( $# )); do
     --db) dsn=$2; shift 2 ;;
     --nats) nats_url=$2; shift 2 ;;
     --with-cicd) with_cicd=1; shift ;;
+    --with-telemetry) with_telemetry=1; shift ;;
     --http-port) http_port=$2; shift 2 ;;
     --no-nginx) nginx=0; shift ;;
     --prefix) PREFIX=$2; shift 2 ;;
     --site-url) site_url_opt=$2; shift 2 ;;
-    -h|--help) sed -n '2,19p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
     *) die "未知参数 $1（--help 看用法）" ;;
   esac
 done
@@ -44,6 +46,7 @@ package=$(resolve_binary_package "$package" "$version")
 
 services="$PLATFORM_SERVICES"
 (( with_cicd )) && services="$services cicd"
+(( with_telemetry )) && services="$services telemetry"
 
 ver=$(unpack_package "$package")
 info "安装包版本 $ver → $PREFIX/releases/$ver"
@@ -78,6 +81,11 @@ else
   [[ -n "$site_url_opt" ]] && set_key "$tmp" REBORN_MONITOR_SITE_URL "$site_url_opt"
   mv "$tmp" "$SHARED_ENV"
   info "已生成 ${SHARED_ENV}（全部密钥为随机值）"
+fi
+# 日志链路数据面：core 与数据面读同一把内部密钥；地址只在安装它时才写（没有地址 = 未部署，页面提示服务不可用）。已有值的不动。
+if (( with_telemetry )); then
+  [[ -n "$(shared_get REBORN_TELEMETRY_INTERNAL_KEY)" ]] || set_key "$SHARED_ENV" REBORN_TELEMETRY_INTERNAL_KEY "$(rand_hex 32)"
+  [[ -n "$(shared_get REBORN_TELEMETRY_ADDR)" ]] || set_key "$SHARED_ENV" REBORN_TELEMETRY_ADDR "http://127.0.0.1:8090"
 fi
 chmod 640 "$SHARED_ENV"
 chown root:"$RUN_USER" "$SHARED_ENV"

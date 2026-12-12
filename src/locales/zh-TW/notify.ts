@@ -164,7 +164,7 @@ export default {
   'pages.notify.route.form.channels.max': '最多 50 個',
   'pages.notify.route.form.recipientFixed': '固定收件人',
   'pages.notify.route.form.recipientFixed.tooltip':
-    '郵件頻道的收件地址：所選頻道含郵件時，必須填固定收件人或開啟「追加訂閱者」。Webhook 發到頻道自己的位址，釘釘 / 企業微信 / 飛書機器人發到頻道自己綁定的群，都不看這裡；插件頻道按這裡的每一項各發一次（留空則發到頻道的預設目標）',
+    '郵件頻道的收件地址：所選頻道含郵件時，必須填固定收件人或開啟「追加訂閱者」。簡訊 / 語音頻道填手機號（可帶加號與國際區碼，不帶的按頻道的預設區碼補全），不是手機號的項這兩類頻道不發。Webhook 發到頻道自己的位址，釘釘 / 企業微信 / 飛書機器人發到頻道自己綁定的群，都不看這裡；插件頻道按這裡的每一項各發一次（留空則發到頻道的預設目標）',
   'pages.notify.route.form.recipientFixed.placeholder.email':
     '郵件頻道需要收件地址：輸入後按 Enter 確認，最多 100 個',
   'pages.notify.route.form.recipientFixed.placeholder':
@@ -398,4 +398,141 @@ export default {
   'pages.notify.channel.form.pluginConfig.rule':
     '應為 JSON 物件（大括號包起來的鍵值對），不能是陣列或其他類型',
   'pages.notify.channel.form.pluginConfig.tooLarge': '設定不能超過 64KB',
+  'pages.notify.channel.telecom.provider': '供應商',
+  'pages.notify.channel.telecom.provider.tooltip':
+    '簡訊 / 語音由雲端廠商發出。建立後不可修改，換供應商須新建頻道',
+  'pages.notify.channel.telecom.accessKeyId.editTooltip':
+    '修改後必須同時重新填寫供應商金鑰',
+  'pages.notify.channel.telecom.secret.rekey':
+    '已修改存取金鑰識別碼，請同時填寫對應的供應商金鑰',
+  'pages.notify.channel.telecom.id.rule': '1-64 位字母、數字、底線、點、連字號',
+  'pages.notify.channel.telecom.region': '地域',
+  'pages.notify.channel.telecom.region.tooltip':
+    '騰訊雲必填（如 ap-guangzhou）；阿里雲可不填',
+  'pages.notify.channel.telecom.region.aliyunPlaceholder':
+    '可選，如 cn-hangzhou',
+  'pages.notify.channel.telecom.region.rule': '1-32 位小寫字母、數字、連字號',
+  'pages.notify.channel.telecom.appId': '應用 ID',
+  'pages.notify.channel.telecom.appId.tooltip':
+    '騰訊雲主控台裡簡訊 / 語音應用的 SdkAppId',
+  'pages.notify.channel.telecom.signName': '簡訊簽名',
+  'pages.notify.channel.telecom.signName.tooltip':
+    '已在供應商處報備通過的簽名，原樣填寫',
+  'pages.notify.channel.telecom.templateCode': '範本編號',
+  'pages.notify.channel.telecom.templateCode.tooltip':
+    '已在供應商處報備通過的範本。內文在供應商那邊，平台只往範本裡填變數',
+  'pages.notify.channel.telecom.templateCode.tencentPlaceholder': '範本 ID',
+  'pages.notify.channel.telecom.countryCode': '預設區碼',
+  'pages.notify.channel.telecom.countryCode.tooltip':
+    '沒帶國際區碼的號碼按它補全，不帶加號；留空為 86',
+  'pages.notify.channel.telecom.countryCode.aliyunVoiceTooltip':
+    '沒帶國際區碼的號碼按它補全，不帶加號；留空為 86。阿里雲語音只支援中國大陸號碼',
+  'pages.notify.channel.telecom.countryCode.rule': '1-4 位數字，不以 0 開頭',
+  'pages.notify.channel.telecom.params': '範本變數',
+  'pages.notify.channel.telecom.params.aliyunTooltip':
+    '與供應商範本裡的變數一一對應，至多 16 個。阿里雲按變數名傳值，名稱須與範本裡的一致。取值一律壓成一行，超過最大長度會被截斷',
+  'pages.notify.channel.telecom.params.tencentTooltip':
+    '與供應商範本裡的變數一一對應，至多 16 個。騰訊雲按這裡的順序傳值，名稱只作標註，可用箭頭調整順序。取值一律壓成一行，超過最大長度會被截斷',
+  'pages.notify.channel.telecom.params.add': '新增變數',
+  'pages.notify.channel.telecom.params.name': '變數名',
+  'pages.notify.channel.telecom.params.name.rule':
+    '字母或底線開頭，只含字母、數字、底線，至多 32 位',
+  'pages.notify.channel.telecom.params.name.duplicate': '變數名不能重複',
+  'pages.notify.channel.telecom.params.source': '取值來源',
+  'pages.notify.channel.telecom.params.payload.placeholder':
+    '欄位路徑，如 labels.instance',
+  'pages.notify.channel.telecom.params.payload.rule':
+    '點分路徑，每段只含字母、數字、底線、連字號，至多 8 段',
+  'pages.notify.channel.telecom.params.const.placeholder': '固定文字',
+  'pages.notify.channel.telecom.params.maxLen': '最大長度',
+  'pages.notify.channel.telecom.source.title': '事件標題',
+  'pages.notify.channel.telecom.source.subject': '渲染後的標題',
+  'pages.notify.channel.telecom.source.body': '渲染後的內文',
+  'pages.notify.channel.telecom.source.severity': '級別',
+  'pages.notify.channel.telecom.source.time': '事件時間',
+  'pages.notify.channel.telecom.source.count': '彙總筆數',
+  'pages.notify.channel.telecom.source.payload': '載荷欄位',
+  'pages.notify.channel.telecom.source.const': '固定文字',
+  'pages.notify.channel.telecom.dailyLimit': '每日上限',
+  'pages.notify.channel.telecom.dailyLimit.tooltip':
+    '本頻道每天（按 UTC 日）至多發出的筆數 / 通話數，0 為不限。到上限後當天的任務進入死信，可在次日重放',
+  'pages.notify.channel.telecom.dailyLimit.placeholder':
+    '留空為 1000，0 為不限',
+  'pages.notify.channel.telecom.recipientInterval': '同一號碼最小間隔（秒）',
+  'pages.notify.channel.telecom.recipientInterval.tooltip':
+    '同一號碼兩次通知之間至少隔多久，跨事件、跨同類型的頻道一起算；0 為不限。間隔內的通知顯示為「已略過」。同一事件的重試與重撥不受限制',
+  'pages.notify.channel.telecom.recipientInterval.voicePlaceholder':
+    '留空為 120，0 為不限',
+  'pages.notify.channel.telecom.recipientInterval.smsPlaceholder':
+    '留空為 0（不限）',
+  'pages.notify.channel.telecom.recipientHourly': '同一號碼每小時上限',
+  'pages.notify.channel.telecom.recipientHourly.tooltip':
+    '同一號碼每小時至多收到的筆數 / 通話數，跨同類型的頻道一起算；0 為不限。超出的顯示為「已略過」',
+  'pages.notify.channel.telecom.recipientHourly.voicePlaceholder':
+    '留空為 10，0 為不限',
+  'pages.notify.channel.telecom.recipientHourly.smsPlaceholder':
+    '留空為 30，0 為不限',
+  'pages.notify.channel.telecom.showNumber': '主叫顯示號碼',
+  'pages.notify.channel.telecom.showNumber.tooltip':
+    '在阿里雲購買的外呼號碼；留空使用公共號碼池',
+  'pages.notify.channel.telecom.showNumber.placeholder': '可選',
+  'pages.notify.channel.telecom.showNumber.rule': '只能是數字，可帶加號',
+  'pages.notify.channel.telecom.playTimes': '播報次數',
+  'pages.notify.channel.telecom.playTimes.placeholder': '1-3，留空為 2',
+  'pages.notify.channel.telecom.ackKey': '認領按鍵',
+  'pages.notify.channel.telecom.ackKey.tooltip':
+    '接聽後按這個數字鍵即認領告警；留空不開啟。範本的播報內容裡要自己說明按哪個鍵。需要設定回呼權杖，並且被叫號碼要能對應到平台使用者、且是這則告警的通知接收人',
+  'pages.notify.channel.telecom.ackKey.placeholder': '單個數字，留空不開啟',
+  'pages.notify.channel.telecom.ackKey.rule': '只能是一個數字（0-9）',
+  'pages.notify.channel.telecom.redial': '未接重撥次數',
+  'pages.notify.channel.telecom.redial.tooltip':
+    '無人接聽、忙線、關機時再撥幾次；0 為不重撥。需要設定回呼權杖',
+  'pages.notify.channel.telecom.redial.placeholder': '0-3，留空為 0',
+  'pages.notify.channel.telecom.redialInterval': '重撥間隔（秒）',
+  'pages.notify.channel.telecom.redialInterval.placeholder':
+    '30-600，留空為 60',
+  'pages.notify.channel.telecom.token': '回呼權杖',
+  'pages.notify.channel.telecom.token.tooltip':
+    '供應商把通話結果、按鍵回傳給平台時的唯一憑證，拼在回呼位址末尾。必須用隨機字串，儲存後不可再檢視',
+  'pages.notify.channel.telecom.token.placeholder':
+    '24-128 位字母、數字、連字號、底線',
+  'pages.notify.channel.telecom.token.editPlaceholder':
+    '已設定；留空保持不變，填寫即更換',
+  'pages.notify.channel.telecom.token.generate': '隨機產生',
+  'pages.notify.channel.telecom.token.rule':
+    '24-128 位，只含字母、數字、連字號、底線',
+  'pages.notify.channel.telecom.token.required':
+    '開啟認領按鍵或未接重撥時必須設定回呼權杖',
+  'pages.notify.channel.telecom.token.clear': '清除回呼權杖',
+  'pages.notify.channel.telecom.token.clear.tooltip':
+    '清除後供應商的回呼不再被接受。開著認領按鍵或未接重撥時不能清除',
+  'pages.notify.channel.telecom.callback.title': '供應商回呼位址',
+  'pages.notify.channel.telecom.callback.afterCreate':
+    '儲存後提供。位址裡帶頻道識別碼，建立完成才能確定',
+  'pages.notify.channel.telecom.callback.tokenMark': '<回呼權杖>',
+  'pages.notify.channel.telecom.callback.tokenHidden':
+    '回呼權杖已設定，不可再檢視。忘記了就填一個新的，並把供應商主控台裡的位址一起換掉',
+  'pages.notify.channel.telecom.callback.noToken':
+    '還沒有回呼權杖：填寫或隨機產生一個後，這裡提供完整位址',
+  'pages.notify.channel.telecom.callback.desc':
+    '在前面加上通知管道服務對外的網域（https），填到供應商主控台的通話回執 / 按鍵回呼位址裡；通知管道服務的 /callback/v1/voice/ 要能從公網存取。位址本身就是憑證，不要外傳',
+  'pages.notify.channel.telecom.callback.savedTitle': '請保存回呼位址',
+  'pages.notify.channel.telecom.callback.savedDesc':
+    '這是唯一一次能看到帶權杖的完整位址，關閉後只能看到路徑。',
+  'pages.notify.channel.test.telecom.sms':
+    '會真的給你個人資料裡的手機號發一則簡訊，並產生費用。測試只發給你自己',
+  'pages.notify.channel.test.telecom.voice':
+    '會真的給你個人資料裡的手機號打一通電話，並產生費用。測試只打給你自己',
+  'pages.notify.channel.test.telecom.noPhone':
+    '你的個人資料裡還沒有手機號，請先到「個人資料」填寫，否則測試發不出去',
+  'pages.notify.dispatch.detail.userId': '對應使用者',
+  'pages.notify.dispatch.detail.receipts': '供應商回執',
+  'pages.notify.dispatch.receipt.digit': '按鍵 {digit}',
+  'pages.notify.dispatch.receipt.duration': '通話 {seconds} 秒',
+  'pages.notify.dispatch.receipt.ack.pending': '認領待處理',
+  'pages.notify.dispatch.receipt.ack.handled': '認領已處理（{time}）：{note}',
+  'pages.notify.subscription.form.phone.tooltip':
+    '發到個人資料裡的手機號，沒有可填的目標。資料裡沒有手機號時收不到',
+  'pages.notify.template.form.channelType.telecom':
+    '簡訊 / 語音的內文在供應商報備的範本裡。這裡渲染出的標題與內文是純文字，只在頻道的範本變數選了「渲染後的標題 / 內文」時填進去，並被壓成一行',
 };

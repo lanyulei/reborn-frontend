@@ -1,13 +1,15 @@
 import { history } from '@umijs/max';
-import { App, Button, Result, Spin } from 'antd';
+import { App, Button, Card, Result, Spin } from 'antd';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   EXTERNAL_CALLBACK_PATH,
   type ExternalAuthMode,
-  getSafeRedirectUrl,
   takePendingExternalAuth,
   useEnterApp,
+  useFinishLogin,
 } from '@/features/identity/flow';
+import MfaChallenge from '@/features/identity/MfaChallenge';
+import type { MfaMethod } from '@/services/system/auth';
 import {
   getErrorReason,
   getErrorStatus,
@@ -16,7 +18,6 @@ import {
   completeExternalLogin,
   completeIdentityBind,
 } from '@/services/system/identity';
-import { setTokens } from '@/utils/auth';
 import { type Translate, useT } from '@/utils/i18n';
 
 const BINDING_URL = '/account/settings?tab=binding';
@@ -59,7 +60,14 @@ const ExternalCallback: React.FC = () => {
   const t = useT();
   const { message } = App.useApp();
   const enterApp = useEnterApp();
+  const finishLogin = useFinishLogin();
   const [failure, setFailure] = useState<Failure | null>(null);
+  // 外部身份已确认、账号开启了二次验证：在本页完成第二步
+  const [mfa, setMfa] = useState<{
+    token: string;
+    methods: MfaMethod[];
+    redirect: string | null;
+  }>();
   // state 在服务端是一次性的：StrictMode 下 effect 会跑两次，只处理第一次
   const started = useRef(false);
 
@@ -108,12 +116,41 @@ const ExternalCallback: React.FC = () => {
         return;
       }
       const result = await completeExternalLogin({ state, code });
-      setTokens(result.accessToken, result.refreshToken, result.expiresIn);
-      message.success(t('pages.login.success'));
-      await enterApp(getSafeRedirectUrl(redirect));
+      if (result.mfaRequired && result.mfaToken) {
+        setMfa({
+          token: result.mfaToken,
+          methods: result.mfaMethods ?? [],
+          redirect,
+        });
+        return;
+      }
+      await finishLogin(result, redirect);
     };
     complete().catch((error) => fail(rejectionText(error, mode, t)));
   }, []);
+
+  if (mfa && !failure) {
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <Card title={t('pages.login.mfa.title')} style={{ width: 420 }}>
+          <MfaChallenge
+            mfaToken={mfa.token}
+            methods={mfa.methods}
+            onSuccess={(result) => finishLogin(result, mfa.redirect)}
+            onRestart={(text) => {
+              // 授权码已用掉：只能回登录页重新发起
+              if (text) message.error(text);
+              history.replace(
+                mfa.redirect
+                  ? `/user/login?redirect=${encodeURIComponent(mfa.redirect)}`
+                  : '/user/login',
+              );
+            }}
+          />
+        </Card>
+      </div>
+    );
+  }
 
   if (!failure) {
     return (

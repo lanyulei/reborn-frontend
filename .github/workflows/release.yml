@@ -1,7 +1,7 @@
 name: release
 
 # 发布一个版本：推一个 v<版本> 标签（后端仓库 reborn-backend 要先打同名标签），本流水线
-#   1. 构建十个镜像（linux/amd64 + linux/arm64）推到 ghcr.io/<owner>/reborn/<服务>:<版本>（同时打 latest）
+#   1. 构建十二个镜像（linux/amd64 + linux/arm64）推到 ghcr.io/<owner>/reborn/<服务>:<版本>（同时打 latest）
 #   2. 打二进制安装包（两种架构）、部署包、Helm Chart，推 Chart 到 oci://ghcr.io/<owner>/charts/reborn
 #   3. 创建 GitHub Release，附上以上文件与 SHA256SUMS
 # 全部构建逻辑在 deploy/scripts/，流水线只是调用；本机也能用同样的命令复现（见 deploy/docs/release.md）。
@@ -51,7 +51,7 @@ jobs:
       fail-fast: false
       matrix:
         image:
-          [core, notify, cmdb, monitor, job, k8s, ai, cicd, frontend, k8s-agent, k8s-shell]
+          [core, notify, cmdb, monitor, job, k8s, ai, cicd, telemetry, frontend, k8s-agent, k8s-shell]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -147,7 +147,7 @@ jobs:
           | reborn-$V.tgz | Helm Chart（同时发布在 oci://ghcr.io/$OWNER/charts/reborn） |
           | SHA256SUMS | 校验和（安装脚本下载后自动校验） |
 
-          镜像：\`$PREFIX/{core,notify,cmdb,monitor,job,k8s,ai,cicd,frontend,k8s-agent}:$V\`（linux/amd64、linux/arm64）。
+          镜像：\`$PREFIX/{core,notify,cmdb,monitor,job,k8s,ai,cicd,telemetry,frontend,k8s-agent}:$V\`（linux/amd64、linux/arm64）。
           后端源码：https://github.com/$OWNER/reborn-backend/tree/v$V
           EOF
           prerelease=""

@@ -56,6 +56,7 @@ compose 的部署脚本只认 `.env`：运行脚本时 shell 里同名的变量�
 | k8s | `api`、`worker` |
 | ai | `api`、`worker` |
 | cicd | `engine`、`runner` |
+| telemetry | `api`、`worker` |
 
 `SERVER_ROLES` 怎么用：
 
@@ -65,6 +66,17 @@ compose 的部署脚本只认 `.env`：运行脚本时 shell 里同名的变量�
 
 cmdb 没有自己特有的环境变量，只用上面这一组；notify 另外只读一个 `REBORN_TRUSTED_PROXIES`（见第 3 节）。
 
+### 语音通知的供应商回调
+
+语音电话通知要知道通话结果（接没接、按了什么键），靠云厂商回调通知管道（notify）的 `POST /callback/v1/voice/<供应商>/<渠道 ID>/<回调令牌>`。没有这条回调，电话照样能打，但按键认领、未接重拨和通话结果都没有。这个功能没有新增环境变量，要做的只是让这个路径能从公网访问：
+
+- 安装包自带的网关（compose 与 Helm 的 frontend，二进制安装写的 `/etc/nginx/conf.d/reborn.conf`）已经把 `/callback/v1/voice/` 转给 notify，并且对这个路径关闭了访问日志。回调地址的域名就是平台对外的访问地址。二进制部署升级后要重新套用站点配置模板（`systemd/nginx-reborn.conf`），已有的站点配置不会自动多出这一段。
+- 平台前面还有自己的反向代理、负载均衡或 WAF 时，放行这个路径的 POST 请求，不要改写路径，并同样对它关闭访问日志或把路径打码：地址的最后一段是回调令牌，是这个入口唯一的凭据，记进日志等于把凭据写进了日志。
+- 必须用 https 对外。只想对云厂商开放时，可以在网关上按云厂商公布的回调来源地址做白名单。
+- 不用语音通知，或不需要通话结果时，可以在外层网关上不放行这个路径；没有配置回调令牌的渠道，回调一律被拒绝。
+
+回调令牌在页面上的语音渠道里配置和轮换，见帮助文档的「短信与电话通知」。
+
 ## 3. core
 
 | 变量 | 缺省 | 必填 | 作用 | compose |
@@ -72,11 +84,17 @@ cmdb 没有自己特有的环境变量，只用上面这一组；notify 另外�
 | `REBORN_SECURITY_JWT_SECRET` | 空 | 是 | JWT 签名密钥。未设置启动失败；更换后全部用户重新登录 | 传入 |
 | `REBORN_SECURITY_FORCE_PASSWORD_CHANGE` | `false` | 否 | 见下文 | 传入，缺省 `true` |
 | `REBORN_DATA_SCHEMA_CHECK` | `warn` | 否 | 见下文 | 传入，缺省 `warn` |
+| `REBORN_SECURITY_MFA_REQUIRE` | `off` | 否 | 谁必须开启登录二次验证：`off` / `admin` / `all`，见下文 | 可选传入 |
+| `REBORN_SECURITY_MFA_ISSUER` | `Reborn` | 否 | 动态口令在验证器 App 里显示的名称，见下文 | 可选传入 |
+| `REBORN_SECURITY_MFA_RP_ID` | 空 | 用通行密钥时是 | 通行密钥（WebAuthn）的站点域名。空 = 不启用通行密钥，见下文 | 可选传入 |
+| `REBORN_SECURITY_MFA_RP_ORIGINS` | 空 | 设置了上一项时是 | 允许发起通行密钥验证的页面来源，逗号分隔，见下文 | 可选传入 |
 | `REBORN_K8S_INTERNAL_KEY` | 空 | 用容器平台时是 | core 与 k8s 之间的身份头签名密钥，至少 32 字节，两边一致，按指纹核对。空时集群登记可用，资源类接口返回 503 | 传入（必填） |
 | `REBORN_AI_ADDR` | 空 | 否 | AI 数据面地址。空 = 未部署，助手接口返回 503，AI 摘要跳过 | 固定 `http://ai:8070` |
 | `REBORN_AI_INTERNAL_KEY` | 空 | 用 AI 时是 | core 与 ai 之间的身份头签名密钥，至少 32 字节，两边一致，按指纹核对 | 传入（必填） |
 | `REBORN_CICD_ENGINE_ADDR` | 空 | 否 | 持续交付引擎地址。空时流水线调试终端返回 409，其余不受影响 | 缺省 `http://cicd:8080`，`.env` 里写了就用写的 |
 | `REBORN_CICD_INTERNAL_KEY` | 空 | 用持续交付时是 | core 与 cicd 引擎之间的内部密钥。引擎侧读的变量名是 `REBORN_SERVER_INTERNAL_KEY`，取值要相同 | 传入（必填） |
+| `REBORN_TELEMETRY_ADDR` | 空 | 否 | 日志链路数据面地址，如 `http://127.0.0.1:8090`。空 = 未部署：日志与链路的查询接口返回 503 `TELEMETRY_PLANE_UNAVAILABLE`，前端的日志与链路菜单照常显示（只看权限），各页提示服务不可用，其它页面上的「查看日志」「查看链路」入口隐藏；数据源、范围规则等管理接口照常可用。调用有签名、没有加密，地址要填容器网络内 / 集群内 / 回环地址，或带 TLS 的 `https://` 地址 | 可选传入（打开 `telemetry` profile 时脚本写 `http://telemetry:8090`） |
+| `REBORN_TELEMETRY_INTERNAL_KEY` | 空 | 用日志链路时是 | core 与日志链路数据面之间的身份头签名密钥，至少 32 字节，两边读同一个变量，按指纹核对。空或不足 32 字节时 core 照常启动，查询接口返回 503 | 可选传入（打开 `telemetry` profile 时脚本生成） |
 | `REBORN_BUS_USER_CORE` / `REBORN_BUS_PASSWORD_CORE` | 空 | NATS 开认证时是 | core 的 NATS 用户与口令 | 用户固定 `core`，口令取 `NATS_PASSWORD_CORE` |
 | `REBORN_TRUSTED_PROXIES` | 空 | 否 | 可信反向代理清单（CIDR / IP，逗号分隔）。配置后只在对端属于清单时采信 `X-Forwarded-For`；空 = 对端是回环或私网地址时取最右一段。notify 也读它：事件接入（`/ingress/`）按它区分来源地址，空 = 只认对端地址 | 可选传入（core 与 notify） |
 | `REBORN_MONITOR_SITE_URL` | 空 | 否 | 站点对外地址，告警通知里的详情链接与持续交付的代码平台 webhook 回调用它拼。空 = 站内相对路径，通知渠道里点不开 | 可选传入 |
@@ -85,9 +103,10 @@ cmdb 没有自己特有的环境变量，只用上面这一组；notify 另外�
 | `REBORN_KNOWLEDGE_EMBEDDING_MODEL` | `BAAI/bge-m3` | 否 | 向量化模型；换模型后要在「知识库管理」里重建索引 | 可选传入 |
 | `REBORN_KNOWLEDGE_RERANK_API_KEY` | 空 | 否 | 知识库检索重排密钥。空 = 保持融合排序。地址与模型没有环境变量，改配置文件 | 可选传入 |
 | `REBORN_DATA_UPLOAD_S3_ACCESS_KEY` / `REBORN_DATA_UPLOAD_S3_SECRET_KEY` | 空 | 用 S3 时是 | 上传文件改用 S3 兼容对象存储时的凭据。驱动、endpoint、bucket 没有环境变量，要改配置文件的 `data.upload` | 可选传入 |
-| `SERVER_LOOPS` | 空 = 全部分组 | 否 | `worker` 角色要跑的后台循环分组，逗号分隔，没有前缀：`oncall`、`file`、`workflow`、`ticket`、`monitor`、`k8s`、`job`、`knowledge`、`incident`、`agent`、`cicd`、`bus`。写了不认识的分组名启动失败。分开部署时每个分组都要有进程在跑，少一个那个域的后台工作就不发生且不报错（只在启动日志里有一条 WARN 列出没启用的分组） | 未传入 |
+| `SERVER_LOOPS` | 空 = 全部分组 | 否 | `worker` 角色要跑的后台循环分组，逗号分隔，没有前缀：`oncall`、`file`、`workflow`、`ticket`、`monitor`、`k8s`、`job`、`knowledge`、`incident`、`agent`、`cicd`、`telemetry`、`bus`。写了不认识的分组名启动失败。分开部署时每个分组都要有进程在跑，少一个那个域的后台工作就不发生且不报错（只在启动日志里有一条 WARN 列出没启用的分组） | 未传入 |
 
 二进制部署的 `reborn.env` 模板已经把服务之间的地址写成本机回环：`REBORN_AI_ADDR=http://127.0.0.1:8070`、`REBORN_AI_CORE_ADDR=http://127.0.0.1:8010`、`REBORN_CICD_ENGINE_ADDR=http://127.0.0.1:8080`。分机部署时改成对方可达的地址。
+`REBORN_TELEMETRY_ADDR` 在模板里是注释掉的，`--with-telemetry` 安装日志链路数据面时脚本才填上（`http://127.0.0.1:8090`）。
 
 ### REBORN_SECURITY_FORCE_PASSWORD_CHANGE
 
@@ -105,6 +124,42 @@ cmdb 没有自己特有的环境变量，只用上面这一组；notify 另外�
 | compose | `true`（模板里是 `true`；`.env` 里删掉这一行，compose 文件仍按 `true` 传入。要关闭须显式写 `false`） |
 | 二进制安装脚本 | `true`（写在 `reborn.env` 里，改成 `false` 并重启 core 即关闭） |
 | Helm | `false`（`security.forcePasswordChange`） |
+
+### 登录二次验证（REBORN_SECURITY_MFA_*）
+
+用户在口令（或 LDAP、三方登录）之外再过一道验证：动态口令（验证器 App 的 6 位验证码）、通行密钥（WebAuthn：指纹、面容、系统密码或硬件安全密钥），以及两者都不在身边时用的一次性恢复码。口令登录、LDAP 登录、三方登录一律生效，没有按登录方式豁免。不做任何配置时，用户可以在个人设置里自愿开启动态口令。
+
+`REBORN_SECURITY_MFA_REQUIRE` 决定谁必须开启：
+
+- `off`（缺省）：自愿。
+- `admin`：超级管理员必须开启。
+- `all`：所有账号必须开启。
+- 必须开启而还没有开启的账号可以登录，但除「当前登录者、修改本人密码、登出、二次验证自助接口」之外的接口一律返回 403 `MFA_ENROLLMENT_REQUIRED`，页面跳到个人设置的安全设置并提示先开启；开启后立即解除，不用重新登录。
+- 取值只认这三个，写错启动失败。
+
+`REBORN_SECURITY_MFA_ISSUER` 是动态口令在验证器 App 里显示的名称，缺省 `Reborn`。它只影响之后新绑定的条目，已经绑定的不变。
+
+通行密钥要两项都设置才启用：
+
+- `REBORN_SECURITY_MFA_RP_ID`：站点域名，不带协议与端口，如 `ops.example.com`。通行密钥与它绑定：改了之后已登记的通行密钥全部失效，用户要用动态口令或恢复码登录后重新登记。
+- `REBORN_SECURITY_MFA_RP_ORIGINS`：浏览器地址栏里的页面来源（协议 + 主机 + 非缺省端口），逗号分隔，如 `https://ops.example.com`。除 `localhost` 外必须是 https，主机必须等于 `REBORN_SECURITY_MFA_RP_ID` 或是它的子域，否则启动失败。经反向代理访问时填用户实际访问的地址，不是 core 的监听地址。
+- 没有设置时个人设置里的「通行密钥」不可添加，动态口令不受影响。
+
+其它要知道的：
+
+- 动态口令的密钥用凭据加密主密钥（`REBORN_NOTIFY_MASTER_KEY`）加密保存。没有配置主密钥时不能绑定动态口令；主密钥丢失或换成不相干的值后，已绑定的动态口令无法校验，用户只能用恢复码或通行密钥登录，或由管理员重置。
+- 动态口令按时间计算，允许前后各 30 秒的偏差：core 所在主机的时钟要准（NTP）。
+- 用户丢了验证器且没有恢复码时，由有「重置二次验证」权限的管理员在用户管理里重置；重置会同时吊销该用户的刷新令牌，已经打开的页面最长在访问令牌有效期（`security.jwt.access_ttl`，缺省 15 分钟）之后要求重新登录；要立即失效，同时重置密码。超级管理员的二次验证只能由另一个超级管理员重置，所以设成 `admin` / `all` 之前，至少保证有两个超级管理员，或把恢复码保存好。
+- 登录第二步没有通过记在登录日志里，结果为「二次验证未通过」；同一次登录的第二步须在 5 分钟内完成、至多试五次；同一账号 15 分钟内累计失败 5 次，之后 15 分钟内该账号的二次验证一律返回 429（管理员重置二次验证会解除）。
+
+各部署怎么设置：
+
+| 部署 | 设置方式 |
+|---|---|
+| 直接运行二进制、本地开发 | 环境变量，或 core 配置文件的 `security.mfa`（`require`、`issuer`、`rp_id`、`rp_origins`） |
+| compose | 写进 `.env`（模板里有注释掉的示例） |
+| 二进制安装脚本 | 写进 `reborn.env` 并重启 core |
+| Helm | `security.mfa.require` / `issuer` / `rpId` / `rpOrigins` |
 
 ### REBORN_DATA_SCHEMA_CHECK
 
@@ -194,6 +249,18 @@ compose 在 `compose/.env`、二进制在 `reborn.env` 里设置即可生效；�
 | `REBORN_CICD_RUNNER_K8S_NAMESPACE` | 空 = ServiceAccount 所在的命名空间 | 否 | `kubernetes` 执行器创建作业 Pod 的命名空间 |
 | `REBORN_CICD_RUNNER_K8S_KUBECONFIG` | 空 = 集群内模式 | 否 | `kubernetes` 执行器用的 kubeconfig |
 
+### telemetry（日志链路数据面）
+
+可选组件（compose 的 `telemetry` profile、二进制的 `--with-telemetry`、Helm 的 `telemetry.enabled`），缺省不部署，说明见 [components.md](components.md) 第 8 节。它没有自己专有的环境变量，只读下面三个，都与别的服务共用：
+
+| 变量 | 缺省 | 必填 | 作用 | compose |
+|---|---|---|---|---|
+| `REBORN_TELEMETRY_INTERNAL_KEY` | 空 | 是 | 与 core 的同名变量是同一个值，至少 32 字节，按指纹核对。空或不足 32 字节时服务照常启动，但拒绝全部请求（日志里有 `server.internal_key is missing`）。轮换时两边同时写成 `新,旧`（逗号分隔） | 可选传入 |
+| `REBORN_DATA_DATABASE_SOURCE` | 空 | 是 | 见第 2 节。它只读数据源、范围规则等配置表，只写数据源探活结果；生产环境可以单独给它换成 `telemetry_plane_role` 的成员账号 | 同其它服务 |
+| `REBORN_NOTIFY_MASTER_KEY` | 空 | 是 | 见第 2 节。数据源的凭据由 core 加密保存，它用主密钥解开后连接后端 | 同其它服务 |
+
+它不接事件总线。监听地址（缺省 `0.0.0.0:8090`）、出站地址策略 `outbound` 等只能在配置文件里改，见第 10 节。
+
 两类执行节点的 env 文件里还有一行 `SERVER_ROLES=runner`（`agent-install.sh` 写入）。并发数、标签、镜像拉取策略等其余选项没有环境变量，在节点上的配置文件 `runner` 段里改（`/opt/reborn/agents/<类型>/configs/config.yaml`）。
 
 ## 8. 容器平台 Agent
@@ -230,7 +297,7 @@ compose 在 `compose/.env`、二进制在 `reborn.env` 里设置即可生效；�
 |---|---|---|
 | `REBORN_HTTP_PORT` | `80` | 对宿主机发布的端口（唯一入口） |
 | `REBORN_HTTP_BIND` | `0.0.0.0` | 绑定的网卡地址 |
-| `COMPOSE_PROFILES` | 空 | 打开的可选组件，逗号分隔：`cicd`（持续交付引擎）、`observability`（Prometheus） |
+| `COMPOSE_PROFILES` | 空 | 打开的可选组件，逗号分隔：`cicd`（持续交付引擎）、`telemetry`（日志链路数据面）、`observability`（Prometheus） |
 | `REBORN_IMAGE_PREFIX` | `ghcr.io/lanyulei/reborn` | 镜像名前缀。拉取时是镜像仓库里的名字（拉不到 ghcr.io 时换成镜像站 / 自己的仓库）；从源码构建时是本地镜像的名字 |
 | `REBORN_VERSION` | `latest`（部署包安装时自动填包的版本） | 镜像版本号；生产请写固定版本 |
 | `GOPROXY` | `https://proxy.golang.org,direct` | 构建时的 Go 模块代理 |
@@ -239,7 +306,7 @@ compose 在 `compose/.env`、二进制在 `reborn.env` 里设置即可生效；�
 | `BUILD_HTTP_PROXY`、`BUILD_HTTPS_PROXY`、`BUILD_NO_PROXY` | 空 | 构建时的 HTTP 代理，不进镜像、不影响运行 |
 | `GO_IMAGE`、`RUNTIME_IMAGE`、`NODE_IMAGE`、`NGINX_IMAGE`、`POSTGRES_IMAGE`、`NATS_IMAGE` | 见模板 | 基础镜像，走私有仓库或镜像站时改 |
 | `TZ` | `Asia/Shanghai` | 容器时区，也是数据库会话时区 |
-| `POSTGRES_MAX_CONNECTIONS` | `200` | PostgreSQL 最大连接数。七个服务各一个实例时最多约占 165 条：连接池上限合计 128（notify 32，其余各 16）、每实例 1 条心跳连接、选主锁的专用连接约 20 条，另留 10 条给迁移与人工连接；打开 cicd 后约 185 条。每多一个实例再加 17 条（notify 33 条），要多实例部署先把它调大 |
+| `POSTGRES_MAX_CONNECTIONS` | `200` | PostgreSQL 最大连接数。七个服务各一个实例时最多约占 165 条：连接池上限合计 128（notify 32，其余各 16）、每实例 1 条心跳连接、选主锁的专用连接约 20 条，另留 10 条给迁移与人工连接；打开 cicd 后约 185 条，再打开 telemetry 约 200 条（两个都开时请调到 220 以上）。每多一个实例再加 17 条（notify 33 条），要多实例部署先把它调大 |
 | `POSTGRES_SHARED_BUFFERS` | `256MB` | PostgreSQL 共享缓冲区 |
 | `PROMETHEUS_PORT`、`PROMETHEUS_RETENTION`、`PROMETHEUS_IMAGE` | `9090`、`15d`、`prom/prometheus:v3.16.0` | 可选的自监控（profile `observability`）：端口只绑定宿主机的回环地址，数据保留 15 天 |
 
@@ -281,7 +348,7 @@ compose 在 `compose/.env`、二进制在 `reborn.env` 里设置即可生效；�
 
 镜像与安装包里带的是仓库里的 `configs/config.yaml`，也就是开发配置。上生产前请留意下面几项，它们没有环境变量（具体建议见 [production.md](production.md)）：
 
-- 出站地址策略 `outbound`（core、notify、cmdb、monitor、k8s、ai 各有一段）：开发配置把 `allow_private` 与 `allow_loopback` 都打开了。
+- 出站地址策略 `outbound`（core、notify、cmdb、monitor、k8s、ai、telemetry 各有一段）：开发配置把 `allow_private` 与 `allow_loopback` 都打开了。
 - job 的 `server.runner.allow_plaintext`、cicd 的 `server.runner.allow_plaintext`、k8s 的 `server.tunnel.allow_plaintext`：开发配置允许明文，生产应配证书。
 - 上传文件的存储驱动 `data.upload.driver`（`local` / `s3`）及 S3 的 endpoint、bucket；cicd 的 `engine.cache.driver`（`local` / `s3`，留空 = 关闭依赖缓存）。每个上传文件记录自己的驱动，切换后旧文件仍按原驱动读取：切到 `s3` 后本地上传目录要保留，切回 `local` 后 S3 配置也要保留。
 - 模型接入点与模型名（`ai/configs/config.yaml` 的 `llm`）、各类超时、保留期、并发数。

@@ -929,6 +929,78 @@ export default {
   'operation.SystemConfigService_UpdateSystemConfig': 'Update system settings',
   'operation.SystemConfigService_UploadSystemLogo': 'Upload system logo',
   'operation.SystemStatusService_GetSystemStatusOverview': 'View system status',
+  'operation.TelemetryAuditService_ListQueryAudits':
+    'List logs and traces query audit',
+  'operation.TelemetryCollectService_ListCollectCoverage':
+    'List instrumentation coverage',
+  'operation.TelemetryCollectService_RenderCollectManifest':
+    'Generate instrumentation manifests',
+  'operation.TelemetryDatasourceService_CreateTelemetryDatasource':
+    'Create logs and traces datasource',
+  'operation.TelemetryDatasourceService_DeleteTelemetryDatasource':
+    'Delete logs and traces datasource',
+  'operation.TelemetryDatasourceService_GetTelemetryDatasource':
+    'Get logs and traces datasource details',
+  'operation.TelemetryDatasourceService_ListTelemetryDatasourceOptions':
+    'List logs and traces datasource options',
+  'operation.TelemetryDatasourceService_ListTelemetryDatasources':
+    'List logs and traces datasources',
+  'operation.TelemetryDatasourceService_TestTelemetryDatasource':
+    'Test logs and traces datasource connection',
+  'operation.TelemetryDatasourceService_TestTelemetryDatasourceConfig':
+    'Test logs and traces datasource settings',
+  'operation.TelemetryDatasourceService_UpdateTelemetryDatasource':
+    'Edit logs and traces datasource',
+  'operation.TelemetryLinkService_CreateLinkRule':
+    'Create logs and traces link rule',
+  'operation.TelemetryLinkService_DeleteLinkRule':
+    'Delete logs and traces link rule',
+  'operation.TelemetryLinkService_ListLinkRules':
+    'List logs and traces link rules',
+  'operation.TelemetryLinkService_ResolveTelemetryLink':
+    'Resolve logs and traces link',
+  'operation.TelemetryLinkService_UpdateLinkRule':
+    'Edit logs and traces link rule',
+  'operation.TelemetryLogService_CheckLogExport': 'Export logs',
+  'operation.TelemetryLogService_CheckLogNative': 'Use native query',
+  'operation.TelemetryLogService_GetLogContext': 'Get log context',
+  'operation.TelemetryLogService_GetLogHistogram': 'Get log volume histogram',
+  'operation.TelemetryLogService_ListLogFieldValues': 'List log field values',
+  'operation.TelemetryLogService_ListLogFields': 'List log fields',
+  'operation.TelemetryLogService_SearchLogs': 'Search logs',
+  'operation.TelemetryMaskService_CheckUnmask': 'View unmasked content',
+  'operation.TelemetryMaskService_CreateMaskRule': 'Create masking rule',
+  'operation.TelemetryMaskService_DeleteMaskRule': 'Delete masking rule',
+  'operation.TelemetryMaskService_ListMaskRules': 'List masking rules',
+  'operation.TelemetryMaskService_TestMaskRule': 'Test masking rule',
+  'operation.TelemetryMaskService_UpdateMaskRule': 'Edit masking rule',
+  'operation.TelemetrySavedQueryService_CreateSavedQuery':
+    'Save logs and traces query',
+  'operation.TelemetrySavedQueryService_DeleteSavedQuery':
+    'Delete saved logs and traces query',
+  'operation.TelemetrySavedQueryService_ListSavedQueries':
+    'List saved logs and traces queries',
+  'operation.TelemetrySavedQueryService_UpdateSavedQuery':
+    'Update saved logs and traces query',
+  'operation.TelemetryScopeService_CreateScopeRule':
+    'Create logs and traces scope rule',
+  'operation.TelemetryScopeService_DeleteScopeRule':
+    'Delete logs and traces scope rule',
+  'operation.TelemetryScopeService_ListScopeRules':
+    'List logs and traces scope rules',
+  'operation.TelemetryScopeService_UpdateScopeRule':
+    'Edit logs and traces scope rule',
+  'operation.TelemetrySettingService_GetTelemetrySettings':
+    'Get logs and traces settings',
+  'operation.TelemetrySettingService_GetTelemetryStatus':
+    'Get logs and traces availability',
+  'operation.TelemetrySettingService_UpdateTelemetrySettings':
+    'Update logs and traces settings',
+  'operation.TelemetryTraceService_GetTrace': 'Get trace details',
+  'operation.TelemetryTraceService_ListTraceOperations':
+    'List trace operations',
+  'operation.TelemetryTraceService_ListTraceServices': 'List trace services',
+  'operation.TelemetryTraceService_SearchTraces': 'Search traces',
   'operation.TicketCatalogService_CreateCategory': 'Create ticket category',
   'operation.TicketCatalogService_CreateTemplate': 'Create ticket template',
   'operation.TicketCatalogService_DeleteCategory': 'Delete ticket category',
@@ -1025,4 +1097,5 @@ export default {
   'operation.WorkflowTaskService_RejectTask': 'Reject task',
   'operation.WorkflowTaskService_ReturnTask': 'Return task',
   'operation.WorkflowTaskService_TransferTask': 'Transfer task',
+  'operation.UserService_ResetUserMfa': 'Reset user two-step verification',
 };

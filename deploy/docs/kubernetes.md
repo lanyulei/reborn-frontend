@@ -20,12 +20,13 @@ helm upgrade --install reborn oci://ghcr.io/lanyulei/charts/reborn -n reborn --c
 
 要点：
 
-- 镜像名 `<prefix>/<服务>:<tag>`，服务：core notify cmdb monitor job k8s ai cicd frontend k8s-agent，每个版本发布 linux/amd64 与 linux/arm64。缺省 `image.prefix` 是 `ghcr.io/lanyulei/reborn`，`image.tag` 留空时取 Chart 的 appVersion（发布的 Chart 里就是同一个版本号）。集群拉不到 ghcr.io 时用 `build-images.sh --push` 推到自己的仓库再改 `image.prefix`（私有仓库配 `image.pullSecrets`）。`--tag` 不要用 `latest`，否则升级时 Pod 不一定换镜像。
+- 镜像名 `<prefix>/<服务>:<tag>`，服务：core notify cmdb monitor job k8s ai cicd telemetry frontend k8s-agent，每个版本发布 linux/amd64 与 linux/arm64。缺省 `image.prefix` 是 `ghcr.io/lanyulei/reborn`，`image.tag` 留空时取 Chart 的 appVersion（发布的 Chart 里就是同一个版本号）。集群拉不到 ghcr.io 时用 `build-images.sh --push` 推到自己的仓库再改 `image.prefix`（私有仓库配 `image.pullSecrets`）。`--tag` 不要用 `latest`，否则升级时 Pod 不一定换镜像。
 - 缺省带上自带的 PostgreSQL（pgvector）与 NATS 各一个单节点 StatefulSet，并随机生成全部密钥（存在名为 release 名的 Secret 里，`helm uninstall` 不删）。生产换外部的：`postgresql.enabled=false` + `externalDatabase`，`nats.enabled=false` + `externalNats`。
 - 启动顺序由 initContainer 保证：core 先迁移再启动，数据面等 core 就绪。升级时迁移由 pre-upgrade 钩子的 Job 执行，失败则升级中止。
 - 缺省的 Service 是 ClusterIP，临时访问 `kubectl -n reborn port-forward svc/reborn-frontend 8080:80`；正式对外打开 `ingress.enabled`（SSE 与 WebSocket 要放开读超时和请求体上限，README 里有 ingress-nginx 的写法）。
 - 强制改密缺省关闭：`--set security.forcePasswordChange=true`。
 - 持续交付引擎：`--set cicd.enabled=true --set features.monitorSiteUrl=https://ops.example.com`，多副本时 `cicd.cache.driver=s3`。
+- 日志链路数据面：`--set telemetry.enabled=true`。core 会多出它的地址（集群内的 Service，8090）与内部密钥两个环境变量，密钥自动生成；用 `existingSecret` 时要先在 Secret 里加上 `REBORN_TELEMETRY_INTERNAL_KEY`。不启用时 core 的环境变量不变，日志与链路的页面提示服务不可用。生产环境用 `telemetry.configOverride` 收紧出站地址策略，见 [components.md](components.md) 第 8 节。
 - 多副本：各服务 `replicaCount`；core 多副本时上传目录要 RWX 卷（或改 S3）；渲染时按副本数核对 `postgresql.maxConnections`，不够直接报错。
 
 ## 装完

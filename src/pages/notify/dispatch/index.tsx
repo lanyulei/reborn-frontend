@@ -5,7 +5,7 @@ import type {
 } from '@ant-design/pro-components';
 import { ProTable } from '@ant-design/pro-components';
 import { Link, useAccess, useSearchParams } from '@umijs/max';
-import { Descriptions, Tag, Typography } from 'antd';
+import { Descriptions, Space, Tag, Typography } from 'antd';
 import React, { useRef } from 'react';
 import { JsonView } from '@/components/JsonView';
 import { NOTIFY_DISPATCH_STATUS_META } from '@/constants';
@@ -13,10 +13,83 @@ import { listDispatches } from '@/services/notify/dispatch';
 import type {
   NotifyDispatch,
   NotifyDispatchStatus,
+  NotifyReceipt,
 } from '@/services/notify/typings';
+import { formatTime } from '@/utils/format';
 import { useT, useValueEnum } from '@/utils/i18n';
 import { timeRangeColumn, toTableResult } from '@/utils/table';
 import { useChannelFilter } from '../components/bizScope';
+
+/** 通话结果的标签色：已接听绿、没接到（可重拨的几种）橙、其余红 */
+const CALL_RESULT_COLOR: Record<number, string> = {
+  1: 'green',
+  2: 'orange',
+  3: 'orange',
+  4: 'red',
+  5: 'orange',
+  6: 'red',
+  7: 'red',
+};
+
+/**
+ * 供应商回执（语音渠道）：一行一条，按到达时间升序。
+ * 通话结果给出结果、时长与供应商原始状态；按键给出按了什么、是否触发认领以及处理结果。
+ */
+const ReceiptList: React.FC<{ receipts: NotifyReceipt[] }> = ({ receipts }) => {
+  const t = useT();
+  return (
+    <Space orientation="vertical" size={4}>
+      {receipts.map((receipt, index) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: 回执没有标识，同一任务内按到达顺序排列且只追加
+        <Space key={index} size={8} wrap>
+          <Typography.Text type="secondary">
+            {formatTime(receipt.createTime)}
+          </Typography.Text>
+          {receipt.kind === 2 ? (
+            <>
+              <Tag color="blue">
+                {t('pages.notify.dispatch.receipt.digit', {
+                  digit: receipt.digit || t('common.empty'),
+                })}
+              </Tag>
+              {receipt.action === 'ack' &&
+                (receipt.handledTime ? (
+                  <Typography.Text>
+                    {t('pages.notify.dispatch.receipt.ack.handled', {
+                      time: formatTime(receipt.handledTime),
+                      note: receipt.handleNote || t('common.empty'),
+                    })}
+                  </Typography.Text>
+                ) : (
+                  <Typography.Text type="secondary">
+                    {t('pages.notify.dispatch.receipt.ack.pending')}
+                  </Typography.Text>
+                ))}
+            </>
+          ) : (
+            <>
+              <Tag color={CALL_RESULT_COLOR[receipt.result ?? 7] ?? 'red'}>
+                {t(`enum.callResult.${receipt.result ?? 7}`)}
+              </Tag>
+              {(receipt.durationS ?? 0) > 0 && (
+                <Typography.Text>
+                  {t('pages.notify.dispatch.receipt.duration', {
+                    seconds: receipt.durationS,
+                  })}
+                </Typography.Text>
+              )}
+            </>
+          )}
+          {(receipt.code || receipt.detail) && (
+            <Typography.Text type="secondary">
+              {[receipt.code, receipt.detail].filter(Boolean).join(' ')}
+            </Typography.Text>
+          )}
+        </Space>
+      ))}
+    </Space>
+  );
+};
 
 /**
  * 通知发送任务：路由命中后生成的发送任务（事件 × 渠道 × 收件人），
@@ -216,6 +289,31 @@ const DispatchList: React.FC = () => {
                     </Typography.Text>
                   ),
                 },
+                // 语音渠道才有回执；没有回执的任务不占一行
+                ...(record.userId
+                  ? [
+                      {
+                        key: 'userId',
+                        label: t('pages.notify.dispatch.detail.userId'),
+                        span: 2,
+                        children: (
+                          <Typography.Text copyable>
+                            {record.userId}
+                          </Typography.Text>
+                        ),
+                      },
+                    ]
+                  : []),
+                ...(record.receipts?.length
+                  ? [
+                      {
+                        key: 'receipts',
+                        label: t('pages.notify.dispatch.detail.receipts'),
+                        span: 2,
+                        children: <ReceiptList receipts={record.receipts} />,
+                      },
+                    ]
+                  : []),
                 {
                   key: 'subject',
                   label: t('pages.notify.dispatch.detail.subject'),

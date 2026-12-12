@@ -55,7 +55,7 @@ deploy/
 │   ├── build-binaries.sh         编译全部服务与前端，打成二进制安装包
 │   └── build-release.sh          打出一个版本的全部发布文件（安装包、部署包、Chart、SHA256SUMS）
 ├── compose/              docker-compose.yml、.env.example（密钥模板）、nats/nats.conf、observability/（Prometheus）
-├── docker/               Dockerfile.service（八个 Go 服务共用）、Dockerfile.frontend、nginx/ 配置模板
+├── docker/               Dockerfile.service（九个 Go 服务共用）、Dockerfile.frontend、nginx/ 配置模板
 ├── helm/reborn/          Helm Chart（也发布为 oci://ghcr.io/lanyulei/charts/reborn）
 └── systemd/              reborn@.service 模板单元、reborn.target、reborn.env.example、宿主机 nginx 配置、Agent 单元模板
 ```

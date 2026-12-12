@@ -1,5 +1,5 @@
 {{- /*
-七个 Go 服务 + 可选的持续交付引擎 cicd（与 deploy/compose/docker-compose.yml 的服务清单一致）。
+七个 Go 服务 + 可选的持续交付引擎 cicd、日志链路数据面 telemetry（与 deploy/compose/docker-compose.yml 的服务清单一致）。
 端口是各模块 configs/config.yaml 里 server.http.addr 的端口（编在镜像里）：改了那边，这里要跟着改。
 job 的 8051、cicd 的 8081（执行节点协议）与 k8s 的 8061（Agent 隧道）只在集群内可达，对外发布不在本 Chart 范围内。
 */ -}}
@@ -12,10 +12,12 @@ job 的 8051、cicd 的 8081（执行节点协议）与 k8s 的 8061（Agent 隧
   "k8s" (dict "port" 8060 "extraPorts" (list (dict "name" "tunnel" "port" 8061)))
   "ai" (dict "port" 8070 "extraPorts" list)
   "cicd" (dict "port" 8080 "extraPorts" (list (dict "name" "runner" "port" 8081)))
+  "telemetry" (dict "port" 8090 "extraPorts" list)
 -}}
 {{- $fullname := include "reborn.fullname" . -}}
 {{- $names := list "core" "notify" "cmdb" "monitor" "job" "k8s" "ai" -}}
 {{- if .Values.cicd.enabled }}{{- $names = append $names "cicd" }}{{- end -}}
+{{- if .Values.telemetry.enabled }}{{- $names = append $names "telemetry" }}{{- end -}}
 {{- range $name := $names }}
 {{- $def := index $defs $name }}
 {{- $svc := index $.Values $name }}

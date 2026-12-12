@@ -14,7 +14,7 @@ VAR_DIR=/var/lib/reborn
 SHARED_ENV="$ETC_DIR/reborn.env"
 RUN_USER=reborn
 PLATFORM_SERVICES="core notify cmdb monitor job k8s ai"
-OPTIONAL_SERVICES="cicd"
+OPTIONAL_SERVICES="cicd telemetry"
 
 require_root() { [[ $(id -u) -eq 0 ]] || die "请用 root 运行（sudo）"; }
 require_systemd() {
@@ -125,6 +125,7 @@ write_service_env() {
   case "$svc" in
     job) printf '# 作业引擎只跑 engine 角色；执行节点另行部署（agent-install.sh）。\nSERVER_ROLES=engine\n' > "$f" ;;
     cicd) printf '# 持续交付引擎只跑 engine 角色；执行节点另行部署（agent-install.sh）。\nSERVER_ROLES=engine\n# 与 reborn.env 里的 REBORN_CICD_INTERNAL_KEY 同一个值（引擎侧的变量名不同）。\nREBORN_SERVER_INTERNAL_KEY=%s\nREBORN_SERVER_ADVERTISE_ADDR=http://127.0.0.1:8080\n# 依赖缓存与制品的本地目录（多实例时改用 S3：REBORN_ENGINE_CACHE_S3_*）。\nREBORN_CICD_CACHE_DIR=%s/cicd/cache\n' "$(shared_get REBORN_CICD_INTERNAL_KEY)" "$VAR_DIR" > "$f" ;;
+    telemetry) printf '# 日志链路数据面的专属环境变量（可选）。内部密钥 REBORN_TELEMETRY_INTERNAL_KEY 在 reborn.env 里（与 core 同一个变量）。\n# 生产环境可以在这里再写一条 REBORN_DATA_DATABASE_SOURCE，换成 telemetry_plane_role 的成员账号。\n' > "$f" ;;
     k8s) printf '# core 回连本实例的地址；多实例时每个实例填自己的可达地址。\nREBORN_SERVER_HTTP_ADVERTISE_ADDR=http://127.0.0.1:8060\n' > "$f" ;;
     *) printf '# %s 的专属环境变量（可选）。\n' "$svc" > "$f" ;;
   esac

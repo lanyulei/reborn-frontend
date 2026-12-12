@@ -1,5 +1,5 @@
 # Reborn 平台服务的 systemd 模板单元（二进制部署，由 deploy/scripts/binary-install.sh 安装到 /etc/systemd/system/）。
-# 实例名就是服务名：reborn@core、reborn@notify、reborn@cmdb、reborn@monitor、reborn@job、reborn@k8s、reborn@ai、reborn@cicd。
+# 实例名就是服务名：reborn@core、reborn@notify、reborn@cmdb、reborn@monitor、reborn@job、reborn@k8s、reborn@ai、reborn@cicd、reborn@telemetry。
 #   systemctl status reborn@core        journalctl -u reborn@core -f        systemctl restart reborn.target
 # 二进制与配置在 /opt/reborn/current/（指向 releases/<版本> 的符号链接，升级即切换链接）；
 # 共享的环境变量在 /etc/reborn/reborn.env，服务自己的在 /etc/reborn/<服务>.env（SERVER_ROLES 之类）；

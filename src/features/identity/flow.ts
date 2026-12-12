@@ -3,10 +3,15 @@
  * 跳转授权：取授权地址 → 把 state 记在本标签页（sessionStorage）→ 整页跳到身份源 → 回到回调页核对 state 后才提交。
  */
 import { history, useModel } from '@umijs/max';
+import { App } from 'antd';
+import type { LoginResult } from '@/services/system/auth';
 import {
   startExternalLogin,
   startIdentityBind,
 } from '@/services/system/identity';
+import { MFA_ENROLLMENT_URL } from '@/services/system/request';
+import { setTokens } from '@/utils/auth';
+import { useT } from '@/utils/i18n';
 
 /**
  * Validate redirect URL to prevent open redirect attacks.
@@ -111,5 +116,37 @@ export const useEnterApp = () => {
       profileError: false,
     }));
     history.replace(target);
+  };
+};
+
+/** 用恢复码登录后剩余数量不多于这个数就提醒补生成 */
+const RECOVERY_CODES_LOW = 3;
+
+/**
+ * 登录成功（令牌已签发）后的统一收尾：存令牌、提示、进入站内。口令 / LDAP / 三方登录与二次验证的第二步共用。
+ * 部署要求开启二次验证而账号还没有开启时，直接落到个人设置的安全页（其它页面的接口此时都会被拒）。
+ */
+export const useFinishLogin = () => {
+  const enterApp = useEnterApp();
+  const { message } = App.useApp();
+  const t = useT();
+  return async (
+    result: LoginResult & { recoveryCodesLeft?: number },
+    redirect: string | null,
+  ): Promise<void> => {
+    setTokens(result.accessToken, result.refreshToken, result.expiresIn);
+    message.success(t('pages.login.success'));
+    const left = result.recoveryCodesLeft;
+    if (typeof left === 'number' && left >= 0 && left <= RECOVERY_CODES_LOW) {
+      message.warning({
+        content: t('pages.login.mfa.recoveryLow', { count: left }),
+        duration: 8,
+      });
+    }
+    await enterApp(
+      result.mfaEnrollmentRequired
+        ? MFA_ENROLLMENT_URL
+        : getSafeRedirectUrl(redirect),
+    );
   };
 };

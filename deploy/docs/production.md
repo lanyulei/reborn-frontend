@@ -61,11 +61,12 @@ NATS 不是必需的：没有它相关链路退回表轮询，延迟高一些。
 
 ## 4. 多实例与分机
 
-哪些服务能跑多个实例：core、notify、cmdb、monitor、job（engine）、k8s、cicd（engine）都可以，后台循环靠选主互斥；ai 保持单实例。
+哪些服务能跑多个实例：core、notify、cmdb、monitor、job（engine）、k8s、cicd（engine）、telemetry 都可以，后台循环靠选主互斥；ai 保持单实例。
 
 - core 多实例：上传目录要共享（RWX 卷或 S3）。登录会话无状态（JWT），不需要会话亲和。
 - k8s 多实例：每个实例的 `REBORN_SERVER_HTTP_ADVERTISE_ADDR` 填自己可达的地址（core 要按实例回连）。
 - cicd 多实例：缓存改 S3；每个实例的 `REBORN_SERVER_ADVERTISE_ADDR` 填自己的。
+- telemetry 多实例：查询接口无状态，`REBORN_TELEMETRY_ADDR` 指向它们前面的负载均衡（Helm 里就是 Service）。core 到它的调用有签名、没有加密，跨主机时走内网或终结 TLS。
 - 分开部署 core 的后台循环（`SERVER_LOOPS`）时，每个分组都要有进程在跑，少一个那个域的后台工作就静默停止。
 - 多实例由 Helm 的 `replicaCount` 或二进制分机部署实现；compose 不支持。连接数按上一节预留。
 
@@ -76,6 +77,7 @@ NATS 不是必需的：没有它相关链路退回表轮询，延迟高一些。
 | 服务 | 项 | 开发配置 | 生产建议 |
 |---|---|---|---|
 | core、notify、cmdb、monitor、k8s、ai | `outbound.allow_private` / `allow_loopback` | 允许访问私网与回环 | 按需关闭或列白名单（通知 webhook、采集源、监控数据源的目标地址由用户填写，这是 SSRF 的边界） |
+| telemetry | `outbound.allow_private` / `allow_loopback` | 允许访问私网与回环 | 日志 / 链路后端通常在内网，不能简单关掉：关闭 `allow_private` 后用 `allow_cidrs` 只放行后端所在的网段（数据源地址由管理员填写，这同样是 SSRF 的边界）。被拒绝的查询返回 400 `TELEMETRY_DATASOURCE_ADDRESS_BLOCKED` |
 | job | `server.runner.allow_plaintext` | `true` | 配证书后 `false`；节点侧 `runner.ca_file` |
 | cicd | `server.runner.allow_plaintext` | `true` | 同上 |
 | k8s | `server.tunnel.allow_plaintext` | `true` | 配证书后 `false`；Agent 侧 `--ca-file` |
@@ -85,7 +87,7 @@ NATS 不是必需的：没有它相关链路退回表轮询，延迟高一些。
 
 镜像与版本：生产固定到发布的版本号（`REBORN_VERSION` / `image.tag`），不要用 `latest`；镜像按版本号拉取后可以进一步用摘要（`docker inspect` 看 `RepoDigests`）钉死。内网环境把发布的镜像同步到私有仓库（`docker pull` + `docker tag` + `docker push`，或 `build-images.sh --push` 自建），再改 `REBORN_IMAGE_PREFIX` / `image.prefix`。
 
-环境变量层面：`REBORN_SECURITY_FORCE_PASSWORD_CHANGE=true`（compose 与二进制缺省已开，Helm 要开）、`REBORN_DATA_SCHEMA_CHECK=strict`（自己编排发布顺序时）、`REBORN_TRUSTED_PROXIES`。
+环境变量层面：`REBORN_SECURITY_FORCE_PASSWORD_CHANGE=true`（compose 与二进制缺省已开，Helm 要开）、`REBORN_DATA_SCHEMA_CHECK=strict`（自己编排发布顺序时）、`REBORN_TRUSTED_PROXIES`、`REBORN_SECURITY_MFA_REQUIRE=admin` 或 `all`（要求开启登录二次验证；先让管理员各自开启并保存好恢复码再打开，见 [configuration.md](configuration.md) 第 3 节）。
 
 ## 6. 主机与运行加固
 

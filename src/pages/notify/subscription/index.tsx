@@ -64,6 +64,9 @@ interface SubscriptionFormValues {
   targetDingtalk?: string;
   targetWecom?: string;
   targetFeishu?: string;
+  /** 短信 / 电话：只有开关，号码取个人资料里的手机号 */
+  prefSms?: boolean;
+  prefVoice?: boolean;
   enabled?: boolean;
 }
 
@@ -79,6 +82,8 @@ const buildChannelPrefs = (
       prefs[key] = { target: values[target] };
     }
   }
+  if (values.prefSms) prefs.sms = { subscribed: true };
+  if (values.prefVoice) prefs.voice = { subscribed: true };
   return prefs;
 };
 
@@ -104,6 +109,8 @@ const subscriptionToValues = (
     targetDingtalk: prefs.dingtalk?.target,
     targetWecom: prefs.wecom?.target,
     targetFeishu: prefs.feishu?.target,
+    prefSms: Boolean(prefs.sms?.subscribed),
+    prefVoice: Boolean(prefs.voice?.subscribed),
     enabled: record.enabled,
   };
 };
@@ -380,7 +387,20 @@ const SubscriptionList: React.FC = () => {
             </React.Fragment>
           );
         })}
-        {/* 启用置于分组末尾，与飞书目标群同行补齐栅格 */}
+        {/* 短信 / 电话只有开关：发到个人资料里的手机号，没有可填的目标 */}
+        <ProFormSwitch
+          name="prefSms"
+          label={channelText('sms')}
+          colProps={HALF}
+          tooltip={t('pages.notify.subscription.form.phone.tooltip')}
+        />
+        <ProFormSwitch
+          name="prefVoice"
+          label={channelText('voice')}
+          colProps={HALF}
+          tooltip={t('pages.notify.subscription.form.phone.tooltip')}
+        />
+        {/* 启用置于分组末尾 */}
         <ProFormSwitch
           name="enabled"
           label={t('common.column.enabled')}

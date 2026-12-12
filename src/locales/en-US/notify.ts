@@ -176,7 +176,7 @@ export default {
   'pages.notify.route.form.channels.max': 'At most 50',
   'pages.notify.route.form.recipientFixed': 'Fixed recipients',
   'pages.notify.route.form.recipientFixed.tooltip':
-    'Addresses for email channels: when an email channel is selected, fill in fixed recipients or turn on "Add subscribers". Webhook channels post to their own URL and DingTalk / WeCom / Feishu bot channels post to the group the channel is bound to, so both ignore this; plugin channels send once per entry (or to the channel default target when empty)',
+    'Addresses for email channels: when an email channel is selected, fill in fixed recipients or turn on "Add subscribers". For SMS / voice channels enter phone numbers (a plus sign and country code are allowed; numbers without one get the channel default country code); entries that are not phone numbers are not sent by these two channel types. Webhook channels post to their own URL and DingTalk / WeCom / Feishu bot channels post to the group the channel is bound to, so both ignore this; plugin channels send once per entry (or to the channel default target when empty)',
   'pages.notify.route.form.recipientFixed.placeholder.email':
     'Email channels need recipients: type and press Enter, up to 100',
   'pages.notify.route.form.recipientFixed.placeholder':
@@ -424,4 +424,150 @@ export default {
     'Must be a JSON object (key-value pairs in curly braces), not an array or any other type',
   'pages.notify.channel.form.pluginConfig.tooLarge':
     'The config must not exceed 64KB',
+  'pages.notify.channel.telecom.provider': 'Provider',
+  'pages.notify.channel.telecom.provider.tooltip':
+    'SMS and voice calls are sent by a cloud provider. It cannot be changed after creation; create a new channel to switch providers',
+  'pages.notify.channel.telecom.accessKeyId.editTooltip':
+    'If you change it, the provider secret must be entered again',
+  'pages.notify.channel.telecom.secret.rekey':
+    'The key ID was changed; enter the matching provider secret as well',
+  'pages.notify.channel.telecom.id.rule':
+    '1-64 letters, digits, underscores, dots or hyphens',
+  'pages.notify.channel.telecom.region': 'Region',
+  'pages.notify.channel.telecom.region.tooltip':
+    'Required for Tencent Cloud (for example ap-guangzhou); optional for Alibaba Cloud',
+  'pages.notify.channel.telecom.region.aliyunPlaceholder':
+    'Optional, e.g. cn-hangzhou',
+  'pages.notify.channel.telecom.region.rule':
+    '1-32 lowercase letters, digits or hyphens',
+  'pages.notify.channel.telecom.appId': 'App ID',
+  'pages.notify.channel.telecom.appId.tooltip':
+    'The SdkAppId of the SMS / voice application in the Tencent Cloud console',
+  'pages.notify.channel.telecom.signName': 'SMS signature',
+  'pages.notify.channel.telecom.signName.tooltip':
+    'A signature already approved by the provider, entered exactly as registered',
+  'pages.notify.channel.telecom.templateCode': 'Template code',
+  'pages.notify.channel.telecom.templateCode.tooltip':
+    'A template already approved by the provider. The wording lives at the provider; the platform only fills in its variables',
+  'pages.notify.channel.telecom.templateCode.tencentPlaceholder': 'Template ID',
+  'pages.notify.channel.telecom.countryCode': 'Default country code',
+  'pages.notify.channel.telecom.countryCode.tooltip':
+    'Added to numbers that have no country code, without the plus sign; 86 when empty',
+  'pages.notify.channel.telecom.countryCode.aliyunVoiceTooltip':
+    'Added to numbers that have no country code, without the plus sign; 86 when empty. Alibaba Cloud voice only supports mainland China numbers',
+  'pages.notify.channel.telecom.countryCode.rule':
+    '1-4 digits, not starting with 0',
+  'pages.notify.channel.telecom.params': 'Template variables',
+  'pages.notify.channel.telecom.params.aliyunTooltip':
+    'One entry per variable in the provider template, 16 at most. Alibaba Cloud passes values by name, so names must match the template. Values are flattened to one line and cut at the maximum length',
+  'pages.notify.channel.telecom.params.tencentTooltip':
+    'One entry per variable in the provider template, 16 at most. Tencent Cloud passes values in this order and the names are only labels; use the arrows to reorder. Values are flattened to one line and cut at the maximum length',
+  'pages.notify.channel.telecom.params.add': 'Add variable',
+  'pages.notify.channel.telecom.params.name': 'Variable name',
+  'pages.notify.channel.telecom.params.name.rule':
+    'Starts with a letter or underscore; letters, digits and underscores only, 32 at most',
+  'pages.notify.channel.telecom.params.name.duplicate':
+    'Variable names must be unique',
+  'pages.notify.channel.telecom.params.source': 'Value source',
+  'pages.notify.channel.telecom.params.payload.placeholder':
+    'Field path, e.g. labels.instance',
+  'pages.notify.channel.telecom.params.payload.rule':
+    'Dot-separated path; each part uses letters, digits, underscores or hyphens, 8 parts at most',
+  'pages.notify.channel.telecom.params.const.placeholder': 'Fixed text',
+  'pages.notify.channel.telecom.params.maxLen': 'Max length',
+  'pages.notify.channel.telecom.source.title': 'Event title',
+  'pages.notify.channel.telecom.source.subject': 'Rendered subject',
+  'pages.notify.channel.telecom.source.body': 'Rendered body',
+  'pages.notify.channel.telecom.source.severity': 'Severity',
+  'pages.notify.channel.telecom.source.time': 'Event time',
+  'pages.notify.channel.telecom.source.count': 'Aggregated count',
+  'pages.notify.channel.telecom.source.payload': 'Payload field',
+  'pages.notify.channel.telecom.source.const': 'Fixed text',
+  'pages.notify.channel.telecom.dailyLimit': 'Daily limit',
+  'pages.notify.channel.telecom.dailyLimit.tooltip':
+    'The most messages / calls this channel sends per day (UTC), 0 for unlimited. Once reached, the rest of the day goes to dead letters and can be replayed the next day',
+  'pages.notify.channel.telecom.dailyLimit.placeholder':
+    '1000 when empty, 0 for unlimited',
+  'pages.notify.channel.telecom.recipientInterval':
+    'Min interval per number (s)',
+  'pages.notify.channel.telecom.recipientInterval.tooltip':
+    'The shortest gap between two notifications to the same number, counted across events and across channels of the same type; 0 for unlimited. Notifications inside the gap are shown as Skipped. Retries and redials of the same event are not limited',
+  'pages.notify.channel.telecom.recipientInterval.voicePlaceholder':
+    '120 when empty, 0 for unlimited',
+  'pages.notify.channel.telecom.recipientInterval.smsPlaceholder':
+    '0 (unlimited) when empty',
+  'pages.notify.channel.telecom.recipientHourly': 'Hourly limit per number',
+  'pages.notify.channel.telecom.recipientHourly.tooltip':
+    'The most messages / calls one number receives per hour, counted across channels of the same type; 0 for unlimited. The excess is shown as Skipped',
+  'pages.notify.channel.telecom.recipientHourly.voicePlaceholder':
+    '10 when empty, 0 for unlimited',
+  'pages.notify.channel.telecom.recipientHourly.smsPlaceholder':
+    '30 when empty, 0 for unlimited',
+  'pages.notify.channel.telecom.showNumber': 'Caller number',
+  'pages.notify.channel.telecom.showNumber.tooltip':
+    'An outbound number purchased from Alibaba Cloud; the shared number pool is used when empty',
+  'pages.notify.channel.telecom.showNumber.placeholder': 'Optional',
+  'pages.notify.channel.telecom.showNumber.rule':
+    'Digits only, optionally with a plus sign',
+  'pages.notify.channel.telecom.playTimes': 'Play count',
+  'pages.notify.channel.telecom.playTimes.placeholder': '1-3, 2 when empty',
+  'pages.notify.channel.telecom.ackKey': 'Acknowledge key',
+  'pages.notify.channel.telecom.ackKey.tooltip':
+    'Pressing this digit after answering acknowledges the alert; leave empty to turn it off. The template wording must tell the listener which key to press. Needs a callback token, and the called number must belong to a platform user who is a recipient of that alert',
+  'pages.notify.channel.telecom.ackKey.placeholder':
+    'One digit; off when empty',
+  'pages.notify.channel.telecom.ackKey.rule': 'Must be a single digit (0-9)',
+  'pages.notify.channel.telecom.redial': 'Redials when unanswered',
+  'pages.notify.channel.telecom.redial.tooltip':
+    'How many more times to call when there is no answer, the line is busy or the phone is off; 0 for none. Needs a callback token',
+  'pages.notify.channel.telecom.redial.placeholder': '0-3, 0 when empty',
+  'pages.notify.channel.telecom.redialInterval': 'Redial interval (s)',
+  'pages.notify.channel.telecom.redialInterval.placeholder':
+    '30-600, 60 when empty',
+  'pages.notify.channel.telecom.token': 'Callback token',
+  'pages.notify.channel.telecom.token.tooltip':
+    'The only credential the provider presents when it reports call results and key presses; it is the last part of the callback address. Use a random string; it cannot be viewed after saving',
+  'pages.notify.channel.telecom.token.placeholder':
+    '24-128 letters, digits, hyphens or underscores',
+  'pages.notify.channel.telecom.token.editPlaceholder':
+    'Configured; leave empty to keep it, or enter a new one to replace it',
+  'pages.notify.channel.telecom.token.generate': 'Generate',
+  'pages.notify.channel.telecom.token.rule':
+    '24-128 characters; letters, digits, hyphens and underscores only',
+  'pages.notify.channel.telecom.token.required':
+    'A callback token is required when the acknowledge key or redial is on',
+  'pages.notify.channel.telecom.token.clear': 'Remove callback token',
+  'pages.notify.channel.telecom.token.clear.tooltip':
+    'Provider callbacks are no longer accepted once removed. It cannot be removed while the acknowledge key or redial is on',
+  'pages.notify.channel.telecom.callback.title': 'Provider callback address',
+  'pages.notify.channel.telecom.callback.afterCreate':
+    'Shown after saving: the address contains the channel ID, which is only known once the channel exists',
+  'pages.notify.channel.telecom.callback.tokenMark': '<callback token>',
+  'pages.notify.channel.telecom.callback.tokenHidden':
+    'A callback token is configured and cannot be viewed again. If it is lost, enter a new one and update the address in the provider console as well',
+  'pages.notify.channel.telecom.callback.noToken':
+    'No callback token yet: enter or generate one and the full address appears here',
+  'pages.notify.channel.telecom.callback.desc':
+    'Put the public https domain of the notify pipeline service in front and enter it as the call receipt / key press callback address in the provider console; /callback/v1/voice/ on the notify pipeline service must be reachable from the internet. The address itself is the credential, so do not share it',
+  'pages.notify.channel.telecom.callback.savedTitle':
+    'Save the callback address',
+  'pages.notify.channel.telecom.callback.savedDesc':
+    'This is the only time the full address with the token is shown; after closing, only the path is visible.',
+  'pages.notify.channel.test.telecom.sms':
+    'This really sends an SMS to the phone number in your profile and is billed. Tests only go to yourself',
+  'pages.notify.channel.test.telecom.voice':
+    'This really calls the phone number in your profile and is billed. Tests only go to yourself',
+  'pages.notify.channel.test.telecom.noPhone':
+    'Your profile has no phone number yet. Add one under Profile first, otherwise the test cannot be sent',
+  'pages.notify.dispatch.detail.userId': 'Matched user',
+  'pages.notify.dispatch.detail.receipts': 'Provider receipts',
+  'pages.notify.dispatch.receipt.digit': 'Key {digit}',
+  'pages.notify.dispatch.receipt.duration': '{seconds}s call',
+  'pages.notify.dispatch.receipt.ack.pending': 'Acknowledge pending',
+  'pages.notify.dispatch.receipt.ack.handled':
+    'Acknowledge handled ({time}): {note}',
+  'pages.notify.subscription.form.phone.tooltip':
+    'Sent to the phone number in the profile; there is no target to fill in. Nothing is received when the profile has no number',
+  'pages.notify.template.form.channelType.telecom':
+    'The wording of SMS and voice calls lives in the template registered with the provider. The subject and body rendered here are plain text, used only where a channel template variable is set to Rendered subject / body, and flattened to one line',
 };

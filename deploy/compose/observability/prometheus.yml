@@ -32,3 +32,6 @@ scrape_configs:
       # 打开 cicd profile 后把下面两行的注释去掉（没有这个服务时目标会一直 down 并触发告警）。
       # - targets: ["cicd:8080"]
       #   labels: { service: cicd }
+      # 打开 telemetry profile 后同样去掉下面两行的注释。
+      # - targets: ["telemetry:8090"]
+      #   labels: { service: telemetry }
