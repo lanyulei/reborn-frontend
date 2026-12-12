@@ -4,6 +4,7 @@
  * 文案随当前语言；不认识的原文原样展示。
  */
 import { t } from '@/utils/i18n';
+import { isServerText, serverText } from './serverText';
 
 const LABEL_IDS: Record<string, string> = {
   running: 'pages.k8s.metrics.series.running',
@@ -44,9 +45,12 @@ const LABEL_IDS: Record<string, string> = {
 export const statusLabel = (status?: string): string => {
   if (!status) return '';
   const id = LABEL_IDS[status.toLowerCase()];
-  return id ? t(id) : status;
+  // 数据面给出的中文状态（已暂停、更新中……）走 serverText
+  return id ? t(id) : serverText(status);
 };
 
 /** 展示文案与原文不同（做了翻译）时返回原文，供悬停提示 */
 export const statusOrigin = (status?: string): string | undefined =>
-  status && statusLabel(status) !== status ? status : undefined;
+  status && !isServerText(status) && statusLabel(status) !== status
+    ? status
+    : undefined;

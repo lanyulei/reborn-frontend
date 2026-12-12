@@ -36,6 +36,7 @@ import {
 } from '@/services/system/role';
 import type { CatalogMenu, Operation } from '@/services/system/typings';
 import { useT } from '@/utils/i18n';
+import { operationTitle } from '@/utils/operationTitle';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 
 const NO_CATALOG: CatalogMenu[] = [];
@@ -296,7 +297,7 @@ const RolePermission: React.FC = () => {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <span>{t('pages.system.permission.tip.apis')}</span>
         {elem.operations.map((op) => (
-          <span key={op.code}>· {op.title}</span>
+          <span key={op.code}>· {operationTitle(op.name, op.title)}</span>
         ))}
       </div>
     );
@@ -482,7 +483,7 @@ const RolePermission: React.FC = () => {
               disabled: autoApis.includes(op.code),
               label: (
                 <span>
-                  <span>{op.title}</span>
+                  <span>{operationTitle(op.name, op.title)}</span>
                   <Tooltip title={apiMetaTip(op)}>
                     <QuestionCircleOutlined
                       style={{

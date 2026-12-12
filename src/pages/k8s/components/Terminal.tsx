@@ -31,10 +31,11 @@ import {
   type TerminalConnector,
   TerminalSession,
 } from '@/components/Terminal';
+import { openClusterTerminal } from '@/services/k8s/cluster';
 import { getK8sErrorMessage } from '@/services/k8s/request';
 import { openExecTicket } from '@/services/k8s/resource';
 import { execSocketUrl } from '@/services/k8s/stream';
-import { useT } from '@/utils/i18n';
+import { type Translate, useT } from '@/utils/i18n';
 import { useClusterName, useIsProd } from './scope';
 import { TERMINAL } from './styles';
 
@@ -42,8 +43,11 @@ const PANEL_HEIGHT = 440;
 
 export interface TerminalTarget {
   clusterId: string;
-  namespace: string;
-  pod: string;
+  /** 集群终端：平台在集群里临时起一个带 kubectl 的工具容器组并进入，不指向某个业务容器 */
+  cluster?: boolean;
+  /** 容器终端 / 调试容器必填；集群终端不填 */
+  namespace?: string;
+  pod?: string;
   container?: string;
   /** 调试容器：在 Pod 里启动一个临时容器并进入（目标容器没有 shell 时使用） */
   debug?: boolean;
@@ -63,23 +67,47 @@ const whereOf = (target: TerminalTarget): string =>
     .filter(Boolean)
     .join(' / ');
 
-/** 容器平台的终端接入：票据接口 exec-ticket，支持断线续接 */
-const k8sConnector = (target: TerminalTarget): TerminalConnector => ({
+/** 集群终端的启动阶段与出错时的处理建议（状态帧里的 reason / code） */
+const SHELL_PHASES = ['creating', 'pulling', 'connecting'];
+const SHELL_CODES = [
+  'K8S_SHELL_IMAGE_PULL',
+  'K8S_SHELL_START_FAILED',
+  'K8S_SHELL_PLATFORM_UNREACHABLE',
+];
+
+/** 容器平台的终端接入：票据接口 exec-ticket（集群终端为 cluster/{id}:terminal），支持断线续接 */
+const k8sConnector = (
+  target: TerminalTarget,
+  t: Translate,
+): TerminalConnector => ({
   openTicket: async (size, sessionId) =>
-    (
-      await openExecTicket(target.clusterId, {
-        namespace: target.namespace,
-        pod: target.pod,
-        container: target.container || undefined,
-        sessionId,
-        kind: target.debug ? 2 : undefined,
-        cols: size.cols,
-        rows: size.rows,
-      })
+    (target.cluster
+      ? await openClusterTerminal(target.clusterId, {
+          sessionId,
+          cols: size.cols,
+          rows: size.rows,
+        })
+      : await openExecTicket(target.clusterId, {
+          namespace: target.namespace ?? '',
+          pod: target.pod ?? '',
+          container: target.container || undefined,
+          sessionId,
+          kind: target.debug ? 2 : undefined,
+          cols: size.cols,
+          rows: size.rows,
+        })
     ).ticket,
   socketUrl: execSocketUrl,
   errorMessage: getK8sErrorMessage,
   resume: true,
+  phaseText: (phase) =>
+    SHELL_PHASES.includes(phase)
+      ? t(`pages.k8s.exec.shell.phase.${phase}`)
+      : undefined,
+  codeHint: (code) =>
+    SHELL_CODES.includes(code)
+      ? t(`pages.k8s.exec.shell.hint.${code}`)
+      : undefined,
 });
 
 interface Session {
@@ -377,9 +405,13 @@ export const TerminalProvider: React.FC<{ children: React.ReactNode }> = ({
             </span>
             <div className={styles.tabs} role="tablist">
               {sessions.map((session) => {
-                const label = `${session.target.debug ? `${t('pages.k8s.exec.debug')} · ` : ''}${
-                  session.target.container || session.target.pod
-                }`;
+                const label = session.target.cluster
+                  ? `${t('pages.k8s.exec.shell')} · ${
+                      session.target.clusterName || session.target.clusterId
+                    }`
+                  : `${session.target.debug ? `${t('pages.k8s.exec.debug')} · ` : ''}${
+                      session.target.container || session.target.pod
+                    }`;
                 return (
                   <div
                     key={session.key}
@@ -508,10 +540,14 @@ export const TerminalProvider: React.FC<{ children: React.ReactNode }> = ({
                 )}
               >
                 <TerminalSession
-                  connector={k8sConnector(session.target)}
+                  connector={k8sConnector(session.target, t)}
                   // 首行标明会话所在的集群与命名空间：不同集群里同名的 Pod 不至于混淆
                   banner={{
-                    text: `${session.target.prod ? `[${t('pages.k8s.exec.prod')}] ` : ''}${whereOf(session.target)}`,
+                    text: `${session.target.prod ? `[${t('pages.k8s.exec.prod')}] ` : ''}${
+                      session.target.cluster
+                        ? `${t('pages.k8s.exec.shell')} · `
+                        : ''
+                    }${whereOf(session.target)}`,
                     danger: session.target.prod,
                   }}
                   active={visible && session.key === activeKey}

@@ -500,7 +500,7 @@ export default {
   'pages.job.options.batchSize.extra': '0 表示不分批',
   'pages.job.options.maxFailPercent': '失敗閾值',
   'pages.job.options.maxFailPercent.tooltip':
-    '每批結束後，依已執行的全部主機累計：失敗與無法連線的占比超過該值即中止，剩餘主機不再執行',
+    '每批結束後，依已執行的全部主機累計：失敗與無法連線的佔比超過該值即中止，剩餘主機不再執行',
   'pages.job.options.maxFailPercent.extra': '0 表示出現任何失敗即中止',
   'pages.job.options.maxFailPercent.disabled': '僅滾動執行（分批）時生效',
   'pages.job.options.sliceSize': '作業切片每片主機數',

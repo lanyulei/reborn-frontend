@@ -74,6 +74,9 @@ interface FormValues {
   datasourceId?: string;
   eventReasons?: string[];
   approvalTemplateId?: string;
+  shellImage?: string;
+  shellPullSecret?: string;
+  shellServerUrl?: string;
 }
 
 const ENV_REGEX = /^[a-z0-9_-]{0,32}$/;
@@ -347,6 +350,9 @@ export const ClusterDrawer: React.FC<{
           datasourceId: values.datasourceId ?? '',
           eventReasons: values.eventReasons ?? [],
           approvalTemplateId: values.approvalTemplateId ?? '',
+          shellImage: values.shellImage?.trim() ?? '',
+          shellPullSecret: values.shellPullSecret?.trim() ?? '',
+          shellServerUrl: values.shellServerUrl?.trim() ?? '',
         };
         const credential = direct ? credentialOf(values) : undefined;
         if (row) {
@@ -574,6 +580,47 @@ export const ClusterDrawer: React.FC<{
         </SectionTitle>
       </Col>
       <ClusterInsightFields />
+      <Col span={24}>
+        <SectionTitle style={{ marginTop: 0 }}>
+          {t('pages.k8s.cluster.section.shell')}
+        </SectionTitle>
+      </Col>
+      <ProFormText
+        name="shellImage"
+        label={t('pages.k8s.cluster.shellImage')}
+        tooltip={t('pages.k8s.cluster.shellImage.tooltip')}
+        colProps={HALF}
+        placeholder={t('pages.k8s.cluster.shellImage.placeholder')}
+        rules={[rules.max(255)]}
+      />
+      <ProFormText
+        name="shellPullSecret"
+        label={t('pages.k8s.cluster.shellPullSecret')}
+        tooltip={t('pages.k8s.cluster.shellPullSecret.tooltip')}
+        colProps={HALF}
+        placeholder={t('pages.k8s.cluster.shellPullSecret.placeholder')}
+        rules={[
+          rules.max(253),
+          {
+            pattern: /^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/,
+            message: t('pages.k8s.cluster.shellPullSecret.invalid'),
+          },
+        ]}
+      />
+      <ProFormText
+        name="shellServerUrl"
+        label={t('pages.k8s.cluster.shellServerUrl')}
+        tooltip={t('pages.k8s.cluster.shellServerUrl.tooltip')}
+        colProps={FULL}
+        placeholder={t('pages.k8s.cluster.shellServerUrl.placeholder')}
+        rules={[
+          rules.max(512),
+          {
+            pattern: /^https?:\/\/[^\s/?#@]+(\/[^\s?#]*)?$/i,
+            message: t('pages.k8s.cluster.shellServerUrl.invalid'),
+          },
+        ]}
+      />
       <Col span={24}>
         <SectionTitle style={{ marginTop: 0 }}>
           {t('pages.k8s.cluster.section.advanced')}

@@ -91,9 +91,9 @@ export default {
   'pages.k8s.form.key': '鍵',
   'pages.k8s.form.value': '值',
   'pages.k8s.form.key.rule':
-    '鍵不合法：[前缀/]名稱，名稱至多 63 個字符，由字母、數字、-、_、. 组成且以字母或數字開頭結尾',
+    '鍵不合法：[前綴/]名稱，名稱至多 63 個字符，由字母、數字、-、_、. 組成且以字母或數字開頭結尾',
   'pages.k8s.form.labelValue.rule':
-    '值不合法：至多 63 個字符，由字母、數字、-、_、. 组成且以字母或數字開頭結尾',
+    '值不合法：至多 63 個字符，由字母、數字、-、_、. 組成且以字母或數字開頭結尾',
   'pages.k8s.form.name.rule': '小寫字母、數字、- 和 .，以字母或數字開頭結尾',
   'pages.k8s.form.dnsLabel.rule':
     '小寫字母、數字和 -，以字母或數字開頭結尾，至多 63 個字符',
@@ -117,7 +117,7 @@ export default {
   'pages.k8s.form.env': '環境變量',
   'pages.k8s.form.envName': '變量名',
   'pages.k8s.form.envName.rule':
-    '變量名由字母、數字、_、-、. 组成，不能以數字開頭',
+    '變量名由字母、數字、_、-、. 組成，不能以數字開頭',
   'pages.k8s.form.env.value': '直接取值',
   'pages.k8s.form.env.raw': '其它來源',
   'pages.k8s.form.env.rawHint':

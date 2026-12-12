@@ -4,7 +4,7 @@
  */
 import type { ProColumns } from '@ant-design/pro-components';
 import { ProTable } from '@ant-design/pro-components';
-import { useQuery, useSearchParams } from '@umijs/max';
+import { useModel, useQuery, useSearchParams } from '@umijs/max';
 import {
   Alert,
   Badge,
@@ -436,7 +436,14 @@ const Sessions: React.FC = () => {
   const t = useT();
   const clusterEnum = useClusterEnum();
   const has = usePermissions();
+  const { initialState } = useModel('@@initialState');
+  const me = initialState?.currentUser;
   const [replay, setReplay] = useState<ExecSession>();
+  // 集群终端里能看到的范围就是本人的全部权限，它的录像只有超级管理员与本人可回放（后端同样校验）
+  const canReplay = (row: ExecSession) =>
+    row.kind !== 3 ||
+    me?.isAdmin === true ||
+    (!!me?.id && me.id === row.userId);
 
   const columns: ProColumns<ExecSession>[] = [
     timeRangeColumn<ExecSession>(t, {
@@ -470,6 +477,16 @@ const Sessions: React.FC = () => {
       valueEnum: clusterEnum,
       fieldProps: { showSearch: true },
       renderText: (_, row) => row.clusterName || t('common.empty'),
+    },
+    {
+      title: t('pages.k8s.session.kind'),
+      dataIndex: 'kind',
+      search: false,
+      width: 110,
+      renderText: (_, row) =>
+        t(
+          `pages.k8s.session.kind.${[2, 3].includes(row.kind ?? 1) ? row.kind : 1}`,
+        ),
     },
     {
       title: t('pages.k8s.column.namespace'),
@@ -528,7 +545,7 @@ const Sessions: React.FC = () => {
       width: 90,
       hideInTable: !has('audit.k8s.replay'),
       render: (_, row) =>
-        row.recorded ? (
+        row.recorded && canReplay(row) ? (
           <a onClick={() => setReplay(row)}>{t('pages.k8s.record.replay')}</a>
         ) : (
           t('common.empty')

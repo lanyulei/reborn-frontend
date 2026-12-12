@@ -43,6 +43,7 @@ import { usePermissions } from '@/services/system/permissions';
 import { downloadEvalCase } from '@/utils/evalCase';
 import { formatTime } from '@/utils/format';
 import { useEnumText, useT, useValueEnum } from '@/utils/i18n';
+import { operationTitle } from '@/utils/operationTitle';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { toTableResult } from '@/utils/table';
 import {
@@ -91,7 +92,7 @@ const ToolCallItem: React.FC<{ call: RunToolCall }> = ({ call }) => {
                   ? t(TOOL_STATUS_TEXT[call.status])
                   : call.status}
               </Tag>
-              <span>{call.title || call.toolName}</span>
+              <span>{operationTitle(call.toolName, call.title)}</span>
               {call.write && (
                 <Tag color="warning">{t('pages.agent.run.tool.write')}</Tag>
               )}
@@ -474,7 +475,10 @@ const RunDrawer: React.FC<{
                 type="warning"
                 showIcon
                 title={t('pages.agent.run.pending.title', {
-                  tool: current.pendingTool.title || current.pendingTool.tool,
+                  tool: operationTitle(
+                    current.pendingTool.tool,
+                    current.pendingTool.title,
+                  ),
                 })}
                 description={
                   <Space vertical style={{ width: '100%' }}>

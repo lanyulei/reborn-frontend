@@ -3,6 +3,7 @@ import { getAllLocales, getLocale, setLocale } from '@umijs/max';
 import type { MenuProps } from 'antd';
 import { Button, theme } from 'antd';
 import { useMemo } from 'react';
+import { useT } from '@/utils/i18n';
 import HeaderDropdown from '../HeaderDropdown';
 import useHeaderActionStyles from './style';
 
@@ -19,6 +20,7 @@ const onLangClick: MenuProps['onClick'] = ({ key }) => {
 };
 
 export const LangDropdown: React.FC = () => {
+  const t = useT();
   const { token } = theme.useToken();
   const { styles } = useHeaderActionStyles();
   const allLocales = useMemo(() => getAllLocales(), []);
@@ -51,7 +53,11 @@ export const LangDropdown: React.FC = () => {
         style: { minWidth: 180 },
       }}
     >
-      <Button type="text" className={styles.action} aria-label="语言切换">
+      <Button
+        type="text"
+        className={styles.action}
+        aria-label={t('component.langDropdown.label')}
+      >
         <GlobalOutlined />
       </Button>
     </HeaderDropdown>

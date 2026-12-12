@@ -64,6 +64,7 @@ import {
   useT,
   useValueEnum,
 } from '@/utils/i18n';
+import { operationTitle } from '@/utils/operationTitle';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { parseBoolParam, toTableResult } from '@/utils/table';
 import {
@@ -930,7 +931,9 @@ const AgentList: React.FC = () => {
               extra={t('pages.agent.definition.form.autoTools.extra')}
               mode="multiple"
               options={autoOptions.map((o) => ({
-                label: o.title ? `${o.title}（${o.name}）` : o.name,
+                label: o.title
+                  ? `${operationTitle(o.name, o.title)}（${o.name}）`
+                  : o.name,
                 value: o.name,
               }))}
               placeholder={t(

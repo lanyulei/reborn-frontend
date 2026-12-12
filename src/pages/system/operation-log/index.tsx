@@ -11,6 +11,7 @@ import {
   type OperationLog,
 } from '@/services/system/operationLog';
 import { useT } from '@/utils/i18n';
+import { operationTitle } from '@/utils/operationTitle';
 import { parseBoolParam, timeRangeColumn, toTableResult } from '@/utils/table';
 
 /** 模块筛选：接口 proto full method 的前缀（/包名.v1.） */
@@ -98,7 +99,7 @@ const OperationLogList: React.FC = () => {
       dataIndex: 'title',
       search: false,
       minWidth: 180,
-      render: (_, r) => r.title || r.operation,
+      render: (_, r) => operationTitle(r.operation, r.title),
     },
     {
       title: t('pages.system.operationLog.column.target'),

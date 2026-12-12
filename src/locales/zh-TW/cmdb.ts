@@ -59,7 +59,7 @@ export default {
   'pages.cmdb.model.column.code': '模型編碼',
   'pages.cmdb.model.column.name': '模型名稱',
   'pages.cmdb.model.column.category': '分類',
-  'pages.cmdb.model.column.ciCount': '資源数',
+  'pages.cmdb.model.column.ciCount': '資源數',
   'pages.cmdb.model.column.description': '說明',
   'pages.cmdb.model.column.icon': '圖示',
   'pages.cmdb.model.form.code.placeholder':
@@ -67,7 +67,7 @@ export default {
   'pages.cmdb.model.form.code.pattern':
     '以小寫字母開頭，僅含小寫字母、數字、底線，2-64 位',
   'pages.cmdb.model.form.icon.placeholder': 'antd 圖示名，如 hdd、cloud',
-  'pages.cmdb.model.tag.builtin': '内置',
+  'pages.cmdb.model.tag.builtin': '內置',
   'pages.cmdb.model.tag.custom': '自訂',
   'pages.cmdb.model.action.fields': '欄位',
   'pages.cmdb.model.action.disable': '停用',
@@ -106,14 +106,14 @@ export default {
   'pages.cmdb.relationType.column.dstModel': '目標端類型',
   'pages.cmdb.relationType.column.cardinality': '基數',
   'pages.cmdb.relationType.column.onDelete': '退役策略',
-  'pages.cmdb.relationType.column.relationCount': '關係数',
+  'pages.cmdb.relationType.column.relationCount': '關係數',
   'pages.cmdb.relationType.form.forwardName.tooltip':
     '在來源端資源詳情頁顯示的面板名，如"安裝的配件"',
   'pages.cmdb.relationType.form.backwardName.tooltip':
     '在目標端資源詳情頁顯示的面板名，如"安裝於"',
   'pages.cmdb.relationType.form.anyModel': '任意類型',
   'pages.cmdb.relationType.form.cardinality.tooltip':
-    '一對多：一個來源端可關聯多個目標端，每個目標端只属於一個來源端',
+    '一對多：一個來源端可關聯多個目標端，每個目標端只屬於一個來源端',
   'pages.cmdb.relationType.delete.title': '刪除關係類型',
   'pages.cmdb.relationType.delete.description':
     '仍有關係實例的類型無法刪除。確定刪除？',
@@ -144,7 +144,7 @@ export default {
   'pages.cmdb.ci.delete.description':
     '仍有關聯的資源無法刪除，請先解除關聯；刪除的資源進入回收站。確定刪除？',
   'pages.cmdb.ci.stale': '陳舊',
-  'pages.cmdb.ci.conflict': '该資源已被他人修改，请重新整理後重試',
+  'pages.cmdb.ci.conflict': '該資源已被他人修改，請重新整理後重試',
 
   'pages.cmdb.detail.tab.relations': '關聯',
   'pages.cmdb.detail.tab.history': '變更歷史',
@@ -152,9 +152,9 @@ export default {
   'pages.cmdb.detail.section.attrs': '屬性',
   'pages.cmdb.detail.transition': '變更狀態',
   'pages.cmdb.detail.transition.confirm':
-    '確定将狀態變更为「{status}」？退役时按關係策略級聯處理。',
+    '確定將狀態變更為「{status}」？退役時按關係策略級聯處理。',
   'pages.cmdb.detail.relation.link': '關聯已有',
-  'pages.cmdb.detail.relation.createAndLink': '新建并關聯',
+  'pages.cmdb.detail.relation.createAndLink': '新建並關聯',
   'pages.cmdb.detail.relation.unlink': '解除',
   'pages.cmdb.detail.relation.unlink.title': '解除與「{name}」的關聯',
   'pages.cmdb.detail.relation.unlink.confirm':

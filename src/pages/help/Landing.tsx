@@ -46,14 +46,18 @@ export const HelpLanding: React.FC<{
             : items;
           return (
             <div key={section} className={styles.sectionCard}>
-              <span className={styles.sectionIcon}>
-                {SECTION_ICONS[section] ?? <BookOutlined />}
-              </span>
-              <div className={styles.sectionTitle}>
-                {t(`help.section.${section}`)}
-              </div>
-              <div className={styles.sectionDesc}>
-                {t(`help.section.${section}.desc`)}
+              <div className={styles.sectionHead}>
+                <span className={styles.sectionIcon}>
+                  {SECTION_ICONS[section] ?? <BookOutlined />}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className={styles.sectionTitle}>
+                    {t(`help.section.${section}`)}
+                  </div>
+                  <div className={styles.sectionDesc}>
+                    {t(`help.section.${section}.desc`)}
+                  </div>
+                </div>
               </div>
               <ul className={cx(styles.sectionLinks, grouped && 'columns-2')}>
                 {links.map((doc) => (

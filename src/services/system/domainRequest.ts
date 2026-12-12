@@ -11,6 +11,7 @@ import type { RequestOptions } from '@@/plugin-request/request';
 import { getAccessToken } from '@/utils/auth';
 import { message } from '@/utils/feedback';
 import { t } from '@/utils/i18n';
+import { genericReasonText } from './errorReasons';
 import {
   authRequest,
   getErrorMessage,
@@ -122,7 +123,8 @@ export const createDomainRequest = ({
   retryHintOn401,
 }: DomainRequestConfig) => {
   const reasonText: ReasonText = (reason, detail, metadata) => {
-    if (!reason || !(reason in reasonsWithDetail)) return detail;
+    if (!reason || !(reason in reasonsWithDetail))
+      return genericReasonText(reason, detail) ?? detail;
     const special = metadata && metadataText?.(reason, metadata);
     if (special) return special;
     const text = t(textIds?.[reason] ?? `${reasonPrefix}.${reason}`);

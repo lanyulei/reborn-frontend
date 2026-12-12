@@ -25,13 +25,13 @@ export default {
   'pages.k8s.file.upload.choose': '選擇文件',
   'pages.k8s.file.uploaded': '已上傳到 {path}',
   'pages.k8s.file.path.invalid':
-    '請輸入規範的絕對路徑（不含 . 、.. 與重複的斜杠）',
+    '請輸入規範的絕對路徑（不含 . 、.. 與重複的斜槓）',
   'pages.k8s.file.tooLarge': '文件超過 100 MB 的傳輸上限',
   'pages.k8s.error.fileTooLarge': '文件超過傳輸大小上限',
-  'pages.k8s.error.approvalRequired': '該集羣的變更需審批',
+  'pages.k8s.error.approvalRequired': '該集群的變更需審批',
   'pages.k8s.error.kubeTokenLimit':
     '未失效的 kubeconfig 數量已達上限，請先吊銷不再使用的',
-  'pages.k8s.error.inspectionBusy': '該集羣已有待執行或執行中的巡檢',
+  'pages.k8s.error.inspectionBusy': '該集群已有待執行或執行中的巡檢',
   'pages.k8s.record.replay': '回放',
   'pages.k8s.record.title': '終端回放 · {pod}（{user}）',
   'pages.k8s.record.hint':
@@ -58,7 +58,7 @@ export default {
   'pages.k8s.kubeconfig.once':
     '內容只顯示這一次，請立即保存。有效期至 {time}。',
   'pages.k8s.kubeconfig.usage':
-    '用法：kubectl --kubeconfig <文件> get pods；不支持 port-forward / proxy。需審批的集羣不可變更（超級管理員除外，其變更按緊急變更記入審計）。',
+    '用法：kubectl --kubeconfig <文件> get pods；不支持 port-forward / proxy。需審批的集群不可變更（超級管理員除外，其變更按緊急變更記入審計）。',
   'pages.k8s.kubeconfig.saved': '我已保存',
   'pages.k8s.kubeconfig.copied': '已複製',
   'pages.k8s.kubeconfig.copyFailed': '複製失敗，請手動選擇複製',
@@ -79,9 +79,9 @@ export default {
   'pages.k8s.kubeconfig.activeOnly': '只看有效的',
   'pages.k8s.kubeconfig.all': '全部用戶',
   'pages.k8s.inspection.run': '立即巡檢',
-  'pages.k8s.inspection.run.title': '立即巡檢集羣 {name}？',
+  'pages.k8s.inspection.run.title': '立即巡檢集群 {name}？',
   'pages.k8s.inspection.run.content':
-    '巡檢會分頁讀取集羣的節點、工作負載、Pod 與 TLS 證書，大集羣需要幾分鐘。',
+    '巡檢會分頁讀取集群的節點、工作負載、Pod 與 TLS 證書，大集群需要幾分鐘。',
   'pages.k8s.inspection.run.started': '巡檢已開始',
   'pages.k8s.inspection.running': '巡檢進行中',
   'pages.k8s.inspection.pending': '這次巡檢尚未完成，完成後自動顯示結果。',
@@ -104,9 +104,9 @@ export default {
   'pages.k8s.inspection.objects.detail':
     '{nodes} 個節點 · {workloads} 個工作負載 · {pods} 個 Pod · {certs} 張證書',
   'pages.k8s.inspection.partial':
-    '集羣對象數超過了巡檢的遍歷上限，結果不完整。',
+    '集群對象數超過了巡檢的遍歷上限，結果不完整。',
   'pages.k8s.inspection.scoped':
-    '上方的統計是整個集羣的口徑；下方只列出你有權限的命名空間與集羣級的發現項。',
+    '上方的統計是整個集群的口徑；下方只列出你有權限的命名空間與集群級的發現項。',
   'pages.k8s.inspection.findings': '發現項',
   'pages.k8s.inspection.clean': '沒有發現問題',
   'pages.k8s.inspection.message': '說明',
@@ -117,7 +117,7 @@ export default {
     '容器沒有設置 CPU 或內存請求：調度器無法為它預留資源，節點資源緊張時最先被驅逐。',
   'pages.k8s.inspection.check.no_limits': '未設置內存限制',
   'pages.k8s.inspection.check.no_limits.desc':
-    '容器沒有內存限制：內存泄漏時會擠佔同節點上的其他工作負載。',
+    '容器沒有內存限制：內存洩漏時會擠佔同節點上的其他工作負載。',
   'pages.k8s.inspection.check.image_latest': '鏡像使用 latest 或未指定標籤',
   'pages.k8s.inspection.check.image_latest.desc':
     '鏡像標籤不固定：重建 Pod 時可能拉到不同的版本，也無法準確回滾。',
@@ -126,12 +126,12 @@ export default {
     'Deployment / StatefulSet 只有一個副本：節點故障或滾動發佈時服務會中斷。',
   'pages.k8s.inspection.check.no_probe': '缺少探針',
   'pages.k8s.inspection.check.no_probe.desc':
-    '容器既沒有就緒探針也沒有存活探針：未準備好就會接到流量，卡死後也不會被重啓。',
+    '容器既沒有就緒探針也沒有存活探針：未準備好就會接到流量，卡死後也不會被重啟。',
   'pages.k8s.inspection.check.cert_expiring': 'TLS 證書即將到期或已過期',
   'pages.k8s.inspection.check.cert_expiring.desc':
     '類型為 kubernetes.io/tls 的 Secret 中的證書已過期，或將在 30 天內到期。',
-  'pages.k8s.inspection.check.pod_restarts': 'Pod 頻繁重啓',
-  'pages.k8s.inspection.check.pod_restarts.desc': '容器累計重啓 10 次及以上。',
+  'pages.k8s.inspection.check.pod_restarts': 'Pod 頻繁重啟',
+  'pages.k8s.inspection.check.pod_restarts.desc': '容器累計重啟 10 次及以上。',
   'pages.k8s.inspection.check.pvc_pending': 'PVC 長時間 Pending',
   'pages.k8s.inspection.check.pvc_pending.desc':
     'PVC 處於 Pending 超過 1 小時：通常是沒有匹配的存儲類或容量不足。',

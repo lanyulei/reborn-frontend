@@ -39,6 +39,7 @@ import type {
 } from '@/services/assistant/typings';
 import { downloadEvalCase } from '@/utils/evalCase';
 import { type Translate, useT } from '@/utils/i18n';
+import { operationTitle } from '@/utils/operationTitle';
 import type {
   AssistantChatMessage,
   ChatMessage,
@@ -219,7 +220,7 @@ const StepsBlock: React.FC<{
         <span className={styles.stepsText}>
           {running
             ? t('component.chat.steps.running', {
-                name: last.title || last.tool,
+                name: operationTitle(last.tool, last.title),
                 index: steps.length,
               })
             : t('component.chat.steps.summary', { count: steps.length })}
@@ -249,7 +250,7 @@ const AssistantHeader: React.FC<{
     () =>
       msg.steps.map((step) => ({
         key: step.id,
-        title: step.title || step.tool,
+        title: operationTitle(step.tool, step.title),
         description: `${t(`component.chat.step.${step.status}`)}${
           step.durationMs ? ` · ${step.durationMs} ms` : ''
         }`,
@@ -428,7 +429,9 @@ const ChatPanel: React.FC<{
             <Space vertical size="small" style={{ width: '100%' }}>
               <div className={styles.confirmTitle}>
                 <ExclamationCircleFilled />
-                <span>{pendingStep.title || pendingStep.tool}</span>
+                <span>
+                  {operationTitle(pendingStep.tool, pendingStep.title)}
+                </span>
               </div>
               <Typography.Text type="secondary">
                 {t('component.chat.confirm.title')}

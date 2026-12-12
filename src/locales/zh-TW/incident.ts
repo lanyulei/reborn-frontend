@@ -461,7 +461,7 @@ export default {
   'pages.incident.stats.reviewOverdueRate': '復盤超期率',
   'pages.incident.stats.itemDoneRate': '改進項完成率',
   'pages.incident.stats.itemTotal': '改進項總數',
-  'pages.incident.stats.distribution': '分布',
+  'pages.incident.stats.distribution': '分佈',
   'pages.incident.stats.byRootCause': '按根因',
   'pages.incident.stats.byBusiness': '按業務',
   'pages.incident.stats.bySource': '按來源',

@@ -1,4 +1,5 @@
 export default {
+  'component.langDropdown.label': '切换语言',
   'component.deptSelect.disabled': '{name}（已停用）',
   'component.userDeptTags.primary': '主部门',
   // 字段类型（全站统一的名称）

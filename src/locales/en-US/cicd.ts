@@ -380,7 +380,7 @@ export default {
     'The selected project has no environments: add them under Administration → Projects after onboarding, then bind them in the application detail.',
   'pages.cicd.wizard.runNow': 'Trigger the first build now',
   'pages.cicd.wizard.runNow.hint':
-    'Runs the main build pipeline on the default branch; a pipeline generated from a template then deploys a successful build to the environment named by the template parameter "自动部署到" (by default an environment named dev, which the application must be bound to).',
+    'Runs the main build pipeline on the default branch; a pipeline generated from a template then deploys a successful build to the environment named by the template parameter "自动部署到" (auto-deploy target; by default an environment named dev, which the application must be bound to).',
   'pages.cicd.wizard.created': 'Application onboarded',
   'pages.cicd.wizard.webhookHint.title': 'The webhook needs manual setup',
 

@@ -8,6 +8,7 @@ import cmdb from './zh-CN/cmdb';
 import common from './zh-CN/common';
 import component from './zh-CN/component';
 import enumMessages from './zh-CN/enum';
+import errors from './zh-CN/errors';
 import help from './zh-CN/help';
 import home from './zh-CN/home';
 import incident from './zh-CN/incident';
@@ -25,6 +26,7 @@ import network from './zh-CN/network';
 import notify from './zh-CN/notify';
 import oncall from './zh-CN/oncall';
 import operationLog from './zh-CN/operationLog';
+import operations from './zh-CN/operations';
 import pages from './zh-CN/pages';
 import plugin from './zh-CN/plugin';
 import status from './zh-CN/status';
@@ -39,10 +41,12 @@ export default {
   ...component,
   ...common,
   ...enumMessages,
+  ...errors,
   ...help,
   ...home,
   ...system,
   ...operationLog,
+  ...operations,
   ...status,
   ...plugin,
   ...agent,

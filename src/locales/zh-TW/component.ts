@@ -1,4 +1,5 @@
 export default {
+  'component.langDropdown.label': '切換語言',
   'component.deptSelect.disabled': '{name}（已停用）',
   'component.userDeptTags.primary': '主部門',
   // 字段类型（全站统一的名称）
@@ -94,8 +95,8 @@ export default {
     '初始值的長度不符合長度限制',
   'component.schemaForm.field.defaultValue.pattern':
     '初始值不符合格式驗證的正規表示式',
-  'component.schemaForm.json.invalid': '必须是合法的 JSON',
-  'component.schemaForm.ip.invalid': '必须是合法的 IP 位址',
+  'component.schemaForm.json.invalid': '必須是合法的 JSON',
+  'component.schemaForm.ip.invalid': '必須是合法的 IP 位址',
 
   // 流程設計器
   'component.flow.start': '發起人',

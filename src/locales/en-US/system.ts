@@ -300,11 +300,11 @@ export default {
   'pages.system.identity.form.callback.hint.oidc':
     'Register it as a redirect URI at the identity provider',
   'pages.system.identity.form.callback.hint.feishu':
-    'Add it under 安全设置 → 重定向 URL of the app on the Feishu open platform',
+    'Add it under Security Settings → Redirect URLs (安全设置 → 重定向 URL) of the app on the Feishu open platform',
   'pages.system.identity.form.callback.hint.dingtalk':
-    'Add it under 登录与分享 → 回调域名 of the app on the DingTalk open platform',
+    'Add it under Login & Sharing → Callback Domain (登录与分享 → 回调域名) of the app on the DingTalk open platform',
   'pages.system.identity.form.callback.hint.wecom':
-    "Set this domain as 可信域名 under 企业微信授权登录 of the WeCom app, and add this server's egress IP to 企业可信IP",
+    "Set this domain as the trusted domain (可信域名) under WeCom Authorized Login (企业微信授权登录) of the WeCom app, and add this server's egress IP to the trusted IPs (企业可信IP)",
 
   // Login log
   'pages.system.loginLog.column.result': 'Result',

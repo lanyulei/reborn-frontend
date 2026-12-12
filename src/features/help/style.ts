@@ -118,8 +118,16 @@ export const useHelpStyles = createStyles(({ token, css }) => ({
       box-shadow: ${token.boxShadowTertiary};
     }
   `,
+  /** 卡片头部：图标在左，标题与简介在右，整体垂直居中 */
+  sectionHead: css`
+    display: flex;
+    gap: ${token.margin}px;
+    align-items: center;
+    min-height: 50px;
+  `,
   sectionIcon: css`
     display: inline-flex;
+    flex: none;
     align-items: center;
     justify-content: center;
     width: 40px;
@@ -130,18 +138,17 @@ export const useHelpStyles = createStyles(({ token, css }) => ({
     border-radius: ${token.borderRadiusLG}px;
   `,
   sectionTitle: css`
-    margin: 16px 0 4px;
+    margin: 0 0 4px;
     color: ${token.colorText};
     font-weight: 600;
     font-size: ${token.fontSizeLG}px;
   `,
   sectionDesc: css`
-    min-height: 44px;
     color: ${token.colorTextSecondary};
   `,
   sectionLinks: css`
     flex: auto;
-    margin: 12px 0 16px;
+    margin: 16px 0;
     padding: 12px 0 0;
     list-style: none;
     border-top: 1px solid ${token.colorBorderSecondary};

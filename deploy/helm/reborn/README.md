@@ -19,7 +19,7 @@
 自己构建（改过代码、集群拉不到 ghcr.io）：`deploy/scripts/build-images.sh -p <前缀> -t <版本> --push` 构建全部镜像并推到集群能拉取的仓库（或 `helm-install.sh --build`），名字是 `<前缀>/<服务名>:<版本>`：
 
 ```
-<前缀>/core  notify  cmdb  monitor  job  k8s  ai  cicd  frontend  k8s-agent
+<前缀>/core  notify  cmdb  monitor  job  k8s  ai  cicd  frontend  k8s-agent  k8s-shell
 ```
 
 安装时用 `image.prefix`、`image.tag` 指过去（私有仓库另配 `image.pullSecrets`）。

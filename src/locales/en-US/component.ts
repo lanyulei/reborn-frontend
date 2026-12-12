@@ -1,4 +1,5 @@
 export default {
+  'component.langDropdown.label': 'Switch language',
   'component.deptSelect.disabled': '{name} (disabled)',
   'component.userDeptTags.primary': 'Primary department',
   // 字段类型（全站统一的名称）

@@ -51,7 +51,7 @@ jobs:
       fail-fast: false
       matrix:
         image:
-          [core, notify, cmdb, monitor, job, k8s, ai, cicd, frontend, k8s-agent]
+          [core, notify, cmdb, monitor, job, k8s, ai, cicd, frontend, k8s-agent, k8s-shell]
     steps:
       - uses: actions/checkout@v4
         with:

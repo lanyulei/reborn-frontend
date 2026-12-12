@@ -1,0 +1,45 @@
+# 容器平台「集群终端」的工具镜像：平台在目标集群的 reborn-system 命名空间里临时起一个容器组，用户在里面用
+# kubectl / helm 操作集群。镜像里不放任何凭据——访问凭据由平台在会话开始时写入、会话结束即失效。
+#   docker build -f deploy/docker/Dockerfile.k8s-shell -t reborn/k8s-shell deploy/docker/k8s-shell
+# 一次构建全部镜像：deploy/scripts/build-images.sh（--only k8s-shell 只构建它）。
+# 集群不能访问公网时，把它同步到内网仓库，再在「编辑集群 → 集群终端 → 工具镜像」或 core 的 k8s.shell.image 里指向它。
+# 自己做镜像也可以，平台只要求：有 /bin/sh 与 kubectl；能以非 root（UID 65532）、只读根文件系统运行
+# （家目录 /home/shell 与 /tmp 由平台挂成内存卷）。有 bash 就用 bash，没有退回 sh。
+# 平台访问地址是 http 时还需要 PATH 里有 reborn-kube-relay（源码在 k8s-shell/relay，只用标准库）：kubectl 不在
+# 明文 HTTP 上发送凭据，由它在容器里带上会话令牌转发；平台访问地址是 https 时用不到。
+# 构建参数：
+#   GO_IMAGE       编译 reborn-kube-relay 用的 Go 镜像，缺省 golang:1.27-alpine
+#   RUNTIME_IMAGE  基础镜像，缺省 alpine:3.21（自带 kubectl 1.31、helm 3.16）。kubectl 的版本跟随基础镜像：
+#                  集群版本比它新很多时，换成更新的 alpine 重新构建
+#   ALPINE_MIRROR  apk 镜像站主机名（如 mirrors.aliyun.com）；空 = 官方源
+ARG GO_IMAGE=golang:1.27-alpine
+ARG RUNTIME_IMAGE=alpine:3.21
+
+# 编译阶段跑在构建机自己的平台上，交叉编译出目标平台的二进制（纯 Go、无第三方依赖，不需要访问模块代理）。
+FROM --platform=$BUILDPLATFORM ${GO_IMAGE} AS relay
+ARG TARGETOS
+ARG TARGETARCH
+ENV CGO_ENABLED=0 GOWORK=off GOFLAGS=-buildvcs=false GOPROXY=off
+RUN --mount=type=bind,source=relay,target=/src \
+    --mount=type=cache,target=/root/.cache/go-build \
+    set -eu; cd /src; \
+    GOOS="${TARGETOS:-linux}" GOARCH="${TARGETARCH:-$(go env GOARCH)}" \
+      go build -trimpath -ldflags "-s -w" -o /out/reborn-kube-relay .
+
+FROM ${RUNTIME_IMAGE}
+ARG ALPINE_MIRROR=""
+# kubectl / helm 取自发行版仓库：随基础镜像固定版本，镜像站可用时不需要访问其它下载地址。
+RUN set -eu; \
+    if [ -n "${ALPINE_MIRROR}" ]; then sed -i "s#dl-cdn.alpinelinux.org#${ALPINE_MIRROR}#g" /etc/apk/repositories; fi; \
+    apk add --no-cache ca-certificates bash bash-completion kubectl helm jq curl less vim; \
+    addgroup -S -g 65532 shell; \
+    adduser -S -D -u 65532 -G shell -h /home/shell -s /bin/bash shell; \
+    kubectl version --client >/dev/null
+COPY bashrc /etc/bash/bashrc
+COPY --from=relay /out/reborn-kube-relay /usr/local/bin/reborn-kube-relay
+USER 65532:65532
+WORKDIR /home/shell
+ENV HOME=/home/shell TERM=xterm-256color PAGER=less EDITOR=vim
+LABEL org.opencontainers.image.title="reborn-k8s-shell" \
+      org.opencontainers.image.source="https://github.com/lanyulei/reborn-frontend"
+CMD ["/bin/bash"]

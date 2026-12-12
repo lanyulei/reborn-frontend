@@ -14,6 +14,7 @@ import {
   setTokens,
 } from '@/utils/auth';
 import { t } from '@/utils/i18n';
+import { genericReasonText } from './errorReasons';
 
 interface AuthRequestOptions extends RequestOptions {
   /** 内部标记：已重试过，避免循环 */
@@ -90,15 +91,27 @@ export function getErrorMessage(
 ): string {
   const err = error as
     | {
-        response?: { status?: number; data?: { message?: string } };
-        data?: { message?: string };
+        response?: {
+          status?: number;
+          data?: { message?: string; reason?: string };
+        };
+        data?: { message?: string; reason?: string };
         message?: string;
+        reason?: string;
       }
     | undefined;
   // 限流（全局限流 / 登录、改密、刷新令牌的失败次数限制）：后端文案是英文原文，统一给本地化提示
   if (err?.response?.status === 429) return t('app.request.tooFrequent');
   if (isPasswordChangeRequired(error)) return t('app.passwordChangeRequired');
   const body = err?.response?.data?.message || err?.data?.message;
+  // 后端原文是英文：有通用文案的错误码按当前语言提示（流式请求的错误对象直接带 reason / message）
+  const reason =
+    err?.response?.data?.reason ?? err?.data?.reason ?? err?.reason;
+  const generic = genericReasonText(
+    reason,
+    body || (err?.reason ? err.message : undefined),
+  );
+  if (generic) return generic;
   if (body) return body;
   return err?.response ? fallback : err?.message || fallback;
 }

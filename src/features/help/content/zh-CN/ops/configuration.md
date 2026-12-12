@@ -13,6 +13,7 @@
 - 旧前缀 `KRATOS_` 过渡期仍被读取，新前缀优先，启动时每个旧前缀变量打一条 WARN；下一个大版本去掉。
 - 配置只在启动时读取一次，改了要重启服务。
 - 不走环境变量的配置（监听地址、超时、保留期、出站策略等）要改配置文件，见第 10 节。
+- 表里「缺省」一列是服务自身的缺省值（不设置这个变量时的取值）；部署脚本另外给了值的，在「compose」列或表后的说明里标出。
 
 各种部署里变量从哪来：
 
@@ -24,9 +25,17 @@
 | Helm | 一个 Secret 加 `values.yaml`，见 `helm/reborn/README.md` |
 | 执行节点 / Agent | `/etc/reborn/<类型>.env`，`agent-install.sh` 生成，见 components.md（见安装包内的 `deploy/docs/components.md`） |
 
-compose 的两条规矩：值不加引号，不能含空格、`#`、`$`；可选键不想设置就注释掉，不要写成 `KEY=`（空值会盖掉缺省值）。
-compose 文件只把它列出的变量传进容器，`.env` 里写了别的变量不会到达服务，各表的「compose」列标明了这一点。
-二进制部署的 env 文件是 systemd 的 EnvironmentFile 格式：值可以含空格（数据库连接串就是），同样不加引号；写在 `reborn.env` 里的任何变量全部服务都能看到。
+compose 的 `.env` 有三条规矩：
+
+- 值不加引号，不能含空格、`#`、`$`。
+- 可选键不想设置就注释掉，不要写成 `KEY=`（空值会盖掉缺省值）。
+- compose 文件只把它列出的变量传进容器，`.env` 里写了别的变量不会到达服务，各表的「compose」列标明了这一点。
+
+compose 的部署脚本只认 `.env`：运行脚本时 shell 里同名的变量（`REBORN_*`、`NATS_PASSWORD_*`、`POSTGRES_*`、`TZ` 等）会被清掉，不会盖过 `.env` 里的值。
+例外是首次生成 `.env` 时可以从 shell 带入的几个非密钥项，以及第 9 节的脚本开关。
+
+二进制部署的 env 文件是 systemd 的 EnvironmentFile 格式：值可以含空格（数据库连接串就是），同样不加引号，可选键同样不要写成 `KEY=`。
+写在 `reborn.env` 里的任何变量全部服务都能看到；同一个变量在 `<服务>.env` 里再写一次，对该服务以后者为准。改完要重启对应的服务（`systemctl restart reborn@<服务>`）。
 
 ## 2. 全部服务
 
@@ -34,7 +43,7 @@ compose 文件只把它列出的变量传进容器，`.env` 里写了别的变�
 |---|---|---|---|
 | `REBORN_DATA_DATABASE_SOURCE` | 空 | 是 | PostgreSQL 连接串（key=value 形式），全部服务同库。compose 里由 `POSTGRES_PASSWORD` 与 `TZ` 拼出，不单独设置；二进制部署由 `--db` 写进 `reborn.env` |
 | `REBORN_NOTIFY_MASTER_KEY` | 空 | 是（compose / 二进制强制） | 凭据加密主密钥，全部服务必须相同。启动时按库里 `system_key_check` 登记的指纹核对，不一致启动失败。支持 `新,旧` 写法做轮换。留空时服务能启动，但保存或读取加密凭据会报错 |
-| `REBORN_BUS_URL` | 空 | 否 | 事件总线 NATS 地址。空 = 未接入，相关链路退回表轮询。compose 固定为 `nats://nats:4222`（core / monitor / job / cicd） |
+| `REBORN_BUS_URL` | 空 | 否 | 事件总线 NATS 地址。空 = 未接入，相关链路退回表轮询。compose 固定为 `nats://nats:4222`（core / monitor / job / cicd）。core 的 `/healthz` 在未接入时多一行 `bus: not configured`、连不上时多一行 `bus: unavailable`，仍返回 200 |
 | `SERVER_ROLES` | 空 = 全部角色 | 否 | 本进程启用的角色，逗号分隔，没有 `REBORN_` 前缀；写了不认识的角色名启动失败。各服务的角色见下表。compose 与二进制安装给 job、cicd 设了 `engine` |
 
 各服务的角色：
@@ -50,7 +59,13 @@ compose 文件只把它列出的变量传进容器，`.env` 里写了别的变�
 | ai | `api`、`worker` |
 | cicd | `engine`、`runner` |
 
-notify 与 cmdb 没有自己特有的环境变量，只用上面这一组。
+`SERVER_ROLES` 怎么用：
+
+- 单机部署不用设置，一个进程跑全部角色。compose 与二进制安装只给 job、cicd 设了 `engine`，因为执行节点（`runner`）要单独部署在别的机器上。
+- 拆开部署时，每个角色都要有进程在跑；core 至少要有一个进程带 `worker`，否则定时任务与通知不会推进（系统状态页会提示「没有实例承担后台任务」）。
+- 配置文件里的 `server.roles` 是同一个设置，环境变量优先。
+
+cmdb 没有自己特有的环境变量，只用上面这一组；notify 另外只读一个 `REBORN_TRUSTED_PROXIES`（见第 3 节）。
 
 ## 3. core
 
@@ -62,24 +77,26 @@ notify 与 cmdb 没有自己特有的环境变量，只用上面这一组。
 | `REBORN_K8S_INTERNAL_KEY` | 空 | 用容器平台时是 | core 与 k8s 之间的身份头签名密钥，至少 32 字节，两边一致，按指纹核对。空时集群登记可用，资源类接口返回 503 | 传入（必填） |
 | `REBORN_AI_ADDR` | 空 | 否 | AI 数据面地址。空 = 未部署，助手接口返回 503，AI 摘要跳过 | 固定 `http://ai:8070` |
 | `REBORN_AI_INTERNAL_KEY` | 空 | 用 AI 时是 | core 与 ai 之间的身份头签名密钥，至少 32 字节，两边一致，按指纹核对 | 传入（必填） |
-| `REBORN_CICD_ENGINE_ADDR` | 空 | 否 | 持续交付引擎地址。空时流水线调试终端返回 409，其余不受影响 | 固定 `http://cicd:8080` |
+| `REBORN_CICD_ENGINE_ADDR` | 空 | 否 | 持续交付引擎地址。空时流水线调试终端返回 409，其余不受影响 | 缺省 `http://cicd:8080`，`.env` 里写了就用写的 |
 | `REBORN_CICD_INTERNAL_KEY` | 空 | 用持续交付时是 | core 与 cicd 引擎之间的内部密钥。引擎侧读的变量名是 `REBORN_SERVER_INTERNAL_KEY`，取值要相同 | 传入（必填） |
 | `REBORN_BUS_USER_CORE` / `REBORN_BUS_PASSWORD_CORE` | 空 | NATS 开认证时是 | core 的 NATS 用户与口令 | 用户固定 `core`，口令取 `NATS_PASSWORD_CORE` |
-| `REBORN_TRUSTED_PROXIES` | 空 | 否 | 可信反向代理清单（CIDR / IP，逗号分隔）。配置后只在对端属于清单时采信 `X-Forwarded-For`；空 = 对端是回环或私网地址时取最右一段。通知管道的事件接入（`/ingress/`）也读它来区分来源地址，空 = 只认对端地址 | 可选传入 |
+| `REBORN_TRUSTED_PROXIES` | 空 | 否 | 可信反向代理清单（CIDR / IP，逗号分隔）。配置后只在对端属于清单时采信 `X-Forwarded-For`；空 = 对端是回环或私网地址时取最右一段。notify 也读它：事件接入（`/ingress/`）按它区分来源地址，空 = 只认对端地址 | 可选传入（core 与 notify） |
 | `REBORN_MONITOR_SITE_URL` | 空 | 否 | 站点对外地址，告警通知里的详情链接与持续交付的代码平台 webhook 回调用它拼。空 = 站内相对路径，通知渠道里点不开 | 可选传入 |
 | `REBORN_KNOWLEDGE_EMBEDDING_API_KEY` | 空 | 否 | 知识库向量化服务密钥（OpenAI 兼容 `/v1/embeddings`，1024 维）。空 = 检索只走全文。还需要数据库装有 pgvector | 可选传入 |
 | `REBORN_KNOWLEDGE_EMBEDDING_BASE_URL` | `https://api.siliconflow.cn/v1` | 否 | 向量化服务地址 | 可选传入 |
 | `REBORN_KNOWLEDGE_EMBEDDING_MODEL` | `BAAI/bge-m3` | 否 | 向量化模型；换模型后要在「知识库管理」里重建索引 | 可选传入 |
 | `REBORN_KNOWLEDGE_RERANK_API_KEY` | 空 | 否 | 知识库检索重排密钥。空 = 保持融合排序。地址与模型没有环境变量，改配置文件 | 可选传入 |
 | `REBORN_DATA_UPLOAD_S3_ACCESS_KEY` / `REBORN_DATA_UPLOAD_S3_SECRET_KEY` | 空 | 用 S3 时是 | 上传文件改用 S3 兼容对象存储时的凭据。驱动、endpoint、bucket 没有环境变量，要改配置文件的 `data.upload` | 可选传入 |
-| `SERVER_LOOPS` | 空 = 全部分组 | 否 | `worker` 角色要跑的后台循环分组，逗号分隔，没有前缀：`oncall`、`file`、`workflow`、`ticket`、`monitor`、`k8s`、`job`、`knowledge`、`incident`、`agent`、`cicd`、`bus`。分开部署时每个分组都要有进程在跑，少一个那个域的后台工作就不发生且不报错 | 未传入 |
+| `SERVER_LOOPS` | 空 = 全部分组 | 否 | `worker` 角色要跑的后台循环分组，逗号分隔，没有前缀：`oncall`、`file`、`workflow`、`ticket`、`monitor`、`k8s`、`job`、`knowledge`、`incident`、`agent`、`cicd`、`bus`。写了不认识的分组名启动失败。分开部署时每个分组都要有进程在跑，少一个那个域的后台工作就不发生且不报错（只在启动日志里有一条 WARN 列出没启用的分组） | 未传入 |
+
+二进制部署的 `reborn.env` 模板已经把服务之间的地址写成本机回环：`REBORN_AI_ADDR=http://127.0.0.1:8070`、`REBORN_AI_CORE_ADDR=http://127.0.0.1:8010`、`REBORN_CICD_ENGINE_ADDR=http://127.0.0.1:8080`。分机部署时改成对方可达的地址。
 
 ### REBORN_SECURITY_FORCE_PASSWORD_CHANGE
 
 强制修改迁移预置的初始口令（`admin` / `Admin123!`）。
 
 - `false`：只在登录应答与「当前登录者」里给提示。
-- `true`：口令仍是预置值的账号可以登录，但除「当前登录者、修改本人密码、登出」之外的接口一律返回 403 `PASSWORD_CHANGE_REQUIRED`，改密后下一个请求立即放行。
+- `true`：口令仍是预置值的账号可以登录，但除「当前登录者、修改本人密码、登出」之外的接口一律返回 403 `PASSWORD_CHANGE_REQUIRED`，页面提示「当前账号仍在使用初始密码，请先修改密码，修改后才能继续使用其他功能」。改密后立即解除；改密前签发的令牌随口令改变而失效，用新口令重新登录。
 - 取值只认 `true` / `false`，写错启动失败。
 
 各部署的缺省值不一样：
@@ -96,11 +113,13 @@ notify 与 cmdb 没有自己特有的环境变量，只用上面这一组。
 core 启动时把数据库的迁移版本与程序内嵌迁移的最高版本比对（只有 core 内嵌迁移脚本，其它服务不查）。
 
 - `off`：不查。
-- `warn`（缺省）：只打一行日志（up to date / behind / dirty / 数据库比程序新），照常启动；`/healthz` 在不一致时多一行 `schema: …`，仍返回 200。
+- `warn`（缺省，留空也按它）：只打一行日志（up to date / behind / dirty / 数据库比程序新），照常启动；`/healthz` 在不一致时多一行 `schema: …`，仍返回 200。
 - `strict`：数据库落后或处于 dirty 状态时拒绝启动，并提示执行迁移。数据库比程序新不拦，滚动发布时旧实例要能共存。读不到版本表（权限、超时）只告警不拦。
 - 其它取值是配置错误，启动失败。
 
 compose 在 `compose/.env`、二进制在 `reborn.env` 里设置即可生效；三种安装脚本的顺序本身都保证 core 在迁移成功之后才启动。Helm 用 `security.schemaCheck` 设置。
+
+核对结果也显示在「系统管理 → 系统状态」的「版本信息」里（各种结果的含义见 [升级](upgrade.md) 第 6 节）；设成 `off` 时那里显示「未知」。
 
 ### 审计数据保留期
 
@@ -114,7 +133,7 @@ compose 在 `compose/.env`、二进制在 `reborn.env` 里设置即可生效；�
 
 取值是时长（如 `15552000s`）。`0s` 表示永久保留、不清理；非零值不得小于 1 天，否则启动失败。过期数据由 core 后台每小时清理一次，删除后不可恢复，缩短保留期前先确认备份。
 
-资源实例变更历史与容器操作审计的保留期不在这里：分别是 cmdb 的 `sync.history_retention` 与 k8s 的 `audit_retention`。
+资源实例变更历史与容器操作审计的保留期不在这里：分别是 cmdb 的 `sync.maintenance.history_retention` 与 k8s 的 `plane.audit_retention`。各服务的保留期汇总见第 10 节。
 
 ## 4. k8s（容器平台数据面）
 
@@ -151,7 +170,7 @@ compose 在 `compose/.env`、二进制在 `reborn.env` 里设置即可生效；�
 |---|---|---|---|
 | `REBORN_RUNNER_ENGINE_URL` | 空 | 是 | 引擎的节点接入地址（引擎的 8051 端口） |
 | `REBORN_RUNNER_TOKEN` | 空 | 是 | 节点接入令牌，格式 `<节点 ID>.<密钥>` |
-| `REBORN_RUNNER_WORK_DIR` | 空 | 是 | 工作目录。SSH 口令会短暂落在里面，建议 tmpfs；一个目录只给一个节点进程用 |
+| `REBORN_RUNNER_WORK_DIR` | 空 | 是 | 工作目录。SSH 口令会短暂落在里面，建议 tmpfs；一个目录只给一个节点进程用。`agent-install.sh` 缺省给 `/dev/shm/reborn-job` |
 
 ## 7. cicd（持续交付）
 
@@ -159,10 +178,10 @@ compose 在 `compose/.env`、二进制在 `reborn.env` 里设置即可生效；�
 
 | 变量 | 缺省 | 必填 | 作用 | compose |
 |---|---|---|---|---|
-| `REBORN_SERVER_INTERNAL_KEY` | 空 | 是 | 与 core 的 `REBORN_CICD_INTERNAL_KEY` 同一个值。二进制安装写在 `cicd.env` 里 | 取 `REBORN_CICD_INTERNAL_KEY` |
-| `REBORN_SERVER_ADVERTISE_ADDR` | 空 | 否 | 其它实例与执行节点回连本实例的地址 | 固定 `http://cicd:8080` |
-| `REBORN_SERVER_HTTP_ADDR` | `0.0.0.0:8080` | 否 | 监听地址（runner 角色同机运行时要改掉，安装脚本给 runner 写 `127.0.0.1:8082`） | 未传入 |
-| `REBORN_CICD_CACHE_DIR` | 空 | 本地缓存驱动时是 | 依赖缓存与制品的本地目录（配置 `engine.cache.driver: local`） | 固定 `/app/cache`（卷 `cicdcache`） |
+| `REBORN_SERVER_INTERNAL_KEY` | 空 | 用调试终端时是 | 与 core 的 `REBORN_CICD_INTERNAL_KEY` 同一个值，至少 32 字节，按指纹核对。空 = 调试终端停用。二进制安装写在 `cicd.env` 里 | 取 `REBORN_CICD_INTERNAL_KEY` |
+| `REBORN_SERVER_ADVERTISE_ADDR` | 空 = `http://<主机名>:<监听端口>` | 否 | core 回连本实例的地址（调试终端用）。主机名解析不了时要显式填；多实例时每个实例填自己的。二进制安装在 `cicd.env` 里写 `http://127.0.0.1:8080` | 固定 `http://cicd:8080` |
+| `REBORN_SERVER_HTTP_ADDR` | `0.0.0.0:8080` | 否 | 监听地址（只有 `/healthz` 与 `/metrics`）。引擎与执行节点同机运行时给其中一个换端口，安装脚本给执行节点写 `127.0.0.1:8082` | 未传入 |
+| `REBORN_CICD_CACHE_DIR` | `/tmp/reborn-cicd-cache` | 否 | 依赖缓存与制品的本地目录（配置 `engine.cache.driver: local` 时使用）。要放在持久化的盘上；二进制安装在 `cicd.env` 里写 `/var/lib/reborn/cicd/cache` | 固定 `/app/cache`（卷 `cicdcache`） |
 | `REBORN_ENGINE_CACHE_S3_ENDPOINT` / `_REGION` / `_BUCKET` / `_ACCESS_KEY` / `_SECRET_KEY` | 空 | S3 缓存驱动时是 | 多实例时把缓存放到 S3 兼容对象存储；驱动本身要在配置文件里改成 `s3` | 可选传入 |
 | `REBORN_BUS_USER_CICD` / `REBORN_BUS_PASSWORD_CICD` | 空 | NATS 开认证时是 | cicd 的 NATS 用户与口令 | 用户固定 `cicd`，口令取 `NATS_PASSWORD_CICD` |
 
@@ -172,11 +191,17 @@ compose 在 `compose/.env`、二进制在 `reborn.env` 里设置即可生效；�
 |---|---|---|---|
 | `REBORN_CICD_RUNNER_ENGINE_URL` | 空 | 是 | 引擎的节点接入地址（引擎的 8081 端口） |
 | `REBORN_CICD_RUNNER_TOKEN` | 空 | 是 | 节点接入令牌，格式 `<节点 ID>.<密钥>` |
-| `REBORN_CICD_RUNNER_WORK_DIR` | 空 | 是 | 工作目录（克隆代码、构建产物） |
+| `REBORN_CICD_RUNNER_WORK_DIR` | 空 | 是 | 工作目录（克隆代码、构建产物）。`agent-install.sh` 缺省给 `/var/lib/reborn/cicd-runner` |
+| `REBORN_CICD_RUNNER_EXECUTOR` | `docker` | 否 | 执行器：`docker`（每个作业在本机容器里跑）或 `kubernetes`（节点跑在集群内，每个作业一个 Pod） |
+| `REBORN_CICD_RUNNER_K8S_NAMESPACE` | 空 = ServiceAccount 所在的命名空间 | 否 | `kubernetes` 执行器创建作业 Pod 的命名空间 |
+| `REBORN_CICD_RUNNER_K8S_KUBECONFIG` | 空 = 集群内模式 | 否 | `kubernetes` 执行器用的 kubeconfig |
+
+两类执行节点的 env 文件里还有一行 `SERVER_ROLES=runner`（`agent-install.sh` 写入）。并发数、标签、镜像拉取策略等其余选项没有环境变量，在节点上的配置文件 `runner` 段里改（`/opt/reborn/agents/<类型>/configs/config.yaml`）。
 
 ## 8. 容器平台 Agent
 
-`k8s/cmd/agent`，变量由程序直接读取，也可以用同名命令行参数；`agent-install.sh k8s-agent` 生成（转发节点模式），集群内模式用平台生成的安装命令。
+`k8s/cmd/agent`，变量由程序直接读取，没有配置文件。除注册令牌只能走环境变量外，其余各项也可以用对应的命令行参数给（`--server-url`、`--kubeconfig`、`--state-dir`、`--namespace`、`--ca-file`、`--insecure-skip-verify`）。
+`agent-install.sh k8s-agent` 生成的是中继模式（Agent 跑在集群外的转发节点上，用 kubeconfig 连目标集群）；集群内模式用平台生成的安装命令。
 
 | 变量 | 缺省 | 作用 |
 |---|---|---|
@@ -216,9 +241,12 @@ compose 在 `compose/.env`、二进制在 `reborn.env` 里设置即可生效；�
 | `BUILD_HTTP_PROXY`、`BUILD_HTTPS_PROXY`、`BUILD_NO_PROXY` | 空 | 构建时的 HTTP 代理，不进镜像、不影响运行 |
 | `GO_IMAGE`、`RUNTIME_IMAGE`、`NODE_IMAGE`、`NGINX_IMAGE`、`POSTGRES_IMAGE`、`NATS_IMAGE` | 见模板 | 基础镜像，走私有仓库或镜像站时改 |
 | `TZ` | `Asia/Shanghai` | 容器时区，也是数据库会话时区 |
-| `POSTGRES_MAX_CONNECTIONS` | `200` | PostgreSQL 最大连接数。各服务单实例时最多约占 165 条：连接池上限合计 128、每实例 1 条心跳连接、选主锁的专用连接约 20 条，另留 10 条给迁移与人工连接；每多一个实例再加 17 条（notify 33 条），要多实例部署先把它调大 |
+| `POSTGRES_MAX_CONNECTIONS` | `200` | PostgreSQL 最大连接数。七个服务各一个实例时最多约占 165 条：连接池上限合计 128（notify 32，其余各 16）、每实例 1 条心跳连接、选主锁的专用连接约 20 条，另留 10 条给迁移与人工连接；打开 cicd 后约 185 条。每多一个实例再加 17 条（notify 33 条），要多实例部署先把它调大 |
 | `POSTGRES_SHARED_BUFFERS` | `256MB` | PostgreSQL 共享缓冲区 |
-| `PROMETHEUS_PORT`、`PROMETHEUS_RETENTION`、`PROMETHEUS_IMAGE` | `9090`、`15d`、`prom/prometheus:v3.16.0` | 可选的自监控（profile `observability`） |
+| `PROMETHEUS_PORT`、`PROMETHEUS_RETENTION`、`PROMETHEUS_IMAGE` | `9090`、`15d`、`prom/prometheus:v3.16.0` | 可选的自监控（profile `observability`）：端口只绑定宿主机的回环地址，数据保留 15 天 |
+
+首次运行 `install.sh compose` 生成 `.env` 时，下面这些非密钥项可以在命令前用环境变量带入（之后直接改 `.env`）：
+`REBORN_HTTP_PORT`、`REBORN_HTTP_BIND`、`REBORN_IMAGE_PREFIX`、`REBORN_VERSION`、`COMPOSE_PROFILES`、`GOPROXY`、`NPM_REGISTRY`、`ALPINE_MIRROR`、`BUILD_HTTP_PROXY`、`BUILD_HTTPS_PROXY`、`BUILD_NO_PROXY`、六个基础镜像变量、`TZ`。
 
 脚本开关（运行脚本时在命令前设置，不写进 `.env`）：
 
@@ -227,7 +255,7 @@ compose 在 `compose/.env`、二进制在 `reborn.env` 里设置即可生效；�
 | `REBORN_PROJECT` | `reborn` | compose 项目名。同机另起一套时换名字，数据卷随项目名隔离 |
 | `REBORN_ENV_FILE` | `deploy/compose/.env` | env 文件路径 |
 | `REBORN_PULL` / `REBORN_BUILD` | 都不设 | `REBORN_PULL=1` 拉取发布好的镜像；`REBORN_BUILD=1` 从源码构建（缺源码自动克隆）。都不设时本机有两份源码就构建，否则拉取 |
-| `REBORN_WAIT` | `300` | 等待服务健康的秒数 |
+| `REBORN_WAIT` | `300` | 等待服务健康的秒数，超时后脚本打印没就绪的服务与它最近的日志并失败 |
 | `REBORN_BACKEND_DIR`、`REBORN_FRONTEND_DIR` | 自动查找 | 源码目录。缺省：前端取 `deploy/` 的上一级，后端在各级上层目录里找 `reborn-backend` / `backend`，最后看 `deploy/.src/` |
 | `REBORN_REF` | 部署包的版本标签，否则缺省分支 | 自动克隆源码时检出的分支 / 标签 |
 | `REBORN_BACKEND_REPO`、`REBORN_FRONTEND_REPO` | GitHub 上的两个仓库 | 自动克隆的来源（fork、镜像站） |
@@ -235,14 +263,17 @@ compose 在 `compose/.env`、二进制在 `reborn.env` 里设置即可生效；�
 | `REBORN_CHART` | `oci://ghcr.io/lanyulei/charts/reborn` | `helm-install.sh --oci` 用的 Chart 地址 |
 | `REBORN_NO_FETCH` | `0` | `1` = 缺源码时直接报错，不自动克隆 |
 | `BACKUP_INCLUDE_ENV` | `1` | `0` = `compose-backup.sh` 不把 `.env` 复制进备份目录 |
-| `RESTORE_BUILD` | `0` | `1` = `compose-restore.sh` 先构建或拉取镜像 |
+| `RESTORE_BUILD` | `0` | `1` = `compose-restore.sh` 先准备镜像（拉取或构建，规则同 `REBORN_PULL` / `REBORN_BUILD`） |
+| `REBORN_HOME` | `./reborn-deploy` | 只对 `get.sh` 有效：部署包解到哪里 |
+| `REBORN_VERSION` | 最新发布 | `get.sh` 下载哪个版本的部署包；首次生成 `.env` 时也会写进去。升级用脚本的 `--version` |
+| `REBORN_AGENT_TOKEN` | 空 | `agent-install.sh` 的令牌，代替 `--token`（不留在 shell 历史里） |
 
 ### 二进制
 
 | 变量 | 缺省 | 作用 |
 |---|---|---|
 | `REBORN_PREFIX` | `/opt/reborn` | 安装目录（等价于 `--prefix`） |
-| `REBORN_WAIT` | `120` | 每个服务等健康的秒数 |
+| `REBORN_WAIT` | `300` | 每个服务等 `/healthz` 就绪的秒数 |
 | `BACKUP_INCLUDE_ENV` | `1` | `0` = `binary-backup.sh` 不复制 `/etc/reborn` |
 
 本地开发专用：`DEV_PG_PASSWORD`、`DEV_PG_PORT`、`DEV_NATS_PORT`、`DEV_NATS_HTTP_PORT`（`backend/deploy/docker-compose.dev.yml` 的口令与端口），
@@ -254,7 +285,62 @@ compose 在 `compose/.env`、二进制在 `reborn.env` 里设置即可生效；�
 
 - 出站地址策略 `outbound`（core、notify、cmdb、monitor、k8s、ai 各有一段）：开发配置把 `allow_private` 与 `allow_loopback` 都打开了。
 - job 的 `server.runner.allow_plaintext`、cicd 的 `server.runner.allow_plaintext`、k8s 的 `server.tunnel.allow_plaintext`：开发配置允许明文，生产应配证书。
-- 上传文件的存储驱动 `data.upload.driver`（`local` / `s3`）及 S3 的 endpoint、bucket；cicd 的 `engine.cache.driver`。
+- 上传文件的存储驱动 `data.upload.driver`（`local` / `s3`）及 S3 的 endpoint、bucket；cicd 的 `engine.cache.driver`（`local` / `s3`，留空 = 关闭依赖缓存）。每个上传文件记录自己的驱动，切换后旧文件仍按原驱动读取：切到 `s3` 后本地上传目录要保留，切回 `local` 后 S3 配置也要保留。
 - 模型接入点与模型名（`ai/configs/config.yaml` 的 `llm`）、各类超时、保留期、并发数。
 
-改法：Helm 用各服务的 `configOverride` 整份替换；compose 加一个覆盖文件把改好的配置挂到容器的 `/app/configs/config.yaml`；二进制改 `/opt/reborn/current/configs/<服务>/config.yaml`（升级会被新包覆盖，建议改源码后重新打包）。
+### 改法
+
+| 部署 | 做法 |
+|---|---|
+| Helm | 各服务的 `configOverride`，整份替换镜像里的配置文件 |
+| compose | 加一个覆盖文件，把改好的配置挂到容器的 `/app/configs/config.yaml` |
+| 二进制 | 改 `/opt/reborn/current/configs/<服务>/config.yaml`。升级会换成新包里的文件，升级后要重新改一遍，或改源码后重新打包 |
+
+配置文件里的时长一律写成秒（如 `900s`、`15552000s`），不支持 `15m`、`180d` 这类简写。改完重启对应的服务。
+
+### 数据保留期一览
+
+过期数据由各服务后台定期清理，删除后不可恢复。缩短保留期之前先确认备份。
+
+| 服务 | 配置键 | 缺省 | 管的数据 | 永久保留 |
+|---|---|---|---|---|
+| core | `data.audit_retention.operation_log` | 180 天 | 操作日志 | `0s` |
+| core | `data.audit_retention.login_log` | 180 天 | 登录日志 | `0s` |
+| core | `data.audit_retention.config_change` | 365 天 | 资源模型变更审计、插件审计、值班变更记录 | `0s` |
+| core | `knowledge.search_log_retention` | 90 天 | 知识库检索日志 | — |
+| core | `knowledge.ingest_job_retention` | 30 天 | 已结束的知识库文件导入任务 | `0s` |
+| core | `oncall.deleted_schedule_shift_retention` | 30 天 | 已删除值班表的班次 | `0s` |
+| cmdb | `sync.maintenance.history_retention` | 365 天 | 资源实例变更历史 | `0s` |
+| cmdb | `sync.maintenance.run_retention` | 180 天 | 同步任务与运行记录（每个采集源最近一次运行始终保留） | `0s` |
+| k8s | `plane.audit_retention` | 180 天 | 容器操作审计与终端会话记录 | `0s` |
+| job | `engine.log_retention` | 90 天 | 已结束执行的日志 | `0s` |
+| monitor | `engine.maintenance.alert_retention` | 180 天 | 非活跃告警及其通知记录 | `0s` |
+| monitor | `engine.maintenance.eval_record_retention` | 7 天 | 规则的判定记录 | — |
+| notify | `pipeline.maintenance.retention.event` / `dispatch` / `dlq` | 各 180 天 | 通知事件、发送任务、死信 | — |
+| notify | `pipeline.maintenance.retention.delivery_log` | 90 天 | 投递日志 | — |
+
+「—」表示配置文件里没有写明永久保留的写法，不要填 `0s`。
+
+### 其它常用项
+
+| 服务 | 配置键 | 缺省 | 作用 |
+|---|---|---|---|
+| core | `security.jwt.access_ttl` / `refresh_ttl` | `900s` / `604800s` | 访问令牌与刷新令牌的有效期（15 分钟 / 7 天） |
+| core | `security.jwt.issuer` | `reborn` | 令牌签发方标识。改它会让已签发的全部令牌立即失效，用户重新登录 |
+| core | `k8s.agent.server_url` / `k8s.agent.image` | 空 | 容器平台 Agent 隧道入口的对外地址（所有集群都要能访问到）与 Agent 镜像 |
+| core | `k8s.kubeconfig.server_url` / `max_ttl` | 空 / `604800s` | 写进限时 kubeconfig 的平台对外地址（留空由前端按当前站点地址拼接）；限时 kubeconfig 的最长有效期，上限 7 天。集群终端也用 `server_url` 作为集群访问平台的地址：留空时只有单独填了「平台访问地址」的集群能用集群终端。http 与 https 都可以；http 时终端的会话凭据在工具容器组与平台之间明文传输，生产环境建议 https |
+| core | `k8s.kubeconfig.ca_cert` | 空 | 平台对外地址的 CA 证书（PEM）。平台用内部 CA 签发的证书时填写，会写进限时 kubeconfig 和集群终端的 kubeconfig；公共 CA 签发的证书不用填 |
+| core | `k8s.shell.image` | 空 = `ghcr.io/lanyulei/reborn/k8s-shell:latest` | 集群终端的工具镜像（`build-images.sh` 会构建，镜像名 `<prefix>/k8s-shell`）。集群拉不到官方镜像时，把它同步到内网仓库后填在这里；也可以在「编辑集群」里按集群单独指定 |
+| core | `k8s.allowed_origins` | `["localhost:8000"]` | Web 终端 WebSocket 额外允许的 Origin 主机（同源始终允许） |
+| core | `monitor.ci_match_attrs` | `["ip"]` | 可用于「告警关联资源」的资源属性（字段编码） |
+| core | `monitor.engine_notify_roles` | 空 = 全部可用的超级管理员 | 平台自监控通知（数据源持续不可用、规则持续评估失败）的收件角色编码 |
+| k8s | `plane.workload_guard` | `off` | `enforce` = 非集群管理员经平台创建或更新工作负载时，拒绝特权容器、hostPath 卷、主机网络等危险配置（403） |
+| k8s | `plane.max_file_mb` | `100` | 容器文件传输的单次大小上限（MB） |
+| k8s | `plane.inspection_interval` / `inspection_disabled` | `86400s` / `false` | 定时巡检间隔；`true` = 只保留手动触发 |
+| job | `runner.capacity` | `2` | 一个作业执行节点同时执行的任务数（在节点上的配置文件里改） |
+| job | `runner.strict_host_key` | `false` | `false` = 首次连接自动记录主机公钥，之后公钥变化即拒绝；`true` = 只连接 `known_hosts` 里已有公钥的主机 |
+| cicd | `runner.capacity` | `2` | 一个交付执行节点同时运行的作业数（在节点上的配置文件里改） |
+| cicd | `runner.debug_retention` | `3600s` | 失败作业的工作区保留多久供调试终端使用（docker 执行器）；`0` = 不保留 |
+| ai | `llm.max_concurrent_runs` | `8` | 每个 ai 实例同时进行的对话数上限 |
+| ai | `complete.daily_prompt_token_budget` / `daily_completion_token_budget` | `500000` / `100000` | 一次性补全每个调用方每日的输入 / 输出 token 预算，全部实例共用；超限返回 429 |
+| notify / cmdb | `plugin.enabled` | `false` | 插件运行时。启用时必须配 `trusted_keys`（只加载带有效签名的插件包）与 `cgroup_parent`，否则启动失败 |

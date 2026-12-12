@@ -299,6 +299,7 @@ export type ElementPermissionCode =
   | 'k8s.cluster.edit'
   | 'k8s.cluster.delete'
   | 'k8s.cluster.agent'
+  | 'k8s.cluster.terminal'
   | 'k8s.cluster.node_schedule'
   | 'k8s.cluster.node_drain'
   | 'k8s.cluster.node_edit'
@@ -672,6 +673,7 @@ export const ELEMENT_PERMISSIONS: ElementPermissionDef[] = [
   { code: 'k8s.cluster.edit', labelKey: 'permission.k8s.cluster.edit', parentCode: 'k8s.cluster' },
   { code: 'k8s.cluster.delete', labelKey: 'permission.k8s.cluster.delete', parentCode: 'k8s.cluster' },
   { code: 'k8s.cluster.agent', labelKey: 'permission.k8s.cluster.agent', parentCode: 'k8s.cluster' },
+  { code: 'k8s.cluster.terminal', labelKey: 'permission.k8s.cluster.terminal', parentCode: 'k8s.cluster' },
   { code: 'k8s.cluster.node_schedule', labelKey: 'permission.k8s.cluster.node_schedule', parentCode: 'k8s.cluster' },
   { code: 'k8s.cluster.node_drain', labelKey: 'permission.k8s.cluster.node_drain', parentCode: 'k8s.cluster' },
   { code: 'k8s.cluster.node_edit', labelKey: 'permission.k8s.cluster.node_edit', parentCode: 'k8s.cluster' },

@@ -3,6 +3,7 @@
  * 保证切换语言时不会出现裸键名（useT 的 zh-CN 兜底只是最后防线）。
  */
 import { describe, expect, it } from 'vitest';
+import { GENERIC_REASONS } from '@/services/system/errorReasons';
 import enUS from './en-US';
 import zhCN from './zh-CN';
 import zhTW from './zh-TW';
@@ -25,6 +26,12 @@ describe('locales', () => {
       for (const [key, value] of Object.entries(messages)) {
         expect(value, key).not.toBe('');
       }
+    }
+  });
+
+  it('has a text for every generic backend error reason', () => {
+    for (const reason of Object.keys(GENERIC_REASONS)) {
+      expect(zhCN, reason).toHaveProperty([`app.reason.${reason}`]);
     }
   });
 });

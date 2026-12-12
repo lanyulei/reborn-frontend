@@ -6,6 +6,7 @@ import type { ListColumn, RowState, StateCell } from '@/services/k8s/typings';
 import { formatTime } from '@/utils/format';
 import { useT } from '@/utils/i18n';
 import { STATE_META } from './meta';
+import { serverText } from './serverText';
 import { statusLabel, statusOrigin } from './statusText';
 
 export { formatTime };
@@ -181,6 +182,8 @@ export const renderCell = (
     case 'number':
       return String(value);
     default:
-      return typeof value === 'object' ? JSON.stringify(value) : String(value);
+      return typeof value === 'object'
+        ? JSON.stringify(value)
+        : serverText(String(value));
   }
 };

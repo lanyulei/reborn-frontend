@@ -96,6 +96,18 @@ export async function revokeAgent(id: string): Promise<void> {
   });
 }
 
+/** OpenClusterTerminal 签发集群终端的一次性票据（30 秒有效）；sessionId 非空 = 接回原会话 */
+export async function openClusterTerminal(
+  id: string,
+  body: { sessionId?: string; cols?: number; rows?: number },
+): Promise<{ ticket: string }> {
+  return k8sRequest<{ ticket: string }>(`${BASE}/${id}:terminal`, {
+    method: 'POST',
+    data: body,
+    silent: true,
+  });
+}
+
 /** ListClusterOptions 当前用户数据范围内的已启用集群（切换器用） */
 export async function listClusterOptions(options?: {
   silent?: boolean;

@@ -31,6 +31,12 @@ export interface ClusterSpec {
   eventReasons?: string[];
   /** 变更审批所用的工单模板；空 = 变更不需审批 */
   approvalTemplateId?: string;
+  /** 集群终端的工具镜像；空 = 平台默认 */
+  shellImage?: string;
+  /** 拉取工具镜像用的 Secret 名称（位于 reborn-system 命名空间）；空 = 不需要 */
+  shellPullSecret?: string;
+  /** 集群内访问平台的地址；空 = 平台的对外地址 */
+  shellServerUrl?: string;
 }
 
 /** 直连凭据（只写） */
@@ -154,6 +160,7 @@ export interface ExecSession {
   namespace?: string;
   pod?: string;
   container?: string;
+  /** 1 容器终端 / 2 调试容器 / 3 集群终端 */
   kind?: number;
   startTime?: string;
   endTime?: string;

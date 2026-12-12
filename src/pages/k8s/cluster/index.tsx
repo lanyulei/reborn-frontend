@@ -58,6 +58,7 @@ import { ManifestModal } from '../components/ChangePreview';
 import { ResourceView } from '../components/ResourceView';
 import { K8sPage, useK8sScope } from '../components/scope';
 import { useK8sStyles } from '../components/styles';
+import { useTerminal } from '../components/Terminal';
 import { parseQuantity } from '../forms/workload/quantity';
 import { ClusterDrawer } from './ClusterDrawer';
 
@@ -116,6 +117,7 @@ const ClusterList: React.FC = () => {
   const t = useT();
   const has = usePermissions();
   const { message } = App.useApp();
+  const terminal = useTerminal();
   const queryClient = useQueryClient();
   const actionRef = useRef<ActionType>(null);
   const pageVisible = usePageVisible(() => actionRef.current?.reload());
@@ -291,9 +293,45 @@ const ClusterList: React.FC = () => {
       title: t('common.column.action'),
       valueType: 'option',
       fixed: 'right',
-      width: 220,
+      width: 260,
       render: (_, row) => {
         const actions: React.ReactNode[] = [];
+        if (has('k8s.cluster.terminal')) {
+          // 不可用时说明原因，而不是把入口藏起来
+          const blocked = !row.spec.enabled
+            ? 'disabled'
+            : row.spec.execDisabled
+              ? 'execDisabled'
+              : row.runtime?.status !== 1
+                ? 'offline'
+                : undefined;
+          actions.push(
+            blocked ? (
+              <Tooltip
+                key="terminal"
+                title={t(`pages.k8s.cluster.terminal.blocked.${blocked}`)}
+              >
+                <Typography.Link disabled>
+                  {t('pages.k8s.cluster.terminal')}
+                </Typography.Link>
+              </Tooltip>
+            ) : (
+              <a
+                key="terminal"
+                onClick={() =>
+                  terminal.open({
+                    clusterId: row.id,
+                    cluster: true,
+                    clusterName: row.spec.name,
+                    prod: isProdEnv(row.spec.env),
+                  })
+                }
+              >
+                {t('pages.k8s.cluster.terminal')}
+              </a>
+            ),
+          );
+        }
         if (has('k8s.cluster.edit')) {
           actions.push(
             <a key="edit" onClick={() => setFormRow(row)}>

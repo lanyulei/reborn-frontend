@@ -37,6 +37,10 @@ export interface TerminalConnector {
   errorMessage: (error: unknown) => string;
   /** 是否允许断线续接（容器平台为 true；持续交付调试为 false） */
   resume?: boolean;
+  /** 启动阶段（starting 状态帧的 reason）→ 进度文案；不提供或返回 undefined 则不显示 */
+  phaseText?: (phase: string) => string | undefined;
+  /** 出错结束时的错误码 → 处理建议，显示在结束提示之后 */
+  codeHint?: (code: string) => string | undefined;
 }
 
 export type SessionState = 'connecting' | 'open' | 'resuming' | 'closed';
@@ -48,10 +52,11 @@ export interface SessionControl {
 
 /** 服务端状态帧 */
 interface TerminalStatus {
-  state: 'ready' | 'resumed' | 'closed';
+  state: 'ready' | 'resumed' | 'starting' | 'closed';
   sessionId?: string;
   reason?: string;
   message?: string;
+  code?: string;
 }
 
 /** 去掉控制字符：服务端返回的文本写进终端前必须清理，避免被当成转义序列执行 */
@@ -120,7 +125,7 @@ export const TerminalSession: React.FC<{
 
   useEffect(() => {
     if (!host.current) return;
-    const { openTicket, socketUrl, errorMessage, resume } =
+    const { openTicket, socketUrl, errorMessage, resume, phaseText, codeHint } =
       connectorRef.current;
     const term = new XTerm({
       cursorBlink: true,
@@ -145,6 +150,9 @@ export const TerminalSession: React.FC<{
     let sessionId = '';
     let ended = false;
     let attempts = 0;
+    // 会话还在启动（收到过 starting 状态帧、尚无输出）：状态保持「连接中」，第一段输出到达才算就绪
+    let starting = false;
+    let lastPhase = '';
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
     let pingTimer: ReturnType<typeof setInterval> | undefined;
 
@@ -196,8 +204,17 @@ export const TerminalSession: React.FC<{
         setState('open');
       } else if (status.state === 'resumed') {
         attempts = 0;
-        setState('open');
+        setState(starting ? 'connecting' : 'open');
         notice(tRef.current('component.terminal.resumed'));
+      } else if (status.state === 'starting') {
+        starting = true;
+        setState('connecting');
+        const phase = status.reason ?? '';
+        if (phase !== lastPhase) {
+          lastPhase = phase;
+          const text = phaseText?.(phase);
+          if (text) term.write(`\x1b[90m${plain(text)}\x1b[0m\r\n`);
+        }
       } else if (status.state === 'closed') {
         const id = END_REASON_ID[status.reason ?? ''];
         finish(
@@ -205,6 +222,8 @@ export const TerminalSession: React.FC<{
             status.message ? `（${status.message}）` : ''
           }`,
         );
+        const hint = status.code ? codeHint?.(status.code) : undefined;
+        if (hint) term.write(`\x1b[33m${plain(hint)}\x1b[0m\r\n`);
       }
     };
 
@@ -244,6 +263,10 @@ export const TerminalSession: React.FC<{
         if (data.length === 0) return;
         const payload = data.subarray(1);
         if (data[0] === FRAME_OUTPUT) {
+          if (starting) {
+            starting = false;
+            setState('open');
+          }
           term.write(payload);
         } else if (data[0] === FRAME_STATUS) {
           try {

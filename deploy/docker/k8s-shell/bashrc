@@ -1,0 +1,13 @@
+# 集群终端的 bash 设置。提示符（PS1）与 KUBECONFIG 由平台在容器组里以环境变量给出，这里不覆盖。
+[ -z "$PS1" ] && return
+HISTSIZE=1000
+HISTCONTROL=ignoreboth
+shopt -s checkwinsize histappend
+alias k=kubectl
+alias ll='ls -l'
+[ -r /usr/share/bash-completion/bash_completion ] && . /usr/share/bash-completion/bash_completion
+if command -v kubectl >/dev/null 2>&1; then
+  . <(kubectl completion bash 2>/dev/null)
+  complete -o default -F __start_kubectl k 2>/dev/null
+fi
+command -v helm >/dev/null 2>&1 && . <(helm completion bash 2>/dev/null)

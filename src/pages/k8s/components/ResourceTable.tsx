@@ -19,6 +19,7 @@ import {
 } from 'react';
 import { AgeText, renderCell, StateBadge } from '@/features/k8s/cells';
 import { gvrKey, STATE_META, STATE_ORDER } from '@/features/k8s/meta';
+import { columnTitle } from '@/features/k8s/serverText';
 import { getK8sErrorMessage } from '@/services/k8s/request';
 import { listResources } from '@/services/k8s/resource';
 import type {
@@ -452,7 +453,7 @@ export const ResourceTable: React.FC<ResourceTableProps> = ({
       if ((column.priority ?? 0) > 0 && compact && !tabLayout && !showWide)
         continue;
       list.push({
-        title: column.title,
+        title: columnTitle(column.key, column.title),
         key: column.key,
         sorter: sortable && column.sortable === true,
         sortOrder: sortOrder(column.key),
