@@ -175,6 +175,10 @@ export default {
     '後端的根位址，不含查詢介面路徑，可以帶路徑前綴。',
   'pages.telemetry.datasource.form.url.rule':
     '須以 http:// 或 https:// 開頭，且不含空白字元',
+  'pages.telemetry.datasource.form.url.noExtras':
+    '位址不能帶使用者名稱密碼、查詢參數或 # 片段',
+  'pages.telemetry.datasource.form.url.privateHost':
+    '這是本機、內網或鏈路本地位址。能否存取由平台的出站存取策略決定，被拒絕時儲存會提示「該位址被出站存取策略拒絕」。',
   'pages.telemetry.datasource.form.authType': '認證方式',
   'pages.telemetry.datasource.form.authType.clickhouse':
     'ClickHouse 的使用者名稱與密碼選 Basic 填寫。',
@@ -328,6 +332,7 @@ export default {
 
   // 查詢稽核
   'pages.telemetry.audit.timeRange.required': '請選擇時間範圍',
+  'pages.telemetry.audit.timeRange.max': '時間範圍至多 {days} 天',
   'pages.telemetry.audit.column.time': '查詢時間',
   'pages.telemetry.audit.column.user': '使用者',
   'pages.telemetry.audit.search.user': '使用者名稱',

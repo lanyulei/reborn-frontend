@@ -3,13 +3,18 @@ export default {
   'menu.cost': '成本管理',
   'menu.cost.overview': '成本概览',
   'menu.cost.resource': '资源成本',
+  'menu.cost.anomaly': '成本异常',
   'menu.cost.advisor': '到期与闲置',
   'menu.cost.budget': '成本预算',
+  'menu.cost.digest': '成本报告',
   'menu.cost.allocation': '分摊规则',
   'menu.cost.account': '账单账号',
   'permission.cost.overview.view_all': '查看全部成本',
+  'permission.cost.anomaly.manage': '处理与重新打开',
+  'permission.cost.anomaly.setting': '修改设置',
   'permission.cost.advisor.manage': '忽略与取消忽略',
   'permission.cost.advisor.setting': '修改设置',
+  'permission.cost.digest.manage': '维护报告计划',
   'permission.cost.budget.manage': '维护预算',
   'permission.cost.allocation.manage': '维护分摊规则',
   'permission.cost.account.create': '新建账号',
@@ -77,6 +82,8 @@ export default {
   'pages.cost.pricing.other': '其它',
   'pages.cost.provider.aliyun': '阿里云',
   'pages.cost.provider.tencent': '腾讯云',
+  'pages.cost.provider.aws': 'AWS',
+  'pages.cost.provider.huawei': '华为云',
   'pages.cost.provider.file': '文件导入',
   'pages.cost.syncStatus.never': '从未拉取',
   'pages.cost.syncStatus.ok': '成功',
@@ -143,13 +150,17 @@ export default {
   'pages.cost.budget.edit.title': '编辑预算',
   'pages.cost.budget.column.name': '名称',
   'pages.cost.budget.column.scope': '范围',
-  'pages.cost.budget.column.amount': '月度额度',
-  'pages.cost.budget.column.spent': '本月已用',
+  'pages.cost.budget.column.amount': '额度',
+  'pages.cost.budget.column.period': '周期',
+  'pages.cost.budget.period.month': '按月',
+  'pages.cost.budget.period.quarter': '按季度',
+  'pages.cost.budget.period.year': '按年',
+  'pages.cost.budget.column.spent': '本期已用',
   'pages.cost.budget.column.spent.tooltip':
-    '当月已发生的应付金额及其占预算的比例',
-  'pages.cost.budget.column.forecast': '月末预测',
+    '本期（按周期：本月 / 本季度 / 本年）已发生的应付金额及其占预算的比例',
+  'pages.cost.budget.column.forecast': '期末预测',
   'pages.cost.budget.column.forecast.tooltip':
-    '月初至今的金额，加上最近至多 7 天用量类费用的日均乘以剩余天数',
+    '按上月的曲线形状外推本月（上月不足以参照时按最近至多 7 天用量类费用的日均外推）；按季度 / 按年的预算再加上后面各整月的估计',
   'pages.cost.budget.column.thresholds': '告警阈值',
   'pages.cost.budget.forecastAlert': '预测告警',
   'pages.cost.budget.scope.all': '全部成本',
@@ -165,20 +176,41 @@ export default {
     '部门范围包含它的下级部门。范围与币种创建后不可修改',
   'pages.cost.budget.form.currency.tooltip':
     '只统计这个币种的账单，不同币种不折算；范围是账单账号时跟随账号的币种',
-  'pages.cost.budget.form.amount': '月度额度',
+  'pages.cost.budget.form.amount': '额度',
+  'pages.cost.budget.form.period.tooltip':
+    '按月是自然月，按季度是自然季度，按年是自然年；额度按一个周期计。创建后不可修改',
   'pages.cost.budget.form.amount.rule':
     '请填写大于 0 的金额，整数至多 12 位、小数至多 6 位',
   'pages.cost.budget.form.thresholds.tooltip':
-    '占预算的百分比。实际金额越过某一档时通知一次；一次越过多档只发最高一档，同一个月同一档只发一次',
+    '占预算的百分比。实际金额越过某一档时通知一次；一次越过多档只发最高一档，同一期同一档只发一次',
   'pages.cost.budget.form.thresholds.placeholder': '输入百分比后回车，如 80',
   'pages.cost.budget.form.thresholds.rule':
     '至多 {count} 档，每档是 1 到 {max} 之间的整数',
   'pages.cost.budget.form.forecast.tooltip':
-    '预测月末超出预算而实际还没到预算时，提前通知一次',
+    '预测期末超出预算而实际还没到预算时，提前通知一次',
   'pages.cost.budget.form.notifyUsers': '通知对象',
   'pages.cost.budget.form.notifyUsers.tooltip':
     '至多 20 人。不填则交给通知中心的路由「成本预算告警」决定发给谁',
   'pages.cost.budget.form.notifyUsers.placeholder': '搜索并选择用户',
+  'pages.cost.alloc.unallocated.title': '未分摊分析',
+  'pages.cost.alloc.unallocated.summary':
+    '{start} 至 {end} 未分摊 {total}，占全部成本的 {share}，涉及 {resources} 个资源。',
+  'pages.cost.alloc.unallocated.empty': '{start} 至 {end} 没有未分摊的成本。',
+  'pages.cost.alloc.unallocated.by.account': '按账单账号',
+  'pages.cost.alloc.unallocated.by.service': '按产品',
+  'pages.cost.alloc.unallocated.by.region': '按地域',
+  'pages.cost.alloc.unallocated.amount': '未分摊金额',
+  'pages.cost.alloc.unallocated.share': '占比',
+  'pages.cost.alloc.unallocated.resources': '金额最高的未分摊资源',
+  'pages.cost.alloc.unallocated.column.resource': '资源',
+  'pages.cost.alloc.unallocated.column.service': '产品',
+  'pages.cost.alloc.unallocated.column.region': '地域',
+  'pages.cost.alloc.unallocated.column.account': '账单账号',
+  'pages.cost.alloc.unallocated.noResource': '不落到具体资源的费用',
+  'pages.cost.alloc.unallocated.tags': '这些资源上的云标签键',
+  'pages.cost.alloc.unallocated.tags.hint':
+    '括号里是带这个标签键的未分摊资源数；点一下按「有值」新建规则，再改成按取值分到不同部门',
+  'pages.cost.alloc.unallocated.createRule': '按此建规则',
   'pages.cost.alloc.create.title': '新建分摊规则',
   'pages.cost.alloc.edit.title': '编辑分摊规则',
   'pages.cost.alloc.column.priority': '优先级',
@@ -220,6 +252,25 @@ export default {
     '1 到 10000，数字小的先匹配；相同时按创建时间',
   'pages.cost.alloc.form.dept.tooltip':
     '命中的资源归到这个部门；部门的成本视图包含它的下级部门',
+  'pages.cost.alloc.column.shareMode': '分摊方式',
+  'pages.cost.alloc.column.shares': '共享的部门',
+  'pages.cost.alloc.share.single': '单一部门',
+  'pages.cost.alloc.share.fixed': '固定比例',
+  'pages.cost.alloc.share.proportional': '按直接成本比例',
+  'pages.cost.alloc.form.shareMode.tooltip':
+    '单一部门：命中的资源整体归到一个部门。固定比例：按权重拆给几个部门。按直接成本比例：按这些部门在同一账号、同一账单月份里单一归属资源的费用比例拆，都没有时平均分',
+  'pages.cost.alloc.form.shares.fixed.tooltip':
+    '2 到 20 个部门，权重 1 到 10000，各部门分到的占比 = 权重 ÷ 权重之和',
+  'pages.cost.alloc.form.shares.proportional.tooltip':
+    '2 到 20 个部门。每个账单月份按这些部门在同一账单账号里单一归属资源的费用比例拆；那个月都没有直接成本时平均分',
+  'pages.cost.alloc.form.shares.dept.placeholder': '选择部门',
+  'pages.cost.alloc.form.shares.weight': '权重',
+  'pages.cost.alloc.form.shares.percent': '{percent}%',
+  'pages.cost.alloc.form.shares.add': '添加部门',
+  'pages.cost.alloc.form.shares.count': '共享规则需要 2 到 {max} 个部门',
+  'pages.cost.alloc.form.shares.dept': '每一行都要选部门',
+  'pages.cost.alloc.form.shares.duplicate': '部门不能重复',
+  'pages.cost.alloc.form.shares.weightRange': '权重要在 1 到 {weightMax} 之间',
   'pages.cost.alloc.form.conditions.tooltip':
     '1 到 10 个条件，全部满足才命中；一个条件的多个取值满足任意一个即可，取值区分大小写。CMDB 类属性取自账单资源按云上的资源标识关联到的 CMDB 资源',
   'pages.cost.alloc.form.field': '选择属性',
@@ -279,6 +330,10 @@ export default {
     '需要账单只读权限 AliyunBSSReadOnlyAccess，建议单独建一个只读的子账号。',
   'pages.cost.account.form.hint.tencent':
     '需要账单只读权限 QCloudFinanceBillReadOnlyAccess，建议单独建一个只读的子账号。',
+  'pages.cost.account.form.hint.aws':
+    '国际站账号，子账号需要 IAM 权限 ce:GetCostAndUsage。注意 Cost Explorer 接口按调用次数收费（每次 0.01 美元）；明细按服务与关联账号汇总，没有资源标识、地域与标签',
+  'pages.cost.account.form.hint.huawei':
+    '国内站账号，子账号需要权限 BSS Finance ReadOnlyAccess（费用中心只读）',
   'pages.cost.account.form.hint.file':
     '文件导入账号没有凭据，也不会自动拉取；创建后在列表里用「导入账单」上传 FOCUS 列名的 CSV。',
   'pages.cost.account.form.secret.kept': '已保存，留空则不修改',
@@ -354,6 +409,7 @@ export default {
   'pages.cost.advisor.kind.disk': '未挂载的云硬盘',
   'pages.cost.advisor.kind.eip': '未绑定的弹性公网 IP',
   'pages.cost.advisor.kind.host': '已停机的云主机',
+  'pages.cost.advisor.kind.lowUtil': '低利用率的云主机',
   'pages.cost.advisor.model.cloud_host': '云主机',
   'pages.cost.advisor.model.cloud_database': '云数据库',
   'pages.cost.advisor.model.cloud_disk': '云硬盘',
@@ -372,6 +428,9 @@ export default {
   'pages.cost.advisor.column.expireTime': '到期时间',
   'pages.cost.advisor.column.idleDays': '已闲置',
   'pages.cost.advisor.column.idleDays.tooltip': '从平台第一次发现它闲置算起',
+  'pages.cost.advisor.column.util': 'CPU 使用率',
+  'pages.cost.advisor.column.util.tooltip':
+    '低利用率的云主机：最近一次扫描时监控里近几天的 CPU 平均使用率',
   'pages.cost.advisor.column.monthlyCost': '近 30 天费用',
   'pages.cost.advisor.column.monthlyCost.tooltip':
     '账单里这个资源近 30 天的应付金额；账单里找不到这个资源时不显示',
@@ -409,6 +468,27 @@ export default {
   'pages.cost.advisor.setting.notifyUsers': '提醒对象',
   'pages.cost.advisor.setting.notifyUsers.tooltip':
     '至多 20 人。不填时交给通知路由「到期与闲置提醒」决定',
+  'pages.cost.advisor.setting.util.title': '低利用率的云主机',
+  'pages.cost.advisor.setting.util.datasource': '监控数据源',
+  'pages.cost.advisor.setting.util.datasource.tooltip':
+    '监控中心里已启用的 Prometheus 兼容数据源。不选则不识别低利用率；勾选了「低利用率的云主机」就必须选',
+  'pages.cost.advisor.setting.util.datasource.placeholder': '不识别',
+  'pages.cost.advisor.setting.util.datasource.rule':
+    '启用「低利用率的云主机」要先选监控数据源',
+  'pages.cost.advisor.setting.util.percent': 'CPU 阈值',
+  'pages.cost.advisor.setting.util.percent.tooltip':
+    '近几天的 CPU 平均使用率低于这个百分比算低利用率，1 到 100',
+  'pages.cost.advisor.setting.util.days': '看最近几天',
+  'pages.cost.advisor.setting.util.days.tooltip':
+    '取最近这么多天的平均，1 到 30；表达式里的 {days} 会替换成这个数',
+  'pages.cost.advisor.setting.util.expr': 'PromQL 表达式',
+  'pages.cost.advisor.setting.util.expr.tooltip':
+    '每台主机返回一条序列，值是 CPU 使用率百分比。留空用内置表达式（node_exporter 的 node_cpu_seconds_total）',
+  'pages.cost.advisor.setting.util.label': '主机地址标签',
+  'pages.cost.advisor.setting.util.label.tooltip':
+    '序列里标明主机地址的标签，取值形如 10.0.0.5 或 10.0.0.5:9100，与 CMDB 云主机的内网 / 公网 IP 对照。缺省 instance',
+  'pages.cost.advisor.setting.util.label.rule':
+    '标签名只能用字母、数字和下划线，且不以数字开头',
   'pages.cost.period.title': '账期',
   'pages.cost.period.intro':
     '锁定一个月份后，它的金额与部门归属定格：不再接受重拉与导入，之后规则或资源属性的变化也不影响它；解锁后按当前规则重算。',
@@ -439,6 +519,106 @@ export default {
     '解锁后这个月会按当前的分摊规则重新归属，金额也会随之后的重拉而变化。',
   'pages.cost.period.unlocked': '{month} 已解锁，正在按当前规则重算',
   'pages.cost.ci.title': '成本',
+  'pages.cost.overview.anomalies': '这个月有 {count} 条待处理的费用异常',
+  'pages.cost.overview.anomalies.link': '查看费用异常',
+  'pages.cost.overview.drill': '在资源成本里查看这一项的明细',
+  'pages.cost.overview.compare': '期间对比',
+  'pages.cost.overview.compare.previous': '上一周期',
+  'pages.cost.overview.compare.lastMonth': '上月同期',
+  'pages.cost.overview.compare.lastYear': '去年同期',
+  'pages.cost.overview.compare.summary':
+    '本期 {start} 至 {end} 合计 {total}，对比期 {baseStart} 至 {baseEnd} 合计 {baseTotal}，变化',
+  'pages.cost.overview.compare.baseAmount': '对比期金额',
+  'pages.cost.overview.compare.delta': '变化额',
+  'pages.cost.anomaly.restricted':
+    '只显示你所在或负责的部门名下的费用异常（部门维度）',
+  'pages.cost.anomaly.lastDetect': '已检测到 {day}，每小时检测一次',
+  'pages.cost.anomaly.neverDetected': '还没有检测过：账单入库后每小时检测一次',
+  'pages.cost.anomaly.openCount': '范围内待处理 {count} 条',
+  'pages.cost.anomaly.status.open': '待处理',
+  'pages.cost.anomaly.status.handled': '已处理',
+  'pages.cost.anomaly.direction.up': '上升',
+  'pages.cost.anomaly.direction.down': '下降',
+  'pages.cost.anomaly.column.day': '计费日',
+  'pages.cost.anomaly.column.dim': '维度',
+  'pages.cost.anomaly.column.name': '对象',
+  'pages.cost.anomaly.column.actual': '当天金额',
+  'pages.cost.anomaly.column.expected': '基线',
+  'pages.cost.anomaly.column.expected.tooltip':
+    '之前若干天（设置里的基线天数）日金额的中位数',
+  'pages.cost.anomaly.column.deviation': '偏离',
+  'pages.cost.anomaly.deviation.noBaseline': '基线为 0',
+  'pages.cost.anomaly.column.detectTime': '检出时间',
+  'pages.cost.anomaly.column.handleNote': '处理说明',
+  'pages.cost.anomaly.column.handleTime': '处理时间',
+  'pages.cost.anomaly.drill': '在资源成本里查看这一天的明细',
+  'pages.cost.anomaly.action.handle': '标记已处理',
+  'pages.cost.anomaly.action.reopen': '重新打开',
+  'pages.cost.anomaly.handle.title': '标记已处理：{name}',
+  'pages.cost.anomaly.handle.description':
+    '{day} 当天 {actual}，基线 {expected}。标记后这一条不再计入待处理，也不再出现在概览的提示里。',
+  'pages.cost.anomaly.handle.placeholder':
+    '可不填，例如：新增了 3 台包年包月主机',
+  'pages.cost.anomaly.handle.done': '已标记为已处理',
+  'pages.cost.anomaly.reopen.done': '已重新打开',
+  'pages.cost.anomaly.setting.title': '设置',
+  'pages.cost.anomaly.setting.enabled': '启用检测',
+  'pages.cost.anomaly.setting.enabled.tooltip':
+    '关闭后不再检测新的计费日，已检出的异常保留',
+  'pages.cost.anomaly.setting.dims': '检测的维度',
+  'pages.cost.anomaly.setting.dims.tooltip':
+    '每个维度分别按取值检测：产品按产品代码，部门按归属部门（含未分摊），账单账号按账号',
+  'pages.cost.anomaly.setting.baselineDays': '基线天数',
+  'pages.cost.anomaly.setting.baselineDays.tooltip':
+    '把当天金额与之前这么多天的日金额中位数比较。天数越多越稳，但对渐进上涨不敏感',
+  'pages.cost.anomaly.setting.thresholdPercent': '偏离阈值',
+  'pages.cost.anomaly.setting.thresholdPercent.tooltip':
+    '当天金额比基线高出或低于这个百分比才算异常',
+  'pages.cost.anomaly.setting.range.rule': '请填写 {min} 到 {max} 之间的整数',
+  'pages.cost.anomaly.setting.minAmount': '最低差额',
+  'pages.cost.anomaly.setting.minAmount.tooltip':
+    '当天金额与基线的差额至少这么多才算异常，用来忽略小金额的波动。按币种原值比较，不折算',
+  'pages.cost.anomaly.setting.minAmount.rule':
+    '请填写大于等于 0 的金额，小数至多 6 位',
+  'pages.cost.anomaly.setting.notify': '异常提醒',
+  'pages.cost.anomaly.setting.notify.tooltip':
+    '检出新的异常时发一封汇总提醒，一天至多一封',
+  'pages.cost.anomaly.setting.notifyUsers.tooltip':
+    '至多 20 人。不填时交给通知路由「成本异常提醒」决定',
+  'pages.cost.digest.create.title': '新建报告计划',
+  'pages.cost.digest.edit.title': '编辑报告计划',
+  'pages.cost.digest.column.period': '周期',
+  'pages.cost.digest.period.weekly': '每周',
+  'pages.cost.digest.period.monthly': '每月',
+  'pages.cost.digest.column.recipients': '收件人',
+  'pages.cost.digest.column.recipients.tooltip':
+    '没有指定收件人时交给通知路由「定期成本报告」决定',
+  'pages.cost.digest.recipients.count': '{count} 人',
+  'pages.cost.digest.recipients.route': '按通知路由',
+  'pages.cost.digest.column.lastPeriod': '最近发出',
+  'pages.cost.digest.neverSent': '还没发过',
+  'pages.cost.digest.column.next': '下一次',
+  'pages.cost.digest.column.next.tooltip':
+    '周报在周期结束后第 2 天发，月报在下个月 7 号发，都在上午 9 点之后（北京时间）',
+  'pages.cost.digest.next.period': '周期起自 {period}',
+  'pages.cost.digest.action.send': '立即发送',
+  'pages.cost.digest.send.title': '立即发送：{name}',
+  'pages.cost.digest.send.description':
+    '把最近一个已结束的周期现在发一遍，不影响例行发送。',
+  'pages.cost.digest.send.done': '已发送 {period} 的报告',
+  'pages.cost.digest.disable.title': '停用这个报告计划？',
+  'pages.cost.digest.disable.description':
+    '停用后不再发送，重新启用后从下一个周期继续。',
+  'pages.cost.digest.delete.title': '删除这个报告计划？',
+  'pages.cost.digest.delete.description':
+    '删除后不可恢复，已发出的报告不受影响。',
+  'pages.cost.digest.form.period.tooltip':
+    '每周：周一到周日，周二发；每月：自然月，下个月 7 号发。改了周期后从下一个周期重新算起',
+  'pages.cost.digest.form.currency.tooltip': '只统计这个币种的账单',
+  'pages.cost.digest.form.scope.tooltip':
+    '「全部成本」汇总平台里的全部账单；「部门」只汇总归属在这个部门（含下级）名下的成本',
+  'pages.cost.digest.form.recipients.tooltip':
+    '至多 20 人。不填时交给通知路由「定期成本报告」决定',
   'pages.cost.ci.total': '合计',
   'pages.cost.ci.hint':
     '最近几个月的应付金额，单位 {currency}；数据来自成本管理的账单。',

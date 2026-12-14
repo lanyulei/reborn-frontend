@@ -1,5 +1,5 @@
 /**
- * 预算表单抽屉（新建 / 编辑）。范围与币种创建后不可改；范围是账单账号时币种跟随账号。
+ * 预算表单抽屉（新建 / 编辑）。范围、币种与周期（按月 / 季度 / 年）创建后不可改；范围是账单账号时币种跟随账号。
  * 通知对象留空 = 交给通知路由「成本预算告警」决定。
  */
 import {
@@ -17,6 +17,8 @@ import { DeptSelect } from '@/components/DeptSelect';
 import { type UserOption, UserSelect } from '@/components/UserSelect';
 import { FULL, HALF } from '@/constants/layout';
 import {
+  COST_BUDGET_PERIOD_META,
+  COST_BUDGET_PERIODS,
   COST_BUDGET_SCOPE_META,
   COST_BUDGET_SCOPES,
   COST_LIMITS,
@@ -24,6 +26,7 @@ import {
 import { createCostBudget, updateCostBudget } from '@/services/cost/budget';
 import type {
   CostBudget,
+  CostBudgetPeriod,
   CostBudgetScope,
   CostBudgetSpec,
 } from '@/services/cost/typings';
@@ -37,6 +40,7 @@ import {
 interface BudgetFormValues {
   name: string;
   scopeKind: CostBudgetScope;
+  period: CostBudgetPeriod;
   accountId?: string;
   deptId?: string;
   currency: string;
@@ -61,6 +65,7 @@ const buildSpec = (values: BudgetFormValues): CostBudgetSpec => ({
       : values.scopeKind === 3
         ? values.deptId
         : '',
+  period: values.period,
   currency: values.currency,
   amount: values.amount.trim(),
   thresholds: [...new Set((values.thresholds ?? []).map(Number))].sort(
@@ -83,6 +88,10 @@ export const BudgetDrawer: React.FC<{
   const submitter = useSubmitter();
   const [form] = Form.useForm<BudgetFormValues>();
   const scopeOptions = useOptions(COST_BUDGET_SCOPE_META, COST_BUDGET_SCOPES);
+  const periodOptions = useOptions(
+    COST_BUDGET_PERIOD_META,
+    COST_BUDGET_PERIODS,
+  );
   const accounts = useCostAccounts();
   // 接口只给通知对象的 ID：先取一批候选用来回显名字（不在这一批里的显示 ID）
   const { data: knownUsers = NO_USERS } = useQuery({
@@ -127,6 +136,7 @@ export const BudgetDrawer: React.FC<{
           ? {
               name: row.spec.name,
               scopeKind: row.spec.scopeKind,
+              period: row.spec.period ?? 1,
               accountId:
                 row.spec.scopeKind === 2 ? row.spec.scopeId : undefined,
               deptId: row.spec.scopeKind === 3 ? row.spec.scopeId : undefined,
@@ -140,6 +150,7 @@ export const BudgetDrawer: React.FC<{
             }
           : {
               scopeKind: 1,
+              period: 1,
               currency: 'CNY',
               thresholds: ['80', '100'],
               forecast: true,
@@ -249,6 +260,15 @@ export const BudgetDrawer: React.FC<{
           />
         )}
       </ProFormDependency>
+      <ProFormSelect
+        name="period"
+        label={t('pages.cost.budget.column.period')}
+        colProps={HALF}
+        allowClear={false}
+        disabled={!!row}
+        options={periodOptions}
+        tooltip={t('pages.cost.budget.form.period.tooltip')}
+      />
       <ProFormText
         name="amount"
         label={t('pages.cost.budget.form.amount')}

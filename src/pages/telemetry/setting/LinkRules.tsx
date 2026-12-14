@@ -9,7 +9,7 @@ import type React from 'react';
 import { useMemo, useRef, useState } from 'react';
 import { CreateButton, DeleteConfirmLink } from '@/components/TableActions';
 import { ENABLED_META } from '@/constants';
-import { useAllTelemetryDatasources } from '@/features/telemetry/hooks';
+import { useTelemetryDatasourceNames } from '@/features/telemetry/hooks';
 import { KIND_META, SIGNAL_META } from '@/features/telemetry/meta';
 import { usePermissions } from '@/services/system/permissions';
 import {
@@ -32,7 +32,7 @@ export const LinkRules: React.FC = () => {
   const enabledEnum = useValueEnum(ENABLED_META);
   const signalText = useEnumText(SIGNAL_META);
   const kindText = useEnumText(KIND_META);
-  const { options: datasourceOptions } = useAllTelemetryDatasources();
+  const { options: datasourceOptions } = useTelemetryDatasourceNames();
   const datasourceNames = useMemo(
     () => new Map(datasourceOptions.map((item) => [item.value, item.label])),
     [datasourceOptions],

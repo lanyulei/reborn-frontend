@@ -7,6 +7,8 @@ import { costRequest } from './request';
 import type {
   CostBreakdown,
   CostBreakdownQuery,
+  CostCompare,
+  CostCompareQuery,
   CostFilterOptions,
   CostOfCI,
   CostOverview,
@@ -16,6 +18,8 @@ import type {
   CostResourceQuery,
   CostTrend,
   CostTrendQuery,
+  CostUnallocated,
+  CostUnallocatedQuery,
 } from './typings';
 
 /** GetCostOverview 某个月的概览；month / currency 不传时由后端取缺省 */
@@ -48,6 +52,18 @@ export async function queryCostBreakdown(
   options?: DomainRequestOptions,
 ): Promise<CostBreakdown> {
   return costRequest<CostBreakdown>('/api/v1/cost/breakdown:query', {
+    method: 'POST',
+    data: query,
+    ...options,
+  });
+}
+
+/** QueryCostCompare 期间对比：本期各项的金额与对比期的金额、变化，按变化的绝对值从大到小 */
+export async function queryCostCompare(
+  query: CostCompareQuery,
+  options?: DomainRequestOptions,
+): Promise<CostCompare> {
+  return costRequest<CostCompare>('/api/v1/cost/compare:query', {
     method: 'POST',
     data: query,
     ...options,
@@ -92,6 +108,18 @@ export async function listCostFilterOptions(
 ): Promise<CostFilterOptions> {
   return costRequest<CostFilterOptions>('/api/v1/cost/filter-option', {
     method: 'GET',
+    ...options,
+  });
+}
+
+/** QueryCostUnallocated 未分摊分析：未分摊金额的拆分、金额最高的未分摊资源与它们的云标签键（需要「查看全部成本」） */
+export async function queryCostUnallocated(
+  query: CostUnallocatedQuery,
+  options?: DomainRequestOptions,
+): Promise<CostUnallocated> {
+  return costRequest<CostUnallocated>('/api/v1/cost/unallocated:query', {
+    method: 'POST',
+    data: query,
     ...options,
   });
 }

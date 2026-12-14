@@ -1,5 +1,5 @@
 /**
- * 成本预算：给全部成本、一个账单账号或一个部门（含下级）设月度额度，列表附当月的已发生金额与月末预测。
+ * 成本预算：给全部成本、一个账单账号或一个部门（含下级）按月 / 季度 / 年设额度，列表附本期的已发生金额与期末预测。
  * 预算是全局的管理视图：进度不按查看者的部门范围裁剪。至多 200 个，不分页。
  */
 import type { ActionType, ProColumns } from '@ant-design/pro-components';
@@ -10,7 +10,10 @@ import { useRef, useState } from 'react';
 import { CreateButton, DeleteConfirmLink } from '@/components/TableActions';
 import { ENABLED_META } from '@/constants';
 import { amountNumber, formatAmount } from '@/features/cost/format';
-import { COST_BUDGET_SCOPE_META } from '@/features/cost/meta';
+import {
+  COST_BUDGET_PERIOD_META,
+  COST_BUDGET_SCOPE_META,
+} from '@/features/cost/meta';
 import {
   deleteCostBudget,
   listCostBudgets,
@@ -31,6 +34,7 @@ const CostBudgetPage: React.FC = () => {
   const t = useT();
   const enabledEnum = useValueEnum(ENABLED_META);
   const scopeText = useEnumText(COST_BUDGET_SCOPE_META);
+  const periodText = useEnumText(COST_BUDGET_PERIOD_META);
   const canManage = has('cost.budget.manage');
 
   // undefined = 抽屉关闭；null = 新建；对象 = 编辑
@@ -89,6 +93,12 @@ const CostBudgetPage: React.FC = () => {
       },
     },
     {
+      title: t('pages.cost.budget.column.period'),
+      dataIndex: ['spec', 'period'],
+      width: 90,
+      render: (_, record) => periodText(record.spec.period ?? 1),
+    },
+    {
       title: t('pages.cost.budget.column.amount'),
       dataIndex: ['spec', 'amount'],
       align: 'right',
@@ -110,6 +120,11 @@ const CostBudgetPage: React.FC = () => {
         return (
           <div>
             <span className={styles.amount}>{formatAmount(record.spent)}</span>
+            {record.periodStart && (
+              <span className={styles.hint} style={{ marginLeft: 8 }}>
+                {record.periodStart} ~ {record.periodEnd}
+              </span>
+            )}
             <Progress
               size="small"
               percent={Math.min(100, Math.round(percent))}

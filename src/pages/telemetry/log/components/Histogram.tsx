@@ -1,6 +1,7 @@
 /**
  * 日志数量直方图（手写 SVG，不引图表库，做法同 @/components/Charts）：按级别堆叠着色，悬停看各级别的数量，
- * 按住拖动框选一段时间即把时间范围缩到那一段。颜色全部来自主题 token。
+ * 按住拖动框选一段时间即把时间范围缩到那一段；也可以键盘操作：Tab 到图上，左右方向键选柱子、Shift 扩选、
+ * 回车应用、Esc 取消。颜色全部来自主题 token。
  */
 import { createStyles } from 'antd-style';
 import dayjs from 'dayjs';
@@ -73,6 +74,11 @@ const useStyles = createStyles(({ token, css }) => ({
   hit: css`
     cursor: crosshair;
     fill: transparent;
+    &:focus-visible {
+      outline: none;
+      stroke: ${token.colorPrimary};
+      stroke-width: 2;
+    }
   `,
   tooltip: css`
     position: absolute;
@@ -114,6 +120,8 @@ export const Histogram: React.FC<{
   const [hover, setHover] = useState<HistogramBar>();
   const [brush, setBrush] = useState<{ x0: number; x1: number }>();
   const dragging = useRef(false);
+  // 键盘框选：anchor 是开始选择时的柱子，focus 是当前柱子（左右方向键移动，按住 Shift 扩选），回车应用
+  const [kb, setKb] = useState<{ anchor: number; focus: number }>();
 
   const plotWidth = Math.max(0, width - PAD.left - PAD.right);
   const plotHeight = HEIGHT - PAD.top - PAD.bottom;
@@ -150,6 +158,64 @@ export const Histogram: React.FC<{
     return bars.find((bar) => ts >= bar.ts && ts < bar.ts + intervalMs);
   };
 
+  /** 键盘选中的柱子区间 → 时间范围（整柱对齐、夹在范围内）；不足 1 秒时为 undefined */
+  const kbRange = (a: number, b: number) => {
+    const lo = bars[Math.min(a, b)];
+    const hi = bars[Math.max(a, b)];
+    if (!lo || !hi) return undefined;
+    const fromMs = Math.max(domain[0], lo.ts);
+    const toMs = Math.min(domain[1], hi.ts + intervalMs);
+    return toMs - fromMs >= 1000 ? { fromMs, toMs } : undefined;
+  };
+  const clearKb = () => {
+    setKb(undefined);
+    setHover(undefined);
+  };
+  const onKeyDown = (event: React.KeyboardEvent<SVGRectElement>) => {
+    if (bars.length === 0) return;
+    const last = bars.length - 1;
+    // 还没开始选时，第一次按方向键从最新的柱子开始
+    const current = kb?.focus ?? last;
+    const move = (next: number) => {
+      const focus = Math.min(last, Math.max(0, next));
+      setKb((prev) => ({
+        anchor: event.shiftKey && prev ? prev.anchor : focus,
+        focus,
+      }));
+      setHover(bars[focus]);
+    };
+    switch (event.key) {
+      case 'ArrowLeft':
+        move(kb ? current - 1 : current);
+        break;
+      case 'ArrowRight':
+        move(kb ? current + 1 : current);
+        break;
+      case 'Home':
+        move(0);
+        break;
+      case 'End':
+        move(last);
+        break;
+      case 'Enter': {
+        if (!kb) return;
+        const range = kbRange(kb.anchor, kb.focus);
+        clearKb();
+        if (range) onSelectRange(range.fromMs, range.toMs);
+        break;
+      }
+      case 'Escape':
+        if (!kb) return;
+        clearKb();
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+  };
+  const kbLo = kb ? bars[Math.min(kb.anchor, kb.focus)] : undefined;
+  const kbHi = kb ? bars[Math.max(kb.anchor, kb.focus)] : undefined;
+
   const hoverX = hover
     ? PAD.left + timeToX(hover.ts + intervalMs / 2, domain, plotWidth)
     : 0;
@@ -177,8 +243,9 @@ export const Histogram: React.FC<{
         </span>
       </div>
       <div ref={ref} className={cx(styles.wrap, stale && styles.stale)}>
+        {/* 不标 role="img"：图里有可聚焦的框选区，img 角色会把它从辅助技术里藏掉；标题由 <title> 提供 */}
         {width > 0 && (
-          <svg width={width} height={HEIGHT} role="img">
+          <svg width={width} height={HEIGHT}>
             <title>{t('pages.telemetry.log.histogram.aria')}</title>
             {[0, 0.5, 1].map((ratio) => {
               const y = PAD.top + plotHeight * (1 - ratio);
@@ -246,6 +313,19 @@ export const Histogram: React.FC<{
                 </g>
               );
             })}
+            {kbLo && kbHi && (
+              <rect
+                className={styles.brush}
+                x={PAD.left + timeToX(kbLo.ts, domain, plotWidth)}
+                y={PAD.top}
+                width={Math.max(
+                  1,
+                  timeToX(kbHi.ts + intervalMs, domain, plotWidth) -
+                    timeToX(kbLo.ts, domain, plotWidth),
+                )}
+                height={plotHeight}
+              />
+            )}
             {brush && (
               <rect
                 className={styles.brush}
@@ -261,10 +341,17 @@ export const Histogram: React.FC<{
               y={PAD.top}
               width={plotWidth}
               height={plotHeight}
+              tabIndex={0}
+              aria-label={t('pages.telemetry.log.histogram.keyboardHint')}
+              onKeyDown={onKeyDown}
+              onBlur={() => {
+                if (kb) clearKb();
+              }}
               onPointerDown={(event) => {
                 event.currentTarget.setPointerCapture(event.pointerId);
                 dragging.current = true;
                 const x = plotX(event);
+                setKb(undefined);
                 setBrush({ x0: x, x1: x });
                 setHover(undefined);
               }}

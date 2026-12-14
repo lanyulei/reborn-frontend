@@ -15,8 +15,9 @@ const Settings: ProLayoutProps & {
   fixedHeader: false,
   fixSiderbar: true,
   colorWeak: false,
-  title: 'LanYuLei',
-  logo: 'https://gw.alipayobjects.com/zos/rmsportal/KDpgvguMpGfqaHPjicRK.svg',
+  title: 'Reborn',
+  // 缺省 logo 用自带的 public/logo.svg（不依赖外部地址）；系统配置里上传了 logo 时以它为准（见 app.tsx）
+  logo: '/logo.svg',
   iconfontUrl: '',
   token: {
     // 顶栏自己不铺底色：它的底是与页面底同一张渐变（见 global.less 的 --shell-bg）；

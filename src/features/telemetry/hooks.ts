@@ -1,23 +1,22 @@
 /**
- * 日志与链路追踪的共享取数 hook：模块可用状态、数据源选项。都是多个页面 / 多个模块共用的参考数据，
+ * 日志与链路追踪的共享取数 hook：模块可用状态、数据源选项、数据源名称清单。都是多个页面 / 多个模块共用的参考数据，
  * 走 react-query 的共享缓存（口径同 @/features/monitor/hooks 的 REFERENCE_QUERY_OPTIONS）：同一个缓存键
  * 在并发的调用方之间只请求一次，30 秒内复用；失败不重试、不提示。
  */
 import { useModel, useQuery } from '@umijs/max';
 import { useMemo } from 'react';
 import {
+  listTelemetryDatasourceNames,
   listTelemetryDatasourceOptions,
-  listTelemetryDatasources,
 } from '@/services/telemetry/datasource';
 import { getTelemetryStatus } from '@/services/telemetry/setting';
 import type {
-  TelemetryDatasource,
+  TelemetryDatasourceName,
   TelemetryDatasourceOption,
   TelemetrySignal,
   TelemetryStatus,
 } from '@/services/telemetry/typings';
 import { useT } from '@/utils/i18n';
-import { fetchAllPages } from '@/utils/paging';
 import { KIND_META } from './meta';
 
 const REFERENCE_QUERY_OPTIONS = {
@@ -122,48 +121,45 @@ export type TelemetryDatasourceOptionsState = ReturnType<
   typeof useTelemetryDatasourceOptions
 >;
 
-/** 全部数据源的缓存键（配置页用）：数据源增删改后让它失效 */
+/** 数据源名称清单的缓存键（配置页用）：数据源增删改后让它失效 */
 export const TELEMETRY_DATASOURCES_QUERY_KEY = [
   'telemetry',
-  'datasources',
+  'datasource-names',
 ] as const;
-const NO_DATASOURCES: TelemetryDatasource[] = [];
+const NO_NAMES: TelemetryDatasourceName[] = [];
 
 /**
- * 全部数据源（含停用的，不受调用者数据范围限制），给配置页的数据源下拉用：范围规则、关联规则、
- * 脱敏规则。取自数据源管理的列表接口（这几个页面的菜单权限都带着它），取全量。失败按空列表处理。
+ * 数据源名称清单（含停用的，不受调用者数据范围限制；只有 id、名称、信号、类型与启用状态），给配置页的
+ * 数据源下拉用：访问范围、关联规则、脱敏规则、查询审计。这几个页面的菜单权限都带着名称清单接口，不需要
+ * 数据源管理的完整列表。失败按空列表处理。
  */
-export const useAllTelemetryDatasources = (enabled = true) => {
+export const useTelemetryDatasourceNames = (enabled = true) => {
   const t = useT();
   const { data, isPending } = useQuery({
     ...REFERENCE_QUERY_OPTIONS,
     queryKey: TELEMETRY_DATASOURCES_QUERY_KEY,
     enabled,
-    queryFn: async (): Promise<TelemetryDatasource[]> => {
+    queryFn: async (): Promise<TelemetryDatasourceName[]> => {
       try {
-        return await fetchAllPages((page, pageSize) =>
-          listTelemetryDatasources({ page, pageSize }, { silent: true }),
-        );
+        return (await listTelemetryDatasourceNames()).items ?? [];
       } catch {
-        return NO_DATASOURCES;
+        return NO_NAMES;
       }
     },
   });
-  const items = data ?? NO_DATASOURCES;
+  const items = data ?? NO_NAMES;
   const options = useMemo(
     () =>
       items.map((item) => ({
         value: item.id,
         label: [
-          item.spec.name,
-          item.spec.enabled
-            ? ''
-            : t('pages.telemetry.datasource.disabledSuffix'),
+          item.name,
+          item.enabled ? '' : t('pages.telemetry.datasource.disabledSuffix'),
         ]
           .filter(Boolean)
           .join(' '),
-        signal: item.signal ?? KIND_META[item.spec.kind]?.signal,
-        kind: item.spec.kind,
+        signal: item.signal ?? KIND_META[item.kind]?.signal,
+        kind: item.kind,
       })),
     [items, t],
   );

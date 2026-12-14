@@ -45,6 +45,7 @@ import {
   SeverityTag,
   StatusBadge,
 } from '@/features/incident/tags';
+import { TelemetryLink } from '@/features/telemetry/TelemetryLink';
 import {
   getIncident,
   getIncidentContext,
@@ -629,6 +630,14 @@ const IncidentDetail: React.FC = () => {
               </Space>
             </div>
             <Space wrap style={{ flex: 'none' }}>
+              {/* 故障期间的日志：故障本身没有服务等标签，只带时间窗口（发生 / 开启到恢复 / 关闭，未恢复到现在） */}
+              <TelemetryLink
+                signal="log"
+                from={
+                  incident.occurTime ?? incident.openTime ?? incident.createTime
+                }
+                to={incident.resolveTime ?? incident.closeTime ?? Date.now()}
+              />
               <Tooltip title={t('pages.incident.detail.refresh')}>
                 <Button icon={<ReloadOutlined />} onClick={refresh} />
               </Tooltip>

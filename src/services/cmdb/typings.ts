@@ -15,6 +15,8 @@ export type CmdbFieldType =
   | 'float'
   | 'bool'
   | 'enum'
+  /** 多选枚举：取值为枚举值的列表 */
+  | 'multi_enum'
   | 'datetime'
   | 'json'
   | 'ip'
@@ -63,6 +65,22 @@ export type CmdbQualityIssue =
   | 'stale'
   | 'outdated';
 
+/** 登记完整性核对：在监控里出现（最近 N 天内告过警）、CMDB 里没有登记的对象 */
+export interface CmdbUnregisteredTarget {
+  /** 取值来自告警的哪个标签（instance / ident / 规则自定义的标签） */
+  label: string;
+  /** 归一后的取值（地址或名称） */
+  value: string;
+  /** 按资源名称核对；否则按属性 attr 核对（登记时把取值填进这个属性） */
+  byName?: boolean;
+  attr?: string;
+  /** 回看期内涉及的告警数（int64 → 字符串） */
+  alerts?: string;
+  ruleNames?: string[];
+  firstTime?: string;
+  lastTime?: string;
+}
+
 /** 一个模型的数据质量计数（int64 → 字符串；零值可能被省略） */
 export interface CmdbQualityRow {
   modelCode: string;
@@ -81,6 +99,11 @@ export interface CmdbFieldRule {
   max?: number;
   minLen?: number;
   maxLen?: number;
+  /**
+   * 新建资源时未填该属性则填入的缺省值（只在新建时生效）：string / ip / datetime 为字符串，
+   * int / float 为数字，bool 为布尔，enum 为枚举值，multi_enum 为枚举值列表；json / ref 不支持
+   */
+  default?: unknown;
 }
 
 export interface CmdbField {
@@ -122,6 +145,106 @@ export interface CmdbRelationType {
   relationCount?: string;
 }
 
+/**
+ * 模型定义包（ExportSchema / ImportSchema 的 bundle；version=1）。键名为 snake_case，是文件格式本身，
+ * 不经驼峰转换。不含 id、时间、计数、内置标记与已废弃字段。
+ */
+export interface CmdbSchemaBundle {
+  version: number;
+  exported_at?: string;
+  groups: CmdbSchemaBundleGroup[];
+  models: CmdbSchemaBundleModel[];
+  relation_types: CmdbSchemaBundleRelationType[];
+}
+
+export interface CmdbSchemaBundleGroup {
+  code: string;
+  name: string;
+  sort: number;
+}
+
+export interface CmdbSchemaBundleModel {
+  code: string;
+  name: string;
+  category: string;
+  icon?: string;
+  description?: string;
+  /** 1 启用 / 2 停用；省略按启用 */
+  status?: CmdbModelStatus;
+  fields: CmdbSchemaBundleField[];
+  unique_rules: { name: string; field_codes: string[] }[];
+  /** 人工配置过的详情布局；未配置时省略（键名同 ViewSection 的 JSON 形状） */
+  view?: Record<string, unknown>[];
+}
+
+export interface CmdbSchemaBundleField {
+  code: string;
+  name: string;
+  type: CmdbFieldType;
+  required: boolean;
+  enum_values?: string[];
+  enum_labels?: Record<string, string>;
+  ref_model?: string;
+  rule?: CmdbFieldRule;
+  owner: CmdbFieldOwner;
+  list_visible: boolean;
+  sort: number;
+  description?: string;
+  indexed: boolean;
+  sensitive: boolean;
+}
+
+export interface CmdbSchemaBundleRelationType {
+  code: string;
+  name: string;
+  forward_name: string;
+  backward_name: string;
+  src_model: string;
+  dst_model: string;
+  cardinality: CmdbCardinality;
+  on_delete: CmdbOnDelete;
+  description?: string;
+}
+
+/** 导入变更涉及的对象：模型变更审计的对象类型 + 详情布局 */
+export type CmdbSchemaBundleTarget = CmdbSchemaTargetType | 'view';
+
+/** 导入变更种类：conflict = 不可改的属性不同而跳过；skipped = 对象处于不能更新的状态（如字段已废弃） */
+export type CmdbSchemaChangeKind =
+  | 'create'
+  | 'update'
+  | 'unchanged'
+  | 'conflict'
+  | 'skipped';
+
+export interface CmdbSchemaChange {
+  targetType: CmdbSchemaBundleTarget;
+  /** 所属模型（分组、关系类型为空） */
+  modelCode?: string;
+  /** 对象编码；唯一规则为字段组（"ip+port"）；布局为模型编码 */
+  code: string;
+  kind: CmdbSchemaChangeKind;
+  /** 更新时变化的属性名 */
+  changed?: string[];
+  /** 冲突 / 跳过的原因；执行失败时为错误信息 */
+  reason?: string;
+  /** 执行阶段已写入（试运行恒为 false） */
+  applied?: boolean;
+}
+
+export interface CmdbSchemaImportResult {
+  /** 全部需要写入的变更都已执行（试运行为 false） */
+  applied?: boolean;
+  changes?: CmdbSchemaChange[];
+  created?: number;
+  updated?: number;
+  unchanged?: number;
+  conflicts?: number;
+  skipped?: number;
+  /** 执行阶段的第一处错误；出错前已写入的变更保留（各项之间没有事务） */
+  error?: string;
+}
+
 export interface CmdbCI {
   id: string;
   modelCode: string;
@@ -144,6 +267,10 @@ export interface CmdbCI {
   sourceName?: string;
   /** 同步来源的采集源已删除 */
   sourceDeleted?: boolean;
+  /** 同步来源的采集源是否启用（manual / 已删除时为 false） */
+  sourceEnabled?: boolean;
+  /** 同步来源的采集源最近一次同步状态（never / running / success / failed；manual 为空） */
+  sourceLastStatus?: string;
   stale?: boolean;
   /** int64 字符串，更新时回传 */
   version: string;
@@ -195,6 +322,18 @@ export interface CmdbModelGroup {
   builtin?: boolean;
   /** int64 字符串 */
   modelCount?: string;
+}
+
+/** 环境字典的一项（cmdb_env） */
+export interface CmdbEnv {
+  code: string;
+  name: string;
+  sort: number;
+  enabled: boolean;
+  /** int64 字符串 */
+  ciCount?: string;
+  sourceCount?: string;
+  clusterCount?: string;
 }
 
 /** 运营概览：一个维度取值上的资源数 */

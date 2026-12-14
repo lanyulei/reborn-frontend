@@ -208,6 +208,15 @@ export interface TelemetryDatasourceOption {
   mappedFields?: TelemetryStdField[];
 }
 
+/** 数据源名称清单的一项：全部未删除的数据源（含停用的），不含地址、认证与健康信息 */
+export interface TelemetryDatasourceName {
+  id: string;
+  name: string;
+  signal?: TelemetrySignal;
+  kind: TelemetryKind;
+  enabled?: boolean;
+}
+
 // ---------- 日志 ----------
 
 export interface LogRow {

@@ -15,10 +15,8 @@ src/.umi-test
 .turbopack
 .temp
 coverage
-e2e-out
 playwright-report
 test-results
-cloudflare-worker
 deploy
 docs
 **/.DS_Store

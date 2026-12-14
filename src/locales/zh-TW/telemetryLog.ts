@@ -77,6 +77,12 @@ export default {
   // 直方图
   'pages.telemetry.log.histogram.title': '共 {count} 行',
   'pages.telemetry.log.histogram.brushHint': '按住拖曳可框選時間範圍',
+  'pages.telemetry.log.histogram.keyboardHint':
+    '日誌數量直方圖：左右方向鍵選擇柱子，按住 Shift 擴大選擇，Enter 把時間範圍縮到所選的一段，Esc 取消',
+  'pages.telemetry.log.export.cancelConfirm.title': '取消這次匯出？',
+  'pages.telemetry.log.export.cancelConfirm.description':
+    '已匯出 {count} 行。取消後不會產生檔案，需要時得重新從頭匯出。',
+  'pages.telemetry.log.export.cancelConfirm.keep': '繼續匯出',
   'pages.telemetry.log.histogram.total': '合計',
   'pages.telemetry.log.histogram.aria': '日誌數量隨時間的分布',
   'pages.telemetry.log.tone.error': '錯誤',

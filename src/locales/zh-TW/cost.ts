@@ -3,13 +3,18 @@ export default {
   'menu.cost': '成本管理',
   'menu.cost.overview': '成本概覽',
   'menu.cost.resource': '資源成本',
+  'menu.cost.anomaly': '成本異常',
   'menu.cost.advisor': '到期與閒置',
   'menu.cost.budget': '成本預算',
+  'menu.cost.digest': '成本報告',
   'menu.cost.allocation': '分攤規則',
   'menu.cost.account': '帳單帳號',
   'permission.cost.overview.view_all': '檢視全部成本',
+  'permission.cost.anomaly.manage': '處理與重新開啟',
+  'permission.cost.anomaly.setting': '修改設定',
   'permission.cost.advisor.manage': '忽略與取消忽略',
   'permission.cost.advisor.setting': '修改設定',
+  'permission.cost.digest.manage': '維護報告計畫',
   'permission.cost.budget.manage': '維護預算',
   'permission.cost.allocation.manage': '維護分攤規則',
   'permission.cost.account.create': '新增帳號',
@@ -79,6 +84,8 @@ export default {
   'pages.cost.pricing.other': '其他',
   'pages.cost.provider.aliyun': '阿里雲',
   'pages.cost.provider.tencent': '騰訊雲',
+  'pages.cost.provider.aws': 'AWS',
+  'pages.cost.provider.huawei': '華為雲',
   'pages.cost.provider.file': '檔案匯入',
   'pages.cost.syncStatus.never': '從未拉取',
   'pages.cost.syncStatus.ok': '成功',
@@ -145,13 +152,17 @@ export default {
   'pages.cost.budget.edit.title': '編輯預算',
   'pages.cost.budget.column.name': '名稱',
   'pages.cost.budget.column.scope': '範圍',
-  'pages.cost.budget.column.amount': '月度額度',
-  'pages.cost.budget.column.spent': '本月已用',
+  'pages.cost.budget.column.amount': '額度',
+  'pages.cost.budget.column.period': '週期',
+  'pages.cost.budget.period.month': '按月',
+  'pages.cost.budget.period.quarter': '按季度',
+  'pages.cost.budget.period.year': '按年',
+  'pages.cost.budget.column.spent': '本期已用',
   'pages.cost.budget.column.spent.tooltip':
-    '當月已發生的應付金額及其佔預算的比例',
-  'pages.cost.budget.column.forecast': '月底預測',
+    '本期（按週期：本月 / 本季度 / 本年）已發生的應付金額及其佔預算的比例',
+  'pages.cost.budget.column.forecast': '期末預測',
   'pages.cost.budget.column.forecast.tooltip':
-    '月初至今的金額，加上最近至多 7 天用量類費用的日均乘以剩餘天數',
+    '按上月的曲線形狀外推本月（上月不足以參照時按最近至多 7 天用量類費用的日均外推）；按季度 / 按年的預算再加上後面各整月的估計',
   'pages.cost.budget.column.thresholds': '告警閾值',
   'pages.cost.budget.forecastAlert': '預測告警',
   'pages.cost.budget.scope.all': '全部成本',
@@ -167,7 +178,9 @@ export default {
     '部門範圍包含它的下級部門。範圍與幣別建立後不可修改',
   'pages.cost.budget.form.currency.tooltip':
     '只統計這個幣別的帳單，不同幣別不折算；範圍是帳單帳號時跟隨帳號的幣別',
-  'pages.cost.budget.form.amount': '月度額度',
+  'pages.cost.budget.form.amount': '額度',
+  'pages.cost.budget.form.period.tooltip':
+    '按月是自然月，按季度是自然季度，按年是自然年；額度按一個週期計。建立後不可修改',
   'pages.cost.budget.form.amount.rule':
     '請填寫大於 0 的金額，整數至多 12 位、小數至多 6 位',
   'pages.cost.budget.form.thresholds.tooltip':
@@ -177,11 +190,30 @@ export default {
   'pages.cost.budget.form.thresholds.rule':
     '至多 {count} 檔，每檔是 1 到 {max} 之間的整數',
   'pages.cost.budget.form.forecast.tooltip':
-    '預測月底超出預算而實際還沒到預算時，提前通知一次',
+    '預測期末超出預算而實際還沒到預算時，提前通知一次',
   'pages.cost.budget.form.notifyUsers': '通知對象',
   'pages.cost.budget.form.notifyUsers.tooltip':
     '至多 20 人。不填則交給通知中心的路由「成本預算告警」決定發給誰',
   'pages.cost.budget.form.notifyUsers.placeholder': '搜尋並選擇使用者',
+  'pages.cost.alloc.unallocated.title': '未分攤分析',
+  'pages.cost.alloc.unallocated.summary':
+    '{start} 至 {end} 未分攤 {total}，佔全部成本的 {share}，涉及 {resources} 個資源。',
+  'pages.cost.alloc.unallocated.empty': '{start} 至 {end} 沒有未分攤的成本。',
+  'pages.cost.alloc.unallocated.by.account': '按帳單帳號',
+  'pages.cost.alloc.unallocated.by.service': '按產品',
+  'pages.cost.alloc.unallocated.by.region': '按地域',
+  'pages.cost.alloc.unallocated.amount': '未分攤金額',
+  'pages.cost.alloc.unallocated.share': '佔比',
+  'pages.cost.alloc.unallocated.resources': '金額最高的未分攤資源',
+  'pages.cost.alloc.unallocated.column.resource': '資源',
+  'pages.cost.alloc.unallocated.column.service': '產品',
+  'pages.cost.alloc.unallocated.column.region': '地域',
+  'pages.cost.alloc.unallocated.column.account': '帳單帳號',
+  'pages.cost.alloc.unallocated.noResource': '不落到具體資源的費用',
+  'pages.cost.alloc.unallocated.tags': '這些資源上的雲端標籤鍵',
+  'pages.cost.alloc.unallocated.tags.hint':
+    '括號裡是帶這個標籤鍵的未分攤資源數；點一下按「有值」新增規則，再改成按取值分到不同部門',
+  'pages.cost.alloc.unallocated.createRule': '按此建規則',
   'pages.cost.alloc.create.title': '新增分攤規則',
   'pages.cost.alloc.edit.title': '編輯分攤規則',
   'pages.cost.alloc.column.priority': '優先順序',
@@ -223,6 +255,25 @@ export default {
     '1 到 10000，數字小的先比對；相同時按建立時間',
   'pages.cost.alloc.form.dept.tooltip':
     '命中的資源歸到這個部門；部門的成本檢視包含它的下級部門',
+  'pages.cost.alloc.column.shareMode': '分攤方式',
+  'pages.cost.alloc.column.shares': '共享的部門',
+  'pages.cost.alloc.share.single': '單一部門',
+  'pages.cost.alloc.share.fixed': '固定比例',
+  'pages.cost.alloc.share.proportional': '按直接成本比例',
+  'pages.cost.alloc.form.shareMode.tooltip':
+    '單一部門：命中的資源整體歸到一個部門。固定比例：按權重拆給幾個部門。按直接成本比例：按這些部門在同一帳號、同一帳單月份裡單一歸屬資源的費用比例拆，都沒有時平均分',
+  'pages.cost.alloc.form.shares.fixed.tooltip':
+    '2 到 20 個部門，權重 1 到 10000，各部門分到的占比 = 權重 ÷ 權重之和',
+  'pages.cost.alloc.form.shares.proportional.tooltip':
+    '2 到 20 個部門。每個帳單月份按這些部門在同一帳單帳號裡單一歸屬資源的費用比例拆；那個月都沒有直接成本時平均分',
+  'pages.cost.alloc.form.shares.dept.placeholder': '選擇部門',
+  'pages.cost.alloc.form.shares.weight': '權重',
+  'pages.cost.alloc.form.shares.percent': '{percent}%',
+  'pages.cost.alloc.form.shares.add': '新增部門',
+  'pages.cost.alloc.form.shares.count': '共享規則需要 2 到 {max} 個部門',
+  'pages.cost.alloc.form.shares.dept': '每一行都要選部門',
+  'pages.cost.alloc.form.shares.duplicate': '部門不能重複',
+  'pages.cost.alloc.form.shares.weightRange': '權重要在 1 到 {weightMax} 之間',
   'pages.cost.alloc.form.conditions.tooltip':
     '1 到 10 個條件，全部滿足才命中；一個條件的多個取值滿足任意一個即可，取值區分大小寫。CMDB 類屬性取自帳單資源按雲端的資源識別碼關聯到的 CMDB 資源',
   'pages.cost.alloc.form.field': '選擇屬性',
@@ -282,6 +333,10 @@ export default {
     '需要帳單唯讀權限 AliyunBSSReadOnlyAccess，建議單獨建立一個唯讀的子帳號。',
   'pages.cost.account.form.hint.tencent':
     '需要帳單唯讀權限 QCloudFinanceBillReadOnlyAccess，建議單獨建立一個唯讀的子帳號。',
+  'pages.cost.account.form.hint.aws':
+    '國際站帳號，子帳號需要 IAM 權限 ce:GetCostAndUsage。注意 Cost Explorer 介面按呼叫次數收費（每次 0.01 美元）；明細按服務與關聯帳號彙總，沒有資源標識、地域與標籤',
+  'pages.cost.account.form.hint.huawei':
+    '國內站帳號，子帳號需要權限 BSS Finance ReadOnlyAccess（費用中心唯讀）',
   'pages.cost.account.form.hint.file':
     '檔案匯入帳號沒有憑證，也不會自動拉取；建立後在列表裡用「匯入帳單」上傳 FOCUS 欄位名稱的 CSV。',
   'pages.cost.account.form.secret.kept': '已儲存，留空則不修改',
@@ -357,6 +412,7 @@ export default {
   'pages.cost.advisor.kind.disk': '未掛載的雲端硬碟',
   'pages.cost.advisor.kind.eip': '未綁定的彈性公網 IP',
   'pages.cost.advisor.kind.host': '已停機的雲端主機',
+  'pages.cost.advisor.kind.lowUtil': '低使用率的雲端主機',
   'pages.cost.advisor.model.cloud_host': '雲端主機',
   'pages.cost.advisor.model.cloud_database': '雲端資料庫',
   'pages.cost.advisor.model.cloud_disk': '雲端硬碟',
@@ -375,6 +431,9 @@ export default {
   'pages.cost.advisor.column.expireTime': '到期時間',
   'pages.cost.advisor.column.idleDays': '已閒置',
   'pages.cost.advisor.column.idleDays.tooltip': '從平台第一次發現它閒置算起',
+  'pages.cost.advisor.column.util': 'CPU 使用率',
+  'pages.cost.advisor.column.util.tooltip':
+    '低使用率的雲端主機：最近一次掃描時監控裡近幾天的 CPU 平均使用率',
   'pages.cost.advisor.column.monthlyCost': '近 30 天費用',
   'pages.cost.advisor.column.monthlyCost.tooltip':
     '帳單裡這個資源近 30 天的應付金額；帳單裡找不到這個資源時不顯示',
@@ -412,6 +471,27 @@ export default {
   'pages.cost.advisor.setting.notifyUsers': '提醒對象',
   'pages.cost.advisor.setting.notifyUsers.tooltip':
     '至多 20 人。不填時交給通知路由「到期與閒置提醒」決定',
+  'pages.cost.advisor.setting.util.title': '低使用率的雲端主機',
+  'pages.cost.advisor.setting.util.datasource': '監控資料來源',
+  'pages.cost.advisor.setting.util.datasource.tooltip':
+    '監控中心裡已啟用的 Prometheus 相容資料來源。不選則不識別低使用率；勾選了「低使用率的雲端主機」就必須選',
+  'pages.cost.advisor.setting.util.datasource.placeholder': '不識別',
+  'pages.cost.advisor.setting.util.datasource.rule':
+    '啟用「低使用率的雲端主機」要先選監控資料來源',
+  'pages.cost.advisor.setting.util.percent': 'CPU 閾值',
+  'pages.cost.advisor.setting.util.percent.tooltip':
+    '近幾天的 CPU 平均使用率低於這個百分比算低使用率，1 到 100',
+  'pages.cost.advisor.setting.util.days': '看最近幾天',
+  'pages.cost.advisor.setting.util.days.tooltip':
+    '取最近這麼多天的平均，1 到 30；表達式裡的 {days} 會替換成這個數',
+  'pages.cost.advisor.setting.util.expr': 'PromQL 表達式',
+  'pages.cost.advisor.setting.util.expr.tooltip':
+    '每台主機回傳一條序列，值是 CPU 使用率百分比。留空用內建表達式（node_exporter 的 node_cpu_seconds_total）',
+  'pages.cost.advisor.setting.util.label': '主機位址標籤',
+  'pages.cost.advisor.setting.util.label.tooltip':
+    '序列裡標明主機位址的標籤，取值形如 10.0.0.5 或 10.0.0.5:9100，與 CMDB 雲端主機的內網 / 公網 IP 對照。缺省 instance',
+  'pages.cost.advisor.setting.util.label.rule':
+    '標籤名只能用字母、數字和底線，且不以數字開頭',
   'pages.cost.period.title': '帳期',
   'pages.cost.period.intro':
     '鎖定一個月份後，它的金額與部門歸屬定格：不再接受重拉與匯入，之後規則或資源屬性的變化也不影響它；解鎖後按目前規則重算。',
@@ -442,6 +522,106 @@ export default {
     '解鎖後這個月會按目前的分攤規則重新歸屬，金額也會隨之後的重拉而變化。',
   'pages.cost.period.unlocked': '{month} 已解鎖，正在按目前規則重算',
   'pages.cost.ci.title': '成本',
+  'pages.cost.overview.anomalies': '這個月有 {count} 筆待處理的費用異常',
+  'pages.cost.overview.anomalies.link': '檢視費用異常',
+  'pages.cost.overview.drill': '在資源成本裡檢視這一項的明細',
+  'pages.cost.overview.compare': '期間對比',
+  'pages.cost.overview.compare.previous': '上一週期',
+  'pages.cost.overview.compare.lastMonth': '上月同期',
+  'pages.cost.overview.compare.lastYear': '去年同期',
+  'pages.cost.overview.compare.summary':
+    '本期 {start} 至 {end} 合計 {total}，對比期 {baseStart} 至 {baseEnd} 合計 {baseTotal}，變化',
+  'pages.cost.overview.compare.baseAmount': '對比期金額',
+  'pages.cost.overview.compare.delta': '變化額',
+  'pages.cost.anomaly.restricted':
+    '只顯示你所在或負責的部門名下的費用異常（部門維度）',
+  'pages.cost.anomaly.lastDetect': '已檢測到 {day}，每小時檢測一次',
+  'pages.cost.anomaly.neverDetected': '還沒有檢測過：帳單入庫後每小時檢測一次',
+  'pages.cost.anomaly.openCount': '範圍內待處理 {count} 筆',
+  'pages.cost.anomaly.status.open': '待處理',
+  'pages.cost.anomaly.status.handled': '已處理',
+  'pages.cost.anomaly.direction.up': '上升',
+  'pages.cost.anomaly.direction.down': '下降',
+  'pages.cost.anomaly.column.day': '計費日',
+  'pages.cost.anomaly.column.dim': '維度',
+  'pages.cost.anomaly.column.name': '物件',
+  'pages.cost.anomaly.column.actual': '當天金額',
+  'pages.cost.anomaly.column.expected': '基線',
+  'pages.cost.anomaly.column.expected.tooltip':
+    '之前若干天（設定裡的基線天數）日金額的中位數',
+  'pages.cost.anomaly.column.deviation': '偏離',
+  'pages.cost.anomaly.deviation.noBaseline': '基線為 0',
+  'pages.cost.anomaly.column.detectTime': '檢出時間',
+  'pages.cost.anomaly.column.handleNote': '處理說明',
+  'pages.cost.anomaly.column.handleTime': '處理時間',
+  'pages.cost.anomaly.drill': '在資源成本裡檢視這一天的明細',
+  'pages.cost.anomaly.action.handle': '標記已處理',
+  'pages.cost.anomaly.action.reopen': '重新開啟',
+  'pages.cost.anomaly.handle.title': '標記已處理：{name}',
+  'pages.cost.anomaly.handle.description':
+    '{day} 當天 {actual}，基線 {expected}。標記後這一筆不再計入待處理，也不再出現在概覽的提示裡。',
+  'pages.cost.anomaly.handle.placeholder':
+    '可不填，例如：新增了 3 台包年包月主機',
+  'pages.cost.anomaly.handle.done': '已標記為已處理',
+  'pages.cost.anomaly.reopen.done': '已重新開啟',
+  'pages.cost.anomaly.setting.title': '設定',
+  'pages.cost.anomaly.setting.enabled': '啟用檢測',
+  'pages.cost.anomaly.setting.enabled.tooltip':
+    '關閉後不再檢測新的計費日，已檢出的異常保留',
+  'pages.cost.anomaly.setting.dims': '檢測的維度',
+  'pages.cost.anomaly.setting.dims.tooltip':
+    '每個維度分別按取值檢測：產品按產品代碼，部門按歸屬部門（含未分攤），帳單帳號按帳號',
+  'pages.cost.anomaly.setting.baselineDays': '基線天數',
+  'pages.cost.anomaly.setting.baselineDays.tooltip':
+    '把當天金額與之前這麼多天的日金額中位數比較。天數越多越穩，但對漸進上漲不敏感',
+  'pages.cost.anomaly.setting.thresholdPercent': '偏離閾值',
+  'pages.cost.anomaly.setting.thresholdPercent.tooltip':
+    '當天金額比基線高出或低於這個百分比才算異常',
+  'pages.cost.anomaly.setting.range.rule': '請填寫 {min} 到 {max} 之間的整數',
+  'pages.cost.anomaly.setting.minAmount': '最低差額',
+  'pages.cost.anomaly.setting.minAmount.tooltip':
+    '當天金額與基線的差額至少這麼多才算異常，用來忽略小金額的波動。按幣種原值比較，不折算',
+  'pages.cost.anomaly.setting.minAmount.rule':
+    '請填寫大於等於 0 的金額，小數至多 6 位',
+  'pages.cost.anomaly.setting.notify': '異常提醒',
+  'pages.cost.anomaly.setting.notify.tooltip':
+    '檢出新的異常時發一封彙總提醒，一天至多一封',
+  'pages.cost.anomaly.setting.notifyUsers.tooltip':
+    '至多 20 人。不填時交給通知路由「成本異常提醒」決定',
+  'pages.cost.digest.create.title': '新增報告計畫',
+  'pages.cost.digest.edit.title': '編輯報告計畫',
+  'pages.cost.digest.column.period': '週期',
+  'pages.cost.digest.period.weekly': '每週',
+  'pages.cost.digest.period.monthly': '每月',
+  'pages.cost.digest.column.recipients': '收件人',
+  'pages.cost.digest.column.recipients.tooltip':
+    '沒有指定收件人時交給通知路由「定期成本報告」決定',
+  'pages.cost.digest.recipients.count': '{count} 人',
+  'pages.cost.digest.recipients.route': '按通知路由',
+  'pages.cost.digest.column.lastPeriod': '最近發出',
+  'pages.cost.digest.neverSent': '還沒發過',
+  'pages.cost.digest.column.next': '下一次',
+  'pages.cost.digest.column.next.tooltip':
+    '週報在週期結束後第 2 天發，月報在下個月 7 號發，都在上午 9 點之後（北京時間）',
+  'pages.cost.digest.next.period': '週期起自 {period}',
+  'pages.cost.digest.action.send': '立即傳送',
+  'pages.cost.digest.send.title': '立即傳送：{name}',
+  'pages.cost.digest.send.description':
+    '把最近一個已結束的週期現在發一遍，不影響例行傳送。',
+  'pages.cost.digest.send.done': '已傳送 {period} 的報告',
+  'pages.cost.digest.disable.title': '停用這個報告計畫？',
+  'pages.cost.digest.disable.description':
+    '停用後不再傳送，重新啟用後從下一個週期繼續。',
+  'pages.cost.digest.delete.title': '刪除這個報告計畫？',
+  'pages.cost.digest.delete.description':
+    '刪除後不可恢復，已發出的報告不受影響。',
+  'pages.cost.digest.form.period.tooltip':
+    '每週：週一到週日，週二發；每月：自然月，下個月 7 號發。改了週期後從下一個週期重新算起',
+  'pages.cost.digest.form.currency.tooltip': '只統計這個幣種的帳單',
+  'pages.cost.digest.form.scope.tooltip':
+    '「全部成本」彙總平台裡的全部帳單；「部門」只彙總歸屬在這個部門（含下級）名下的成本',
+  'pages.cost.digest.form.recipients.tooltip':
+    '至多 20 人。不填時交給通知路由「定期成本報告」決定',
   'pages.cost.ci.total': '合計',
   'pages.cost.ci.hint':
     '最近幾個月的應付金額，單位 {currency}；資料來自成本管理的帳單。',

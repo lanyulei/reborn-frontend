@@ -61,11 +61,22 @@ export const LogRowItem: React.FC<LogRowItemProps> = memo(
 
     return (
       <div className={cx(styles.row, expanded && styles.rowOpen)}>
+        {/* 可用键盘展开 / 收起：Tab 到这一行，回车或空格切换。不用 <button>：这一行是可选中复制文本的多列容器，换成按钮会丢掉文本选择与列布局 */}
+        {/* biome-ignore lint/a11y/useSemanticElements: 见上 */}
         <div
           className={cx(styles.line, raw && styles.lineRaw)}
+          role="button"
+          tabIndex={0}
+          aria-expanded={expanded}
           onClick={() => {
             // 正在选中文本（想复制）时不展开 / 收起
             if (window.getSelection()?.toString()) return;
+            onToggle(row.id);
+          }}
+          onKeyDown={(event) => {
+            if (event.target !== event.currentTarget) return;
+            if (event.key !== 'Enter' && event.key !== ' ') return;
+            event.preventDefault();
             onToggle(row.id);
           }}
         >

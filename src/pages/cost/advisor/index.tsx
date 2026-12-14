@@ -1,6 +1,6 @@
 /**
  * 到期与闲置：平台每小时扫描 CMDB 里的云上资源，列出包年包月即将到期（含已过期）的，以及连续闲置满观察天数的
- * （未挂载的云硬盘、未绑定的弹性公网 IP、已停机的云主机），附账单里这个资源近 30 天的费用。
+ * （未挂载的云硬盘、未绑定的弹性公网 IP、已停机的云主机、监控里 CPU 长期很低的云主机），附账单里这个资源近 30 天的费用。
  * 数据范围由后端判定：没有「查看全部成本」的人只看到归属在本人部门名下的资源（restricted）。
  * 忽略 / 取消忽略、修改设置各有按钮权限。
  */
@@ -236,6 +236,18 @@ const CostAdvisorPage: React.FC = () => {
           {t('pages.cost.advisor.days', { days: record.idleDays ?? 0 })}
         </span>
       ),
+    },
+    {
+      title: t('pages.cost.advisor.column.util'),
+      dataIndex: 'utilPercent',
+      search: false,
+      align: 'right',
+      hideInTable: expiring,
+      tooltip: t('pages.cost.advisor.column.util.tooltip'),
+      render: (_, record) =>
+        record.utilPercent !== undefined &&
+        record.utilPercent !== '' &&
+        `${record.utilPercent}%`,
     },
     {
       title: t('pages.cost.advisor.column.monthlyCost'),

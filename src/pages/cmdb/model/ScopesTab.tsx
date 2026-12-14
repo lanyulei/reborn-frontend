@@ -3,7 +3,12 @@
  * 资源要落在某一个启用角色的「类型 × 环境」里才可见；没配置过范围的角色不贡献任何范围；超管恒不限。
  */
 import type { ActionType, ProColumns } from '@ant-design/pro-components';
-import { ModalForm, ProFormSelect, ProTable } from '@ant-design/pro-components';
+import {
+  ModalForm,
+  ProForm,
+  ProFormSelect,
+  ProTable,
+} from '@ant-design/pro-components';
 import { Alert, App, Button, Tag, Typography } from 'antd';
 import type React from 'react';
 import { useRef, useState } from 'react';
@@ -15,6 +20,7 @@ import {
 } from '@/services/cmdb/scope';
 import { usePermissions } from '@/services/system/permissions';
 import { useSubmitter, useT } from '@/utils/i18n';
+import { EnvMultiSelect } from '../components/EnvSelect';
 
 /** 与 proto 一致：每项 1–32 字符，≤100 项 */
 const ENV_MAX_LEN = 32;
@@ -175,15 +181,10 @@ export const ScopesTab: React.FC = () => {
               }));
             }}
           />
-          <ProFormSelect
+          <ProForm.Item
             name="envs"
             label={t('pages.cmdb.scope.form.envs')}
             tooltip={t('pages.cmdb.scope.form.envs.hint')}
-            fieldProps={{
-              mode: 'tags',
-              open: false,
-              tokenSeparators: [',', ' '],
-            }}
             rules={[
               {
                 validator: (_: unknown, value?: string[]) =>
@@ -197,7 +198,9 @@ export const ScopesTab: React.FC = () => {
                     : Promise.resolve(),
               },
             ]}
-          />
+          >
+            <EnvMultiSelect />
+          </ProForm.Item>
         </ModalForm>
       )}
     </>

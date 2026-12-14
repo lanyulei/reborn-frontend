@@ -245,7 +245,9 @@ const WorkloadDetail: React.FC<WorkloadDetailProps> = ({
         <TelemetryLink
           signal="log"
           className="mb-2 inline-block"
-          ctx={{ cluster: clusterName, namespace }}
+          // 上下文键只有 cluster / namespace / pod / service / host：工作负载名称按惯例当作服务名带过去
+          // （多数应用的日志 service / app 标签就是工作负载名），对不上时在检索页去掉这个条件即可
+          ctx={{ cluster: clusterName, namespace, service: name }}
         >
           {t('pages.telemetry.link.historyLogs')}
         </TelemetryLink>

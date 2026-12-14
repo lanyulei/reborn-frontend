@@ -18,7 +18,7 @@ const Footer: React.FC = () => {
   const { initialState } = useModel('@@initialState');
   const year = new Date().getFullYear();
   // 系统配置的页脚文案优先，未配置回退默认版权
-  const text = initialState?.systemConfig?.footer || `LanYuLei © ${year}`;
+  const text = initialState?.systemConfig?.footer || `Reborn © ${year}`;
 
   return (
     // data-layout-footer：供需要扣除页脚高度的整页（如智能助手）定位测量

@@ -84,6 +84,12 @@ export default {
   // 直方图
   'pages.telemetry.log.histogram.title': '{count} rows',
   'pages.telemetry.log.histogram.brushHint': 'drag to select a time range',
+  'pages.telemetry.log.histogram.keyboardHint':
+    'Log count histogram: use Left/Right to pick a bar, hold Shift to extend the selection, press Enter to narrow the time range to the selection, Esc to cancel',
+  'pages.telemetry.log.export.cancelConfirm.title': 'Cancel this export?',
+  'pages.telemetry.log.export.cancelConfirm.description':
+    '{count} rows exported so far. Cancelling produces no file; you will have to start over if you need it.',
+  'pages.telemetry.log.export.cancelConfirm.keep': 'Keep exporting',
   'pages.telemetry.log.histogram.total': 'Total',
   'pages.telemetry.log.histogram.aria': 'Log volume over time',
   'pages.telemetry.log.tone.error': 'Error',

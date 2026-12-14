@@ -57,6 +57,16 @@ const PROVIDER_FORM: Record<
     secret: 'SecretKey',
     hint: 'pages.cost.account.form.hint.tencent',
   },
+  aws: {
+    keyId: 'Access key ID',
+    secret: 'Secret access key',
+    hint: 'pages.cost.account.form.hint.aws',
+  },
+  huawei: {
+    keyId: 'Access Key ID',
+    secret: 'Secret Access Key',
+    hint: 'pages.cost.account.form.hint.huawei',
+  },
 };
 
 export const AccountDrawer: React.FC<{

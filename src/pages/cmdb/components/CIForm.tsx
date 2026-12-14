@@ -24,8 +24,14 @@ import type {
   CmdbModel,
 } from '@/services/cmdb/typings';
 import { useFormRules, useOptions, useSubmitter, useT } from '@/utils/i18n';
+import { EnvFormItem, useTagSuggestions } from './EnvSelect';
 import { OwnerSelect } from './OwnerSelect';
-import { AttrFormItems, attrsToForm, formToAttrs } from './schema';
+import {
+  AttrFormItems,
+  attrDefaults,
+  attrsToForm,
+  formToAttrs,
+} from './schema';
 
 interface CIFormValues {
   name: string;
@@ -54,6 +60,8 @@ export const CIForm: React.FC<{
   ci?: CmdbCI;
   /** 表单预览：只展示新建表单并做字段校验，不发任何请求 */
   preview?: boolean;
+  /** 新建时预填的名称与属性（从登记完整性核对「新建资源」进来）；只对新建生效 */
+  preset?: { name?: string; attrs?: Record<string, unknown> };
   /** 保存成功回调；预览不会触发 */
   onSuccess?: (ci: CmdbCI) => void;
 }> = ({
@@ -64,6 +72,7 @@ export const CIForm: React.FC<{
   sections,
   ci,
   preview,
+  preset,
   onSuccess,
 }) => {
   const t = useT();
@@ -72,6 +81,11 @@ export const CIForm: React.FC<{
   const rules = useFormRules();
   const submitter = useSubmitter();
   const statusOptions = useOptions(CMDB_CI_STATUS_META, CREATE_STATUSES);
+  const tagSuggestions = useTagSuggestions(preview ? undefined : model.code);
+  const tagOptions = useMemo(
+    () => tagSuggestions.map((tag) => ({ value: tag, label: tag })),
+    [tagSuggestions],
+  );
   const editing = !!ci;
   const previewSubmitter = useMemo(
     () => ({
@@ -141,7 +155,13 @@ export const CIForm: React.FC<{
               externalId: ci.externalId,
               attrs: attrsToForm(fields, ci.attrs),
             }
-          : { status: 'active', tags: [] }
+          : // 新建（含预览）：字段配置的缺省值作为初始值，预填的名称与属性覆盖缺省值
+            {
+              status: 'active',
+              tags: [],
+              name: preset?.name,
+              attrs: { ...attrDefaults(fields), ...(preset?.attrs ?? {}) },
+            }
       }
       onFinish={async (values) => {
         if (preview) {
@@ -212,11 +232,9 @@ export const CIForm: React.FC<{
           allowClear={false}
         />
       )}
-      <ProFormText
-        name="env"
-        label={t('pages.cmdb.ci.column.env')}
-        rules={[rules.max(32)]}
-      />
+      <Col span={12}>
+        <EnvFormItem />
+      </Col>
       {/* ProForm.Item 不消费 colProps，用 Col 包裹使其与其他字段同处栅格列 */}
       <Col span={12}>
         <ProForm.Item name="owner" label={t('pages.cmdb.ci.column.owner')}>
@@ -231,9 +249,10 @@ export const CIForm: React.FC<{
       <ProFormSelect
         name="tags"
         label={t('pages.cmdb.ci.column.tags')}
+        options={tagOptions}
         fieldProps={{
           mode: 'tags',
-          open: false,
+          open: tagOptions.length > 0 ? undefined : false,
           tokenSeparators: [',', ' '],
           maxCount: 32,
           placeholder: t('pages.cmdb.ci.form.tags.placeholder'),

@@ -15,7 +15,9 @@ export type CmdbProvider =
   | 'ctyun'
   | 'ecloud'
   | 'aws'
-  | 'vmware';
+  | 'vmware'
+  | 'container'
+  | 'push';
 
 /** 内置提供方清单（顺序即展示顺序） */
 export const CMDB_BUILTIN_PROVIDERS: readonly CmdbProvider[] = [
@@ -29,6 +31,8 @@ export const CMDB_BUILTIN_PROVIDERS: readonly CmdbProvider[] = [
   'ecloud',
   'aws',
   'vmware',
+  'container',
+  'push',
 ];
 
 /** 提供方是不是内置的；不是则是「插件管理」里登记的采集器插件名 */
@@ -72,6 +76,10 @@ export interface SyncSource {
   webhookEnabled?: boolean;
   /** 数据面回调路径（拼接数据面地址使用） */
   webhookPath?: string;
+  /** 推送型采集源（provider = push）接收全量快照的路径（回调路径 + /resources）；其它提供方为空 */
+  pushPath?: string;
+  /** 由该采集源同步、当前陈旧且未删除的资源数（int64 字符串） */
+  staleCount?: string;
 }
 
 export interface SyncRunError {

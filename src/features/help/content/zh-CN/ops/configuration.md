@@ -105,7 +105,7 @@ cmdb 没有自己特有的环境变量，只用上面这一组；notify 另外�
 | `REBORN_KNOWLEDGE_EMBEDDING_MODEL` | `BAAI/bge-m3` | 否 | 向量化模型；换模型后要在「知识库管理」里重建索引 | 可选传入 |
 | `REBORN_KNOWLEDGE_RERANK_API_KEY` | 空 | 否 | 知识库检索重排密钥。空 = 保持融合排序。地址与模型没有环境变量，改配置文件 | 可选传入 |
 | `REBORN_DATA_UPLOAD_S3_ACCESS_KEY` / `REBORN_DATA_UPLOAD_S3_SECRET_KEY` | 空 | 用 S3 时是 | 上传文件改用 S3 兼容对象存储时的凭据。驱动、endpoint、bucket 没有环境变量，要改配置文件的 `data.upload` | 可选传入 |
-| `SERVER_LOOPS` | 空 = 全部分组 | 否 | `worker` 角色要跑的后台循环分组，逗号分隔，没有前缀：`oncall`、`file`、`workflow`、`ticket`、`monitor`、`k8s`、`job`、`knowledge`、`incident`、`agent`、`cicd`、`telemetry`、`cost`、`bus`。写了不认识的分组名启动失败。分开部署时每个分组都要有进程在跑，少一个那个域的后台工作就不发生且不报错（只在启动日志里有一条 WARN 列出没启用的分组） | 未传入 |
+| `SERVER_LOOPS` | 空 = 全部分组 | 否 | `worker` 角色要跑的后台循环分组，逗号分隔，没有前缀：`oncall`、`file`、`workflow`、`ticket`、`monitor`、`k8s`、`job`、`knowledge`、`incident`、`agent`、`cicd`、`telemetry`、`cost`、`cmdb`、`bus`。写了不认识的分组名启动失败。分开部署时每个分组都要有进程在跑，少一个那个域的后台工作就不发生且不报错（只在启动日志里有一条 WARN 列出没启用的分组） | 未传入 |
 
 二进制部署的 `reborn.env` 模板已经把服务之间的地址写成本机回环：`REBORN_AI_ADDR=http://127.0.0.1:8070`、`REBORN_AI_CORE_ADDR=http://127.0.0.1:8010`、`REBORN_CICD_ENGINE_ADDR=http://127.0.0.1:8080`。分机部署时改成对方可达的地址。
 `REBORN_TELEMETRY_ADDR` 在模板里是注释掉的，`--with-telemetry` 安装日志链路数据面时脚本才填上（`http://127.0.0.1:8090`）。
@@ -194,8 +194,10 @@ compose 在 `compose/.env`、二进制在 `reborn.env` 里设置即可生效；�
 
 没有专有的环境变量，也不需要部署新的服务：账单由 core 的后台任务按天拉取。有两点依赖：
 
-- 出站访问：接口拉取的账单账号要求 core 能访问云厂商的账单接口，阿里云 `business.aliyuncs.com`、腾讯云 `billing.tencentcloudapi.com`（HTTPS，443 端口）。出不了公网的环境只能用「文件导入」账号上传账单文件。
+- 出站访问：接口拉取的账单账号要求 core 能访问云厂商的账单接口，阿里云 `business.aliyuncs.com`、腾讯云 `billing.tencentcloudapi.com`、AWS `ce.us-east-1.amazonaws.com`、华为云 `bss.myhuaweicloud.com`（HTTPS，443 端口）。出不了公网的环境只能用「文件导入」账号上传账单文件。
 - 凭据加密：账单账号的密钥用 `REBORN_NOTIFY_MASTER_KEY`（见第 2 节）加密保存。主密钥为空时不能新建接口拉取的账号，已有账号也无法拉取；文件导入账号不受影响。
+
+账单明细（按资源、按天的行，表 `cost_line`）按计费日按月分区，当月与未来两个月的分区由 core 后台每小时预建。保留期在 core 配置文件的 `cost.line_retention`，没有环境变量；不配置或 `0s` 表示永久保留，非零值不得小于 93 天（`8035200s`），否则启动失败。超过保留期的整月分区由后台每小时整个删除：按天汇总与报表不受影响，只有资源成本页、导出与按资源下钻查不到被删月份的明细；已锁定的账期不豁免。
 
 ## 4. k8s（容器平台数据面）
 
@@ -384,6 +386,7 @@ compose 在 `compose/.env`、二进制在 `reborn.env` 里设置即可生效；�
 | core | `knowledge.search_log_retention` | 90 天 | 知识库检索日志 | — |
 | core | `knowledge.ingest_job_retention` | 30 天 | 已结束的知识库文件导入任务 | `0s` |
 | core | `oncall.deleted_schedule_shift_retention` | 30 天 | 已删除值班表的班次 | `0s` |
+| core | `cost.line_retention` | 永久 | 成本管理的账单明细（按资源、按天的行；按天汇总与报表不受影响） | `0s` |
 | cmdb | `sync.maintenance.history_retention` | 365 天 | 资源实例变更历史 | `0s` |
 | cmdb | `sync.maintenance.run_retention` | 180 天 | 同步任务与运行记录（每个采集源最近一次运行始终保留） | `0s` |
 | k8s | `plane.audit_retention` | 180 天 | 容器操作审计与终端会话记录 | `0s` |
@@ -408,6 +411,9 @@ compose 在 `compose/.env`、二进制在 `reborn.env` 里设置即可生效；�
 | core | `k8s.allowed_origins` | `["localhost:8000"]` | Web 终端 WebSocket 额外允许的 Origin 主机（同源始终允许） |
 | core | `monitor.ci_match_attrs` | `["ip"]` | 可用于「告警关联资源」的资源属性（字段编码） |
 | core | `monitor.engine_notify_roles` | 空 = 全部可用的超级管理员 | 平台自监控通知（数据源持续不可用、规则持续评估失败）的收件角色编码 |
+| core | `cmdb.env_strict` | `false` | 环境字典的严格模式：`true` 时资源（新建 / 编辑 / 导入 / 批量编辑）与采集源的「环境」必须是模型管理「环境」页签里启用的项，否则 400 `CMDB_ENV_UNKNOWN`；容器集群不受约束。缺省字典只作候选项。升级时存量的环境标识已回填进字典 |
+| cmdb | `sync.scheduler.stale_multiplier` | `3` | 资源连续多少个同步周期没有被同步到即标记为「陈旧」 |
+| cmdb | `sync.scheduler.stale_notify_cycles` | `0` | 资源连续多少个同步周期没有被同步到即给负责人发 `cmdb.ci.stale` 通知，之后每满这么多周期再提醒一次；`0` = 不发。小于 `stale_multiplier` 时按 `stale_multiplier` 计 |
 | k8s | `plane.workload_guard` | `off` | `enforce` = 非集群管理员经平台创建或更新工作负载时，拒绝特权容器、hostPath 卷、主机网络等危险配置（403） |
 | k8s | `plane.max_file_mb` | `100` | 容器文件传输的单次大小上限（MB） |
 | k8s | `plane.inspection_interval` / `inspection_disabled` | `86400s` / `false` | 定时巡检间隔；`true` = 只保留手动触发 |

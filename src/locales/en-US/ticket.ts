@@ -171,6 +171,15 @@ export default {
   'pages.ticket.action.userField.tooltip':
     'The users picked in this user field; leave empty to bind to the submitter',
   'pages.ticket.action.userField.placeholder': 'The submitter',
+  'pages.ticket.action.kind.cmdb_transition': 'Change Resource Status',
+  'pages.ticket.action.ciField': 'Resources to Change',
+  'pages.ticket.action.ciField.tooltip':
+    'The resources picked in this form field. It must be a Platform Data field whose data source is Resource',
+  'pages.ticket.action.ciField.empty':
+    'The form has no field whose data source is Resource yet',
+  'pages.ticket.action.targetStatus': 'Target Status',
+  'pages.ticket.action.targetStatus.tooltip':
+    'Once approved, the selected resources are moved to this status. The action fails and needs manual handling if a resource cannot move there from its current status; resources already in it are left alone',
   'pages.ticket.action.status.pending':
     'Approved; the system is carrying out the follow-up',
   'pages.ticket.action.status.done':

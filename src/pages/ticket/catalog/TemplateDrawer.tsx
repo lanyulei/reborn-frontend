@@ -22,12 +22,14 @@ import { SectionTitle } from '@/components/SectionTitle';
 import { type UserOption, UserSelect } from '@/components/UserSelect';
 import { fetchWorkflowUsers } from '@/components/UserSelect/sources';
 import { HALF } from '@/constants/layout';
+import { CMDB_CI_STATUS_META } from '@/features/cmdb/meta';
 import {
   FORM_COLUMNS,
   TEMPLATE_STATUS_META,
   TEMPLATE_STATUS_ORDER,
   TICKET_ICON,
 } from '@/features/ticket/meta';
+import type { CmdbCIStatus } from '@/services/cmdb/typings';
 import { createTemplate, getTemplate, updateTemplate } from '@/services/ticket';
 import type {
   CiLink,
@@ -36,6 +38,7 @@ import type {
   TemplateStatus,
   TicketActionKind,
   TicketCategory,
+  TicketCompleteAction,
   TicketFormField,
 } from '@/services/ticket/typings';
 import { listDefinitions } from '@/services/workflow/definition';
@@ -75,7 +78,41 @@ interface TemplateValues {
   actionKind?: TicketActionKind | '';
   actionRoleField?: string;
   actionUserField?: string;
+  actionCiField?: string;
+  actionTargetStatus?: string;
 }
+
+/** 「变更资源状态」能选的目标状态：状态机里能作为去向的状态（规划中只能是起点） */
+const TRANSITION_TARGETS: readonly CmdbCIStatus[] = [
+  'active',
+  'maintenance',
+  'retired',
+];
+
+/** 按动作类型只带上它自己的配置（切换过类型后残留的别的字段不传） */
+const buildCompleteAction = (
+  values: TemplateValues,
+): TicketCompleteAction | undefined => {
+  if (values.actionKind === 'bind_role' && values.actionRoleField) {
+    return {
+      kind: values.actionKind,
+      roleField: values.actionRoleField,
+      userField: values.actionUserField || undefined,
+    };
+  }
+  if (
+    values.actionKind === 'cmdb_transition' &&
+    values.actionCiField &&
+    values.actionTargetStatus
+  ) {
+    return {
+      kind: values.actionKind,
+      ciField: values.actionCiField,
+      targetStatus: values.actionTargetStatus,
+    };
+  }
+  return undefined;
+};
 
 export const TemplateDrawer: React.FC<{
   /** 编辑的模板 ID；空串 = 新建；undefined = 关闭 */
@@ -182,6 +219,9 @@ export const TemplateDrawer: React.FC<{
           actionKind: template.completeAction?.kind ?? '',
           actionRoleField: template.completeAction?.roleField || undefined,
           actionUserField: template.completeAction?.userField || undefined,
+          actionCiField: template.completeAction?.ciField || undefined,
+          actionTargetStatus:
+            template.completeAction?.targetStatus || undefined,
         };
       }}
       onFinish={async (values) => {
@@ -201,14 +241,7 @@ export const TemplateDrawer: React.FC<{
           ciLink: values.ciLink ?? 0,
           // 没有配置就不传（后端按「不配置」处理）
           handlerDeptId: values.handlerDeptId || undefined,
-          completeAction:
-            values.actionKind && values.actionRoleField
-              ? {
-                  kind: values.actionKind,
-                  roleField: values.actionRoleField,
-                  userField: values.actionUserField || undefined,
-                }
-              : undefined,
+          completeAction: buildCompleteAction(values),
         };
         if (editing) await updateTemplate(templateId, spec);
         else await createTemplate(spec);
@@ -414,12 +447,55 @@ export const TemplateDrawer: React.FC<{
           actionKind?: TicketActionKind | '';
           form?: TicketFormField[];
         }) => {
-          if (actionKind !== 'bind_role') return null;
-          // 可选的字段随表单变化：角色取数据来源为「角色」的平台数据字段，人取人员字段
+          // 可选的字段随表单变化：角色取数据来源为「角色」的平台数据字段，人取人员字段，资源取数据来源为「资源」的平台数据字段
           const option = (f: TicketFormField) => ({
             value: f.code,
             label: `${f.name}（${f.code}）`,
           });
+          if (actionKind === 'cmdb_transition') {
+            const ciFields = (form ?? [])
+              .filter((f) => f.type === 'ref' && f.source === 'ci')
+              .map(option);
+            return (
+              <>
+                <ProFormSelect
+                  colProps={HALF}
+                  name="actionCiField"
+                  label={t('pages.ticket.action.ciField')}
+                  tooltip={t('pages.ticket.action.ciField.tooltip')}
+                  options={ciFields}
+                  allowClear={false}
+                  fieldProps={{
+                    notFoundContent: t('pages.ticket.action.ciField.empty'),
+                  }}
+                  rules={[
+                    rules.select(t('pages.ticket.action.ciField')),
+                    {
+                      validator: (_: unknown, value?: string) =>
+                        !value || ciFields.some((o) => o.value === value)
+                          ? Promise.resolve()
+                          : Promise.reject(
+                              new Error(t('pages.ticket.action.ciField.empty')),
+                            ),
+                    },
+                  ]}
+                />
+                <ProFormSelect
+                  colProps={HALF}
+                  name="actionTargetStatus"
+                  label={t('pages.ticket.action.targetStatus')}
+                  tooltip={t('pages.ticket.action.targetStatus.tooltip')}
+                  options={TRANSITION_TARGETS.map((status) => ({
+                    value: status,
+                    label: t(CMDB_CI_STATUS_META[status].textId),
+                  }))}
+                  allowClear={false}
+                  rules={[rules.select(t('pages.ticket.action.targetStatus'))]}
+                />
+              </>
+            );
+          }
+          if (actionKind !== 'bind_role') return null;
           const roleFields = (form ?? [])
             .filter((f) => f.type === 'ref' && f.source === 'role')
             .map(option);

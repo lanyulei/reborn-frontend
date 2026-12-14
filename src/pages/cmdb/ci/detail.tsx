@@ -33,11 +33,13 @@ import {
   CMDB_CI_TRANSITIONS,
   CMDB_FIELD_OWNER_META,
 } from '@/features/cmdb/meta';
+import { staleReasonKey } from '@/features/cmdb/stale';
 import { useCmdbStyles } from '@/features/cmdb/styles';
 import { CiCostSection } from '@/features/cost/CiCostSection';
 import { useCiIncidentsTab } from '@/features/incident/CiIncidentsTab';
 import { HostLocationSection } from '@/features/k8s/HostLocation';
 import { useCiAlertsTab } from '@/features/monitor/CiAlertsTab';
+import { TelemetryLink } from '@/features/telemetry/TelemetryLink';
 import { getCI, transitionCI, unclaimCI } from '@/services/cmdb/ci';
 import {
   getModel,
@@ -289,6 +291,14 @@ const CIDetailBody: React.FC<{ id: string }> = ({ id }) => {
   }
 
   const activeFields = fields.filter((f) => !f.deprecated);
+  // 主机类模型（有 hostname / ip 字段）才有「查看日志」：主机名取 hostname 属性，没有就用资源名称
+  const hostLike = activeFields.some(
+    (f) => f.code === 'hostname' || f.code === 'ip' || f.type === 'ip',
+  );
+  const hostnameAttr = ci.attrs?.hostname;
+  const logHost = hostLike
+    ? (typeof hostnameAttr === 'string' && hostnameAttr.trim()) || ci.name
+    : undefined;
   const status = CMDB_CI_STATUS_META[ci.status];
   const fmtTime = (v?: string) =>
     v && dayjs(v).isValid() ? dayjs(v).format('YYYY-MM-DD HH:mm') : v;
@@ -381,7 +391,19 @@ const CIDetailBody: React.FC<{ id: string }> = ({ id }) => {
               status={status.status?.toLowerCase() as never}
               text={statusText(ci.status)}
             />
-            {ci.stale && <Tag color="warning">{t('pages.cmdb.ci.stale')}</Tag>}
+            {ci.stale && (
+              <Tooltip
+                title={
+                  <>
+                    {t(staleReasonKey(ci))}
+                    {ci.lastSyncedAt &&
+                      ` · ${t('pages.cmdb.detail.lastSyncedAt')} ${fmtTime(ci.lastSyncedAt)}`}
+                  </>
+                }
+              >
+                <Tag color="warning">{t('pages.cmdb.ci.stale')}</Tag>
+              </Tooltip>
+            )}
           </div>
           <div className={styles.summaryMeta}>
             <span>{model.name}</span>
@@ -416,6 +438,7 @@ const CIDetailBody: React.FC<{ id: string }> = ({ id }) => {
                 value: fmtTime(ci.updateTime),
               })}
             </span>
+            {logHost && <TelemetryLink signal="log" ctx={{ host: logHost }} />}
           </div>
         </div>
         <div className={styles.summaryActions}>

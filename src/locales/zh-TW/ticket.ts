@@ -161,6 +161,14 @@ export default {
   'pages.ticket.action.userField.tooltip':
     '取表單裡這個人員欄位選的人；不選 = 綁定給提單人',
   'pages.ticket.action.userField.placeholder': '提單人',
+  'pages.ticket.action.kind.cmdb_transition': '自動變更資源狀態',
+  'pages.ticket.action.ciField': '變更哪些資源',
+  'pages.ticket.action.ciField.tooltip':
+    '取表單裡這個欄位選的資源。欄位須是「平台資料」類型、資料來源為「資源」',
+  'pages.ticket.action.ciField.empty': '表單裡還沒有資料來源為「資源」的欄位',
+  'pages.ticket.action.targetStatus': '改為什麼狀態',
+  'pages.ticket.action.targetStatus.tooltip':
+    '審批通過後把選中的資源切到這個狀態。資源目前狀態不允許這樣切換時動作失敗，需要人工處理；已經處於這個狀態的資源不動',
   'pages.ticket.action.status.pending': '審批已通過，系統正在執行後續操作',
   'pages.ticket.action.status.done': '後續操作已自動完成',
   'pages.ticket.action.status.failed':

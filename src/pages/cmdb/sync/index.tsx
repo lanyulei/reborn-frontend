@@ -17,7 +17,7 @@ import {
   ProFormText,
   ProTable,
 } from '@ant-design/pro-components';
-import { useQuery } from '@umijs/max';
+import { history, useQuery } from '@umijs/max';
 import {
   Alert,
   App,
@@ -172,6 +172,22 @@ const SyncSourcePage: React.FC = () => {
       render: (_, r) => {
         // 插件提供方的配置结构由插件自己定义，这里不猜
         if (!isBuiltinProvider(r.provider)) return t('common.empty');
+        if (r.provider === 'push') {
+          const models = Array.isArray(r.config.models)
+            ? (r.config.models as string[])
+            : [];
+          return t('pages.cmdb.sync.target.push', {
+            models: models.join(', ') || t('common.empty'),
+          });
+        }
+        if (r.provider === 'container') {
+          const ids = Array.isArray(r.config.cluster_ids)
+            ? (r.config.cluster_ids as string[])
+            : [];
+          return ids.length
+            ? t('pages.cmdb.sync.target.container.some', { count: ids.length })
+            : t('pages.cmdb.sync.target.container.all');
+        }
         const c = r.config as Record<string, string | undefined>;
         // vmware 用地址；云厂商用「地域 · 账号标识」（各家字段名不同）
         if (c.url) return c.url;
@@ -232,11 +248,36 @@ const SyncSourcePage: React.FC = () => {
       width: 160,
     },
     {
+      title: t('pages.cmdb.sync.column.staleCount'),
+      dataIndex: 'staleCount',
+      search: false,
+      width: 90,
+      tooltip: t('pages.cmdb.sync.staleCount.tip'),
+      render: (_, r) => {
+        const n = Number(r.staleCount ?? 0);
+        if (!n) return 0;
+        // 资源实例页按来源 + 陈旧筛选（模型由用户在左侧选；与运营统计的跳转一样不按权限隐藏链接）
+        const params = new URLSearchParams({
+          source: r.id,
+          stale: '1',
+          sourceName: r.name,
+        });
+        return (
+          <a onClick={() => history.push(`/cmdb/ci?${params.toString()}`)}>
+            {n}
+          </a>
+        );
+      },
+    },
+    {
       title: t('pages.cmdb.sync.column.nextRunTime'),
       dataIndex: 'nextRunTime',
       valueType: 'dateTime',
       search: false,
       width: 160,
+      // 推送型采集源不按周期跑：快照推过来才同步
+      render: (dom, r) =>
+        r.provider === 'push' ? t('pages.cmdb.sync.nextRun.push') : dom,
     },
     {
       title: t('common.column.action'),

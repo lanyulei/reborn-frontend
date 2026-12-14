@@ -36,6 +36,10 @@ export interface ListCIsParams {
   deleted?: boolean;
   /** 数据质量问题筛选（与看板同口径） */
   issue?: CmdbQualityIssue;
+  /** 来源筛选：采集源 ID 或 manual */
+  source?: string;
+  /** 陈旧筛选：true 只看陈旧的；不传不过滤 */
+  stale?: boolean;
 }
 
 export async function listCIs(
@@ -261,6 +265,8 @@ export async function exportCIs(
     | 'relDirection'
     | 'relTargetId'
     | 'relNone'
+    | 'source'
+    | 'stale'
   > & {
     modelCode: string;
     /** csv（缺省）/ json */

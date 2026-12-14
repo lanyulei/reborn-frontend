@@ -7,7 +7,8 @@
  * - 后端 tail=true 时即使没有新行也返回可继续用的游标；保险起见，返回空游标时沿用上一个非空游标；
  * - 页面不可见、手动暂停时不轮询；到 maxMinutes 自动停止；只保留最近 TAIL_KEEP_ROWS 行；
  * - 稍后可能恢复的错误（繁忙、超时、数据源不可达、网络）继续轮询，其余的停下来；
- * - 条件变了（sessionKey 变）或关掉再打开，从头开始；卸载时停止并取消在途请求。
+ * - 条件变了（sessionKey 变）或关掉再打开，从头开始；卸载时停止并取消在途请求；
+ * - 切换「显示原文」不算条件变化：已取到的行原样保留，游标接着用，之后取到的新行按新的开关返回。
  */
 import { useEffect, useRef, useState } from 'react';
 import { searchLogs } from '@/services/telemetry/log';
@@ -65,8 +66,8 @@ export const useLogTail = (options: {
 }) => {
   const { on, paused, visible, base, unmask, limit, maxMinutes } = options;
   const { maxRangeHours } = options;
-  // 条件的指纹：变了就是一次新的追踪
-  const sessionKey = JSON.stringify([base, unmask, limit]);
+  // 条件的指纹：变了就是一次新的追踪。unmask 不在里面：切换它只影响之后的请求，不清空已取到的行
+  const sessionKey = JSON.stringify([base, limit]);
   const [data, setData] = useState<TailData>(EMPTY);
   // 一次追踪的进度：游标与开始时刻。暂停 / 页面不可见后接着用，不从头来
   const session = useRef<{

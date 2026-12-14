@@ -5,12 +5,13 @@
 import type { ProColumns } from '@ant-design/pro-components';
 import { PageContainer, ProTable } from '@ant-design/pro-components';
 import { Descriptions, Space, Tag, Typography } from 'antd';
-import dayjs from 'dayjs';
+import dayjs, { type Dayjs } from 'dayjs';
 import type React from 'react';
 import { useMemo } from 'react';
 import { JsonView } from '@/components/JsonView';
-import { useAllTelemetryDatasources } from '@/features/telemetry/hooks';
+import { useTelemetryDatasourceNames } from '@/features/telemetry/hooks';
 import {
+  AUDIT_MAX_WINDOW_DAYS,
   AUDIT_OP_META,
   AUDIT_OPS,
   AUDIT_STATUS_META,
@@ -31,12 +32,25 @@ const DATE_TIME = 'YYYY-MM-DD HH:mm:ss';
 const formatTime = (value?: string) =>
   value ? dayjs(value).format(DATE_TIME) : undefined;
 
+/**
+ * 时间范围至多 AUDIT_MAX_WINDOW_DAYS 天（服务端同样拒绝）：选定一端后，另一端只能落在它前后这个跨度之内；
+ * 未来的日期也没有审计。
+ */
+const disabledAuditDate = (current: Dayjs, info: { from?: Dayjs }) => {
+  if (current.isAfter(dayjs().endOf('day'))) return true;
+  if (!info.from) return false;
+  return (
+    Math.abs(current.startOf('day').diff(info.from.startOf('day'), 'day')) >=
+    AUDIT_MAX_WINDOW_DAYS
+  );
+};
+
 const AuditList: React.FC = () => {
   const t = useT();
   const statusEnum = useValueEnum(AUDIT_STATUS_META);
   const signalText = useEnumText(SIGNAL_META);
   const opText = useEnumText(AUDIT_OP_META);
-  const { options: datasourceOptions } = useAllTelemetryDatasources();
+  const { options: datasourceOptions } = useTelemetryDatasourceNames();
   const signalEnum = useMemo(
     () =>
       Object.fromEntries(
@@ -57,19 +71,39 @@ const AuditList: React.FC = () => {
   );
   // 缺省看最近一天
   const defaultRange = useMemo(() => [dayjs().subtract(1, 'day'), dayjs()], []);
+  const timeRange = timeRangeColumn<QueryAudit>(t, {
+    start: 'startTime',
+    end: 'endTime',
+  });
 
   const columns: ProColumns<QueryAudit>[] = [
     {
-      ...timeRangeColumn<QueryAudit>(t, {
-        start: 'startTime',
-        end: 'endTime',
-      }),
+      ...timeRange,
       initialValue: defaultRange,
+      tooltip: t('pages.telemetry.audit.timeRange.max', {
+        days: AUDIT_MAX_WINDOW_DAYS,
+      }),
+      fieldProps: { ...timeRange.fieldProps, disabledDate: disabledAuditDate },
       formItemProps: {
         rules: [
           {
             required: true,
             message: t('pages.telemetry.audit.timeRange.required'),
+          },
+          {
+            // 与服务端同一上限：超过的范围在提交前就提示，不发请求
+            validator: (_: unknown, value?: [Dayjs?, Dayjs?]) =>
+              value?.[0] &&
+              value[1] &&
+              value[1].diff(value[0], 'day', true) > AUDIT_MAX_WINDOW_DAYS
+                ? Promise.reject(
+                    new Error(
+                      t('pages.telemetry.audit.timeRange.max', {
+                        days: AUDIT_MAX_WINDOW_DAYS,
+                      }),
+                    ),
+                  )
+                : Promise.resolve(),
           },
         ],
       },

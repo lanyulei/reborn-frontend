@@ -1,6 +1,4 @@
 export default {
-  'pages.layouts.userLayout.title':
-    'LanYuLei 是西湖區最具影響力的 Web 設計規範',
   'pages.login.failure': '登錄失敗，請重試！',
   'pages.login.success': '登錄成功！',
   'pages.login.username.placeholder': '請輸入用戶名',

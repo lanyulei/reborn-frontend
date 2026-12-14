@@ -181,6 +181,36 @@ export const FIELD_NAME_REGEX = /^[A-Za-z_@][A-Za-z0-9_.@/-]{0,127}$/;
 export const CTX_KEY_REGEX = /^[a-z][a-z0-9_]{0,31}$/;
 /** 链路 ID：1-64 位十六进制 */
 export const TRACE_ID_REGEX = /^[0-9a-fA-F]{1,64}$/;
+/** 数据源地址与外链模板的形态：http(s) 开头、不含空白（与 proto 的 pattern 一致） */
+export const URL_REGEX = /^https?:\/\/[^\s]+$/;
+/** HTTP 头名（RFC 7230 token 字符集，与后端一致） */
+export const HEADER_NAME_REGEX = /^[A-Za-z0-9!#$%&'*+.^_`|~-]+$/;
+/**
+ * 不允许自定义的请求头（小写；与后端 datasource_validate.go 的 forbiddenHeaders 一致，17 个）：
+ * 凭据类走认证方式，逐跳头与由客户端自己决定的头交给出站客户端。
+ */
+export const FORBIDDEN_HEADERS: ReadonlySet<string> = new Set([
+  'authorization',
+  'proxy-authorization',
+  'cookie',
+  'set-cookie',
+  'host',
+  'content-type',
+  'content-length',
+  'content-encoding',
+  'accept-encoding',
+  'connection',
+  'keep-alive',
+  'proxy-connection',
+  'transfer-encoding',
+  'te',
+  'trailer',
+  'upgrade',
+  'expect',
+]);
+
+/** 查询审计一次检索的最大跨度（天），与后端 MaxAuditWindow 一致 */
+export const AUDIT_MAX_WINDOW_DAYS = 92;
 
 /** 表单上限（与后端 proto 校验一致） */
 export const TELEMETRY_LIMITS = {

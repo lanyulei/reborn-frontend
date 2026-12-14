@@ -23,7 +23,6 @@ import {
   ProFormCheckbox,
   ProFormDependency,
   ProFormSelect,
-  ProFormText,
   ProTable,
 } from '@ant-design/pro-components';
 import { history, useModel, useQuery, useSearchParams } from '@umijs/max';
@@ -39,8 +38,10 @@ import {
   Space,
   Spin,
   Tag,
+  Tooltip,
   Typography,
 } from 'antd';
+import dayjs from 'dayjs';
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { IconGlyph } from '@/components/IconPicker';
@@ -53,6 +54,7 @@ import {
   CMDB_CI_STATUS_META,
   CMDB_CI_STATUS_ORDER,
 } from '@/features/cmdb/meta';
+import { staleReasonKey } from '@/features/cmdb/stale';
 import { useCmdbStyles } from '@/features/cmdb/styles';
 import {
   type BatchCIsResult,
@@ -83,6 +85,7 @@ import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { toTableResult } from '@/utils/table';
 import { CIForm } from '../components/CIForm';
 import { CISelect } from '../components/CISelect';
+import { EnvFormItem } from '../components/EnvSelect';
 import { ImportModal } from '../components/ImportModal';
 import { OwnerSelect } from '../components/OwnerSelect';
 import { SavedViews } from '../components/SavedViews';
@@ -93,6 +96,9 @@ import { useCIFilters } from './useCIFilters';
 
 const NO_FIELDS: CmdbField[] = [];
 const NO_REL_TYPES: CmdbRelationType[] = [];
+
+const fmtDateTime = (v: string) =>
+  dayjs(v).isValid() ? dayjs(v).format('YYYY-MM-DD HH:mm') : v;
 
 const QUALITY_ISSUE_KEYS: readonly CmdbQualityIssue[] = [
   'missing_required',
@@ -127,6 +133,20 @@ const CIListPage: React.FC = () => {
       ? (v as CmdbQualityIssue)
       : undefined;
   });
+  // 来源 / 陈旧筛选：从资源同步页带入（?source=<采集源 ID>&stale=1），显示为可关闭的提示条；切换模型保留
+  // （同一采集源的陈旧资源可能分布在多个模型里），关闭提示条即清除
+  const [sourceFilter, setSourceFilter] = useState<
+    { source?: string; stale?: boolean; sourceName?: string } | undefined
+  >(() => {
+    const source = searchParams.get('source') ?? undefined;
+    const stale = searchParams.get('stale') === '1' || undefined;
+    if (!source && !stale) return undefined;
+    return {
+      source,
+      stale,
+      sourceName: searchParams.get('sourceName') ?? undefined,
+    };
+  });
   // 「长期未更新」的天数阈值由后端随数据质量结果返回；取到之前（或取不到时）提示条不写具体天数
   const { data: outdatedDays } = useQuery({
     ...PAGE_QUERY_OPTIONS,
@@ -154,6 +174,17 @@ const CIListPage: React.FC = () => {
   // 回收站视图：只列已删除的资源，行操作为「恢复」
   const [recycle, setRecycle] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
+  // 从统计页「未登记的监控对象」带入的新建预填（?create=1&value=<取值>&attr=<属性>）：打开一次就从地址里去掉，
+  // 刷新不再弹
+  const [createPreset, setCreatePreset] = useState<
+    { name?: string; attrs?: Record<string, unknown> } | undefined
+  >(() => {
+    if (searchParams.get('create') !== '1') return undefined;
+    const value = searchParams.get('value')?.trim();
+    if (!value) return undefined;
+    const attr = searchParams.get('attr')?.trim();
+    return { name: value, attrs: attr ? { [attr]: value } : undefined };
+  });
   const [editRow, setEditRow] = useState<CmdbCI | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -176,14 +207,31 @@ const CIListPage: React.FC = () => {
     setSelectedIds([]);
     setRecycle(false);
     setIssue(undefined);
-    history.replace(`/cmdb/ci?model=${code}`);
+    // 来源 / 陈旧筛选跟着模型切换保留在地址里（用 history 拿当前地址：回调不依赖 searchParams 的快照）
+    const current = new URLSearchParams(history.location.search);
+    const next = new URLSearchParams({ model: code });
+    for (const key of ['source', 'stale', 'sourceName']) {
+      const v = current.get(key);
+      if (v) next.set(key, v);
+    }
+    history.replace(`/cmdb/ci?${next.toString()}`);
   }, []);
+  const clearSourceFilter = () => {
+    setSourceFilter(undefined);
+    if (activeCode) history.replace(`/cmdb/ci?model=${activeCode}`);
+  };
   useEffect(() => {
     if (loading || enabled.length === 0) return;
     if (!activeCode || !enabled.some((m) => m.code === activeCode)) {
       selectModel(enabled[0].code);
     }
   }, [loading, enabled, activeCode, selectModel]);
+  // 带着预填进来：模型与字段就绪后打开新建抽屉，并把一次性参数从地址里去掉
+  useEffect(() => {
+    if (!createPreset || !activeModel || fields === NO_FIELDS) return;
+    setCreateOpen(true);
+    history.replace(`/cmdb/ci?model=${activeModel.code}`);
+  }, [createPreset, activeModel, fields]);
 
   // 导出当前类型（随当前筛选，与列表一致）为 CSV/JSON 并触发下载
   const onExport = async (
@@ -199,6 +247,8 @@ const CIListPage: React.FC = () => {
         ...buildFilters(values),
         // 与列表一致：从数据质量看板带入的问题筛选同样作用于导出
         issue,
+        source: sourceFilter?.source,
+        stale: sourceFilter?.stale,
         format,
         withRelations: withRelations || undefined,
       });
@@ -420,9 +470,19 @@ const CIListPage: React.FC = () => {
           <a onClick={() => history.push(`/cmdb/ci/${r.id}`)}>
             {r.name}
             {r.stale && (
-              <Tag color="warning" style={{ marginInlineStart: 8 }}>
-                {t('pages.cmdb.ci.stale')}
-              </Tag>
+              <Tooltip
+                title={
+                  <>
+                    {t(staleReasonKey(r))}
+                    {r.lastSyncedAt &&
+                      ` · ${t('pages.cmdb.detail.lastSyncedAt')} ${fmtDateTime(r.lastSyncedAt)}`}
+                  </>
+                }
+              >
+                <Tag color="warning" style={{ marginInlineStart: 8 }}>
+                  {t('pages.cmdb.ci.stale')}
+                </Tag>
+              </Tooltip>
             )}
           </a>
         ),
@@ -606,11 +666,32 @@ const CIListPage: React.FC = () => {
               style={{ marginBottom: 16 }}
             />
           )}
+          {activeModel && sourceFilter && !recycle && (
+            <Alert
+              type="warning"
+              showIcon
+              closable={{ onClose: clearSourceFilter }}
+              title={t(
+                sourceFilter.stale
+                  ? sourceFilter.source
+                    ? 'pages.cmdb.ci.sourceFilter.staleOf'
+                    : 'pages.cmdb.ci.sourceFilter.stale'
+                  : 'pages.cmdb.ci.sourceFilter.of',
+                {
+                  source:
+                    sourceFilter.source === 'manual'
+                      ? t('pages.cmdb.detail.source.manual')
+                      : sourceFilter.sourceName || sourceFilter.source,
+                },
+              )}
+              style={{ marginBottom: 16 }}
+            />
+          )}
           {activeModel && (
             <ProTable<CmdbCI>
               columnEmptyText={t('common.empty')}
               cardBordered
-              key={`${activeModel.code}-${recycle ? 'bin' : 'live'}-${issue ?? ''}`}
+              key={`${activeModel.code}-${recycle ? 'bin' : 'live'}-${issue ?? ''}-${sourceFilter?.source ?? ''}-${sourceFilter?.stale ? 's' : ''}`}
               rowKey="id"
               actionRef={actionRef}
               formRef={formRef}
@@ -788,6 +869,8 @@ const CIListPage: React.FC = () => {
                   modelCode: activeModel.code,
                   deleted: recycle || undefined,
                   issue: recycle ? undefined : issue,
+                  source: recycle ? undefined : sourceFilter?.source,
+                  stale: recycle ? undefined : sourceFilter?.stale,
                   ...buildFilters(params),
                 });
                 return toTableResult(result);
@@ -799,9 +882,13 @@ const CIListPage: React.FC = () => {
       {activeModel && (
         <CIForm
           open={createOpen}
-          onOpenChange={setCreateOpen}
+          onOpenChange={(open) => {
+            setCreateOpen(open);
+            if (!open) setCreatePreset(undefined);
+          }}
           model={activeModel}
           fields={fields}
+          preset={createPreset}
           onSuccess={reload}
         />
       )}
@@ -951,11 +1038,7 @@ const CIListPage: React.FC = () => {
         <ProFormCheckbox name="clearOwner">
           {t('pages.cmdb.ci.batch.edit.clearOwner')}
         </ProFormCheckbox>
-        <ProFormText
-          name="env"
-          label={t('pages.cmdb.ci.column.env')}
-          rules={[{ max: 32 }]}
-        />
+        <EnvFormItem />
         <ProFormSelect
           name="addTags"
           label={t('pages.cmdb.ci.batch.edit.addTags')}

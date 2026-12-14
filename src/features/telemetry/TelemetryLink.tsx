@@ -7,6 +7,7 @@
  *
  *   <TelemetryLink signal="log" ctx={{ cluster, namespace, pod }} from={startMs} to={endMs} />
  *   <TelemetryLink signal="trace" traceId={traceId} />
+ *   <TelemetryLink signal="trace" ctx={{ service }} from={startMs} to={endMs} />
  */
 import { Link, useAccess } from '@umijs/max';
 import React from 'react';
@@ -19,7 +20,7 @@ export interface TelemetryLinkProps {
   signal: 'log' | 'trace';
   /** 上下文键值（cluster / namespace / pod / host / service 等）；空值的键忽略 */
   ctx?: TelemetryLinkContext;
-  /** 日志的时间范围（Unix 毫秒、Date 或时间字符串）；不给则用检索页的缺省范围 */
+  /** 时间范围（Unix 毫秒、Date 或时间字符串）；不给则用检索页的缺省范围。链路检索只在带上下文检索时使用 */
   from?: number | Date | string | null;
   to?: number | Date | string | null;
   /** 链路 ID：给出时直接打开这条链路 */
@@ -41,6 +42,33 @@ export const useTelemetryEntry = (signal: 'log' | 'trace'): boolean => {
   return allowed && (signal === 'log' ? hasLog : hasTrace);
 };
 
+/** 时间 → Unix 毫秒；不是有效时间时为 undefined */
+const toMs = (value?: number | Date | string | null): number | undefined => {
+  if (value === undefined || value === null || value === '') return undefined;
+  const ms =
+    typeof value === 'number' ? value : new Date(value as string).getTime();
+  return Number.isFinite(ms) && ms > 0 ? Math.trunc(ms) : undefined;
+};
+
+/**
+ * 带上下文检索链路时把时间范围写成链路检索页自己的 from / to 参数（自定义范围）；
+ * 直接打开某条链路（带 traceId）时不需要时间范围。起止不合法或 to 不晚于 from 时不带。
+ */
+const withTraceWindow = (
+  path: string,
+  from?: number | Date | string | null,
+  to?: number | Date | string | null,
+): string => {
+  const fromMs = toMs(from);
+  const toMsValue = toMs(to);
+  if (fromMs === undefined || toMsValue === undefined || toMsValue <= fromMs)
+    return path;
+  const search = new URLSearchParams();
+  search.set('from', String(fromMs));
+  search.set('to', String(toMsValue));
+  return `${path}${path.includes('?') ? '&' : '?'}${search.toString()}`;
+};
+
 const LinkInner: React.FC<TelemetryLinkProps> = ({
   signal,
   ctx,
@@ -58,7 +86,11 @@ const LinkInner: React.FC<TelemetryLinkProps> = ({
   if (signal === 'trace' && !traceId && !Object.values(ctx ?? {}).some(Boolean))
     return null;
   const path =
-    signal === 'log' ? logLinkPath(ctx, from, to) : traceLinkPath(traceId, ctx);
+    signal === 'log'
+      ? logLinkPath(ctx, from, to)
+      : traceId
+        ? traceLinkPath(traceId, ctx)
+        : withTraceWindow(traceLinkPath(undefined, ctx), from, to);
   return (
     <Link
       to={path}

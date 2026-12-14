@@ -94,14 +94,24 @@ export const WebhookModal: React.FC<{
       }
     >
       <Typography.Paragraph type="secondary">
-        {t('pages.cmdb.sync.webhook.hint')}
+        {source?.pushPath
+          ? t('pages.cmdb.sync.webhook.hint.push')
+          : t('pages.cmdb.sync.webhook.hint')}
       </Typography.Paragraph>
       <Descriptions column={1} size="small" bordered>
-        <Descriptions.Item label={t('pages.cmdb.sync.webhook.path')}>
-          <Typography.Text code copyable>
-            {source?.webhookPath ?? ''}
-          </Typography.Text>
-        </Descriptions.Item>
+        {source?.pushPath ? (
+          <Descriptions.Item label={t('pages.cmdb.sync.webhook.pushPath')}>
+            <Typography.Text code copyable>
+              {source.pushPath}
+            </Typography.Text>
+          </Descriptions.Item>
+        ) : (
+          <Descriptions.Item label={t('pages.cmdb.sync.webhook.path')}>
+            <Typography.Text code copyable>
+              {source?.webhookPath ?? ''}
+            </Typography.Text>
+          </Descriptions.Item>
+        )}
         <Descriptions.Item label={t('pages.cmdb.sync.webhook.header')}>
           <Typography.Text code>X-Cmdb-Webhook-Token</Typography.Text>
         </Descriptions.Item>

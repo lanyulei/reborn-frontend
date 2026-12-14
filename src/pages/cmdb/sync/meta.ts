@@ -20,6 +20,8 @@ export const CMDB_PROVIDER_META: EnumMeta<CmdbProvider> = {
   ecloud: { textId: 'enum.cmdb.provider.ecloud', status: 'Processing' },
   aws: { textId: 'enum.cmdb.provider.aws', status: 'Warning' },
   vmware: { textId: 'enum.cmdb.provider.vmware', status: 'Default' },
+  container: { textId: 'enum.cmdb.provider.container', status: 'Processing' },
+  push: { textId: 'enum.cmdb.provider.push', status: 'Success' },
 };
 export const CMDB_PROVIDER_ORDER = CMDB_BUILTIN_PROVIDERS;
 

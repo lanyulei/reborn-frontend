@@ -28,6 +28,7 @@ export default {
   'enum.cmdb.fieldOwner.manual': 'Manual',
   'enum.cmdb.fieldOwner.sync': 'Sync (read-only)',
   'enum.cmdb.fieldOwner.both': 'Sync (overridable)',
+  'enum.cmdb.fieldType.multi_enum': 'Multi-select',
   'enum.cmdb.cardinality.one_to_one': 'One to one',
   'enum.cmdb.cardinality.one_to_many': 'One to many',
   'enum.cmdb.cardinality.many_to_many': 'Many to many',
@@ -90,6 +91,14 @@ export default {
   'pages.cmdb.field.form.code.pattern':
     'Start with a lowercase letter; lowercase letters, digits, underscore; 1-64 chars',
   'pages.cmdb.field.form.group': 'Field group',
+  'pages.cmdb.field.form.multiple': 'Allow multiple',
+  'pages.cmdb.field.form.multiple.tooltip':
+    'Several options can be selected at once; the field is saved as the multi-select type and cannot be changed afterwards',
+  'pages.cmdb.field.form.defaultValue': 'Default value',
+  'pages.cmdb.field.form.defaultValue.tooltip':
+    'Used when a new resource is created without this field; it applies to new resources only and never changes existing ones',
+  'pages.cmdb.field.form.defaultValue.notInOptions':
+    'The default value must be one of the option values',
   'pages.cmdb.field.tag.deprecated': 'Deprecated',
   'pages.cmdb.field.deprecate.title': 'Deprecate field',
   'pages.cmdb.field.deprecate.description':
@@ -209,8 +218,36 @@ export default {
 
   'permission.cmdb.model.view': 'Configure detail layout',
   'permission.cmdb.model.scope': 'Configure data scope',
+  'permission.cmdb.model.export': 'Export model definitions',
+  'permission.cmdb.model.import': 'Import model definitions',
   'pages.cmdb.model.action.view': 'Layout',
   'pages.cmdb.model.tab.scopes': 'Data scope',
+  'pages.cmdb.model.tab.envs': 'Environments',
+  'pages.cmdb.env.create.title': 'Add environment',
+  'pages.cmdb.env.edit.title': 'Edit environment: {code}',
+  'pages.cmdb.env.column.code': 'Code',
+  'pages.cmdb.env.column.name': 'Name',
+  'pages.cmdb.env.column.sort': 'Order',
+  'pages.cmdb.env.column.usage': 'Usage',
+  'pages.cmdb.env.usage':
+    '{cis} resources · {sources} sources · {clusters} clusters',
+  'pages.cmdb.env.form.code.hint':
+    'Value of the "environment" field on resources, sync sources and clusters; matched verbatim and case-sensitively, immutable after creation',
+  'pages.cmdb.env.form.code.pattern': 'Must not contain whitespace',
+  'pages.cmdb.env.form.sort.hint':
+    'Options are listed in ascending order; default 500',
+  'pages.cmdb.env.delete.confirm': 'Delete environment {code}?',
+  'pages.cmdb.env.delete.inUse':
+    'Still used by resources, sync sources or clusters; cannot be deleted',
+  'pages.cmdb.env.notice.loose':
+    'Environments defined here are offered as options for the "environment" field of resources, sync sources and clusters; free input is currently allowed. Enable cmdb.env_strict in the core config to allow dictionary values only.',
+  'pages.cmdb.env.notice.strict':
+    'Strict mode is on (cmdb.env_strict): resources and sync sources can only use enabled environments listed here; clusters are not restricted.',
+  'pages.cmdb.env.input.hint':
+    'Options come from the "Environments" tab in model management; free input is also accepted',
+  'pages.cmdb.env.input.strict':
+    'Strict mode: only enabled environments from the dictionary',
+  'pages.cmdb.env.input.placeholder': 'Select or type an environment',
   'pages.cmdb.view.drawer.title': 'Detail layout: {name}',
   'pages.cmdb.view.default':
     'Default layout in use (all fields in one group, one panel per applicable relation).',
@@ -416,6 +453,28 @@ export default {
   'pages.cmdb.sync.webhook.hint':
     'Cloud events (EventBridge / monitoring / vCenter alarms) calling this data-plane path trigger an immediate sync; send the token in the header, at most once per 60 seconds per source.',
   'pages.cmdb.sync.webhook.path': 'Path',
+  'enum.cmdb.provider.push': 'Push',
+  'pages.cmdb.sync.form.pushModels': 'Accepted models',
+  'enum.cmdb.provider.container': 'Container platform',
+  'pages.cmdb.sync.form.containerClusters': 'Clusters',
+  'pages.cmdb.sync.form.containerClusters.tooltip':
+    'Only sync these clusters and their nodes; leave empty to sync every enabled cluster registered in container management',
+  'pages.cmdb.sync.form.containerClusters.placeholder': 'All enabled clusters',
+  'pages.cmdb.sync.form.container.hint':
+    "Data comes from this platform's container management, so no credential is needed: every sync interval the cluster registry and each cluster's node list are written to the CMDB (container cluster / container node). A cluster disabled or deleted in container management is treated as disappeared together with its nodes.",
+  'pages.cmdb.sync.target.container.all':
+    'Container management: all enabled clusters',
+  'pages.cmdb.sync.target.container.some':
+    'Container management: {count} clusters',
+  'pages.cmdb.sync.form.pushModels.tooltip':
+    'Only resources of these models may appear in a pushed snapshot; a registered model with no resources in a push is treated as "none this time" and does not mark existing resources as disappeared',
+  'pages.cmdb.sync.form.push.hint':
+    'A push source has no credential: after saving, enable the token under "More › Webhook"; the external system POSTs a full snapshot to the push path, and every push triggers one sync. "Sync interval" is only used to decide when resources become stale.',
+  'pages.cmdb.sync.target.push': 'Push: {models}',
+  'pages.cmdb.sync.nextRun.push': 'On push',
+  'pages.cmdb.sync.webhook.hint.push':
+    'An external system POSTs a snapshot (JSON, {"resources": [...]}, optionally "mode": "merge" for an incremental merge) to this path to trigger one sync; send the token in the header, at most one full snapshot per 10 seconds per source, up to 20000 resources per snapshot. See the help docs for the format.',
+  'pages.cmdb.sync.webhook.pushPath': 'Push path',
   'pages.cmdb.sync.webhook.header': 'Token header',
   'pages.cmdb.sync.webhook.token': 'Token',
   'pages.cmdb.sync.webhook.token.hidden': 'Configured (hidden; can be rotated)',
@@ -494,6 +553,42 @@ export default {
     'A model defines the data structure of one kind of resource. To manage a new kind of device or service, create a model, define its fields, then configure its relations to other models.',
   'pages.cmdb.model.form.icon.tooltip':
     'Icon shown in the instance list and relation graph',
+  // model definition export / import
+  'pages.cmdb.model.schema.export': 'Export definitions',
+  'pages.cmdb.model.schema.export.done':
+    'Exported the definitions of {count} models',
+  'pages.cmdb.model.schema.import': 'Import definitions',
+  'pages.cmdb.model.schema.import.title': 'Import model definitions',
+  'pages.cmdb.model.schema.import.hint':
+    'Choose a JSON file produced by "Export definitions". Objects are matched to this environment by code: missing ones are created, existing ones get their editable properties updated; a different field type, referenced model or relation endpoints is reported as a conflict and skipped. Nothing is ever deleted or deprecated. A change plan is shown first; nothing is written until you confirm.',
+  'pages.cmdb.model.schema.import.upload': 'Choose JSON file',
+  'pages.cmdb.model.schema.import.confirm': 'Import',
+  'pages.cmdb.model.schema.import.preview':
+    'Plan: {created} to create, {updated} to update, {unchanged} unchanged, {conflicts} conflicts, {skipped} skipped. Conflicts and skipped items are not written and do not block the rest.',
+  'pages.cmdb.model.schema.import.nothing':
+    'Nothing to write: {unchanged} unchanged, {conflicts} conflicts, {skipped} skipped.',
+  'pages.cmdb.model.schema.import.done':
+    'Import finished: {created} created, {updated} updated, {unchanged} unchanged, {conflicts} conflicts, {skipped} skipped.',
+  'pages.cmdb.model.schema.import.failed':
+    'Import stopped: items before the error were written (marked "Written"), the ones after it were not run. Fix the cause and import again to continue.',
+  'pages.cmdb.model.schema.readError': 'Failed to read the file',
+  'pages.cmdb.model.schema.parseError':
+    'The file is not a valid model definition bundle: {reason}',
+  'pages.cmdb.model.schema.column.target': 'Object',
+  'pages.cmdb.model.schema.column.model': 'Model',
+  'pages.cmdb.model.schema.column.code': 'Code',
+  'pages.cmdb.model.schema.column.kind': 'Change',
+  'pages.cmdb.model.schema.column.applied': 'Run',
+  'pages.cmdb.model.schema.column.changed': 'Changed properties',
+  'pages.cmdb.model.schema.column.reason': 'Note',
+  'pages.cmdb.model.schema.applied': 'Written',
+  'pages.cmdb.model.schema.notApplied': 'Not run',
+  'enum.cmdb.schemaTarget.view': 'Detail layout',
+  'enum.cmdb.schemaChange.create': 'Create',
+  'enum.cmdb.schemaChange.update': 'Update',
+  'enum.cmdb.schemaChange.unchanged': 'Unchanged',
+  'enum.cmdb.schemaChange.conflict': 'Conflict',
+  'enum.cmdb.schemaChange.skipped': 'Skipped',
   // model detail
   'pages.cmdb.modelDetail.notFound': 'Model not found or deleted',
   'pages.cmdb.modelDetail.backToList': 'Back to models',
@@ -606,7 +701,36 @@ export default {
   'pages.cmdb.quality.issue.stale': 'Stale sync',
   'pages.cmdb.quality.issue.outdated': 'Not updated in {days} days',
   'pages.cmdb.quality.issue.outdated.unknown': 'Not updated for a long time',
+  'pages.cmdb.unregistered.title': 'Unregistered Monitored Targets',
+  'pages.cmdb.unregistered.tip':
+    'Targets that alerted in the last {days} days but match no resource by their alert labels (up to 200). They disappear on the next refresh once registered',
+  'pages.cmdb.unregistered.value': 'Address / Name',
+  'pages.cmdb.unregistered.label': 'Label',
+  'pages.cmdb.unregistered.alerts': 'Alerts',
+  'pages.cmdb.unregistered.rules': 'Rules',
+  'pages.cmdb.unregistered.lastTime': 'Last Alert',
+  'pages.cmdb.unregistered.register': 'New Resource',
+  'pages.cmdb.unregistered.register.title': 'Register {value}',
+  'pages.cmdb.unregistered.register.tooltip.attr':
+    'Pick a resource type to open the creation form with the value pre-filled as the name and the "{attr}" attribute; only the name is pre-filled if the type has no such attribute',
+  'pages.cmdb.unregistered.register.tooltip.name':
+    'Pick a resource type to open the creation form with the value pre-filled as the name',
   'pages.cmdb.ci.issue.tip': 'Showing only in-service resources with: {issue}',
+  'pages.cmdb.ci.sourceFilter.staleOf':
+    'Showing only stale resources synced from "{source}". Switch the model on the left for other types; close this notice to show all.',
+  'pages.cmdb.ci.sourceFilter.stale':
+    'Showing only stale resources. Switch the model on the left for other types; close this notice to show all.',
+  'pages.cmdb.ci.sourceFilter.of':
+    'Showing only resources from "{source}". Switch the model on the left for other types; close this notice to show all.',
+  'pages.cmdb.ci.stale.reason.deleted':
+    'The sync source was deleted; no longer synced',
+  'pages.cmdb.ci.stale.reason.disabled': 'The sync source is disabled',
+  'pages.cmdb.ci.stale.reason.failed': 'The last sync of the source failed',
+  'pages.cmdb.ci.stale.reason.missed':
+    'Not seen by the sync for several consecutive intervals',
+  'pages.cmdb.sync.column.staleCount': 'Stale',
+  'pages.cmdb.sync.staleCount.tip':
+    'Resources not seen for several consecutive intervals; click to view',
   'pages.cmdb.sync.action.conflicts': 'Conflicts',
   'pages.cmdb.sync.conflict.title': 'Sync conflicts: {name}',
   'pages.cmdb.sync.conflict.tip':

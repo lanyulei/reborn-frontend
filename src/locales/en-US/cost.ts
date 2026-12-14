@@ -3,13 +3,18 @@ export default {
   'menu.cost': 'Cost',
   'menu.cost.overview': 'Overview',
   'menu.cost.resource': 'Resource Cost',
+  'menu.cost.anomaly': 'Anomalies',
   'menu.cost.advisor': 'Expiry & Idle',
   'menu.cost.budget': 'Budgets',
+  'menu.cost.digest': 'Reports',
   'menu.cost.allocation': 'Allocation Rules',
   'menu.cost.account': 'Billing Accounts',
   'permission.cost.overview.view_all': 'View all costs',
+  'permission.cost.anomaly.manage': 'Handle and reopen',
+  'permission.cost.anomaly.setting': 'Edit settings',
   'permission.cost.advisor.manage': 'Ignore and restore',
   'permission.cost.advisor.setting': 'Edit settings',
+  'permission.cost.digest.manage': 'Manage report plans',
   'permission.cost.budget.manage': 'Manage budgets',
   'permission.cost.allocation.manage': 'Manage allocation rules',
   'permission.cost.account.create': 'Create account',
@@ -82,6 +87,8 @@ export default {
   'pages.cost.pricing.other': 'Other',
   'pages.cost.provider.aliyun': 'Alibaba Cloud',
   'pages.cost.provider.tencent': 'Tencent Cloud',
+  'pages.cost.provider.aws': 'AWS',
+  'pages.cost.provider.huawei': 'Huawei Cloud',
   'pages.cost.provider.file': 'File import',
   'pages.cost.syncStatus.never': 'Never fetched',
   'pages.cost.syncStatus.ok': 'Succeeded',
@@ -151,13 +158,17 @@ export default {
   'pages.cost.budget.edit.title': 'Edit budget',
   'pages.cost.budget.column.name': 'Name',
   'pages.cost.budget.column.scope': 'Scope',
-  'pages.cost.budget.column.amount': 'Monthly budget',
-  'pages.cost.budget.column.spent': 'Spent this month',
+  'pages.cost.budget.column.amount': 'Budget',
+  'pages.cost.budget.column.period': 'Period',
+  'pages.cost.budget.period.month': 'Monthly',
+  'pages.cost.budget.period.quarter': 'Quarterly',
+  'pages.cost.budget.period.year': 'Yearly',
+  'pages.cost.budget.column.spent': 'Spent this period',
   'pages.cost.budget.column.spent.tooltip':
-    'Billed cost so far this month and its share of the budget',
+    'Billed cost so far in the current period (month / quarter / year) and its share of the budget',
   'pages.cost.budget.column.forecast': 'Forecast',
   'pages.cost.budget.column.forecast.tooltip':
-    'Month-to-date cost plus the average daily usage charges of up to the last 7 days times the days remaining',
+    "Extrapolated from last month's shape (or from the average daily usage charges of up to the last 7 days when last month is not usable); quarterly and yearly budgets add an estimate for each remaining full month",
   'pages.cost.budget.column.thresholds': 'Alert thresholds',
   'pages.cost.budget.forecastAlert': 'Forecast alert',
   'pages.cost.budget.scope.all': 'All costs',
@@ -174,11 +185,13 @@ export default {
     'A department scope includes its sub-departments. Scope and currency cannot be changed after creation',
   'pages.cost.budget.form.currency.tooltip':
     "Only bills in this currency are counted; currencies are not converted. For an account scope it follows the account's currency",
-  'pages.cost.budget.form.amount': 'Monthly budget',
+  'pages.cost.budget.form.amount': 'Budget',
+  'pages.cost.budget.form.period.tooltip':
+    'Calendar month, calendar quarter or calendar year; the amount is per period. Cannot be changed after creation',
   'pages.cost.budget.form.amount.rule':
     'Enter an amount greater than 0, up to 12 integer digits and 6 decimals',
   'pages.cost.budget.form.thresholds.tooltip':
-    'Percent of the budget. One notification when actual cost crosses a level; if several are crossed at once only the highest is sent, and each level fires once per month',
+    'Percent of the budget. One notification when actual cost crosses a level; if several are crossed at once only the highest is sent, and each level fires once per period',
   'pages.cost.budget.form.thresholds.placeholder':
     'Type a percent and press Enter, e.g. 80',
   'pages.cost.budget.form.thresholds.rule':
@@ -189,6 +202,27 @@ export default {
   'pages.cost.budget.form.notifyUsers.tooltip':
     'Up to 20 users. Leave empty to let the notification route "成本预算告警" decide who is notified',
   'pages.cost.budget.form.notifyUsers.placeholder': 'Search and select users',
+  'pages.cost.alloc.unallocated.title': 'Unallocated cost analysis',
+  'pages.cost.alloc.unallocated.summary':
+    '{total} unallocated from {start} to {end}, {share} of all cost, across {resources} resource(s).',
+  'pages.cost.alloc.unallocated.empty':
+    'No unallocated cost from {start} to {end}.',
+  'pages.cost.alloc.unallocated.by.account': 'By billing account',
+  'pages.cost.alloc.unallocated.by.service': 'By service',
+  'pages.cost.alloc.unallocated.by.region': 'By region',
+  'pages.cost.alloc.unallocated.amount': 'Unallocated amount',
+  'pages.cost.alloc.unallocated.share': 'Share',
+  'pages.cost.alloc.unallocated.resources':
+    'Most expensive unallocated resources',
+  'pages.cost.alloc.unallocated.column.resource': 'Resource',
+  'pages.cost.alloc.unallocated.column.service': 'Service',
+  'pages.cost.alloc.unallocated.column.region': 'Region',
+  'pages.cost.alloc.unallocated.column.account': 'Billing account',
+  'pages.cost.alloc.unallocated.noResource': 'Charges not tied to a resource',
+  'pages.cost.alloc.unallocated.tags': 'Cloud tag keys on these resources',
+  'pages.cost.alloc.unallocated.tags.hint':
+    'The number in parentheses is how many unallocated resources carry the key; click one to create a rule with "has a value", then split it by value into departments',
+  'pages.cost.alloc.unallocated.createRule': 'Create rule from this',
   'pages.cost.alloc.create.title': 'New allocation rule',
   'pages.cost.alloc.edit.title': 'Edit allocation rule',
   'pages.cost.alloc.column.priority': 'Priority',
@@ -232,6 +266,26 @@ export default {
     '1 to 10000; lower numbers match first, ties are ordered by creation time',
   'pages.cost.alloc.form.dept.tooltip':
     "Matched resources are allocated to this department; a department's cost view includes its sub-departments",
+  'pages.cost.alloc.column.shareMode': 'Allocation',
+  'pages.cost.alloc.column.shares': 'Shared departments',
+  'pages.cost.alloc.share.single': 'Single department',
+  'pages.cost.alloc.share.fixed': 'Fixed ratio',
+  'pages.cost.alloc.share.proportional': 'By direct cost',
+  'pages.cost.alloc.form.shareMode.tooltip':
+    'Single department: matched resources go to one department as a whole. Fixed ratio: split across several departments by weight. By direct cost: split by the cost of singly-owned resources these departments have in the same account and billing month; shared evenly when none has any',
+  'pages.cost.alloc.form.shares.fixed.tooltip':
+    '2 to 20 departments, weights 1 to 10000; each department gets weight ÷ sum of weights',
+  'pages.cost.alloc.form.shares.proportional.tooltip':
+    '2 to 20 departments. Each billing month is split by the cost of singly-owned resources these departments have in the same billing account; shared evenly when none has any that month',
+  'pages.cost.alloc.form.shares.dept.placeholder': 'Select a department',
+  'pages.cost.alloc.form.shares.weight': 'Weight',
+  'pages.cost.alloc.form.shares.percent': '{percent}%',
+  'pages.cost.alloc.form.shares.add': 'Add department',
+  'pages.cost.alloc.form.shares.count':
+    'A shared rule needs 2 to {max} departments',
+  'pages.cost.alloc.form.shares.dept': 'Select a department on every row',
+  'pages.cost.alloc.form.shares.duplicate': 'Departments must be unique',
+  'pages.cost.alloc.form.shares.weightRange': 'Weight must be 1 to {weightMax}',
   'pages.cost.alloc.form.conditions.tooltip':
     '1 to 10 conditions, all must hold; within a condition any one value suffices, and values are case-sensitive. CMDB attributes come from the CMDB resource linked to the billed resource by its cloud resource ID',
   'pages.cost.alloc.form.field': 'Attribute',
@@ -294,6 +348,10 @@ export default {
     'Requires the read-only billing policy AliyunBSSReadOnlyAccess. A dedicated read-only sub-account is recommended.',
   'pages.cost.account.form.hint.tencent':
     'Requires the read-only billing policy QCloudFinanceBillReadOnlyAccess. A dedicated read-only sub-account is recommended.',
+  'pages.cost.account.form.hint.aws':
+    'Global (non-China) accounts; the IAM user needs ce:GetCostAndUsage. Cost Explorer API calls are billed by AWS (USD 0.01 each); lines are grouped by service and linked account, without resource IDs, regions or tags',
+  'pages.cost.account.form.hint.huawei':
+    'Huawei Cloud China site; the IAM user needs BSS Finance ReadOnlyAccess (billing center read-only)',
   'pages.cost.account.form.hint.file':
     'A file-import account has no credentials and is never fetched automatically. After creating it, use Import bills in the list to upload a CSV with FOCUS column names.',
   'pages.cost.account.form.secret.kept': 'Saved; leave empty to keep it',
@@ -374,6 +432,7 @@ export default {
   'pages.cost.advisor.kind.disk': 'Unattached disk',
   'pages.cost.advisor.kind.eip': 'Unbound elastic IP',
   'pages.cost.advisor.kind.host': 'Stopped host',
+  'pages.cost.advisor.kind.lowUtil': 'Under-utilized host',
   'pages.cost.advisor.model.cloud_host': 'Cloud host',
   'pages.cost.advisor.model.cloud_database': 'Cloud database',
   'pages.cost.advisor.model.cloud_disk': 'Cloud disk',
@@ -394,6 +453,9 @@ export default {
   'pages.cost.advisor.column.idleDays': 'Idle for',
   'pages.cost.advisor.column.idleDays.tooltip':
     'Counted from when it was first found idle',
+  'pages.cost.advisor.column.util': 'CPU usage',
+  'pages.cost.advisor.column.util.tooltip':
+    'Under-utilized hosts: average CPU usage over the last few days as of the last scan',
   'pages.cost.advisor.column.monthlyCost': 'Cost, last 30 days',
   'pages.cost.advisor.column.monthlyCost.tooltip':
     'Billed cost of this resource over the last 30 days; empty when the resource is not found in the bills',
@@ -433,6 +495,27 @@ export default {
   'pages.cost.advisor.setting.notifyUsers': 'Recipients',
   'pages.cost.advisor.setting.notifyUsers.tooltip':
     'Up to 20 users. When empty, the notification route "到期与闲置提醒" decides',
+  'pages.cost.advisor.setting.util.title': 'Under-utilized hosts',
+  'pages.cost.advisor.setting.util.datasource': 'Monitoring datasource',
+  'pages.cost.advisor.setting.util.datasource.tooltip':
+    'An enabled Prometheus-compatible datasource from the monitoring center. Leave empty to skip detection; required once "Under-utilized host" is enabled',
+  'pages.cost.advisor.setting.util.datasource.placeholder': 'Not detected',
+  'pages.cost.advisor.setting.util.datasource.rule':
+    'Select a monitoring datasource before enabling "Under-utilized host"',
+  'pages.cost.advisor.setting.util.percent': 'CPU threshold',
+  'pages.cost.advisor.setting.util.percent.tooltip':
+    'A host is under-utilized when its average CPU usage over the last few days is below this percentage, 1 to 100',
+  'pages.cost.advisor.setting.util.days': 'Window (days)',
+  'pages.cost.advisor.setting.util.days.tooltip':
+    'Average over this many recent days, 1 to 30; {days} in the expression is replaced with it',
+  'pages.cost.advisor.setting.util.expr': 'PromQL expression',
+  'pages.cost.advisor.setting.util.expr.tooltip':
+    'One series per host whose value is the CPU usage percentage. Leave empty for the built-in expression (node_exporter node_cpu_seconds_total)',
+  'pages.cost.advisor.setting.util.label': 'Host address label',
+  'pages.cost.advisor.setting.util.label.tooltip':
+    'The label holding the host address, e.g. 10.0.0.5 or 10.0.0.5:9100, matched against the private / public IP of CMDB cloud hosts. Defaults to instance',
+  'pages.cost.advisor.setting.util.label.rule':
+    'Letters, digits and underscores only, not starting with a digit',
   'pages.cost.period.title': 'Billing periods',
   'pages.cost.period.intro':
     'Locking a month freezes its amounts and department attribution: no more re-fetches or imports, and later rule or resource changes do not affect it. Unlocking re-applies the current rules.',
@@ -467,6 +550,109 @@ export default {
   'pages.cost.period.unlocked':
     '{month} unlocked; re-applying the current rules',
   'pages.cost.ci.title': 'Cost',
+  'pages.cost.overview.anomalies': '{count} open cost anomalies this month',
+  'pages.cost.overview.anomalies.link': 'View anomalies',
+  'pages.cost.overview.drill': 'View this item in Resource Cost',
+  'pages.cost.overview.compare': 'Period comparison',
+  'pages.cost.overview.compare.previous': 'Previous period',
+  'pages.cost.overview.compare.lastMonth': 'Same period last month',
+  'pages.cost.overview.compare.lastYear': 'Same period last year',
+  'pages.cost.overview.compare.summary':
+    '{start} to {end}: {total}; base period {baseStart} to {baseEnd}: {baseTotal}; change',
+  'pages.cost.overview.compare.baseAmount': 'Base period',
+  'pages.cost.overview.compare.delta': 'Change',
+  'pages.cost.anomaly.restricted':
+    'Showing only anomalies of your departments (department dimension)',
+  'pages.cost.anomaly.lastDetect': 'Detected through {day}; runs hourly',
+  'pages.cost.anomaly.neverDetected':
+    'Not detected yet; runs hourly once bills are ingested',
+  'pages.cost.anomaly.openCount': '{count} open in range',
+  'pages.cost.anomaly.status.open': 'Open',
+  'pages.cost.anomaly.status.handled': 'Handled',
+  'pages.cost.anomaly.direction.up': 'Up',
+  'pages.cost.anomaly.direction.down': 'Down',
+  'pages.cost.anomaly.column.day': 'Billing day',
+  'pages.cost.anomaly.column.dim': 'Dimension',
+  'pages.cost.anomaly.column.name': 'Item',
+  'pages.cost.anomaly.column.actual': 'Amount that day',
+  'pages.cost.anomaly.column.expected': 'Baseline',
+  'pages.cost.anomaly.column.expected.tooltip':
+    'Median of the daily amounts over the preceding baseline days',
+  'pages.cost.anomaly.column.deviation': 'Deviation',
+  'pages.cost.anomaly.deviation.noBaseline': 'Baseline is 0',
+  'pages.cost.anomaly.column.detectTime': 'Detected at',
+  'pages.cost.anomaly.column.handleNote': 'Note',
+  'pages.cost.anomaly.column.handleTime': 'Handled at',
+  'pages.cost.anomaly.drill': 'View that day in Resource Cost',
+  'pages.cost.anomaly.action.handle': 'Mark handled',
+  'pages.cost.anomaly.action.reopen': 'Reopen',
+  'pages.cost.anomaly.handle.title': 'Mark handled: {name}',
+  'pages.cost.anomaly.handle.description':
+    '{actual} on {day}, baseline {expected}. Once handled it no longer counts as open or shows on the overview.',
+  'pages.cost.anomaly.handle.placeholder':
+    'Optional, e.g. 3 new prepaid hosts were added',
+  'pages.cost.anomaly.handle.done': 'Marked as handled',
+  'pages.cost.anomaly.reopen.done': 'Reopened',
+  'pages.cost.anomaly.setting.title': 'Settings',
+  'pages.cost.anomaly.setting.enabled': 'Enable detection',
+  'pages.cost.anomaly.setting.enabled.tooltip':
+    'When off, new billing days are not checked; existing anomalies are kept',
+  'pages.cost.anomaly.setting.dims': 'Dimensions',
+  'pages.cost.anomaly.setting.dims.tooltip':
+    'Each dimension is checked per value: services by code, departments by attribution (including unallocated), accounts by account',
+  'pages.cost.anomaly.setting.baselineDays': 'Baseline days',
+  'pages.cost.anomaly.setting.baselineDays.tooltip':
+    'Compare the day with the median of the preceding days. More days is steadier but less sensitive to gradual growth',
+  'pages.cost.anomaly.setting.thresholdPercent': 'Threshold',
+  'pages.cost.anomaly.setting.thresholdPercent.tooltip':
+    'Flag only when the day is above or below the baseline by at least this percentage',
+  'pages.cost.anomaly.setting.range.rule':
+    'Enter an integer between {min} and {max}',
+  'pages.cost.anomaly.setting.minAmount': 'Minimum difference',
+  'pages.cost.anomaly.setting.minAmount.tooltip':
+    'Flag only when the difference from the baseline is at least this amount, to ignore small fluctuations. Compared in the original currency',
+  'pages.cost.anomaly.setting.minAmount.rule':
+    'Enter an amount of 0 or more with up to 6 decimals',
+  'pages.cost.anomaly.setting.notify': 'Notifications',
+  'pages.cost.anomaly.setting.notify.tooltip':
+    'Send one digest per day when new anomalies are found',
+  'pages.cost.anomaly.setting.notifyUsers.tooltip':
+    'Up to 20 users. Leave empty to let the "Cost anomaly digest" route decide',
+  'pages.cost.digest.create.title': 'New report plan',
+  'pages.cost.digest.edit.title': 'Edit report plan',
+  'pages.cost.digest.column.period': 'Period',
+  'pages.cost.digest.period.weekly': 'Weekly',
+  'pages.cost.digest.period.monthly': 'Monthly',
+  'pages.cost.digest.column.recipients': 'Recipients',
+  'pages.cost.digest.column.recipients.tooltip':
+    'Without recipients, the "Periodic cost report" route decides',
+  'pages.cost.digest.recipients.count': '{count} users',
+  'pages.cost.digest.recipients.route': 'By route',
+  'pages.cost.digest.column.lastPeriod': 'Last sent',
+  'pages.cost.digest.neverSent': 'Never sent',
+  'pages.cost.digest.column.next': 'Next',
+  'pages.cost.digest.column.next.tooltip':
+    'Weekly reports go out 2 days after the week ends; monthly reports on the 7th of the next month; both after 9:00 (Beijing time)',
+  'pages.cost.digest.next.period': 'Period starting {period}',
+  'pages.cost.digest.action.send': 'Send now',
+  'pages.cost.digest.send.title': 'Send now: {name}',
+  'pages.cost.digest.send.description':
+    'Sends the most recent completed period right away; scheduled sending is unaffected.',
+  'pages.cost.digest.send.done': 'Report for {period} sent',
+  'pages.cost.digest.disable.title': 'Disable this report plan?',
+  'pages.cost.digest.disable.description':
+    'No reports are sent while disabled; re-enabling continues from the next period.',
+  'pages.cost.digest.delete.title': 'Delete this report plan?',
+  'pages.cost.digest.delete.description':
+    'This cannot be undone. Reports already sent are unaffected.',
+  'pages.cost.digest.form.period.tooltip':
+    'Weekly: Monday to Sunday, sent on Tuesday. Monthly: calendar month, sent on the 7th of the next month. Changing the period restarts from the next period',
+  'pages.cost.digest.form.currency.tooltip':
+    'Only bills in this currency are counted',
+  'pages.cost.digest.form.scope.tooltip':
+    '"All costs" sums every bill; "Department" sums only costs attributed to that department and its children',
+  'pages.cost.digest.form.recipients.tooltip':
+    'Up to 20 users. Leave empty to let the "Periodic cost report" route decide',
   'pages.cost.ci.total': 'Total',
   'pages.cost.ci.hint':
     'Billed cost of recent months in {currency}, from the bills in Cost.',

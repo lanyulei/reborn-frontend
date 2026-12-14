@@ -161,6 +161,14 @@ export default {
   'pages.ticket.action.userField.tooltip':
     '取表单里这个人员字段选的人；不选 = 绑定给提单人',
   'pages.ticket.action.userField.placeholder': '提单人',
+  'pages.ticket.action.kind.cmdb_transition': '自动变更资源状态',
+  'pages.ticket.action.ciField': '变更哪些资源',
+  'pages.ticket.action.ciField.tooltip':
+    '取表单里这个字段选的资源。字段须是「平台数据」类型、数据来源为「资源」',
+  'pages.ticket.action.ciField.empty': '表单里还没有数据来源为「资源」的字段',
+  'pages.ticket.action.targetStatus': '改为什么状态',
+  'pages.ticket.action.targetStatus.tooltip':
+    '审批通过后把选中的资源切到这个状态。资源当前状态不允许这样切换时动作失败，需要人工处理；已经处于这个状态的资源不动',
   'pages.ticket.action.status.pending': '审批已通过，系统正在执行后续操作',
   'pages.ticket.action.status.done': '后续操作已自动完成',
   'pages.ticket.action.status.failed':

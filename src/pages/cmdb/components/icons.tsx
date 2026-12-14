@@ -33,6 +33,9 @@ const FIELD_TYPE_PATHS: Record<CmdbFieldType, React.ReactNode> = {
     </>
   ),
   enum: <path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" />,
+  multi_enum: (
+    <path d="M10 6h10M10 12h10M10 18h10M3.5 6.5l1.5 1.5 2.5-3M3.5 12.5l1.5 1.5 2.5-3M3.5 18.5l1.5 1.5 2.5-3" />
+  ),
   datetime: (
     <>
       <circle cx="12" cy="12" r="8.5" />

@@ -6,10 +6,12 @@ import { ProDescriptions } from '@ant-design/pro-components';
 import { useMemo, useState } from 'react';
 import { formatTime } from '@/features/k8s/cells';
 import { GVRS } from '@/features/k8s/meta';
+import { TelemetryLink } from '@/features/telemetry/TelemetryLink';
 import type { K8sObject, ResourceRef } from '@/services/k8s/typings';
 import { type Translate, useT } from '@/utils/i18n';
 import { NodeHost } from '../../components/Insight';
 import { MetricsPanel } from '../../components/MetricsPanel';
+import { useClusterName } from '../../components/scope';
 import DetailShell from '../shared/DetailShell';
 import EventTable from '../shared/EventTable';
 import Metadata from '../shared/Metadata';
@@ -84,6 +86,7 @@ const addressOf = (object: K8sObject | undefined, type: string) => {
 
 const NodeDetail = ({ clusterId, name, tab: initialTab }: NodeDetailProps) => {
   const t = useT();
+  const clusterName = useClusterName();
   const ref = useMemo<ResourceRef>(() => ({ ...GVRS.node, name }), [name]);
   const { data, loading, error } = useObject(clusterId, ref);
   const [tab, setTab] = useState(initialTab ?? 'status');
@@ -187,6 +190,15 @@ const NodeDetail = ({ clusterId, name, tab: initialTab }: NodeDetailProps) => {
           label: t('pages.k8s.detail.node.tab.status'),
           children: (
             <>
+              {clusterName && (
+                <TelemetryLink
+                  signal="log"
+                  className="mb-2 inline-block"
+                  ctx={{ cluster: clusterName, host: name }}
+                >
+                  {t('pages.telemetry.link.historyLogs')}
+                </TelemetryLink>
+              )}
               <RunningStatus node={running} />
               <NodeHost clusterId={clusterId} ip={internalIP} />
             </>

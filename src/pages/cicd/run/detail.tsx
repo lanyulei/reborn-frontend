@@ -54,6 +54,7 @@ import {
   RunStatusTag,
   TriggerTag,
 } from '@/features/cicd/tags';
+import { TelemetryLink } from '@/features/telemetry/TelemetryLink';
 import { getCicdErrorMessage, getErrorStatus } from '@/services/cicd/request';
 import { cancelCicdRun, getCicdRun, rerunCicdRun } from '@/services/cicd/run';
 import type { CicdJob } from '@/services/cicd/typings';
@@ -207,6 +208,15 @@ const RunDetailView: React.FC<{ id: string }> = ({ id }) => {
                 <Link to={`/cicd/app/${run.appId}`}>
                   <Tag color="blue">{run.appName}</Tag>
                 </Link>
+              )}
+              {run.appName && (
+                // 运行期间这个应用的日志：应用名当作服务名，窗口是开始（没开始就按创建）到结束，未结束到现在
+                <TelemetryLink
+                  signal="log"
+                  ctx={{ service: run.appName }}
+                  from={run.startTime ?? run.createTime}
+                  to={run.finishTime ?? now}
+                />
               )}
               <TriggerTag trigger={run.trigger} />
               {run.releaseId && (

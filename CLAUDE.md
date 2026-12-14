@@ -48,8 +48,6 @@ All `max` scripts carry `DID_YOU_KNOW=none` (official preset-umi switch) to sile
 
 **i18n**: 3 locales in `src/locales/` (zh-CN, zh-TW, en-US). `useIntl().formatMessage({ id, defaultMessage })`.
 
-**Cloudflare Worker**: `cloudflare-worker/` — separate Hono app, own `package.json`, not a pnpm workspace package.
-
 ## AI Skills
 
 This project ships with two built-in Claude Code Skills (`.claude/skills/`). If you already have these skills in your project, no installation is needed — just run them directly. To update to the latest skill definitions, run `npx skills add ant-design/ant-design-pro`.

@@ -13,6 +13,7 @@ import { ENABLED_META } from '@/constants';
 import {
   COST_ALLOC_FIELD_META,
   COST_ALLOC_OP_META,
+  COST_ALLOC_SHARE_MODE_META,
 } from '@/features/cost/meta';
 import {
   deleteCostAllocRule,
@@ -33,6 +34,7 @@ import { ToggleLink } from '../components/ToggleLink';
 import { useCostStyles } from '../style';
 import { PeriodsCard } from './PeriodsCard';
 import { RuleDrawer } from './RuleDrawer';
+import { UnallocatedCard } from './UnallocatedCard';
 
 /** 规则正在应用时隔这么久刷新一次（毫秒） */
 const APPLYING_POLL_MS = 5000;
@@ -48,7 +50,10 @@ const CostAllocationPage: React.FC = () => {
   const enabledEnum = useValueEnum(ENABLED_META);
   const fieldText = useEnumText(COST_ALLOC_FIELD_META);
   const opText = useEnumText(COST_ALLOC_OP_META);
+  const shareModeText = useEnumText(COST_ALLOC_SHARE_MODE_META);
   const canManage = has('cost.allocation.manage');
+  // 未分摊分析只对持「查看全部成本」的人有意义（未分摊的部分不属于任何部门范围）
+  const canViewAll = has('cost.overview.view_all');
   // 条件里的账单账号存的是 ID：有维护权限时取账号列表，用来显示名称与在表单里选择
   const accounts = useCostAccounts(canManage);
   const accountOptions = useMemo(
@@ -68,6 +73,12 @@ const CostAllocationPage: React.FC = () => {
   const [formRow, setFormRow] = useState<CostAllocRule | null | undefined>(
     undefined,
   );
+  // 新建时预填的条件（来自未分摊分析）
+  const [preset, setPreset] = useState<CostAllocCondition[]>();
+  const openCreate = (conditions?: CostAllocCondition[]) => {
+    setPreset(conditions);
+    setFormRow(null);
+  };
 
   // 失败时保留上一次的列表（请求层已提示）
   const {
@@ -153,12 +164,37 @@ const CostAllocationPage: React.FC = () => {
     {
       title: t('pages.cost.alloc.column.dept'),
       dataIndex: 'deptName',
-      render: (_, record) =>
-        record.deptName || (
-          <Typography.Text type="secondary">
-            {t('pages.cost.alloc.deptDeleted')}
-          </Typography.Text>
-        ),
+      render: (_, record) => {
+        const mode = record.spec.shareMode ?? 0;
+        if (mode === 0) {
+          return (
+            record.deptName || (
+              <Typography.Text type="secondary">
+                {t('pages.cost.alloc.deptDeleted')}
+              </Typography.Text>
+            )
+          );
+        }
+        // 共享规则：列出各部门；固定比例带百分比，按比例只标方式
+        const shares = record.spec.shares ?? [];
+        const total = shares.reduce(
+          (sum, share) => sum + (share.weight ?? 0),
+          0,
+        );
+        return (
+          <div>
+            <Tag>{shareModeText(mode)}</Tag>
+            {shares.map((share) => (
+              <Tag key={share.deptId}>
+                {share.deptName || t('pages.cost.alloc.deptDeleted')}
+                {mode === 1 && total > 0
+                  ? ` ${(((share.weight ?? 0) / total) * 100).toFixed(1)}%`
+                  : ''}
+              </Tag>
+            ))}
+          </div>
+        );
+      },
     },
     {
       title: t('pages.cost.alloc.column.resourceCount'),
@@ -239,7 +275,7 @@ const CostAllocationPage: React.FC = () => {
         cardBordered
         headerTitle={
           canManage && (
-            <CreateButton onClick={() => setFormRow(null)}>
+            <CreateButton onClick={() => openCreate()}>
               {t('pages.cost.alloc.create.title')}
             </CreateButton>
           )
@@ -255,11 +291,21 @@ const CostAllocationPage: React.FC = () => {
         dataSource={data?.items ?? NO_RULES}
         style={{ marginBottom: 16 }}
       />
+      {canViewAll && (
+        <div style={{ marginBottom: 16 }}>
+          <UnallocatedCard
+            canManage={canManage}
+            appliedTime={data?.appliedTime}
+            onCreateRule={openCreate}
+          />
+        </div>
+      )}
       <PeriodsCard onChanged={reload} />
       {formRow !== undefined && (
         <RuleDrawer
           key={formRow?.id ?? 'create'}
           row={formRow}
+          preset={preset}
           accountOptions={accountOptions}
           onClose={() => setFormRow(undefined)}
           onSaved={reload}

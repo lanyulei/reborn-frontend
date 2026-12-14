@@ -179,15 +179,19 @@ export default function access(
       has('telemetry.setting'),
     canCostOverview: has('cost.overview'),
     canCostResource: has('cost.resource'),
+    canCostAnomaly: has('cost.anomaly'),
     canCostAdvisor: has('cost.advisor'),
     canCostBudget: has('cost.budget'),
+    canCostDigest: has('cost.digest'),
     canCostAllocation: has('cost.allocation'),
     canCostAccount: has('cost.account'),
     canCost:
       has('cost.overview') ||
       has('cost.resource') ||
+      has('cost.anomaly') ||
       has('cost.advisor') ||
       has('cost.budget') ||
+      has('cost.digest') ||
       has('cost.allocation') ||
       has('cost.account'),
     canJobTemplate: has('job.template'),

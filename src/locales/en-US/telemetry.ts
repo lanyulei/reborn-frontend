@@ -188,6 +188,10 @@ export default {
     'Base URL of the backend without the query API path; a path prefix is allowed.',
   'pages.telemetry.datasource.form.url.rule':
     'Must start with http:// or https:// and contain no whitespace',
+  'pages.telemetry.datasource.form.url.noExtras':
+    'The address must not contain credentials, a query string or a # fragment',
+  'pages.telemetry.datasource.form.url.privateHost':
+    'This is a loopback, private or link-local address. Whether it can be reached is decided by the outbound access policy; if it is blocked, saving reports "the address is blocked by the outbound policy".',
   'pages.telemetry.datasource.form.authType': 'Authentication',
   'pages.telemetry.datasource.form.authType.clickhouse':
     'For a ClickHouse username and password, choose Basic.',
@@ -351,6 +355,8 @@ export default {
 
   // Query audit
   'pages.telemetry.audit.timeRange.required': 'Select a time range',
+  'pages.telemetry.audit.timeRange.max':
+    'The time range may span at most {days} days',
   'pages.telemetry.audit.column.time': 'Query time',
   'pages.telemetry.audit.column.user': 'User',
   'pages.telemetry.audit.search.user': 'Username',

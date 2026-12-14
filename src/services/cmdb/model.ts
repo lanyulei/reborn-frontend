@@ -15,6 +15,8 @@ import type {
   CmdbModelStatus,
   CmdbOnDelete,
   CmdbRelationType,
+  CmdbSchemaBundle,
+  CmdbSchemaImportResult,
   CmdbUniqueRule,
 } from './typings';
 
@@ -316,4 +318,29 @@ export async function updateModelView(
     `/api/v1/cmdb/model/${modelCode}/view`,
     { method: 'PUT', data: { sections } },
   );
+}
+
+/** ExportSchema 导出模型定义包；codes 为空导出全部模型（分组取被引用的，关系类型取两端都在范围内的） */
+export async function exportSchema(
+  codes?: string[],
+): Promise<{ bundle: CmdbSchemaBundle }> {
+  return authRequest<{ bundle: CmdbSchemaBundle }>(
+    '/api/v1/cmdb/models:export',
+    { method: 'POST', data: { codes: codes ?? [] } },
+  );
+}
+
+/**
+ * ImportSchema 导入模型定义包：只新增与更新、从不删除；dryRun 为真只返回变更计划。
+ * 执行阶段遇错即停（各项之间没有事务），错误放在结果的 error 里而不是抛出；包不合法时 400。
+ */
+export async function importSchema(
+  bundle: CmdbSchemaBundle,
+  dryRun: boolean,
+): Promise<CmdbSchemaImportResult> {
+  if (!dryRun) invalidateModelsCache();
+  return authRequest<CmdbSchemaImportResult>('/api/v1/cmdb/models:import', {
+    method: 'POST',
+    data: { bundle, dryRun },
+  });
 }

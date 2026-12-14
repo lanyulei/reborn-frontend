@@ -3,7 +3,12 @@
  * 新增一类基础设施 = 新建模型（选分组与图标）→ 详情页定义字段 → 配置关联。
  */
 
-import { PlusOutlined, SearchOutlined } from '@ant-design/icons';
+import {
+  DownloadOutlined,
+  PlusOutlined,
+  SearchOutlined,
+  UploadOutlined,
+} from '@ant-design/icons';
 import type { ActionType, ProColumns } from '@ant-design/pro-components';
 import {
   ModalForm,
@@ -48,6 +53,7 @@ import {
 import {
   createRelationType,
   deleteRelationType,
+  exportSchema,
   listAllModels,
   listRelationTypes,
   updateRelationType,
@@ -67,8 +73,11 @@ import {
 } from '@/utils/i18n';
 import { UiIcon } from '../components/icons';
 import { type CatalogGroup, useCatalog } from '../components/useCatalog';
+import { EnvsTab } from './EnvsTab';
 import { ModelFormModal } from './ModelFormModal';
+import { SchemaImportModal } from './SchemaImportModal';
 import { ScopesTab } from './ScopesTab';
+import { downloadSchemaBundle } from './schemaBundle';
 
 const CODE_PATTERN = /^[a-z][a-z0-9_]{1,63}$/;
 
@@ -169,11 +178,29 @@ const ModelsTab: React.FC = () => {
   const [createGroup, setCreateGroup] = useState<string | undefined>();
   const [groupCreateOpen, setGroupCreateOpen] = useState(false);
   const [renameGroup, setRenameGroup] = useState<CatalogGroup | null>(null);
+  const [importOpen, setImportOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   // 分组的增 / 改 / 删与后端一致，分别跟随新建 / 编辑 / 删除模型的权限
   const canCreateGroup = groupsEditable && has('cmdb.model.create');
   const canRenameGroup = groupsEditable && has('cmdb.model.edit');
   const canDeleteGroup = groupsEditable && has('cmdb.model.delete');
+
+  // 导出全部模型的定义（分组、字段、唯一规则、布局、关系类型）为一个 JSON 文件
+  const onExport = async () => {
+    setExporting(true);
+    try {
+      const { bundle } = await exportSchema();
+      downloadSchemaBundle(bundle);
+      message.success(
+        t('pages.cmdb.model.schema.export.done', {
+          count: bundle.models?.length ?? 0,
+        }),
+      );
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const filtered = useMemo(() => {
     const kw = keyword.trim().toLowerCase();
@@ -315,6 +342,20 @@ const ModelsTab: React.FC = () => {
             {t('pages.cmdb.model.group.create.title')}
           </Button>
         )}
+        {has('cmdb.model.export') && (
+          <Button
+            icon={<DownloadOutlined />}
+            loading={exporting}
+            onClick={onExport}
+          >
+            {t('pages.cmdb.model.schema.export')}
+          </Button>
+        )}
+        {has('cmdb.model.import') && (
+          <Button icon={<UploadOutlined />} onClick={() => setImportOpen(true)}>
+            {t('pages.cmdb.model.schema.import')}
+          </Button>
+        )}
         {/* 搜索框紧跟新建按钮；状态筛选右置 */}
         <Input
           allowClear
@@ -366,6 +407,11 @@ const ModelsTab: React.FC = () => {
         groups={groups}
         defaultGroup={createGroup}
         onSuccess={() => reload()}
+      />
+      <SchemaImportModal
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        onApplied={() => reload()}
       />
       <ModalForm<{ code: string; name: string }>
         key="create-group"
@@ -728,6 +774,7 @@ const ModelPage: React.FC = () => {
       tabList={[
         { key: 'models', tab: t('pages.cmdb.model.tab.models') },
         { key: 'relationTypes', tab: t('pages.cmdb.model.tab.relationTypes') },
+        { key: 'envs', tab: t('pages.cmdb.model.tab.envs') },
         ...(has('cmdb.model.scope')
           ? [{ key: 'scopes', tab: t('pages.cmdb.model.tab.scopes') }]
           : []),
@@ -737,6 +784,8 @@ const ModelPage: React.FC = () => {
     >
       {tab === 'relationTypes' ? (
         <RelationTypesTab />
+      ) : tab === 'envs' ? (
+        <EnvsTab />
       ) : tab === 'scopes' ? (
         <ScopesTab />
       ) : (

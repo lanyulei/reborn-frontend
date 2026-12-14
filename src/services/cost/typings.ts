@@ -7,7 +7,8 @@
  */
 
 /** 云厂商：aliyun / tencent 按接口拉取；file 只接受账单文件导入 */
-export type CostProvider = 'aliyun' | 'tencent' | 'file';
+/** 云厂商：aliyun / tencent / aws / huawei 按接口拉取；file 只接受账单文件导入 */
+export type CostProvider = 'aliyun' | 'tencent' | 'aws' | 'huawei' | 'file';
 /** 最近一次拉取：0 从未 / 1 成功 / 2 失败 */
 export type CostSyncStatus = 0 | 1 | 2;
 /** 拉取任务的来由：1 例行 / 2 月结重拉 / 3 首次回填 / 4 手动重拉 / 5 补缺（后台自动补拉缺口） */
@@ -24,6 +25,20 @@ export type CostGranularity = 1 | 2;
 export type CostGroupBy = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 /** 预算范围：1 全部 / 2 账单账号 / 3 部门（含下级部门） */
 export type CostBudgetScope = 1 | 2 | 3;
+/** 预算周期：1 按月 / 2 按季度（自然季度）/ 3 按年（自然年） */
+export type CostBudgetPeriod = 1 | 2 | 3;
+/** 期间对比的对比期：1 紧邻的前一个等长周期 / 2 上月同期 / 3 去年同期 */
+export type CostCompareMode = 1 | 2 | 3;
+/** 费用异常检测的维度：1 账单账号 / 2 产品 / 5 部门 */
+export type CostAnomalyDim = 1 | 2 | 5;
+/** 费用异常的方向：1 上升 / 2 下降 */
+export type CostAnomalyDirection = 1 | 2;
+/** 费用异常的状态：1 待处理 / 2 已处理 */
+export type CostAnomalyStatus = 1 | 2;
+/** 成本报告的周期：1 每周（周一到周日）/ 2 每月 */
+export type CostReportPeriod = 1 | 2;
+/** 成本报告的范围：1 全部成本 / 2 部门（含下级部门） */
+export type CostReportScope = 1 | 2;
 
 // ---------- 账单账号 ----------
 
@@ -166,6 +181,8 @@ export interface CostOverview {
   missingDays?: number;
   /** 这个月的账期已锁定（数字与部门归属不再变化） */
   locked?: boolean;
+  /** 这个月里待处理的费用异常数（只能看部门范围的人只数部门维度的） */
+  anomalies?: number;
 }
 
 /** CostPoint 一个时间点的金额 */
@@ -229,6 +246,43 @@ export interface CostBreakdown {
   /** 本期全部合计（含没有列出的项） */
   total?: string;
   prevTotal?: string;
+}
+
+/** QueryCostCompareRequest 期间对比 */
+export interface CostCompareQuery {
+  /** 本期（YYYY-MM-DD，含两端），至多 366 天 */
+  start: string;
+  end: string;
+  groupBy: CostGroupBy;
+  /** 对比期；缺省紧邻的前一个等长周期 */
+  compare?: CostCompareMode;
+  /** 返回变化最大的前几项（1-200，缺省 20），其余合并为 "__other__" */
+  limit?: number;
+  filter?: CostFilter;
+}
+
+/** CostCompareItem 期间对比里的一项 */
+export interface CostCompareItem {
+  key?: string;
+  name?: string;
+  /** 本期金额 */
+  amount?: string;
+  /** 对比期金额 */
+  baseAmount?: string;
+  /** 本期减对比期（可为负） */
+  delta?: string;
+}
+
+export interface CostCompare {
+  currency?: string;
+  /** 实际采用的对比期（YYYY-MM-DD，含两端） */
+  baseStart?: string;
+  baseEnd?: string;
+  /** 按变化的绝对值从大到小 */
+  items?: CostCompareItem[];
+  /** 本期与对比期的合计（含没有列出的项） */
+  total?: string;
+  baseTotal?: string;
 }
 
 export interface CostResourceQuery {
@@ -352,9 +406,25 @@ export interface CostAllocRuleSpec {
   enabled?: boolean;
   /** 1-10 个，全部满足才命中 */
   conditions: CostAllocCondition[];
-  /** 命中后归到的部门 */
-  deptId: string;
+  /** 命中后归到的部门（shareMode 为 0 时必填；共享规则留空） */
+  deptId?: string;
   description?: string;
+  /** 分摊方式：0 单一部门 / 1 固定比例 / 2 按直接成本比例；缺省 0 */
+  shareMode?: CostAllocShareMode;
+  /** 共享的部门（shareMode ≠ 0 时 2-20 个） */
+  shares?: CostAllocShare[];
+}
+
+/** 分摊方式：0 单一部门 / 1 固定比例 / 2 按直接成本比例 */
+export type CostAllocShareMode = 0 | 1 | 2;
+
+/** CostAllocShare 共享规则里的一个部门 */
+export interface CostAllocShare {
+  deptId: string;
+  /** 固定比例的权重（1-10000）；按比例时省略 */
+  weight?: number;
+  /** 部门名称（只在响应里有；部门已删除时为空） */
+  deptName?: string;
 }
 
 /** CostAllocRule 分摊规则 */
@@ -437,7 +507,9 @@ export interface CostBudgetSpec {
   scopeId?: string;
   /** 币种（ISO 4217），缺省 CNY；只统计该币种的账单 */
   currency?: string;
-  /** 月度额度（十进制文本，大于 0，至多 6 位小数） */
+  /** 预算周期；缺省按月。创建后不可修改 */
+  period?: CostBudgetPeriod;
+  /** 一个周期的额度（十进制文本，大于 0，至多 6 位小数） */
   amount: string;
   /** 告警阈值（占预算的百分比，1-1000，至多 5 档），缺省 80 与 100 */
   thresholds?: number[];
@@ -455,13 +527,16 @@ export interface CostBudget {
   spec: CostBudgetSpec;
   /** 范围的展示名（账号名 / 部门名；对象已删除时为空） */
   scopeName?: string;
-  /** 统计的月份（YYYY-MM，当前月） */
+  /** 本期的起始月份（YYYY-MM） */
   month?: string;
+  /** 本期第一天 / 最后一天（YYYY-MM-DD） */
+  periodStart?: string;
+  periodEnd?: string;
   /** 数据截至的计费日 */
   dataDay?: string;
-  /** 当月已发生的应付金额 */
+  /** 本期已发生的应付金额 */
   spent?: string;
-  /** 月末预测 */
+  /** 期末预测 */
   forecast?: string;
   version: string;
   updateTime?: string;
@@ -469,10 +544,10 @@ export interface CostBudget {
 
 // ---------- 到期与闲置 ----------
 
-/** 条目类型：1 即将到期 / 2 未挂载的云硬盘 / 3 未绑定的弹性公网 IP / 4 已停机的云主机 */
-export type CostFindingKind = 1 | 2 | 3 | 4;
+/** 条目类型：1 即将到期 / 2 未挂载的云硬盘 / 3 未绑定的弹性公网 IP / 4 已停机的云主机 / 5 低利用率的云主机 */
+export type CostFindingKind = 1 | 2 | 3 | 4 | 5;
 /** 闲置类的条目类型 */
-export type CostIdleKind = 2 | 3 | 4;
+export type CostIdleKind = 2 | 3 | 4 | 5;
 /** 类别（页面上的两个页签）：1 即将到期 / 2 闲置 */
 export type CostFindingCategory = 1 | 2;
 /** 条目状态：1 待处理 / 2 已忽略 */
@@ -516,6 +591,8 @@ export interface CostFinding {
   deptName?: string;
   ignoreReason?: string;
   ignoreTime?: string;
+  /** 低利用率的云主机：最近一次扫描时近几天的 CPU 平均使用率（百分比，十进制文本）；其它类型为空 */
+  utilPercent?: string;
 }
 
 export interface CostFindingQuery {
@@ -579,4 +656,163 @@ export interface CostAdvisorSetting {
   /** 乐观锁版本号（int64，修改时带回） */
   version?: string;
   updateTime?: string;
+  /** 低利用率识别用的监控数据源；为空 = 不识别低利用率（启用类型 5 时必填） */
+  utilDatasourceId?: string;
+  /** 低利用率的阈值：近 utilDays 天 CPU 平均使用率低于这个百分比（1-100，缺省 10） */
+  utilCpuPercent?: number;
+  /** 低利用率看最近多少天的平均（1-30，缺省 7） */
+  utilDays?: number;
+  /** 取各主机 CPU 使用率的 PromQL，{days} 替换成 utilDays；为空用内置表达式。至多 1024 字符 */
+  utilExpr?: string;
+  /** 序列里标明主机地址的标签名；缺省 instance */
+  utilLabel?: string;
+}
+
+// ---------- 费用异常 ----------
+
+/** CostAnomaly 一条费用异常：某个计费日某个维度取值的金额明显偏离它之前若干天的中位数 */
+export interface CostAnomaly {
+  id: string;
+  /** 计费日（YYYY-MM-DD） */
+  billingDay: string;
+  dim: CostAnomalyDim;
+  /** 维度取值：账号 ID / 产品代码 / 部门 ID；部门维度的未分摊为 "__unallocated__" */
+  key?: string;
+  /** 展示名（对象已删除时为空） */
+  name?: string;
+  currency?: string;
+  /** 当天的应付金额 */
+  actual?: string;
+  /** 基线：之前若干天日金额的中位数 */
+  expected?: string;
+  /** 偏离基线的百分比（上升为正、下降为负；基线为 0 时为 0） */
+  deviationPercent?: number;
+  direction: CostAnomalyDirection;
+  status?: CostAnomalyStatus;
+  detectTime?: string;
+  handleNote?: string;
+  handleTime?: string;
+}
+
+export interface CostAnomalyQuery {
+  /** 0 / 不传 = 不限 */
+  status?: CostAnomalyStatus;
+  dim?: CostAnomalyDim;
+  /** 计费日范围（YYYY-MM-DD，含两端）；缺省最近 31 天 */
+  start?: string;
+  end?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface CostAnomalyList {
+  items?: CostAnomaly[];
+  /** int64 */
+  total?: string;
+  /** 范围内待处理的条数（不受 status 筛选影响；int64） */
+  openCount?: string;
+  /** 本人只看到部门维度、且只有本人部门的异常 */
+  restricted?: boolean;
+  /** 已经检测到的最后一个计费日（还没检测过时为空） */
+  lastDetectDay?: string;
+}
+
+/** CostAnomalySetting 检测与提醒的设置（全局一份） */
+export interface CostAnomalySetting {
+  enabled?: boolean;
+  /** 检测的维度；没列出的维度不检测 */
+  dims?: CostAnomalyDim[];
+  /** 基线：与之前多少天的日金额中位数比较（7-90） */
+  baselineDays?: number;
+  /** 偏离基线超过这个百分比才算异常（5-1000） */
+  thresholdPercent?: number;
+  /** 与基线的差额至少这么多才算异常（十进制文本，大于等于 0） */
+  minAmount?: string;
+  /** 检出异常时是否发提醒（一天至多一封） */
+  notify?: boolean;
+  /** 提醒对象（用户 ID，至多 20 个）；为空时交给通知路由决定 */
+  notifyUserIds?: string[];
+  /** 已经检测到的最后一个计费日（只读） */
+  lastDetectDay?: string;
+  /** 乐观锁版本号（int64，修改时带回） */
+  version?: string;
+  updateTime?: string;
+}
+
+// ---------- 定期报告 ----------
+
+/** CostReportPlanSpec 报告计划的可编辑内容 */
+export interface CostReportPlanSpec {
+  name: string;
+  period: CostReportPeriod;
+  scopeKind: CostReportScope;
+  /** 部门 ID（scopeKind = 1 时留空） */
+  scopeId?: string;
+  /** 币种（ISO 4217），缺省 CNY；只统计该币种的账单 */
+  currency?: string;
+  /** 收件人（用户 ID，至多 20 个）；为空时交给通知路由决定 */
+  recipientIds?: string[];
+  enabled?: boolean;
+  description?: string;
+}
+
+/** CostReportPlan 报告计划 */
+export interface CostReportPlan {
+  id: string;
+  spec: CostReportPlanSpec;
+  /** 部门名（范围是部门时；已删除为空） */
+  scopeName?: string;
+  /** 最近一次已发出的周期的起始日（YYYY-MM-DD；从未发过为空） */
+  lastPeriod?: string;
+  lastSendTime?: string;
+  /** 下一个要发的周期的起始日与预计的发送日 */
+  nextPeriod?: string;
+  nextSendDay?: string;
+  version: string;
+  updateTime?: string;
+}
+
+export interface CostReportSent {
+  /** 发出的周期的起始日与展示文本 */
+  period?: string;
+  periodText?: string;
+}
+
+// ---------- 未分摊分析 ----------
+
+/** QueryCostUnallocatedRequest 未分摊分析（需要「查看全部成本」） */
+export interface CostUnallocatedQuery {
+  /** 日期范围（YYYY-MM-DD，含两端），至多 92 天 */
+  start: string;
+  end: string;
+  /** 币种；缺省取金额最大的那个币种 */
+  currency?: string;
+  /** 每个拆分维度、资源列表与标签键各返回前几项（1-50，缺省 10） */
+  limit?: number;
+}
+
+/** CostUnallocatedTag 未分摊资源上出现的一个云标签键 */
+export interface CostUnallocatedTag {
+  key?: string;
+  /** 带这个标签键的未分摊资源数（int64） */
+  resources?: string;
+}
+
+/** QueryCostUnallocatedResponse 未分摊分析 */
+export interface CostUnallocated {
+  currency?: string;
+  /** 未分摊金额 */
+  total?: string;
+  /** 同期全部成本（算占比用） */
+  allTotal?: string;
+  /** 未分摊的资源数（int64） */
+  resources?: string;
+  /** 未分摊金额按账单账号 / 产品 / 地域的拆分，超出 limit 的合并为 "__other__" */
+  byAccount?: CostBreakdownItem[];
+  byService?: CostBreakdownItem[];
+  byRegion?: CostBreakdownItem[];
+  /** 金额最高的未分摊资源 */
+  topResources?: CostResource[];
+  /** 未分摊资源上出现的云标签键（资源数多的在前） */
+  tags?: CostUnallocatedTag[];
 }

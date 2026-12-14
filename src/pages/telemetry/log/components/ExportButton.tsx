@@ -1,8 +1,9 @@
 /**
  * 导出当前条件的结果：选格式（NDJSON / CSV）后开始，显示进度，可随时取消；取完在浏览器里生成文件并下载。
+ * 导出进行中按 Esc、点遮罩不会关闭弹窗；点「取消导出」或右上角的关闭要先确认，免得误触丢掉进度。
  */
 import { DownloadOutlined } from '@ant-design/icons';
-import { Alert, Button, Modal, Progress, Radio, Space } from 'antd';
+import { Alert, App, Button, Modal, Progress, Radio, Space } from 'antd';
 import { createStyles } from 'antd-style';
 import type React from 'react';
 import { useState } from 'react';
@@ -35,6 +36,7 @@ export const ExportButton: React.FC<{
 }> = ({ base, unmask, datasourceName, maxRows }) => {
   const { styles } = useStyles();
   const t = useT();
+  const { modal } = App.useApp();
   const [open, setOpen] = useState(false);
   const [format, setFormat] = useState<ExportFormat>('ndjson');
   const { state, start, cancel, reset } = useLogExport();
@@ -44,6 +46,23 @@ export const ExportButton: React.FC<{
     cancel();
     reset();
     setOpen(false);
+  };
+  // 进行中的导出要先确认再中止；没在进行时直接关
+  const requestClose = () => {
+    if (!running) {
+      close();
+      return;
+    }
+    modal.confirm({
+      title: t('pages.telemetry.log.export.cancelConfirm.title'),
+      content: t('pages.telemetry.log.export.cancelConfirm.description', {
+        count: formatNumber(state.rows),
+      }),
+      okText: t('pages.telemetry.log.export.cancel'),
+      okButtonProps: { danger: true },
+      cancelText: t('pages.telemetry.log.export.cancelConfirm.keep'),
+      onOk: close,
+    });
   };
 
   return (
@@ -60,11 +79,12 @@ export const ExportButton: React.FC<{
         width={480}
         open={open}
         destroyOnHidden
+        keyboard={!running}
         mask={{ closable: !running }}
-        onCancel={close}
+        onCancel={requestClose}
         footer={
           <Space>
-            <Button onClick={close}>
+            <Button onClick={requestClose}>
               {running
                 ? t('pages.telemetry.log.export.cancel')
                 : t('common.action.cancel')}

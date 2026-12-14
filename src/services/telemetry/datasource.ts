@@ -6,6 +6,7 @@ import type { PagedResult, PageQuery } from '@/services/system/typings';
 import { telemetryRequest } from './request';
 import type {
   TelemetryDatasource,
+  TelemetryDatasourceName,
   TelemetryDatasourceOption,
   TelemetryDatasourceSpec,
   TelemetryDatasourceTestResult,
@@ -118,6 +119,20 @@ export async function listTelemetryDatasourceOptions(
 ): Promise<{ items?: TelemetryDatasourceOption[] }> {
   return telemetryRequest<{ items?: TelemetryDatasourceOption[] }>(
     '/api/v1/telemetry/datasource-option',
+    { method: 'GET', params: { signal }, silent: true },
+  );
+}
+
+/**
+ * ListTelemetryDatasourceNames 数据源名称清单：全部未删除的数据源（含停用的，不受调用者数据范围限制），
+ * 只有 id、名称、信号、类型与启用状态（按名称排序，至多 1000 个）。给访问范围、关联规则、脱敏规则与
+ * 查询审计页面的数据源下拉用。静默：失败由调用方按空列表处理
+ */
+export async function listTelemetryDatasourceNames(
+  signal?: TelemetrySignal,
+): Promise<{ items?: TelemetryDatasourceName[] }> {
+  return telemetryRequest<{ items?: TelemetryDatasourceName[] }>(
+    '/api/v1/telemetry/datasource-name',
     { method: 'GET', params: { signal }, silent: true },
   );
 }

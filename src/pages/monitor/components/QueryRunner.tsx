@@ -32,6 +32,10 @@ const CUSTOM = -1;
 /** 后端限制 (end - start) / step ≤ 11000；自动步长按约 300 个点取整 */
 const MAX_POINTS = 11000;
 const autoStep = (spanS: number) => Math.max(15, Math.ceil(spanS / 300));
+/** 即时查询时「查看日志」看查询时刻之前多久 */
+const LOG_WINDOW_MS = 15 * 60_000;
+
+type LogWindow = { from: number; to: number };
 
 export const QueryRunner: React.FC<{
   datasourceId?: string;
@@ -46,7 +50,12 @@ export const QueryRunner: React.FC<{
   const [instant, setInstant] = useState<Dayjs | null>(null);
   const [stepS, setStepS] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<{ data: QueryResult; chart: boolean }>();
+  const [result, setResult] = useState<{
+    data: QueryResult;
+    chart: boolean;
+    /** 这次查询对应的「查看日志」时间窗口 */
+    logWindow: LogWindow;
+  }>();
   const [error, setError] = useState<string>();
   // 只采纳最后一次查询的结果
   const seq = useRef(0);
@@ -64,7 +73,10 @@ export const QueryRunner: React.FC<{
     setError(undefined);
     try {
       let data: QueryResult;
+      let logWindow: LogWindow;
       if (mode === 'instant') {
+        const at = instant ?? dayjs();
+        logWindow = { from: at.valueOf() - LOG_WINDOW_MS, to: at.valueOf() };
         data = await queryDatasource({
           datasourceId,
           expr: query,
@@ -77,6 +89,7 @@ export const QueryRunner: React.FC<{
             ? custom[0]
             : end.subtract(rangeS, 'second');
         const span = Math.max(1, end.diff(start, 'second'));
+        logWindow = { from: start.valueOf(), to: end.valueOf() };
         data = await queryDatasourceRange({
           datasourceId,
           expr: query,
@@ -90,7 +103,7 @@ export const QueryRunner: React.FC<{
         });
       }
       if (current === seq.current) {
-        setResult({ data, chart: mode === 'range' });
+        setResult({ data, chart: mode === 'range', logWindow });
       }
     } catch (e) {
       if (current === seq.current) {
@@ -185,7 +198,13 @@ export const QueryRunner: React.FC<{
       {loading ? (
         <Spin />
       ) : (
-        result && <QueryResultView result={result.data} chart={result.chart} />
+        result && (
+          <QueryResultView
+            result={result.data}
+            chart={result.chart}
+            logWindow={result.logWindow}
+          />
+        )
       )}
     </div>
   );

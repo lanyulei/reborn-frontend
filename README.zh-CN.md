@@ -1,6 +1,6 @@
 Language : [English](./README.md) | 简体中文
 
-<h1 align="center">LanYuLei</h1>
+<h1 align="center">Reborn</h1>
 
 <div align="center">
 

@@ -646,7 +646,8 @@ export default [
     ],
   },
   {
-    // 成本管理：成本概览 / 资源成本 / 成本预算 / 分摊规则 / 账单账号。账单由 core 后台按天拉取或由文件导入
+    // 成本管理：成本概览 / 资源成本 / 费用异常 / 到期与闲置 / 成本预算 / 成本报告 / 分摊规则 / 账单账号。
+    // 账单由 core 后台按天拉取或由文件导入
     path: '/cost',
     name: 'cost',
     icon: 'accountBook',
@@ -671,6 +672,12 @@ export default [
         access: 'canCostResource',
       },
       {
+        path: '/cost/anomaly',
+        name: 'anomaly',
+        component: './cost/anomaly',
+        access: 'canCostAnomaly',
+      },
+      {
         path: '/cost/advisor',
         name: 'advisor',
         component: './cost/advisor',
@@ -681,6 +688,12 @@ export default [
         name: 'budget',
         component: './cost/budget',
         access: 'canCostBudget',
+      },
+      {
+        path: '/cost/digest',
+        name: 'digest',
+        component: './cost/digest',
+        access: 'canCostDigest',
       },
       {
         path: '/cost/allocation',

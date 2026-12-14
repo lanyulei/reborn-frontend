@@ -10,8 +10,19 @@ import type {
   CmdbRelationType,
 } from '@/services/cmdb/typings';
 
-/** 可做等值筛选的字段类型（后端按 attrs ->> code 文本比较，均成立） */
-const FILTERABLE_TYPES = ['string', 'ip', 'enum', 'int', 'float', 'bool'];
+/**
+ * 可做筛选的字段类型：标量按 attrs ->> code 文本等值比较；多选枚举选一个选项，匹配含该选项的资源
+ * （后端按 jsonb 数组任一匹配）
+ */
+const FILTERABLE_TYPES = [
+  'string',
+  'ip',
+  'enum',
+  'multi_enum',
+  'int',
+  'float',
+  'bool',
+];
 
 export function useCIFilters(
   fields: CmdbField[],
@@ -95,7 +106,7 @@ export function useCIFilters(
           title: f.name,
           dataIndex: `attr_${f.code}`,
           hideInTable: true,
-          ...(f.type === 'enum'
+          ...(f.type === 'enum' || f.type === 'multi_enum'
             ? {
                 valueType: 'select' as const,
                 valueEnum: Object.fromEntries(

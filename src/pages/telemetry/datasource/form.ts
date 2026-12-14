@@ -3,7 +3,12 @@
  * 凭据只写不读：密码 / 令牌留空即不携带（沿用已保存的）；请求头的值是掩码，留空的行把掩码原样传回。
  */
 import { isKept, type KeyValue, recordToKv } from '@/components/KeyValueEditor';
-import { KIND_META } from '@/features/telemetry/meta';
+import {
+  FORBIDDEN_HEADERS,
+  HEADER_NAME_REGEX,
+  KIND_META,
+  URL_REGEX,
+} from '@/features/telemetry/meta';
 import { HEADER_VALUE_MASK } from '@/services/telemetry/datasource';
 import type {
   TelemetryAuthType,
@@ -19,19 +24,87 @@ import type {
   TelemetryTempoSpec,
 } from '@/services/telemetry/typings';
 
-export const URL_REGEX = /^https?:\/\/[^\s]+$/;
-/** HTTP 头名（token 字符集，与后端一致） */
-export const HEADER_NAME_REGEX = /^[A-Za-z0-9!#$%&'*+.^_`|~-]+$/;
-/** 不允许自定义的请求头（凭据与逐跳头，后端同样拒绝） */
-export const FORBIDDEN_HEADERS = new Set([
-  'authorization',
-  'cookie',
-  'host',
-  'content-type',
-  'content-length',
-  'connection',
-  'transfer-encoding',
-]);
+export { FORBIDDEN_HEADERS, HEADER_NAME_REGEX, URL_REGEX };
+
+/**
+ * 后端地址的形态问题（与后端 checkBackendURL 一致）：http(s)、有主机、不带用户名密码、查询参数与 # 片段——
+ * 地址原样落库并随详情返回，夹在里面的令牌就成了明文凭据。返回文案键；没有问题返回 undefined。
+ * 不符合 URL_REGEX 的交给 pattern 规则提示，这里不重复。
+ */
+export const urlProblem = (url?: string): string | undefined => {
+  const raw = (url ?? '').trim();
+  if (!raw || !URL_REGEX.test(raw)) return undefined;
+  let parsed: URL;
+  try {
+    parsed = new URL(raw);
+  } catch {
+    return 'pages.telemetry.datasource.form.url.rule';
+  }
+  if (!parsed.hostname) return 'pages.telemetry.datasource.form.url.rule';
+  if (
+    parsed.username ||
+    parsed.password ||
+    parsed.search ||
+    raw.includes('?') ||
+    parsed.hash ||
+    raw.includes('#')
+  ) {
+    return 'pages.telemetry.datasource.form.url.noExtras';
+  }
+  return undefined;
+};
+
+/** 四段点分 IPv4 → 数值；不是 IPv4 返回 undefined */
+const ipv4Of = (host: string): number | undefined => {
+  const parts = host.split('.');
+  if (parts.length !== 4) return undefined;
+  const nums = parts.map((p) => (/^\d{1,3}$/.test(p) ? Number(p) : Number.NaN));
+  if (nums.some((n) => Number.isNaN(n) || n > 255)) return undefined;
+  return ((nums[0] << 24) | (nums[1] << 16) | (nums[2] << 8) | nums[3]) >>> 0;
+};
+
+const inRange = (ip: number, base: string, bits: number) => {
+  const b = ipv4Of(base);
+  if (b === undefined) return false;
+  const mask = bits === 0 ? 0 : (0xffffffff << (32 - bits)) >>> 0;
+  return (ip & mask) >>> 0 === (b & mask) >>> 0;
+};
+
+/**
+ * 地址的主机是字面的本机 / 内网 / 链路本地 / 元数据地址（localhost、127.0.0.0/8、10.0.0.0/8、172.16.0.0/12、
+ * 192.168.0.0/16、169.254.0.0/16、::1、fc00::/7、fe80::/10）。只做提前提示，不拦：能否访问由平台的出站访问策略决定，
+ * 后端保存时按策略拒绝（TELEMETRY_DATASOURCE_ADDRESS_BLOCKED）。主机名解析出的地址在这里看不到。
+ */
+export const isLiteralPrivateHost = (url?: string): boolean => {
+  let host: string;
+  try {
+    host = new URL((url ?? '').trim()).hostname.toLowerCase();
+  } catch {
+    return false;
+  }
+  if (!host) return false;
+  if (host === 'localhost' || host.endsWith('.localhost')) return true;
+  if (host.startsWith('[') && host.endsWith(']')) host = host.slice(1, -1);
+  if (host.includes(':')) {
+    return (
+      host === '::1' ||
+      host === '::' ||
+      /^f[cd][0-9a-f]{2}:/.test(host) ||
+      /^fe[89ab][0-9a-f]:/.test(host) ||
+      host.startsWith('::ffff:')
+    );
+  }
+  const ip = ipv4Of(host);
+  if (ip === undefined) return false;
+  return (
+    inRange(ip, '127.0.0.0', 8) ||
+    inRange(ip, '10.0.0.0', 8) ||
+    inRange(ip, '172.16.0.0', 12) ||
+    inRange(ip, '192.168.0.0', 16) ||
+    inRange(ip, '169.254.0.0', 16) ||
+    inRange(ip, '0.0.0.0', 8)
+  );
+};
 
 export interface DatasourceFormValues {
   name: string;

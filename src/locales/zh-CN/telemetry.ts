@@ -173,6 +173,10 @@ export default {
     '后端的根地址，不含查询接口路径，可以带路径前缀。',
   'pages.telemetry.datasource.form.url.rule':
     '须以 http:// 或 https:// 开头，且不含空白字符',
+  'pages.telemetry.datasource.form.url.noExtras':
+    '地址不能带用户名密码、查询参数或 # 片段',
+  'pages.telemetry.datasource.form.url.privateHost':
+    '这是本机、内网或链路本地地址。能否访问由平台的出站访问策略决定，被拒绝时保存会提示「该地址被出站访问策略拒绝」。',
   'pages.telemetry.datasource.form.authType': '认证方式',
   'pages.telemetry.datasource.form.authType.clickhouse':
     'ClickHouse 的用户名与密码选 Basic 填写。',
@@ -325,6 +329,7 @@ export default {
 
   // 查询审计
   'pages.telemetry.audit.timeRange.required': '请选择时间范围',
+  'pages.telemetry.audit.timeRange.max': '时间范围至多 {days} 天',
   'pages.telemetry.audit.column.time': '查询时间',
   'pages.telemetry.audit.column.user': '用户',
   'pages.telemetry.audit.search.user': '用户名',

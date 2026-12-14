@@ -28,6 +28,7 @@ export default {
   'enum.cmdb.fieldOwner.manual': '人工維護',
   'enum.cmdb.fieldOwner.sync': '同步唯讀',
   'enum.cmdb.fieldOwner.both': '同步可覆蓋',
+  'enum.cmdb.fieldType.multi_enum': '多選選項',
   'enum.cmdb.cardinality.one_to_one': '一對一',
   'enum.cmdb.cardinality.one_to_many': '一對多',
   'enum.cmdb.cardinality.many_to_many': '多對多',
@@ -90,6 +91,14 @@ export default {
   'pages.cmdb.field.form.code.pattern':
     '以小寫字母開頭，僅含小寫字母、數字、底線，1-64 位',
   'pages.cmdb.field.form.group': '欄位分組',
+  'pages.cmdb.field.form.multiple': '允許多選',
+  'pages.cmdb.field.form.multiple.tooltip':
+    '開啟後可以同時選多個可選項，儲存為多選選項類型；建立後不能再改',
+  'pages.cmdb.field.form.defaultValue': '預設值',
+  'pages.cmdb.field.form.defaultValue.tooltip':
+    '新建資源時沒有填這個欄位就用這個值；只在新建時生效，不會改動既有資源',
+  'pages.cmdb.field.form.defaultValue.notInOptions':
+    '預設值必須是可選項裡的實際值',
   'pages.cmdb.field.tag.deprecated': '已廢棄',
   'pages.cmdb.field.deprecate.title': '廢棄欄位',
   'pages.cmdb.field.deprecate.description':
@@ -205,8 +214,34 @@ export default {
 
   'permission.cmdb.model.view': '設定詳情版面',
   'permission.cmdb.model.scope': '設定資料範圍',
+  'permission.cmdb.model.export': '匯出模型定義',
+  'permission.cmdb.model.import': '匯入模型定義',
   'pages.cmdb.model.action.view': '版面',
   'pages.cmdb.model.tab.scopes': '資料範圍',
+  'pages.cmdb.model.tab.envs': '環境',
+  'pages.cmdb.env.create.title': '新增環境',
+  'pages.cmdb.env.edit.title': '編輯環境：{code}',
+  'pages.cmdb.env.column.code': '環境標識',
+  'pages.cmdb.env.column.name': '名稱',
+  'pages.cmdb.env.column.sort': '順序',
+  'pages.cmdb.env.column.usage': '使用情況',
+  'pages.cmdb.env.usage':
+    '資源 {cis} · 採集來源 {sources} · 容器叢集 {clusters}',
+  'pages.cmdb.env.form.code.hint':
+    '資源、採集來源、容器叢集「環境」欄位的取值，原樣比對、區分大小寫，建立後不能修改',
+  'pages.cmdb.env.form.code.pattern': '不能包含空白字元',
+  'pages.cmdb.env.form.sort.hint': '候選項按順序升冪排列，預設 500',
+  'pages.cmdb.env.delete.confirm': '刪除環境 {code}？',
+  'pages.cmdb.env.delete.inUse':
+    '仍有資源、採集來源或容器叢集使用這個環境，不能刪除',
+  'pages.cmdb.env.notice.loose':
+    '這裡維護的環境作為資源、採集來源、容器叢集「環境」欄位的候選項；目前允許自由輸入。要只允許從字典裡選，請在 core 設定裡開啟 cmdb.env_strict。',
+  'pages.cmdb.env.notice.strict':
+    '嚴格模式已開啟（cmdb.env_strict）：資源與採集來源的環境只能從這裡的啟用項裡選；容器叢集不受限制。',
+  'pages.cmdb.env.input.hint':
+    '候選項來自模型管理的「環境」頁籤，也可以直接輸入',
+  'pages.cmdb.env.input.strict': '嚴格模式：只能從環境字典的啟用項裡選',
+  'pages.cmdb.env.input.placeholder': '選擇或輸入環境標識',
   'pages.cmdb.view.drawer.title': '詳情版面：{name}',
   'pages.cmdb.view.default':
     '目前為預設版面（全部欄位一個分組，每個適用關係一個面板）。',
@@ -404,6 +439,26 @@ export default {
   'pages.cmdb.sync.webhook.hint':
     '雲廠商事件（EventBridge / 雲監控 / vCenter 告警）回呼資料面此路徑即可即時觸發一次同步；請求標頭攜帶權杖，同源 60 秒內最多觸發一次。',
   'pages.cmdb.sync.webhook.path': '回呼路徑',
+  'enum.cmdb.provider.push': '推送',
+  'pages.cmdb.sync.form.pushModels': '接收的資源類型',
+  'enum.cmdb.provider.container': '容器平台',
+  'pages.cmdb.sync.form.containerClusters': '叢集',
+  'pages.cmdb.sync.form.containerClusters.tooltip':
+    '只同步這些叢集的叢集資訊和節點；留空同步容器管理裡全部已啟用的叢集',
+  'pages.cmdb.sync.form.containerClusters.placeholder': '全部已啟用的叢集',
+  'pages.cmdb.sync.form.container.hint':
+    '資料來自本平台的「容器管理」，不需要憑證：每個同步週期把叢集登記與各叢集的節點列表寫入資源管理（容器叢集 / 容器節點）。叢集在容器管理裡停用或刪除後，它和它的節點按消失處理。',
+  'pages.cmdb.sync.target.container.all': '容器管理：全部已啟用的叢集',
+  'pages.cmdb.sync.target.container.some': '容器管理：{count} 個叢集',
+  'pages.cmdb.sync.form.pushModels.tooltip':
+    '推送的快照裡只能出現這些類型的資源；登記了卻沒推的類型按「本次一條都沒有」處理，不會把既有資源判為消失',
+  'pages.cmdb.sync.form.push.hint':
+    '推送型採集來源沒有憑證：儲存後在「更多 › 回呼」裡啟用權杖，外部系統把全量快照 POST 到推送路徑即可，每次推送都觸發一次同步。「同步週期」只用於判斷資源是否陳舊（多久沒推就算陳舊）。',
+  'pages.cmdb.sync.target.push': '推送：{models}',
+  'pages.cmdb.sync.nextRun.push': '推送時同步',
+  'pages.cmdb.sync.webhook.hint.push':
+    '外部系統把快照（JSON，{"resources": [...]}，可帶 "mode": "merge" 表示增量合併）POST 到此路徑即觸發一次同步；請求標頭攜帶權杖，全量同源 10 秒內最多一次，一份快照至多 20000 條資源。格式見說明文件。',
+  'pages.cmdb.sync.webhook.pushPath': '推送路徑',
   'pages.cmdb.sync.webhook.header': '權杖標頭',
   'pages.cmdb.sync.webhook.token': '權杖',
   'pages.cmdb.sync.webhook.token.hidden': '已設定（不可檢視，可輪換）',
@@ -479,6 +534,40 @@ export default {
   'pages.cmdb.model.tip':
     '模型定義一類資源的資料結構：新增一種需要納管的設備或服務時，先新建模型並定義欄位，再設定它與其他模型的關聯。',
   'pages.cmdb.model.form.icon.tooltip': '展示在資源實例與模型關聯圖中的圖示',
+  // 模型定義匯出 / 匯入
+  'pages.cmdb.model.schema.export': '匯出定義',
+  'pages.cmdb.model.schema.export.done': '已匯出 {count} 個模型的定義',
+  'pages.cmdb.model.schema.import': '匯入定義',
+  'pages.cmdb.model.schema.import.title': '匯入模型定義',
+  'pages.cmdb.model.schema.import.hint':
+    '選擇「匯出定義」得到的 JSON 檔案。按編碼對照目前環境：沒有的新建，有的更新可改的屬性；欄位類型、引用模型、關係兩端不同時記為衝突並略過。不會刪除或廢棄任何東西。先給出變更計畫，確認後才寫入。',
+  'pages.cmdb.model.schema.import.upload': '選擇 JSON 檔案',
+  'pages.cmdb.model.schema.import.confirm': '確認匯入',
+  'pages.cmdb.model.schema.import.preview':
+    '變更計畫：新建 {created}、更新 {updated}、不變 {unchanged}、衝突 {conflicts}、略過 {skipped}。衝突和略過的項目不會寫入，也不影響其餘項目。',
+  'pages.cmdb.model.schema.import.nothing':
+    '沒有需要寫入的變更：不變 {unchanged}、衝突 {conflicts}、略過 {skipped}。',
+  'pages.cmdb.model.schema.import.done':
+    '匯入完成：新建 {created}、更新 {updated}、不變 {unchanged}、衝突 {conflicts}、略過 {skipped}。',
+  'pages.cmdb.model.schema.import.failed':
+    '匯入中斷：出錯前的項目已生效（標為「已寫入」），之後的項目沒有執行。修正原因後再次匯入即可繼續。',
+  'pages.cmdb.model.schema.readError': '讀取檔案失敗',
+  'pages.cmdb.model.schema.parseError': '檔案不是有效的模型定義包：{reason}',
+  'pages.cmdb.model.schema.column.target': '物件',
+  'pages.cmdb.model.schema.column.model': '模型',
+  'pages.cmdb.model.schema.column.code': '編碼',
+  'pages.cmdb.model.schema.column.kind': '變更',
+  'pages.cmdb.model.schema.column.applied': '執行',
+  'pages.cmdb.model.schema.column.changed': '變化的屬性',
+  'pages.cmdb.model.schema.column.reason': '說明',
+  'pages.cmdb.model.schema.applied': '已寫入',
+  'pages.cmdb.model.schema.notApplied': '未執行',
+  'enum.cmdb.schemaTarget.view': '詳情版面',
+  'enum.cmdb.schemaChange.create': '新建',
+  'enum.cmdb.schemaChange.update': '更新',
+  'enum.cmdb.schemaChange.unchanged': '不變',
+  'enum.cmdb.schemaChange.conflict': '衝突',
+  'enum.cmdb.schemaChange.skipped': '略過',
   // 模型詳情
   'pages.cmdb.modelDetail.notFound': '模型不存在或已被刪除',
   'pages.cmdb.modelDetail.backToList': '返回模型管理',
@@ -586,7 +675,34 @@ export default {
   'pages.cmdb.quality.issue.stale': '同步陳舊',
   'pages.cmdb.quality.issue.outdated': '超 {days} 天未更新',
   'pages.cmdb.quality.issue.outdated.unknown': '長期未更新',
+  'pages.cmdb.unregistered.title': '未登記的監控對象',
+  'pages.cmdb.unregistered.tip':
+    '最近 {days} 天內告過警、但按告警標籤在資源裡找不到的對象（至多 200 個）；登記之後下次重新整理自動消失',
+  'pages.cmdb.unregistered.value': '位址 / 名稱',
+  'pages.cmdb.unregistered.label': '來源標籤',
+  'pages.cmdb.unregistered.alerts': '告警數',
+  'pages.cmdb.unregistered.rules': '涉及規則',
+  'pages.cmdb.unregistered.lastTime': '最近告警',
+  'pages.cmdb.unregistered.register': '新建資源',
+  'pages.cmdb.unregistered.register.title': '登記 {value}',
+  'pages.cmdb.unregistered.register.tooltip.attr':
+    '選擇資源類型後打開新建表單，取值會預填到名稱和「{attr}」屬性裡；類型裡沒有這個屬性時只預填名稱',
+  'pages.cmdb.unregistered.register.tooltip.name':
+    '選擇資源類型後打開新建表單，取值會預填到名稱裡',
   'pages.cmdb.ci.issue.tip': '目前只顯示「{issue}」的在冊資源',
+  'pages.cmdb.ci.sourceFilter.staleOf':
+    '目前只顯示採集來源「{source}」同步的陳舊資源；切換左側模型查看其他類型，關閉本提示恢復顯示全部',
+  'pages.cmdb.ci.sourceFilter.stale':
+    '目前只顯示陳舊的資源；切換左側模型查看其他類型，關閉本提示恢復顯示全部',
+  'pages.cmdb.ci.sourceFilter.of':
+    '目前只顯示來源為「{source}」的資源；切換左側模型查看其他類型，關閉本提示恢復顯示全部',
+  'pages.cmdb.ci.stale.reason.deleted': '採集來源已被刪除，不再同步',
+  'pages.cmdb.ci.stale.reason.disabled': '採集來源已停用',
+  'pages.cmdb.ci.stale.reason.failed': '採集來源最近一次同步失敗',
+  'pages.cmdb.ci.stale.reason.missed': '連續幾個同步週期沒有被同步到',
+  'pages.cmdb.sync.column.staleCount': '陳舊資源',
+  'pages.cmdb.sync.staleCount.tip':
+    '連續幾個同步週期沒有被同步到的資源數，點擊查看',
   'pages.cmdb.sync.action.conflicts': '同步衝突',
   'pages.cmdb.sync.conflict.title': '同步衝突：{name}',
   'pages.cmdb.sync.conflict.tip':

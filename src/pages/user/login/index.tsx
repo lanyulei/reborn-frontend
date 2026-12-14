@@ -271,7 +271,7 @@ const Login: React.FC = () => {
   const { styles, cx } = useStyles();
   const intl = useIntl();
 
-  const title = branding?.title || 'LanYuLei';
+  const title = branding?.title || 'Reborn';
 
   // 三方登录入口：取不到或为空时登录页与只有密码登录时完全一样
   const { data: providers = [] } = useQuery({

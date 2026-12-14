@@ -7,8 +7,10 @@ import { AccessLanding, type Landing } from '@/components/RouteTabs';
 const LANDINGS: Landing[] = [
   ['canCostOverview', '/cost/overview'],
   ['canCostResource', '/cost/resource'],
+  ['canCostAnomaly', '/cost/anomaly'],
   ['canCostAdvisor', '/cost/advisor'],
   ['canCostBudget', '/cost/budget'],
+  ['canCostDigest', '/cost/digest'],
   ['canCostAllocation', '/cost/allocation'],
   ['canCostAccount', '/cost/account'],
 ];

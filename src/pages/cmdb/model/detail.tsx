@@ -2,7 +2,7 @@
  * 模型详情：标题条（返回）+ 概要头（图标 / 名称 / 元信息栅格 / 操作）+
  * 四个标签：模型字段（按详情布局分组的字段卡片）| 模型关联（表格）| 唯一校验 | 详情布局。
  */
-import { PlusOutlined } from '@ant-design/icons';
+import { DownloadOutlined, PlusOutlined } from '@ant-design/icons';
 import {
   ModalForm,
   PageContainer,
@@ -36,6 +36,7 @@ import { useCmdbStyles } from '@/features/cmdb/styles';
 import {
   deleteModel,
   deprecateField,
+  exportSchema,
   updateModel,
   updateModelView,
   type ViewSection,
@@ -49,6 +50,7 @@ import { useCatalog } from '../components/useCatalog';
 import { useStyles } from './detailStyles';
 import { FieldFormModal } from './FieldFormModal';
 import { ModelFormModal } from './ModelFormModal';
+import { downloadSchemaBundle } from './schemaBundle';
 import { UniqueRules } from './UniqueRules';
 import { type ModelDetailData, useModelDetail } from './useModelDetail';
 import { ViewEditor } from './ViewEditor';
@@ -356,6 +358,21 @@ const ModelDetailPage: React.FC = () => {
               }}
             >
               {t('common.action.delete')}
+            </Button>
+          )}
+          {has('cmdb.model.export') && (
+            <Button
+              icon={<DownloadOutlined />}
+              onClick={async () => {
+                // 只导出当前模型：分组随模型带出，关系类型只带两端都是本模型（或通配）的
+                const { bundle } = await exportSchema([model.code]);
+                downloadSchemaBundle(bundle, model.code);
+                message.success(
+                  t('pages.cmdb.model.schema.export.done', { count: 1 }),
+                );
+              }}
+            >
+              {t('pages.cmdb.model.schema.export')}
             </Button>
           )}
         </Space>

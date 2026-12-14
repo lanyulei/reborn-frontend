@@ -43,8 +43,10 @@ export type MenuPermissionCode =
   | 'telemetry.setting'
   | 'cost.overview'
   | 'cost.resource'
+  | 'cost.anomaly'
   | 'cost.advisor'
   | 'cost.budget'
+  | 'cost.digest'
   | 'cost.allocation'
   | 'cost.account'
   | 'job.template'
@@ -228,6 +230,8 @@ export type ElementPermissionCode =
   | 'cmdb.model.relation_type'
   | 'cmdb.model.view'
   | 'cmdb.model.scope'
+  | 'cmdb.model.export'
+  | 'cmdb.model.import'
   | 'cmdb.ci.create'
   | 'cmdb.ci.edit'
   | 'cmdb.ci.transition'
@@ -298,8 +302,11 @@ export type ElementPermissionCode =
   | 'telemetry.setting.mask'
   | 'telemetry.setting.limits'
   | 'cost.overview.view_all'
+  | 'cost.anomaly.manage'
+  | 'cost.anomaly.setting'
   | 'cost.advisor.manage'
   | 'cost.advisor.setting'
+  | 'cost.digest.manage'
   | 'cost.budget.manage'
   | 'cost.resource.export'
   | 'cost.allocation.manage'
@@ -505,8 +512,10 @@ export const MENU_PERMISSIONS: MenuPermissionDef[] = [
   { code: 'telemetry.setting', labelKey: 'menu.telemetry.setting', parentKey: 'menu.telemetry' },
   { code: 'cost.overview', labelKey: 'menu.cost.overview', parentKey: 'menu.cost' },
   { code: 'cost.resource', labelKey: 'menu.cost.resource', parentKey: 'menu.cost' },
+  { code: 'cost.anomaly', labelKey: 'menu.cost.anomaly', parentKey: 'menu.cost' },
   { code: 'cost.advisor', labelKey: 'menu.cost.advisor', parentKey: 'menu.cost' },
   { code: 'cost.budget', labelKey: 'menu.cost.budget', parentKey: 'menu.cost' },
+  { code: 'cost.digest', labelKey: 'menu.cost.digest', parentKey: 'menu.cost' },
   { code: 'cost.allocation', labelKey: 'menu.cost.allocation', parentKey: 'menu.cost' },
   { code: 'cost.account', labelKey: 'menu.cost.account', parentKey: 'menu.cost' },
   { code: 'job.template', labelKey: 'menu.job.template', parentKey: 'menu.job' },
@@ -646,6 +655,8 @@ export const ELEMENT_PERMISSIONS: ElementPermissionDef[] = [
   { code: 'cmdb.model.relation_type', labelKey: 'permission.cmdb.model.relation_type', parentCode: 'cmdb.model' },
   { code: 'cmdb.model.view', labelKey: 'permission.cmdb.model.view', parentCode: 'cmdb.model' },
   { code: 'cmdb.model.scope', labelKey: 'permission.cmdb.model.scope', parentCode: 'cmdb.model' },
+  { code: 'cmdb.model.export', labelKey: 'permission.cmdb.model.export', parentCode: 'cmdb.model' },
+  { code: 'cmdb.model.import', labelKey: 'permission.cmdb.model.import', parentCode: 'cmdb.model' },
   { code: 'cmdb.ci.create', labelKey: 'permission.cmdb.ci.create', parentCode: 'cmdb.ci' },
   { code: 'cmdb.ci.edit', labelKey: 'permission.cmdb.ci.edit', parentCode: 'cmdb.ci' },
   { code: 'cmdb.ci.transition', labelKey: 'permission.cmdb.ci.transition', parentCode: 'cmdb.ci' },
@@ -716,8 +727,11 @@ export const ELEMENT_PERMISSIONS: ElementPermissionDef[] = [
   { code: 'telemetry.setting.mask', labelKey: 'permission.telemetry.setting.mask', parentCode: 'telemetry.setting' },
   { code: 'telemetry.setting.limits', labelKey: 'permission.telemetry.setting.limits', parentCode: 'telemetry.setting' },
   { code: 'cost.overview.view_all', labelKey: 'permission.cost.overview.view_all', parentCode: 'cost.overview' },
+  { code: 'cost.anomaly.manage', labelKey: 'permission.cost.anomaly.manage', parentCode: 'cost.anomaly' },
+  { code: 'cost.anomaly.setting', labelKey: 'permission.cost.anomaly.setting', parentCode: 'cost.anomaly' },
   { code: 'cost.advisor.manage', labelKey: 'permission.cost.advisor.manage', parentCode: 'cost.advisor' },
   { code: 'cost.advisor.setting', labelKey: 'permission.cost.advisor.setting', parentCode: 'cost.advisor' },
+  { code: 'cost.digest.manage', labelKey: 'permission.cost.digest.manage', parentCode: 'cost.digest' },
   { code: 'cost.budget.manage', labelKey: 'permission.cost.budget.manage', parentCode: 'cost.budget' },
   { code: 'cost.resource.export', labelKey: 'permission.cost.resource.export', parentCode: 'cost.resource' },
   { code: 'cost.allocation.manage', labelKey: 'permission.cost.allocation.manage', parentCode: 'cost.allocation' },

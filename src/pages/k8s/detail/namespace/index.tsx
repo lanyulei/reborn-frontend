@@ -7,10 +7,12 @@ import { useQuery } from '@umijs/max';
 import { useMemo, useState } from 'react';
 import { formatTime } from '@/features/k8s/cells';
 import { GVRS } from '@/features/k8s/meta';
+import { TelemetryLink } from '@/features/telemetry/TelemetryLink';
 import { listResources } from '@/services/k8s/resource';
 import type { GVR, ResourceRef } from '@/services/k8s/typings';
 import { useT } from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
+import { useClusterName } from '../../components/scope';
 import { useLoadError } from '../../components/useLoadError';
 import { fetchObject, listRowsStrict } from '../../forms/shared/kube';
 import DetailShell from '../shared/DetailShell';
@@ -102,6 +104,7 @@ const NamespaceDetail = ({
   tab: initialTab,
 }: NamespaceDetailProps) => {
   const t = useT();
+  const clusterName = useClusterName();
   const ref = useMemo<ResourceRef>(() => ({ ...GVRS.namespace, name }), [name]);
   const { data, loading, error } = useObject(clusterId, ref);
   const [tab, setTab] = useState(initialTab ?? 'overview');
@@ -189,7 +192,20 @@ const NamespaceDetail = ({
         {
           key: 'pods',
           label: t('pages.k8s.kind.Pod'),
-          children: <PodList clusterId={clusterId} namespace={name} />,
+          children: (
+            <>
+              {clusterName && (
+                <TelemetryLink
+                  signal="log"
+                  className="mb-2 inline-block"
+                  ctx={{ cluster: clusterName, namespace: name }}
+                >
+                  {t('pages.telemetry.link.historyLogs')}
+                </TelemetryLink>
+              )}
+              <PodList clusterId={clusterId} namespace={name} />
+            </>
+          ),
         },
         {
           key: 'quota',

@@ -4,10 +4,24 @@
  * 与关联类型拼出的基础统计（模型数 / 资源数 / 关联数 / 按模型分布）并给出提示，
  * 不影响其他页面；两边都取不到时给出原因与重试。天数范围 7 / 30 / 90，放在地址栏（days）。
  */
-import { PageContainer } from '@ant-design/pro-components';
+import {
+  ModalForm,
+  PageContainer,
+  ProFormSelect,
+} from '@ant-design/pro-components';
 import { history, useQuery } from '@umijs/max';
-import { Alert, Card, Col, Row, Segmented, Table, Typography } from 'antd';
+import {
+  Alert,
+  Button,
+  Card,
+  Col,
+  Row,
+  Segmented,
+  Table,
+  Typography,
+} from 'antd';
 import type React from 'react';
+import { useState } from 'react';
 import { BarList } from '@/components/Charts';
 import { StatBlock, useStatBlock } from '@/components/Stats/StatBlock';
 import { StatTile } from '@/components/Stats/StatTile';
@@ -20,9 +34,11 @@ import type {
   CmdbOverview,
   CmdbQualityIssue,
   CmdbQualityRow,
+  CmdbUnregisteredTarget,
 } from '@/services/cmdb/typings';
 import { getErrorMessage } from '@/services/system/request';
-import { useEnumText, useT } from '@/utils/i18n';
+import { formatTime } from '@/utils/format';
+import { useEnumText, useFormRules, useT } from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { useDaysParam } from '@/utils/urlState';
 import { TrendChart, type TrendPoint } from '../components/charts';
@@ -94,9 +110,75 @@ const toTrendPoints = (
     .map(([date, byAction]) => ({ date, byAction }));
 };
 
+/**
+ * 「未登记的监控对象」的「新建资源」：先选资源类型，再带着取值跳到资源实例页打开新建抽屉
+ * （?create=1&value=<取值>&attr=<属性>；按名称核对的只预填名称）。
+ */
+const RegisterModal: React.FC<{
+  target: CmdbUnregisteredTarget | null;
+  onClose: () => void;
+}> = ({ target, onClose }) => {
+  const t = useT();
+  const rules = useFormRules();
+  const { data: models = [] } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['cmdb', 'models', 'all'],
+    queryFn: async () => (await listAllModels()).items,
+    enabled: !!target,
+  });
+  // 优先列出带有核对属性（如 ip）字段的类型，没有的放后面；按名称核对时全部列出
+  const attr = target && !target.byName ? target.attr || 'ip' : '';
+  const options = models
+    .filter((m) => m.status === 1)
+    .map((m) => ({
+      value: m.code,
+      label: m.name,
+    }));
+  return (
+    <ModalForm<{ model: string }>
+      title={t('pages.cmdb.unregistered.register.title', {
+        value: target?.value ?? '',
+      })}
+      width={420}
+      open={!!target}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      modalProps={{ destroyOnHidden: true }}
+      onFinish={async ({ model }) => {
+        if (!target) return true;
+        const params = new URLSearchParams({
+          model,
+          create: '1',
+          value: target.value,
+        });
+        if (attr) params.set('attr', attr);
+        history.push(`/cmdb/ci?${params.toString()}`);
+        return true;
+      }}
+    >
+      <ProFormSelect
+        name="model"
+        label={t('pages.cmdb.ci.column.model')}
+        tooltip={
+          attr
+            ? t('pages.cmdb.unregistered.register.tooltip.attr', { attr })
+            : t('pages.cmdb.unregistered.register.tooltip.name')
+        }
+        options={options}
+        showSearch
+        rules={[rules.select(t('pages.cmdb.ci.column.model'))]}
+      />
+    </ModalForm>
+  );
+};
+
 const StatsPage: React.FC = () => {
   const t = useT();
   const { styles } = useStatsStyles();
+  const [registering, setRegistering] = useState<CmdbUnregisteredTarget | null>(
+    null,
+  );
   const statusText = useEnumText(CMDB_CI_STATUS_META);
   const [days, setDays] = useDaysParam(DAY_OPTIONS, 30);
   // 概览：换统计区间期间保留上一份数据只转圈；failed = 降级（只有模型数 / 资源数 / 关联数 / 按模型分布）
@@ -115,6 +197,8 @@ const StatsPage: React.FC = () => {
         return {
           items: res.items ?? [],
           outdatedDays: res.outdatedDays ?? 180,
+          unregistered: res.unregistered ?? [],
+          unregisteredDays: res.unregisteredDays ?? 7,
         };
       } catch {
         return null;
@@ -302,6 +386,83 @@ const StatsPage: React.FC = () => {
                   )}
                 </div>
               )}
+              {quality && quality.unregistered.length > 0 && (
+                <div style={{ marginTop: 16 }}>
+                  {panel(
+                    t('pages.cmdb.unregistered.title'),
+                    <Table<CmdbUnregisteredTarget>
+                      rowKey={(r) => `${r.attr ?? 'name'}:${r.value}`}
+                      size="small"
+                      pagination={
+                        quality.unregistered.length > 10
+                          ? { pageSize: 10, showSizeChanger: false }
+                          : false
+                      }
+                      dataSource={quality.unregistered}
+                      columns={[
+                        {
+                          title: t('pages.cmdb.unregistered.value'),
+                          dataIndex: 'value',
+                          render: (_, r) => (
+                            <Typography.Text copyable>
+                              {r.value}
+                            </Typography.Text>
+                          ),
+                        },
+                        {
+                          title: t('pages.cmdb.unregistered.label'),
+                          dataIndex: 'label',
+                          width: 120,
+                          render: (_, r) => (
+                            <Typography.Text type="secondary">
+                              {r.label}
+                            </Typography.Text>
+                          ),
+                        },
+                        {
+                          title: t('pages.cmdb.unregistered.alerts'),
+                          dataIndex: 'alerts',
+                          align: 'right',
+                          width: 90,
+                          render: (_, r) =>
+                            Number(r.alerts ?? 0).toLocaleString(),
+                        },
+                        {
+                          title: t('pages.cmdb.unregistered.rules'),
+                          dataIndex: 'ruleNames',
+                          ellipsis: true,
+                          render: (_, r) => (r.ruleNames ?? []).join('、'),
+                        },
+                        {
+                          title: t('pages.cmdb.unregistered.lastTime'),
+                          dataIndex: 'lastTime',
+                          width: 170,
+                          render: (_, r) => formatTime(r.lastTime),
+                        },
+                        {
+                          title: t('common.column.action'),
+                          key: 'action',
+                          width: 100,
+                          render: (_, r) => (
+                            <Button
+                              type="link"
+                              size="small"
+                              onClick={() => setRegistering(r)}
+                            >
+                              {t('pages.cmdb.unregistered.register')}
+                            </Button>
+                          ),
+                        },
+                      ]}
+                    />,
+                    <Typography.Text type="secondary">
+                      {t('pages.cmdb.unregistered.tip', {
+                        days: quality.unregisteredDays,
+                      })}
+                    </Typography.Text>,
+                  )}
+                </div>
+              )}
               <div style={{ marginTop: 16 }}>
                 {panel(
                   t('pages.cmdb.stats.trend'),
@@ -316,6 +477,10 @@ const StatsPage: React.FC = () => {
           )
         }
       </StatBlock>
+      <RegisterModal
+        target={registering}
+        onClose={() => setRegistering(null)}
+      />
     </PageContainer>
   );
 };

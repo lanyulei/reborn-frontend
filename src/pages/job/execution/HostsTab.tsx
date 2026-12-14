@@ -6,6 +6,10 @@ import { Link } from '@umijs/max';
 import { Flex, Input, Table, Tag } from 'antd';
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
+import {
+  TelemetryLink,
+  useTelemetryEntry,
+} from '@/features/telemetry/TelemetryLink';
 import { listJobExecutionHosts } from '@/services/job/execution';
 import type {
   JobExecution,
@@ -46,6 +50,7 @@ export const HostsTab: React.FC<{
   const t = useT();
   const { styles, cx } = useJobStyles();
   const visible = usePageVisible();
+  const canViewLogs = useTelemetryEntry('log');
   const [filter, setFilter] = useState<FilterKey>('all');
   const [keyword, setKeyword] = useState('');
   const [page, setPage] = useState(1);
@@ -208,6 +213,21 @@ export const HostsTab: React.FC<{
                 {value}
                 {record.port ? `:${record.port}` : ''}
               </span>
+            ),
+          },
+          {
+            // 能用日志检索时才有：按主机名（没有就用地址）和这次执行的时间窗口查日志
+            title: t('pages.telemetry.link.logsColumn'),
+            key: 'logs',
+            width: 100,
+            hidden: !canViewLogs,
+            render: (_, record) => (
+              <TelemetryLink
+                signal="log"
+                ctx={{ host: record.name || record.address }}
+                from={execution.startTime}
+                to={execution.finishTime ?? Date.now()}
+              />
             ),
           },
           {

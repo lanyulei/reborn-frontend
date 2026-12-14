@@ -13,7 +13,7 @@ import { ENABLED_META } from '@/constants';
 import {
   TELEMETRY_DATASOURCE_OPTIONS_QUERY_KEY,
   TELEMETRY_STATUS_QUERY_KEY,
-  useAllTelemetryDatasources,
+  useTelemetryDatasourceNames,
 } from '@/features/telemetry/hooks';
 import { STD_FIELD_META } from '@/features/telemetry/meta';
 import { usePermissions } from '@/services/system/permissions';
@@ -69,7 +69,7 @@ const ScopeRuleList: React.FC = () => {
   const t = useT();
   const enabledEnum = useValueEnum(ENABLED_META);
   const roleOptions = useRoleOptions();
-  const { options: allDatasources } = useAllTelemetryDatasources();
+  const { options: allDatasources } = useTelemetryDatasourceNames();
   // 外链型数据源不经查询，范围规则对它没有意义
   const datasourceOptions = useMemo(
     () =>

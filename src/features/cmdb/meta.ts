@@ -1,7 +1,7 @@
 /**
  * CMDB 枚举元数据：只存结构与 i18n 键，文案经 utils/i18n 的 hook 解析。
  */
-import { FIELD_TYPE_META } from '@/components/SchemaForm';
+import { FIELD_TYPE_META, type FieldType } from '@/components/SchemaForm';
 import type {
   CmdbCardinality,
   CmdbCIStatus,
@@ -39,9 +39,16 @@ export const CMDB_MODEL_STATUS_META: EnumMeta<CmdbModelStatus> = {
 };
 export const CMDB_MODEL_STATUS_ORDER: readonly CmdbModelStatus[] = [1, 2];
 
-/** 字段类型：名称取自公共字段库，这里只声明 CMDB 开放哪些类型 */
-export const CMDB_FIELD_TYPE_META: EnumMeta<CmdbFieldType> = FIELD_TYPE_META;
-export const CMDB_FIELD_TYPE_ORDER: readonly CmdbFieldType[] = [
+/**
+ * 字段类型：名称取自公共字段库，多选枚举是 CMDB 自己的类型（公共字段库里是「下拉选项 + 允许多选」，
+ * CMDB 以独立的类型值 multi_enum 持久化，字段表单里仍以「下拉选项」加「允许多选」开关配置）
+ */
+export const CMDB_FIELD_TYPE_META: EnumMeta<CmdbFieldType> = {
+  ...FIELD_TYPE_META,
+  multi_enum: { textId: 'enum.cmdb.fieldType.multi_enum' },
+};
+/** 字段表单的类型下拉：公共字段库的类型（多选枚举经「允许多选」开关得到，不单列） */
+export const CMDB_FIELD_FORM_TYPES = [
   'string',
   'int',
   'float',
@@ -51,6 +58,10 @@ export const CMDB_FIELD_TYPE_ORDER: readonly CmdbFieldType[] = [
   'ip',
   'ref',
   'json',
+] as const satisfies readonly FieldType[];
+export const CMDB_FIELD_TYPE_ORDER: readonly CmdbFieldType[] = [
+  ...CMDB_FIELD_FORM_TYPES,
+  'multi_enum',
 ];
 
 export const CMDB_FIELD_OWNER_META: EnumMeta<CmdbFieldOwner> = {

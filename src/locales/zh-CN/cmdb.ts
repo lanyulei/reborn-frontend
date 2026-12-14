@@ -28,6 +28,7 @@ export default {
   'enum.cmdb.fieldOwner.manual': '人工维护',
   'enum.cmdb.fieldOwner.sync': '同步只读',
   'enum.cmdb.fieldOwner.both': '同步可覆盖',
+  'enum.cmdb.fieldType.multi_enum': '多选选项',
   'enum.cmdb.cardinality.one_to_one': '一对一',
   'enum.cmdb.cardinality.one_to_many': '一对多',
   'enum.cmdb.cardinality.many_to_many': '多对多',
@@ -90,6 +91,14 @@ export default {
   'pages.cmdb.field.form.code.pattern':
     '以小写字母开头，仅含小写字母、数字、下划线，1-64 位',
   'pages.cmdb.field.form.group': '字段分组',
+  'pages.cmdb.field.form.multiple': '允许多选',
+  'pages.cmdb.field.form.multiple.tooltip':
+    '打开后可以同时选多个可选项，保存为多选选项类型；创建后不能再改',
+  'pages.cmdb.field.form.defaultValue': '缺省值',
+  'pages.cmdb.field.form.defaultValue.tooltip':
+    '新建资源时没有填这个字段就用这个值；只在新建时生效，不会改动已有资源',
+  'pages.cmdb.field.form.defaultValue.notInOptions':
+    '缺省值必须是可选项里的实际值',
   'pages.cmdb.field.tag.deprecated': '已废弃',
   'pages.cmdb.field.deprecate.title': '废弃字段',
   'pages.cmdb.field.deprecate.description':
@@ -205,8 +214,33 @@ export default {
 
   'permission.cmdb.model.view': '配置详情布局',
   'permission.cmdb.model.scope': '配置数据范围',
+  'permission.cmdb.model.export': '导出模型定义',
+  'permission.cmdb.model.import': '导入模型定义',
   'pages.cmdb.model.action.view': '布局',
   'pages.cmdb.model.tab.scopes': '数据范围',
+  'pages.cmdb.model.tab.envs': '环境',
+  'pages.cmdb.env.create.title': '新增环境',
+  'pages.cmdb.env.edit.title': '编辑环境：{code}',
+  'pages.cmdb.env.column.code': '环境标识',
+  'pages.cmdb.env.column.name': '名称',
+  'pages.cmdb.env.column.sort': '顺序',
+  'pages.cmdb.env.column.usage': '使用情况',
+  'pages.cmdb.env.usage': '资源 {cis} · 采集源 {sources} · 容器集群 {clusters}',
+  'pages.cmdb.env.form.code.hint':
+    '资源、采集源、容器集群「环境」字段的取值，原样匹配、区分大小写，创建后不能修改',
+  'pages.cmdb.env.form.code.pattern': '不能包含空白字符',
+  'pages.cmdb.env.form.sort.hint': '候选项按顺序升序排列，缺省 500',
+  'pages.cmdb.env.delete.confirm': '删除环境 {code}？',
+  'pages.cmdb.env.delete.inUse':
+    '仍有资源、采集源或容器集群使用这个环境，不能删除',
+  'pages.cmdb.env.notice.loose':
+    '这里维护的环境作为资源、采集源、容器集群「环境」字段的候选项；当前允许自由输入。要只允许从字典里选，请在 core 配置里打开 cmdb.env_strict。',
+  'pages.cmdb.env.notice.strict':
+    '严格模式已开启（cmdb.env_strict）：资源与采集源的环境只能从这里的启用项里选；容器集群不受限制。',
+  'pages.cmdb.env.input.hint':
+    '候选项来自模型管理的「环境」页签，也可以直接输入',
+  'pages.cmdb.env.input.strict': '严格模式：只能从环境字典的启用项里选',
+  'pages.cmdb.env.input.placeholder': '选择或输入环境标识',
   'pages.cmdb.view.drawer.title': '详情布局：{name}',
   'pages.cmdb.view.default':
     '当前为缺省布局（全部字段一个分组，每个适用关系一个面板）。',
@@ -404,6 +438,26 @@ export default {
   'pages.cmdb.sync.webhook.hint':
     '云厂商事件（EventBridge / 云监控 / vCenter 告警）回调数据面此路径即可即时触发一次同步；请求头携带令牌，同源 60 秒内最多触发一次。',
   'pages.cmdb.sync.webhook.path': '回调路径',
+  'enum.cmdb.provider.push': '推送',
+  'pages.cmdb.sync.form.pushModels': '接收的资源类型',
+  'enum.cmdb.provider.container': '容器平台',
+  'pages.cmdb.sync.form.containerClusters': '集群',
+  'pages.cmdb.sync.form.containerClusters.tooltip':
+    '只同步这些集群的集群信息和节点；留空同步容器管理里全部已启用的集群',
+  'pages.cmdb.sync.form.containerClusters.placeholder': '全部已启用的集群',
+  'pages.cmdb.sync.form.container.hint':
+    '数据来自本平台的「容器管理」，不需要凭据：每个同步周期把集群登记与各集群的节点列表写入资源管理（容器集群 / 容器节点）。集群在容器管理里停用或删除后，它和它的节点按消失处理。',
+  'pages.cmdb.sync.target.container.all': '容器管理：全部已启用的集群',
+  'pages.cmdb.sync.target.container.some': '容器管理：{count} 个集群',
+  'pages.cmdb.sync.form.pushModels.tooltip':
+    '推送的快照里只能出现这些类型的资源；登记了却没推的类型按「本次一条都没有」处理，不会把已有资源判为消失',
+  'pages.cmdb.sync.form.push.hint':
+    '推送型采集源没有凭据：保存后在「更多 › 回调」里启用令牌，外部系统把全量快照 POST 到推送路径即可，每次推送都触发一次同步。「同步周期」只用于判断资源是否陈旧（多久没推就算陈旧）。',
+  'pages.cmdb.sync.target.push': '推送：{models}',
+  'pages.cmdb.sync.nextRun.push': '推送时同步',
+  'pages.cmdb.sync.webhook.hint.push':
+    '外部系统把快照（JSON，{"resources": [...]}，可带 "mode": "merge" 表示增量合并）POST 到此路径即触发一次同步；请求头携带令牌，全量同源 10 秒内最多一次，一份快照至多 20000 条资源。格式见帮助文档。',
+  'pages.cmdb.sync.webhook.pushPath': '推送路径',
   'pages.cmdb.sync.webhook.header': '令牌请求头',
   'pages.cmdb.sync.webhook.token': '令牌',
   'pages.cmdb.sync.webhook.token.hidden': '已配置（不可查看，可轮换）',
@@ -443,6 +497,40 @@ export default {
   'pages.cmdb.model.tip':
     '模型定义一类资源的数据结构：新增一种需要纳管的设备或服务时，先新建模型并定义字段，再配置它与其他模型的关联。',
   'pages.cmdb.model.form.icon.tooltip': '展示在资源实例与模型关系图中的图标',
+  // 模型定义导出 / 导入
+  'pages.cmdb.model.schema.export': '导出定义',
+  'pages.cmdb.model.schema.export.done': '已导出 {count} 个模型的定义',
+  'pages.cmdb.model.schema.import': '导入定义',
+  'pages.cmdb.model.schema.import.title': '导入模型定义',
+  'pages.cmdb.model.schema.import.hint':
+    '选择「导出定义」得到的 JSON 文件。按编码对照当前环境：没有的新建，有的更新可改的属性；字段类型、引用模型、关系两端不同时记为冲突并跳过。不会删除或废弃任何东西。先给出变更计划，确认后才写入。',
+  'pages.cmdb.model.schema.import.upload': '选择 JSON 文件',
+  'pages.cmdb.model.schema.import.confirm': '确认导入',
+  'pages.cmdb.model.schema.import.preview':
+    '变更计划：新建 {created}、更新 {updated}、不变 {unchanged}、冲突 {conflicts}、跳过 {skipped}。冲突和跳过的项不会写入，也不影响其余项。',
+  'pages.cmdb.model.schema.import.nothing':
+    '没有需要写入的变更：不变 {unchanged}、冲突 {conflicts}、跳过 {skipped}。',
+  'pages.cmdb.model.schema.import.done':
+    '导入完成：新建 {created}、更新 {updated}、不变 {unchanged}、冲突 {conflicts}、跳过 {skipped}。',
+  'pages.cmdb.model.schema.import.failed':
+    '导入中断：出错前的项已生效（标为「已写入」），之后的项没有执行。修正原因后再次导入即可继续。',
+  'pages.cmdb.model.schema.readError': '读取文件失败',
+  'pages.cmdb.model.schema.parseError': '文件不是有效的模型定义包：{reason}',
+  'pages.cmdb.model.schema.column.target': '对象',
+  'pages.cmdb.model.schema.column.model': '模型',
+  'pages.cmdb.model.schema.column.code': '编码',
+  'pages.cmdb.model.schema.column.kind': '变更',
+  'pages.cmdb.model.schema.column.applied': '执行',
+  'pages.cmdb.model.schema.column.changed': '变化的属性',
+  'pages.cmdb.model.schema.column.reason': '说明',
+  'pages.cmdb.model.schema.applied': '已写入',
+  'pages.cmdb.model.schema.notApplied': '未执行',
+  'enum.cmdb.schemaTarget.view': '详情布局',
+  'enum.cmdb.schemaChange.create': '新建',
+  'enum.cmdb.schemaChange.update': '更新',
+  'enum.cmdb.schemaChange.unchanged': '不变',
+  'enum.cmdb.schemaChange.conflict': '冲突',
+  'enum.cmdb.schemaChange.skipped': '跳过',
   // 模型详情
   'pages.cmdb.modelDetail.notFound': '模型不存在或已被删除',
   'pages.cmdb.modelDetail.backToList': '返回模型管理',
@@ -586,7 +674,34 @@ export default {
   'pages.cmdb.quality.issue.stale': '同步陈旧',
   'pages.cmdb.quality.issue.outdated': '超 {days} 天未更新',
   'pages.cmdb.quality.issue.outdated.unknown': '长期未更新',
+  'pages.cmdb.unregistered.title': '未登记的监控对象',
+  'pages.cmdb.unregistered.tip':
+    '最近 {days} 天内告过警、但按告警标签在资源里找不到的对象（至多 200 个）；登记之后下次刷新自动消失',
+  'pages.cmdb.unregistered.value': '地址 / 名称',
+  'pages.cmdb.unregistered.label': '来源标签',
+  'pages.cmdb.unregistered.alerts': '告警数',
+  'pages.cmdb.unregistered.rules': '涉及规则',
+  'pages.cmdb.unregistered.lastTime': '最近告警',
+  'pages.cmdb.unregistered.register': '新建资源',
+  'pages.cmdb.unregistered.register.title': '登记 {value}',
+  'pages.cmdb.unregistered.register.tooltip.attr':
+    '选择资源类型后打开新建表单，取值会预填到名称和「{attr}」属性里；类型里没有这个属性时只预填名称',
+  'pages.cmdb.unregistered.register.tooltip.name':
+    '选择资源类型后打开新建表单，取值会预填到名称里',
   'pages.cmdb.ci.issue.tip': '当前只显示「{issue}」的在册资源',
+  'pages.cmdb.ci.sourceFilter.staleOf':
+    '当前只显示采集源「{source}」同步的陈旧资源；切换左侧模型查看其它类型，关闭本提示恢复显示全部',
+  'pages.cmdb.ci.sourceFilter.stale':
+    '当前只显示陈旧的资源；切换左侧模型查看其它类型，关闭本提示恢复显示全部',
+  'pages.cmdb.ci.sourceFilter.of':
+    '当前只显示来源为「{source}」的资源；切换左侧模型查看其它类型，关闭本提示恢复显示全部',
+  'pages.cmdb.ci.stale.reason.deleted': '采集源已被删除，不再同步',
+  'pages.cmdb.ci.stale.reason.disabled': '采集源已停用',
+  'pages.cmdb.ci.stale.reason.failed': '采集源最近一次同步失败',
+  'pages.cmdb.ci.stale.reason.missed': '连续几个同步周期没有被同步到',
+  'pages.cmdb.sync.column.staleCount': '陈旧资源',
+  'pages.cmdb.sync.staleCount.tip':
+    '连续几个同步周期没有被同步到的资源数，点击查看',
   'pages.cmdb.sync.action.conflicts': '同步冲突',
   'pages.cmdb.sync.conflict.title': '同步冲突：{name}',
   'pages.cmdb.sync.conflict.tip':

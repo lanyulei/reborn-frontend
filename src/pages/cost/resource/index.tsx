@@ -2,11 +2,13 @@
  * 资源成本（只读）：一段日期内各资源的成本，金额高的在前。日期范围至多 92 天，缺省本月。
  * 归属部门为空 = 未分摊；关联到 CMDB 资源的可以跳到资源详情。没有「查看全部成本」的人只看到部门范围内的资源，
  * 没有账号筛选与未分摊筛选。「导出」按当前筛选条件把金额最高的至多 10000 个资源下载成 CSV（数据范围与列表一致）。
+ * 从成本概览 / 费用异常下钻过来时，地址里带着日期与筛选条件（start / end / serviceCodes / deptIds / unallocated 等），
+ * 作为筛选表单的初始值。
  */
 import { DownloadOutlined } from '@ant-design/icons';
 import type { ProColumns, ProFormInstance } from '@ant-design/pro-components';
 import { PageContainer, ProTable } from '@ant-design/pro-components';
-import { Link, useAccess } from '@umijs/max';
+import { Link, useAccess, useSearchParams } from '@umijs/max';
 import { Alert, App, Button, Tag, Typography } from 'antd';
 import dayjs from 'dayjs';
 import type React from 'react';
@@ -63,6 +65,19 @@ const CostResourcePage: React.FC = () => {
   const options = useCostFilterOptions();
   const restricted = options.restricted ?? false;
   const formRef = useRef<ProFormInstance | undefined>(undefined);
+  // 下钻过来时地址里的筛选条件；只在首次渲染时作为表单初始值
+  const [searchParams] = useSearchParams();
+  const fromUrl = (name: string): string[] | undefined => {
+    const value = searchParams.get(name);
+    return value === null ? undefined : value.split(',').slice(0, MAX_PICK);
+  };
+  const urlStart = searchParams.get('start');
+  const urlEnd = searchParams.get('end');
+  const urlRange =
+    urlStart && urlEnd && dayjs(urlStart).isValid() && dayjs(urlEnd).isValid()
+      ? [dayjs(urlStart), dayjs(urlEnd)]
+      : undefined;
+  const urlMetric = Number(searchParams.get('metric'));
   // 本次查询实际统计的币种（由后端给出）
   const [currency, setCurrency] = useState('');
   const [exporting, setExporting] = useState(false);
@@ -138,7 +153,7 @@ const CostResourcePage: React.FC = () => {
       dataIndex: 'range',
       valueType: 'dateRange',
       hideInTable: true,
-      initialValue: [dayjs().startOf('month'), dayjs()],
+      initialValue: urlRange ?? [dayjs().startOf('month'), dayjs()],
       fieldProps: { allowClear: false },
       formItemProps: {
         rules: [
@@ -201,6 +216,7 @@ const CostResourcePage: React.FC = () => {
       title: t('pages.cost.dim.service'),
       dataIndex: 'serviceCodes',
       valueType: 'select',
+      initialValue: fromUrl('serviceCodes'),
       fieldProps: multiple(named(options.services)),
       render: (_, record) => record.serviceName || record.serviceCode,
     },
@@ -208,6 +224,7 @@ const CostResourcePage: React.FC = () => {
       title: t('pages.cost.dim.region'),
       dataIndex: 'regions',
       valueType: 'select',
+      initialValue: fromUrl('regions'),
       fieldProps: multiple(plain(options.regions)),
       render: (_, record) => record.region || unspecified,
     },
@@ -215,6 +232,7 @@ const CostResourcePage: React.FC = () => {
       title: t('pages.cost.dim.project'),
       dataIndex: 'projects',
       valueType: 'select',
+      initialValue: fromUrl('projects'),
       fieldProps: multiple(plain(options.projects)),
       render: (_, record) => record.project || unspecified,
     },
@@ -224,6 +242,7 @@ const CostResourcePage: React.FC = () => {
       valueType: 'select',
       // 账号筛选只给能看全部成本的人
       search: restricted ? false : undefined,
+      initialValue: restricted ? undefined : fromUrl('accountIds'),
       fieldProps: multiple(named(options.accounts)),
       render: (_, record) => record.accountName,
     },
@@ -231,6 +250,7 @@ const CostResourcePage: React.FC = () => {
       title: t('pages.cost.resource.column.dept'),
       dataIndex: 'deptIds',
       valueType: 'select',
+      initialValue: fromUrl('deptIds'),
       fieldProps: multiple(named(options.depts)),
       render: (_, record) =>
         record.deptId ? (
@@ -250,6 +270,10 @@ const CostResourcePage: React.FC = () => {
       valueType: 'switch',
       hideInTable: true,
       search: restricted ? false : undefined,
+      initialValue:
+        !restricted && searchParams.get('unallocated') === 'true'
+          ? true
+          : undefined,
     },
     {
       title: t('pages.cost.currency'),
@@ -257,6 +281,7 @@ const CostResourcePage: React.FC = () => {
       valueType: 'select',
       hideInTable: true,
       search: currencies.length < 2 ? false : undefined,
+      initialValue: searchParams.get('currency') || undefined,
       fieldProps: {
         options: currencies.map((value) => ({ value, label: value })),
       },
@@ -266,6 +291,7 @@ const CostResourcePage: React.FC = () => {
       dataIndex: 'metric',
       valueType: 'select',
       hideInTable: true,
+      initialValue: urlMetric === 1 || urlMetric === 2 ? urlMetric : undefined,
       fieldProps: {
         options: [
           { value: 1, label: t('pages.cost.metric.billed') },

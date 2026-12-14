@@ -97,6 +97,18 @@ const convertCell = (field: CmdbField | undefined, raw: string): unknown => {
       throw new Error(`${field.code}: ${text}`);
     case 'json':
       return JSON.parse(text);
+    case 'multi_enum': {
+      // 分号分隔的枚举值（导出的写法）；也认 JSON 数组文本
+      if (text.startsWith('[')) {
+        const parsed: unknown = JSON.parse(text);
+        if (!Array.isArray(parsed)) throw new Error(`${field.code}: ${text}`);
+        return parsed.map(String);
+      }
+      return text
+        .split(/[;；]/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+    }
     default:
       return text;
   }

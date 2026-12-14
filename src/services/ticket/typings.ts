@@ -99,6 +99,10 @@ export interface TicketCompleteAction {
   roleField?: string;
   /** 给哪个表单字段里选的人绑定（人员字段）；空 = 给提单人 */
   userField?: string;
+  /** 变更资源状态：取哪个表单字段里选的资源（数据来源为资源的平台数据字段） */
+  ciField?: string;
+  /** 变更资源状态：切到哪个状态（active / maintenance / retired） */
+  targetStatus?: string;
 }
 
 /** 工单上自动动作的执行情况：1=待执行 2=已完成 3=失败（需要人工处理） */

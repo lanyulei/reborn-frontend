@@ -2,12 +2,20 @@
 import type {
   CostAllocField,
   CostAllocOp,
+  CostAllocShareMode,
+  CostAnomalyDim,
+  CostAnomalyDirection,
+  CostAnomalyStatus,
+  CostBudgetPeriod,
   CostBudgetScope,
   CostCheckStatus,
+  CostCompareMode,
   CostFindingKind,
   CostGroupBy,
   CostIdleKind,
   CostProvider,
+  CostReportPeriod,
+  CostReportScope,
   CostSyncStatus,
   CostTaskReason,
   CostTaskStatus,
@@ -22,11 +30,15 @@ export const COST_KEY_UNALLOCATED = '__unallocated__';
 export const COST_PROVIDER_META: Record<CostProvider, { textId: string }> = {
   aliyun: { textId: 'pages.cost.provider.aliyun' },
   tencent: { textId: 'pages.cost.provider.tencent' },
+  aws: { textId: 'pages.cost.provider.aws' },
+  huawei: { textId: 'pages.cost.provider.huawei' },
   file: { textId: 'pages.cost.provider.file' },
 };
 export const COST_PROVIDERS: readonly CostProvider[] = [
   'aliyun',
   'tencent',
+  'aws',
+  'huawei',
   'file',
 ];
 
@@ -120,6 +132,87 @@ export const COST_BUDGET_SCOPE_META: Record<
 };
 export const COST_BUDGET_SCOPES: readonly CostBudgetScope[] = [1, 2, 3];
 
+export const COST_BUDGET_PERIOD_META: Record<
+  CostBudgetPeriod,
+  { textId: string }
+> = {
+  1: { textId: 'pages.cost.budget.period.month' },
+  2: { textId: 'pages.cost.budget.period.quarter' },
+  3: { textId: 'pages.cost.budget.period.year' },
+};
+export const COST_BUDGET_PERIODS: readonly CostBudgetPeriod[] = [1, 2, 3];
+
+// ---------- 分摊方式 ----------
+
+export const COST_ALLOC_SHARE_MODE_META: Record<
+  CostAllocShareMode,
+  { textId: string }
+> = {
+  0: { textId: 'pages.cost.alloc.share.single' },
+  1: { textId: 'pages.cost.alloc.share.fixed' },
+  2: { textId: 'pages.cost.alloc.share.proportional' },
+};
+export const COST_ALLOC_SHARE_MODES: readonly CostAllocShareMode[] = [0, 1, 2];
+
+// ---------- 期间对比 ----------
+
+export const COST_COMPARE_MODE_META: Record<
+  CostCompareMode,
+  { textId: string }
+> = {
+  1: { textId: 'pages.cost.overview.compare.previous' },
+  2: { textId: 'pages.cost.overview.compare.lastMonth' },
+  3: { textId: 'pages.cost.overview.compare.lastYear' },
+};
+export const COST_COMPARE_MODES: readonly CostCompareMode[] = [1, 2, 3];
+
+// ---------- 费用异常 ----------
+
+/** 检测的维度：复用报表维度的文案 */
+export const COST_ANOMALY_DIM_META: Record<CostAnomalyDim, { textId: string }> =
+  {
+    1: { textId: 'pages.cost.dim.account' },
+    2: { textId: 'pages.cost.dim.service' },
+    5: { textId: 'pages.cost.dim.dept' },
+  };
+export const COST_ANOMALY_DIMS: readonly CostAnomalyDim[] = [2, 5, 1];
+
+export const COST_ANOMALY_DIRECTION_META: Record<
+  CostAnomalyDirection,
+  { textId: string; color: string }
+> = {
+  1: { textId: 'pages.cost.anomaly.direction.up', color: 'error' },
+  2: { textId: 'pages.cost.anomaly.direction.down', color: 'success' },
+};
+
+export const COST_ANOMALY_STATUS_META: Record<
+  CostAnomalyStatus,
+  { textId: string }
+> = {
+  1: { textId: 'pages.cost.anomaly.status.open' },
+  2: { textId: 'pages.cost.anomaly.status.handled' },
+};
+
+// ---------- 定期报告 ----------
+
+export const COST_REPORT_PERIOD_META: Record<
+  CostReportPeriod,
+  { textId: string }
+> = {
+  1: { textId: 'pages.cost.digest.period.weekly' },
+  2: { textId: 'pages.cost.digest.period.monthly' },
+};
+export const COST_REPORT_PERIODS: readonly CostReportPeriod[] = [1, 2];
+
+export const COST_REPORT_SCOPE_META: Record<
+  CostReportScope,
+  { textId: string }
+> = {
+  1: { textId: 'pages.cost.budget.scope.all' },
+  2: { textId: 'pages.cost.budget.scope.dept' },
+};
+export const COST_REPORT_SCOPES: readonly CostReportScope[] = [1, 2];
+
 export const COST_ALLOC_FIELD_META: Record<CostAllocField, { textId: string }> =
   {
     account: { textId: 'pages.cost.alloc.field.account' },
@@ -175,6 +268,9 @@ export const COST_LIMITS = {
   conditionValueLen: 255,
   tagKeyMax: 128,
   priorityMax: 10000,
+  /** 共享规则的部门数上限与权重上限 */
+  shares: 20,
+  shareWeightMax: 10000,
   budgetThresholds: 5,
   thresholdMax: 1000,
   budgetNotifyUsers: 20,
@@ -185,6 +281,24 @@ export const COST_LIMITS = {
   advisorExpireDays: 5,
   advisorDaysMax: 90,
   advisorNotifyUsers: 20,
+  /** 低利用率：阈值 1-100、天数 1-30、表达式与标签名的长度 */
+  utilPercentMax: 100,
+  utilDaysMax: 30,
+  utilExprMax: 1024,
+  utilLabelMax: 64,
+  /** 费用异常：基线天数、阈值百分比的取值范围，处理说明的长度，提醒对象的人数，列表日期范围（天） */
+  anomalyBaselineMin: 7,
+  anomalyBaselineMax: 90,
+  anomalyThresholdMin: 5,
+  anomalyThresholdMax: 1000,
+  anomalyNoteMax: 255,
+  anomalyNotifyUsers: 20,
+  anomalyRangeDays: 366,
+  /** 定期报告：计划总数、收件人人数 */
+  reportPlans: 50,
+  reportRecipients: 20,
+  /** 期间对比至多列出这么多项 */
+  compareLimit: 200,
 } as const;
 
 // ---------- 到期与闲置 ----------
@@ -197,9 +311,15 @@ export const COST_FINDING_KIND_META: Record<
   2: { textId: 'pages.cost.advisor.kind.disk' },
   3: { textId: 'pages.cost.advisor.kind.eip' },
   4: { textId: 'pages.cost.advisor.kind.host' },
+  5: { textId: 'pages.cost.advisor.kind.lowUtil' },
 };
-export const COST_FINDING_KINDS: readonly CostFindingKind[] = [1, 2, 3, 4];
-export const COST_IDLE_KINDS: readonly CostIdleKind[] = [2, 3, 4];
+export const COST_FINDING_KINDS: readonly CostFindingKind[] = [1, 2, 3, 4, 5];
+export const COST_IDLE_KINDS: readonly CostIdleKind[] = [2, 3, 4, 5];
+/** 低利用率的云主机（需要在设置里选监控数据源） */
+export const COST_FINDING_KIND_LOW_UTIL: CostFindingKind = 5;
+/** 内置的 CPU 使用率表达式（与后端一致，只用于占位提示） */
+export const COST_UTIL_DEFAULT_EXPR =
+  '100 - avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[{days}d])) * 100';
 
 /** 参与识别的 CMDB 模型（编码 → 名称的文案键）；不在表里的显示编码原文 */
 export const COST_ADVISOR_MODEL_TEXT: Record<string, string> = {

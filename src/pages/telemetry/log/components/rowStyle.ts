@@ -29,6 +29,10 @@ export const useRowStyles = createStyles(({ token, css }) => ({
     &:hover {
       background: ${token.colorFillTertiary};
     }
+    &:focus-visible {
+      outline: ${token.lineWidthFocus}px solid ${token.colorPrimaryBorder};
+      outline-offset: -${token.lineWidthFocus}px;
+    }
   `,
   /** 原始文本视图：正文换行，各列顶对齐 */
   lineRaw: css`

@@ -9,7 +9,7 @@ import type React from 'react';
 import { useMemo, useRef, useState } from 'react';
 import { CreateButton, DeleteConfirmLink } from '@/components/TableActions';
 import { ENABLED_META } from '@/constants';
-import { useAllTelemetryDatasources } from '@/features/telemetry/hooks';
+import { useTelemetryDatasourceNames } from '@/features/telemetry/hooks';
 import { MASK_MODE_META } from '@/features/telemetry/meta';
 import { usePermissions } from '@/services/system/permissions';
 import {
@@ -31,7 +31,7 @@ export const MaskRules: React.FC = () => {
   const t = useT();
   const enabledEnum = useValueEnum(ENABLED_META);
   const modeText = useEnumText(MASK_MODE_META);
-  const { options: allDatasources } = useAllTelemetryDatasources();
+  const { options: allDatasources } = useTelemetryDatasourceNames();
   // 外链型数据源不经数据面，脱敏对它没有意义
   const datasourceOptions = useMemo(
     () =>

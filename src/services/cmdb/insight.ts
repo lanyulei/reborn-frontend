@@ -10,9 +10,11 @@ import { request } from '@umijs/max';
 import { authRequest, ensureFreshToken } from '@/services/system/request';
 import type { PagedResult } from '@/services/system/typings';
 import type {
+  CmdbEnv,
   CmdbModelGroup,
   CmdbOverview,
   CmdbQualityRow,
+  CmdbUnregisteredTarget,
   CmdbSchemaAction,
   CmdbSchemaAudit,
   CmdbSchemaTargetType,
@@ -71,6 +73,52 @@ export async function deleteModelGroup(code: string): Promise<void> {
 }
 
 /** ListFavorites 当前用户收藏的模型编码；无权限时抛出，调用方隐藏收藏能力 */
+/** ListEnvs 环境字典（按顺序）；strict = 严格模式（资源 / 采集源的环境必须取自启用项）。无权限时抛出，调用方回退为自由输入 */
+export async function listEnvs(params?: {
+  enabledOnly?: boolean;
+}): Promise<{ items: CmdbEnv[]; strict?: boolean }> {
+  return quietGet<{ items: CmdbEnv[]; strict?: boolean }>(
+    '/api/v1/cmdb/env',
+    params,
+  );
+}
+
+export async function createEnv(body: {
+  code: string;
+  name: string;
+  sort?: number;
+}): Promise<{ env: CmdbEnv }> {
+  return authRequest<{ env: CmdbEnv }>('/api/v1/cmdb/env', {
+    method: 'POST',
+    data: body,
+  });
+}
+
+export async function updateEnv(
+  code: string,
+  body: { name?: string; sort?: number; enabled?: boolean },
+): Promise<{ env: CmdbEnv }> {
+  return authRequest<{ env: CmdbEnv }>(
+    `/api/v1/cmdb/env/${encodeURIComponent(code)}`,
+    { method: 'PUT', data: body },
+  );
+}
+
+export async function deleteEnv(code: string): Promise<void> {
+  await authRequest<Record<string, never>>(
+    `/api/v1/cmdb/env/${encodeURIComponent(code)}`,
+    { method: 'DELETE' },
+  );
+}
+
+/** ListTagSuggestions 某个模型的资源上出现过的标签（按使用次数降序，至多 50 个）；无权限时抛出 */
+export async function listTagSuggestions(params: {
+  modelCode?: string;
+  keyword?: string;
+}): Promise<{ tags: string[] }> {
+  return quietGet<{ tags: string[] }>('/api/v1/cmdb/tag-suggestion', params);
+}
+
 export async function listFavorites(): Promise<{ modelCodes: string[] }> {
   return quietGet<{ modelCodes: string[] }>('/api/v1/cmdb/favorite');
 }
@@ -138,10 +186,15 @@ export async function deleteCIView(
 export async function getQuality(): Promise<{
   items?: CmdbQualityRow[];
   outdatedDays?: number;
+  unregistered?: CmdbUnregisteredTarget[];
+  unregisteredDays?: number;
 }> {
-  return quietGet<{ items?: CmdbQualityRow[]; outdatedDays?: number }>(
-    '/api/v1/cmdb/quality',
-  );
+  return quietGet<{
+    items?: CmdbQualityRow[];
+    outdatedDays?: number;
+    unregistered?: CmdbUnregisteredTarget[];
+    unregisteredDays?: number;
+  }>('/api/v1/cmdb/quality');
 }
 
 export interface ListSchemaAuditParams {

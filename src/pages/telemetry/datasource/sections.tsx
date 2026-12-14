@@ -43,8 +43,10 @@ import {
   FORBIDDEN_HEADERS,
   HEADER_NAME_REGEX,
   headerValueProblem,
+  isLiteralPrivateHost,
   originOf,
   URL_REGEX,
+  urlProblem,
 } from './form';
 
 const THIRD = { span: 8 } as const;
@@ -140,8 +142,31 @@ export const ConnectionSection: React.FC<{
             pattern: URL_REGEX,
             message: t('pages.telemetry.datasource.form.url.rule'),
           },
+          {
+            // 与后端同一口径：不带用户名密码、查询参数与 # 片段
+            validator: (_: unknown, value?: string) => {
+              const problem = urlProblem(value);
+              return problem
+                ? Promise.reject(new Error(t(problem)))
+                : Promise.resolve();
+            },
+          },
         ]}
       />
+      <ProFormDependency name={['url']}>
+        {({ url }) =>
+          isLiteralPrivateHost(url) ? (
+            <Col span={24}>
+              <Alert
+                type="warning"
+                showIcon
+                style={{ marginBottom: 16 }}
+                title={t('pages.telemetry.datasource.form.url.privateHost')}
+              />
+            </Col>
+          ) : null
+        }
+      </ProFormDependency>
       <ProFormSelect
         name="authType"
         label={t('pages.telemetry.datasource.form.authType')}

@@ -6,14 +6,18 @@ import {
   ProFormText,
   ProFormTextArea,
 } from '@ant-design/pro-components';
+import { Alert, Col } from 'antd';
 import type React from 'react';
 import { HALF } from '@/constants/layout';
+import { listAllModels } from '@/services/cmdb/model';
 import {
   type CmdbProvider,
   isBuiltinProvider,
   type SyncSource,
 } from '@/services/cmdb/sync';
+import { listClusterOptions } from '@/services/k8s/cluster';
 import { useFormRules, useT } from '@/utils/i18n';
+import { EnvFormItem } from '../components/EnvSelect';
 import { PLUGIN_CONFIG_MAX_BYTES, parsePluginConfig } from './meta';
 
 /** 一个采集源最多配置的地域数、地域标识的格式与长度（与 kit/cmdbcontract 一致） */
@@ -269,6 +273,10 @@ export interface SourceFormValues {
   insecure?: boolean;
   // 插件提供方：配置是插件自己定义的 JSON 对象
   plugin_config_text?: string;
+  // 推送型：登记会写入的资源类型
+  push_models?: string[];
+  // 容器平台：圈定的集群（空 = 全部已启用的集群）
+  container_cluster_ids?: string[];
 }
 
 /** 提供方配置的 jsonb 结构（与 kit/cmdbcontract 一致） */
@@ -375,6 +383,12 @@ export const buildConfig = (
         ...(values.insecure ? { insecure: true } : {}),
         ...(fieldMap ? { field_map: fieldMap } : {}),
       };
+    case 'push':
+      return { models: values.push_models ?? [] };
+    case 'container':
+      return values.container_cluster_ids?.length
+        ? { cluster_ids: values.container_cluster_ids }
+        : {};
     default:
       if (!isGenericCloud(values.provider)) return {};
       // 共用配置结构的云厂商：地域一律写 regions
@@ -412,7 +426,76 @@ export const toFormValues = (src: SyncSource): SourceFormValues => ({
   plugin_config_text: isBuiltinProvider(src.provider)
     ? undefined
     : JSON.stringify(src.config ?? {}, null, 2),
+  push_models: Array.isArray(src.config.models)
+    ? (src.config.models as string[])
+    : undefined,
+  container_cluster_ids: Array.isArray(src.config.cluster_ids)
+    ? (src.config.cluster_ids as string[])
+    : undefined,
 });
+
+/** 容器平台采集源的字段：圈定集群（空 = 全部已启用的集群）；没有凭据（数据来自本平台的容器管理） */
+const ContainerProviderFields: React.FC = () => {
+  const t = useT();
+  return (
+    <>
+      <ProFormSelect
+        name="container_cluster_ids"
+        label={t('pages.cmdb.sync.form.containerClusters')}
+        tooltip={t('pages.cmdb.sync.form.containerClusters.tooltip')}
+        placeholder={t('pages.cmdb.sync.form.containerClusters.placeholder')}
+        mode="multiple"
+        colProps={{ span: 24 }}
+        request={async () => {
+          const result = await listClusterOptions({ silent: true });
+          return (result.items ?? []).map((c) => ({
+            label: c.displayName ? `${c.displayName} (${c.name})` : c.name,
+            value: c.id,
+          }));
+        }}
+      />
+      <Col span={24}>
+        <Alert
+          type="info"
+          showIcon
+          title={t('pages.cmdb.sync.form.container.hint')}
+        />
+      </Col>
+    </>
+  );
+};
+
+/** 推送型采集源的字段：登记会写入的资源类型；没有凭据（推送方持有回调令牌） */
+const PushProviderFields: React.FC = () => {
+  const t = useT();
+  const rules = useFormRules();
+  return (
+    <>
+      <ProFormSelect
+        name="push_models"
+        label={t('pages.cmdb.sync.form.pushModels')}
+        tooltip={t('pages.cmdb.sync.form.pushModels.tooltip')}
+        mode="multiple"
+        colProps={{ span: 24 }}
+        request={async () => {
+          const result = await listAllModels();
+          return result.items.map((m) => ({
+            label: `${m.name} (${m.code})`,
+            value: m.code,
+          }));
+        }}
+        rules={[rules.required(t('pages.cmdb.sync.form.pushModels'))]}
+      />
+      <Col span={24}>
+        <Alert
+          type="info"
+          showIcon
+          title={t('pages.cmdb.sync.form.push.hint')}
+        />
+      </Col>
+    </>
+  );
+};
 
 /** 插件提供方的字段：配置（JSON 对象，结构由插件定义）+ 凭据 */
 const PluginProviderFields: React.FC<{ editing?: boolean }> = ({ editing }) => {
@@ -474,7 +557,11 @@ export const ProviderFields: React.FC<{
   provider: string;
   editing?: boolean;
 }> = ({ provider, editing }) =>
-  isBuiltinProvider(provider) ? (
+  provider === 'push' ? (
+    <PushProviderFields />
+  ) : provider === 'container' ? (
+    <ContainerProviderFields />
+  ) : isBuiltinProvider(provider) ? (
     <BuiltinProviderFields provider={provider} editing={editing} />
   ) : (
     <PluginProviderFields editing={editing} />
@@ -673,13 +760,11 @@ export const CommonFields: React.FC = () => {
   const rules = useFormRules();
   return (
     <>
-      <ProFormText
-        name="env"
+      <EnvFormItem
         label={t('pages.cmdb.sync.form.env')}
         colProps={HALF}
         placeholder={t('common.optional')}
         tooltip={t('pages.cmdb.sync.form.env.tooltip')}
-        rules={[rules.max(32)]}
       />
       <ProFormDigit
         name="intervalMinutes"

@@ -39,7 +39,10 @@ import { labelsToMatchers } from '@/features/monitor/MatchersEditor';
 import { ALERT_STATUS_META, SEVERITY_ORDER } from '@/features/monitor/meta';
 import { useMonitorStyles } from '@/features/monitor/styles';
 import { LabelTags, SeverityTag } from '@/features/monitor/tags';
-import { AlertLogLink } from '@/features/telemetry/AlertLogLink';
+import {
+  AlertLogLink,
+  AlertTraceLink,
+} from '@/features/telemetry/AlertLogLink';
 import {
   type AlertDetail,
   getAlert,
@@ -350,12 +353,18 @@ export const AlertDetailView: React.FC<{
       </SectionTitle>
       <LabelTags labels={alert.labels} />
       <K8sAlertLink labels={alert.labels} />
-      <AlertLogLink
-        className="mt-2 inline-block"
-        labels={alert.labels}
-        fireTime={alert.firstFireTime}
-        resolveTime={alert.resolveTime}
-      />
+      <Flex gap={16} wrap className="mt-2">
+        <AlertLogLink
+          labels={alert.labels}
+          fireTime={alert.firstFireTime}
+          resolveTime={alert.resolveTime}
+        />
+        <AlertTraceLink
+          labels={alert.labels}
+          fireTime={alert.firstFireTime}
+          resolveTime={alert.resolveTime}
+        />
+      </Flex>
 
       {annotations.length > 0 && (
         <>
