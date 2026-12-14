@@ -85,7 +85,7 @@ export default {
   // Shared: list separator, "name (detail)"
   'pages.telemetry.unavailable.title': 'Log & trace service unavailable',
   'pages.telemetry.unavailable.desc':
-    'The log & trace service is not deployed or is temporarily unavailable. Settings here can still be maintained; log and trace search, datasource connection tests and similar features work once the service is available. Contact an administrator to deploy or check it.',
+    'The service is not deployed or is temporarily unavailable. Contact an administrator.',
   'pages.telemetry.separator': ', ',
   'pages.telemetry.nameWithDetail': '{name} ({detail})',
 
@@ -131,6 +131,8 @@ export default {
     'Too many queries are running at once. Try again later',
   'pages.telemetry.error.TELEMETRY_UNSUPPORTED':
     'This kind of datasource does not support the operation',
+  'pages.telemetry.error.TELEMETRY_AUDIT_UNAVAILABLE':
+    'The query audit could not be recorded right now; try again later',
 
   // Common
   'pages.telemetry.common.description': 'Description',
@@ -168,7 +170,7 @@ export default {
   'pages.telemetry.datasource.delete.inUse.title':
     'The datasource is still in use and cannot be deleted',
   'pages.telemetry.datasource.delete.inUse.hint':
-    'First delete or change the access scope rules, link rules and saved queries that reference it. If you only want to stop using it for now, disable it instead.',
+    'First delete or change the access scope rules, link rules and public saved queries that reference it (personal saved queries are unbound automatically). If you only want to stop using it for now, disable it instead.',
   'pages.telemetry.datasource.readonlyAccount':
     'Use a read-only account: this module only queries and never writes, so the account only needs read access to the relevant indices, tables or tenant.',
   'pages.telemetry.datasource.section.connection': 'Connection',
@@ -368,6 +370,8 @@ export default {
   'pages.telemetry.audit.column.id': 'Record ID',
   'pages.telemetry.audit.filter.export': 'Exports only',
   'pages.telemetry.audit.filter.native': 'Native queries only',
+  'pages.telemetry.audit.filter.unmask': 'Unmasked queries only',
+  'pages.telemetry.audit.tag.unmask': 'Unmasked',
   'pages.telemetry.audit.tag.export': 'Export',
   'pages.telemetry.audit.tag.native': 'Native query',
   'pages.telemetry.audit.query.empty': 'No query conditions were recorded',

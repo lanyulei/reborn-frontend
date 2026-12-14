@@ -39,6 +39,7 @@ const loaders: HelpLoaders = {
   'guide/job-overview': () => import('./guide/job-overview.md'),
   'guide/job-run': () => import('./guide/job-run.md'),
   'guide/job-manage': () => import('./guide/job-manage.md'),
+  'guide/cost-overview': () => import('./guide/cost-overview.md'),
   'guide/oncall-overview': () => import('./guide/oncall-overview.md'),
   'guide/oncall-schedule': () => import('./guide/oncall-schedule.md'),
   'guide/notify-overview': () => import('./guide/notify-overview.md'),

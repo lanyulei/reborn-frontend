@@ -638,16 +638,61 @@ export default [
         access: 'canTelemetryScope',
       },
       {
-        path: '/telemetry/audit',
-        name: 'audit',
-        component: './telemetry/audit',
-        access: 'canTelemetryAudit',
-      },
-      {
         path: '/telemetry/setting',
         name: 'setting',
         component: './telemetry/setting',
         access: 'canTelemetrySetting',
+      },
+    ],
+  },
+  {
+    // 成本管理：成本概览 / 资源成本 / 成本预算 / 分摊规则 / 账单账号。账单由 core 后台按天拉取或由文件导入
+    path: '/cost',
+    name: 'cost',
+    icon: 'accountBook',
+    access: 'canCost',
+    routes: [
+      {
+        // 按权限落到第一个可访问的子页（见 src/pages/cost/index.tsx）
+        path: '/cost',
+        hideInMenu: true,
+        component: './cost',
+      },
+      {
+        path: '/cost/overview',
+        name: 'overview',
+        component: './cost/overview',
+        access: 'canCostOverview',
+      },
+      {
+        path: '/cost/resource',
+        name: 'resource',
+        component: './cost/resource',
+        access: 'canCostResource',
+      },
+      {
+        path: '/cost/advisor',
+        name: 'advisor',
+        component: './cost/advisor',
+        access: 'canCostAdvisor',
+      },
+      {
+        path: '/cost/budget',
+        name: 'budget',
+        component: './cost/budget',
+        access: 'canCostBudget',
+      },
+      {
+        path: '/cost/allocation',
+        name: 'allocation',
+        component: './cost/allocation',
+        access: 'canCostAllocation',
+      },
+      {
+        path: '/cost/account',
+        name: 'account',
+        component: './cost/account',
+        access: 'canCostAccount',
       },
     ],
   },
@@ -1403,8 +1448,8 @@ export default [
     access: 'canAssistant',
   },
   {
-    // 审计中心：各模块审计页面的唯一入口（操作日志 / 登录日志 / 资源变更审计 / 容器操作审计）。
-    // 页面组件仍在各自模块的目录里，只是路由与菜单归到这里
+    // 审计中心：各模块审计页面的唯一入口（操作日志 / 登录日志 / 变更记录 / 资源变更审计 / 容器操作审计 /
+    // 日志链路查询审计）。页面组件大多仍在各自模块的目录里，只是路由与菜单归到这里
     path: '/audit',
     name: 'audit',
     icon: 'audit',
@@ -1431,6 +1476,13 @@ export default [
         access: 'canSystemLoginLog',
       },
       {
+        // 变更记录：各模块配置变更的统一留痕（用户 / 角色 / 授权、插件、值班、代码源身份等；新模块接入后自动出现）
+        path: '/audit/event',
+        name: 'event',
+        component: './audit/event',
+        access: 'canAuditEvent',
+      },
+      {
         // 资源变更审计：实例变更 / 模型变更
         path: '/audit/cmdb',
         name: 'cmdb',
@@ -1444,10 +1496,18 @@ export default [
         component: './k8s/audit',
         access: 'canK8sAudit',
       },
+      {
+        // 日志链路查询审计：谁查了哪个数据源、查了什么
+        path: '/audit/telemetry',
+        name: 'telemetry',
+        component: './telemetry/audit',
+        access: 'canTelemetryAudit',
+      },
     ],
   },
-  // 四个审计页面原先的地址：跳到审计中心下的新地址（带上查询参数），旧书签与旧链接照常可用。
+  // 审计页面原先的地址：跳到审计中心下的新地址（带上查询参数），旧书签与旧链接照常可用。
   // 平级路由、不设权限——目标页面自己判权限
+  { path: '/telemetry/audit', component: './audit' },
   { path: '/system/operation-log', component: './audit' },
   { path: '/system/login-log', component: './audit' },
   { path: '/cmdb/audit', component: './audit' },

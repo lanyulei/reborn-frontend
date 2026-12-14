@@ -1,0 +1,21 @@
+/** 审计中心 · 变更记录 */
+export default {
+  'pages.audit.event.column.time': '记录时间',
+  'pages.audit.event.column.module': '模块',
+  'pages.audit.event.column.objectType': '对象类型',
+  'pages.audit.event.column.object': '对象',
+  'pages.audit.event.column.action': '动作',
+  'pages.audit.event.column.summary': '说明',
+  'pages.audit.event.column.operator': '操作人',
+  'pages.audit.event.column.ip': 'IP 地址',
+  'pages.audit.event.column.objectId': '对象标识',
+  'pages.audit.event.column.requestId': '请求 ID',
+  'pages.audit.event.selectModuleFirst': '先选模块',
+  'pages.audit.event.keyword.placeholder': '对象名称、标识或说明',
+  'pages.audit.event.objectId.placeholder': '完整的对象标识，精确匹配',
+  'pages.audit.event.requestId.placeholder': '完整的请求 ID',
+  'pages.audit.event.system': '系统',
+  'pages.audit.event.detail.scope': '所属范围',
+  'pages.audit.event.detail.content': '变更明细',
+  'pages.audit.event.detail.truncated': '明细过大，未保存',
+};

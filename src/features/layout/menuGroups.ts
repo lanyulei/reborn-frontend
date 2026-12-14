@@ -9,7 +9,7 @@ import type { MenuDataItem } from '@ant-design/pro-components';
 
 /** 分组与组内模块（模块 = 一级路由的第一段路径），顺序即显示顺序 */
 export const MENU_GROUPS: { key: string; modules: string[] }[] = [
-  { key: 'delivery', modules: ['cmdb', 'k8s', 'cicd', 'job'] },
+  { key: 'delivery', modules: ['cmdb', 'k8s', 'cicd', 'job', 'cost'] },
   { key: 'observe', modules: ['monitor', 'telemetry', 'incident', 'oncall'] },
   { key: 'service', modules: ['ticket', 'workflow', 'knowledge'] },
   { key: 'ai', modules: ['agent', 'assistant'] },

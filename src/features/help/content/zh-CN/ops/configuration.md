@@ -95,7 +95,7 @@ cmdb 没有自己特有的环境变量，只用上面这一组；notify 另外�
 | `REBORN_AI_INTERNAL_KEY` | 空 | 用 AI 时是 | core 与 ai 之间的身份头签名密钥，至少 32 字节，两边一致，按指纹核对 | 传入（必填） |
 | `REBORN_CICD_ENGINE_ADDR` | 空 | 否 | 持续交付引擎地址。空时流水线调试终端返回 409，其余不受影响 | 缺省 `http://cicd:8080`，`.env` 里写了就用写的 |
 | `REBORN_CICD_INTERNAL_KEY` | 空 | 用持续交付时是 | core 与 cicd 引擎之间的内部密钥。引擎侧读的变量名是 `REBORN_SERVER_INTERNAL_KEY`，取值要相同 | 传入（必填） |
-| `REBORN_TELEMETRY_ADDR` | 空 | 否 | 日志链路数据面地址，如 `http://127.0.0.1:8090`。空 = 未部署：日志与链路的查询接口返回 503 `TELEMETRY_PLANE_UNAVAILABLE`，前端的日志与链路菜单照常显示（只看权限），各页提示服务不可用，其它页面上的「查看日志」「查看链路」入口隐藏；数据源、范围规则等管理接口照常可用。调用有签名、没有加密，地址要填容器网络内 / 集群内 / 回环地址，或带 TLS 的 `https://` 地址 | 可选传入（打开 `telemetry` profile 时脚本写 `http://telemetry:8090`） |
+| `REBORN_TELEMETRY_ADDR` | 空 | 否 | 日志链路数据面地址，如 `http://127.0.0.1:8090`。空 = 未部署：日志与链路的查询接口返回 503 `TELEMETRY_PLANE_UNAVAILABLE`，前端的日志与链路菜单照常显示（只看权限），日志检索和链路检索页提示服务不可用，其它页面上的「查看日志」「查看链路」入口隐藏；数据源、范围规则等管理接口照常可用。调用有签名、没有加密，地址要填容器网络内 / 集群内 / 回环地址，或带 TLS 的 `https://` 地址 | 可选传入（打开 `telemetry` profile 时脚本写 `http://telemetry:8090`） |
 | `REBORN_TELEMETRY_INTERNAL_KEY` | 空 | 用日志链路时是 | core 与日志链路数据面之间的身份头签名密钥，至少 32 字节，两边读同一个变量，按指纹核对。空或不足 32 字节时 core 照常启动，查询接口返回 503 | 可选传入（打开 `telemetry` profile 时脚本生成） |
 | `REBORN_BUS_USER_CORE` / `REBORN_BUS_PASSWORD_CORE` | 空 | NATS 开认证时是 | core 的 NATS 用户与口令 | 用户固定 `core`，口令取 `NATS_PASSWORD_CORE` |
 | `REBORN_TRUSTED_PROXIES` | 空 | 否 | 可信反向代理清单（CIDR / IP，逗号分隔）。配置后只在对端属于清单时采信 `X-Forwarded-For`；空 = 对端是回环或私网地址时取最右一段。notify 也读它：事件接入（`/ingress/`）按它区分来源地址，空 = 只认对端地址 | 可选传入（core 与 notify） |
@@ -105,7 +105,7 @@ cmdb 没有自己特有的环境变量，只用上面这一组；notify 另外�
 | `REBORN_KNOWLEDGE_EMBEDDING_MODEL` | `BAAI/bge-m3` | 否 | 向量化模型；换模型后要在「知识库管理」里重建索引 | 可选传入 |
 | `REBORN_KNOWLEDGE_RERANK_API_KEY` | 空 | 否 | 知识库检索重排密钥。空 = 保持融合排序。地址与模型没有环境变量，改配置文件 | 可选传入 |
 | `REBORN_DATA_UPLOAD_S3_ACCESS_KEY` / `REBORN_DATA_UPLOAD_S3_SECRET_KEY` | 空 | 用 S3 时是 | 上传文件改用 S3 兼容对象存储时的凭据。驱动、endpoint、bucket 没有环境变量，要改配置文件的 `data.upload` | 可选传入 |
-| `SERVER_LOOPS` | 空 = 全部分组 | 否 | `worker` 角色要跑的后台循环分组，逗号分隔，没有前缀：`oncall`、`file`、`workflow`、`ticket`、`monitor`、`k8s`、`job`、`knowledge`、`incident`、`agent`、`cicd`、`telemetry`、`bus`。写了不认识的分组名启动失败。分开部署时每个分组都要有进程在跑，少一个那个域的后台工作就不发生且不报错（只在启动日志里有一条 WARN 列出没启用的分组） | 未传入 |
+| `SERVER_LOOPS` | 空 = 全部分组 | 否 | `worker` 角色要跑的后台循环分组，逗号分隔，没有前缀：`oncall`、`file`、`workflow`、`ticket`、`monitor`、`k8s`、`job`、`knowledge`、`incident`、`agent`、`cicd`、`telemetry`、`cost`、`bus`。写了不认识的分组名启动失败。分开部署时每个分组都要有进程在跑，少一个那个域的后台工作就不发生且不报错（只在启动日志里有一条 WARN 列出没启用的分组） | 未传入 |
 
 二进制部署的 `reborn.env` 模板已经把服务之间的地址写成本机回环：`REBORN_AI_ADDR=http://127.0.0.1:8070`、`REBORN_AI_CORE_ADDR=http://127.0.0.1:8010`、`REBORN_CICD_ENGINE_ADDR=http://127.0.0.1:8080`。分机部署时改成对方可达的地址。
 `REBORN_TELEMETRY_ADDR` 在模板里是注释掉的，`--with-telemetry` 安装日志链路数据面时脚本才填上（`http://127.0.0.1:8090`）。
@@ -184,11 +184,18 @@ compose 在 `compose/.env`、二进制在 `reborn.env` 里设置即可生效；�
 |---|---|---|
 | `operation_log` | 180 天 | 操作日志 |
 | `login_log` | 180 天 | 登录日志 |
-| `config_change` | 365 天 | 资源模型变更审计、插件审计、值班变更记录 |
+| `config_change` | 365 天 | 审计中心的变更记录（所有模块：用户与角色、资源模型、插件、值班、代码平台账号绑定等） |
 
 取值是时长（如 `15552000s`）。`0s` 表示永久保留、不清理；非零值不得小于 1 天，否则启动失败。过期数据由 core 后台每小时清理一次，删除后不可恢复，缩短保留期前先确认备份。
 
 资源实例变更历史与容器操作审计的保留期不在这里：分别是 cmdb 的 `sync.maintenance.history_retention` 与 k8s 的 `plane.audit_retention`。各服务的保留期汇总见第 10 节。
+
+### 成本管理的账单拉取
+
+没有专有的环境变量，也不需要部署新的服务：账单由 core 的后台任务按天拉取。有两点依赖：
+
+- 出站访问：接口拉取的账单账号要求 core 能访问云厂商的账单接口，阿里云 `business.aliyuncs.com`、腾讯云 `billing.tencentcloudapi.com`（HTTPS，443 端口）。出不了公网的环境只能用「文件导入」账号上传账单文件。
+- 凭据加密：账单账号的密钥用 `REBORN_NOTIFY_MASTER_KEY`（见第 2 节）加密保存。主密钥为空时不能新建接口拉取的账号，已有账号也无法拉取；文件导入账号不受影响。
 
 ## 4. k8s（容器平台数据面）
 
@@ -373,7 +380,7 @@ compose 在 `compose/.env`、二进制在 `reborn.env` 里设置即可生效；�
 |---|---|---|---|---|
 | core | `data.audit_retention.operation_log` | 180 天 | 操作日志 | `0s` |
 | core | `data.audit_retention.login_log` | 180 天 | 登录日志 | `0s` |
-| core | `data.audit_retention.config_change` | 365 天 | 资源模型变更审计、插件审计、值班变更记录 | `0s` |
+| core | `data.audit_retention.config_change` | 365 天 | 审计中心的变更记录（所有模块） | `0s` |
 | core | `knowledge.search_log_retention` | 90 天 | 知识库检索日志 | — |
 | core | `knowledge.ingest_job_retention` | 30 天 | 已结束的知识库文件导入任务 | `0s` |
 | core | `oncall.deleted_schedule_shift_retention` | 30 天 | 已删除值班表的班次 | `0s` |

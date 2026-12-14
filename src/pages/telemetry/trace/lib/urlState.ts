@@ -71,7 +71,7 @@ const OWN_KEYS = [
 export const parseDurationInput = (
   value: string | null | undefined,
 ): DurationInput | undefined => {
-  const match = /^(\d{1,12}(?:\.\d{1,3})?)(us|ms|s)$/.exec(value ?? '');
+  const match = /^(\d{1,12}(?:\.\d{1,6})?)(us|ms|s)$/.exec(value ?? '');
   if (!match) return undefined;
   const amount = Number(match[1]);
   const unit = match[2] as DurationUnit;

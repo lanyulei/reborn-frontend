@@ -34,6 +34,7 @@ import {
   CMDB_FIELD_OWNER_META,
 } from '@/features/cmdb/meta';
 import { useCmdbStyles } from '@/features/cmdb/styles';
+import { CiCostSection } from '@/features/cost/CiCostSection';
 import { useCiIncidentsTab } from '@/features/incident/CiIncidentsTab';
 import { HostLocationSection } from '@/features/k8s/HostLocation';
 import { useCiAlertsTab } from '@/features/monitor/CiAlertsTab';
@@ -530,6 +531,7 @@ const CIDetailBody: React.FC<{ id: string }> = ({ id }) => {
                   </Fragment>
                 ))}
                 <HostLocationSection attrs={ci.attrs} />
+                <CiCostSection ciId={ci.id} />
               </Card>
             ),
           },

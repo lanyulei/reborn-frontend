@@ -1,0 +1,21 @@
+/** 审计中心 · 变更记录 */
+export default {
+  'pages.audit.event.column.time': '記錄時間',
+  'pages.audit.event.column.module': '模組',
+  'pages.audit.event.column.objectType': '物件類型',
+  'pages.audit.event.column.object': '物件',
+  'pages.audit.event.column.action': '動作',
+  'pages.audit.event.column.summary': '說明',
+  'pages.audit.event.column.operator': '操作人',
+  'pages.audit.event.column.ip': 'IP 位址',
+  'pages.audit.event.column.objectId': '物件識別碼',
+  'pages.audit.event.column.requestId': '請求 ID',
+  'pages.audit.event.selectModuleFirst': '先選模組',
+  'pages.audit.event.keyword.placeholder': '物件名稱、識別碼或說明',
+  'pages.audit.event.objectId.placeholder': '完整的物件識別碼，精確比對',
+  'pages.audit.event.requestId.placeholder': '完整的請求 ID',
+  'pages.audit.event.system': '系統',
+  'pages.audit.event.detail.scope': '所屬範圍',
+  'pages.audit.event.detail.content': '變更明細',
+  'pages.audit.event.detail.truncated': '明細過大，未儲存',
+};

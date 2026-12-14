@@ -26,7 +26,7 @@ helm upgrade --install reborn oci://ghcr.io/lanyulei/charts/reborn -n reborn --c
 - 缺省的 Service 是 ClusterIP，临时访问 `kubectl -n reborn port-forward svc/reborn-frontend 8080:80`；正式对外打开 `ingress.enabled`（SSE 与 WebSocket 要放开读超时和请求体上限，README 里有 ingress-nginx 的写法）。
 - 强制改密缺省关闭：`--set security.forcePasswordChange=true`。
 - 持续交付引擎：`--set cicd.enabled=true --set features.monitorSiteUrl=https://ops.example.com`，多副本时 `cicd.cache.driver=s3`。
-- 日志链路数据面：`--set telemetry.enabled=true`。core 会多出它的地址（集群内的 Service，8090）与内部密钥两个环境变量，密钥自动生成；用 `existingSecret` 时要先在 Secret 里加上 `REBORN_TELEMETRY_INTERNAL_KEY`。不启用时 core 的环境变量不变，日志与链路的页面提示服务不可用。生产环境用 `telemetry.configOverride` 收紧出站地址策略，见 [components.md](components.md) 第 8 节。
+- 日志链路数据面：`--set telemetry.enabled=true`。core 会多出它的地址（集群内的 Service，8090）与内部密钥两个环境变量，密钥自动生成；用 `existingSecret` 时要先在 Secret 里加上 `REBORN_TELEMETRY_INTERNAL_KEY`。不启用时 core 的环境变量不变，日志检索和链路检索页提示服务不可用。生产环境用 `telemetry.configOverride` 收紧出站地址策略，见 [components.md](components.md) 第 8 节。
 - 多副本：各服务 `replicaCount`；core 多副本时上传目录要 RWX 卷（或改 S3）；渲染时按副本数核对 `postgresql.maxConnections`，不够直接报错。
 
 ## 装完

@@ -16,7 +16,6 @@ import {
   useAllTelemetryDatasources,
 } from '@/features/telemetry/hooks';
 import { STD_FIELD_META } from '@/features/telemetry/meta';
-import { TelemetryUnavailableAlert } from '@/features/telemetry/UnavailableAlert';
 import { usePermissions } from '@/services/system/permissions';
 import { listRoles } from '@/services/system/role';
 import {
@@ -215,7 +214,6 @@ const ScopeRuleList: React.FC = () => {
 
   return (
     <PageContainer title={false}>
-      <TelemetryUnavailableAlert />
       <Alert
         className={styles.intro}
         type="info"

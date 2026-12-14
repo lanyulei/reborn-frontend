@@ -53,9 +53,6 @@ export default {
   'pages.telemetry.trace.result.empty': '沒有符合條件的鏈路',
 
   // 各種狀態
-  'pages.telemetry.trace.state.unavailable.title': '日誌鏈路服務無法使用',
-  'pages.telemetry.trace.state.unavailable.desc':
-    '日誌鏈路服務未部署或暫時無法使用，請聯絡管理員',
   'pages.telemetry.trace.state.noDatasource.title': '沒有可用的鏈路資料來源',
   'pages.telemetry.trace.state.noDatasource.desc':
     '還沒有接入鏈路資料來源，或你在已有的資料來源上沒有資料範圍，請聯絡管理員',
@@ -102,6 +99,9 @@ export default {
   'pages.telemetry.trace.error.unavailable.title': '日誌鏈路服務無法使用',
   'pages.telemetry.trace.error.unavailable.desc':
     '日誌鏈路服務未部署或暫時無法使用，請聯絡管理員',
+  'pages.telemetry.trace.error.audit.title': '查詢稽核暫時無法記錄',
+  'pages.telemetry.trace.error.audit.desc':
+    '顯示原文的查詢必須先記入稽核才會執行，這次沒有記錄成功。請稍後重試；一直不行請聯絡管理員檢查資料庫',
   'pages.telemetry.trace.error.other.title': '查詢失敗',
   'pages.telemetry.trace.error.other.desc': '請稍後重試',
 

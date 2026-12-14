@@ -168,6 +168,19 @@ export const HELP_DOCS: HelpEntry[] = [
     ],
   },
   {
+    slug: 'guide/cost-overview',
+    group: 'cost',
+    routes: [
+      '/cost',
+      '/cost/overview',
+      '/cost/resource',
+      '/cost/advisor',
+      '/cost/budget',
+      '/cost/allocation',
+      '/cost/account',
+    ],
+  },
+  {
     slug: 'guide/monitor-overview',
     group: 'monitor',
     routes: ['/monitor', '/monitor/stats', '/monitor/engine'],
@@ -215,12 +228,7 @@ export const HELP_DOCS: HelpEntry[] = [
   {
     slug: 'guide/telemetry-config',
     group: 'telemetry',
-    routes: [
-      '/telemetry/datasource',
-      '/telemetry/scope',
-      '/telemetry/audit',
-      '/telemetry/setting',
-    ],
+    routes: ['/telemetry/datasource', '/telemetry/scope', '/telemetry/setting'],
   },
   {
     slug: 'guide/telemetry-collect',
@@ -368,6 +376,8 @@ export const HELP_DOCS: HelpEntry[] = [
       '/system/status',
       '/audit/operation-log',
       '/audit/login-log',
+      '/audit/event',
+      '/audit/telemetry',
     ],
   },
   // 以下三篇由 scripts/sync-help-docs.mjs 从 deploy/docs 同步

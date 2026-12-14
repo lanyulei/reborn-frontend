@@ -17,7 +17,6 @@ import {
   QUERY_SIGNAL_ORDER,
   SIGNAL_META,
 } from '@/features/telemetry/meta';
-import { TelemetryUnavailableAlert } from '@/features/telemetry/UnavailableAlert';
 import { listQueryAudits } from '@/services/telemetry/audit';
 import { telemetryReasonText } from '@/services/telemetry/request';
 import type {
@@ -116,6 +115,9 @@ const AuditList: React.FC = () => {
           {record.export && (
             <Tag color="blue">{t('pages.telemetry.audit.tag.export')}</Tag>
           )}
+          {record.unmask && (
+            <Tag color="red">{t('pages.telemetry.audit.tag.unmask')}</Tag>
+          )}
         </Space>
       ),
     },
@@ -174,11 +176,16 @@ const AuditList: React.FC = () => {
       valueEnum: yesEnum,
       hideInTable: true,
     },
+    {
+      title: t('pages.telemetry.audit.filter.unmask'),
+      dataIndex: 'unmask',
+      valueEnum: yesEnum,
+      hideInTable: true,
+    },
   ];
 
   return (
     <PageContainer title={false}>
-      <TelemetryUnavailableAlert />
       <ProTable<QueryAudit>
         cardBordered
         rowKey="id"
@@ -250,6 +257,7 @@ const AuditList: React.FC = () => {
               : undefined,
             export: parseBoolParam(params.export),
             native: parseBoolParam(params.native),
+            unmask: parseBoolParam(params.unmask),
           });
           return toTableResult(result);
         }}

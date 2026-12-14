@@ -11,7 +11,7 @@ export default {
   'menu.telemetry.collect': '採集接入',
   'menu.telemetry.scope': '存取範圍',
   'menu.telemetry.audit': '查詢稽核',
-  'menu.telemetry.setting': '設定',
+  'menu.telemetry.setting': '檢索設定',
   'permission.telemetry.log.save': '儲存查詢',
   'permission.telemetry.log.native': '原生查詢',
   'permission.telemetry.log.export': '匯出日誌',
@@ -83,7 +83,7 @@ export default {
   // 通用：列表分隔符、「名称（补充说明）」
   'pages.telemetry.unavailable.title': '日誌鏈路服務不可用',
   'pages.telemetry.unavailable.desc':
-    '日誌鏈路服務未部署或暫時不可用。這裡的設定可以照常維護，日誌與鏈路的檢索、資料來源的測試連線等功能要等服務可用後才能使用，請聯絡管理員部署或檢查。',
+    '服務未部署或暫時無法使用，請聯絡管理員。',
   'pages.telemetry.separator': '、',
   'pages.telemetry.nameWithDetail': '{name}（{detail}）',
   // 錯誤碼（後端 telemetry.v1.ErrorReason）
@@ -120,6 +120,8 @@ export default {
     '你的資料範圍過於複雜，這個資料來源無法執行，請聯絡管理員合併存取範圍規則',
   'pages.telemetry.error.TELEMETRY_BUSY': '同時進行的查詢太多，請稍後重試',
   'pages.telemetry.error.TELEMETRY_UNSUPPORTED': '這類資料來源不支援該操作',
+  'pages.telemetry.error.TELEMETRY_AUDIT_UNAVAILABLE':
+    '查詢稽核暫時無法記錄，請稍後重試',
 
   // 公共
   'pages.telemetry.common.description': '說明',
@@ -156,7 +158,7 @@ export default {
     '刪除後無法恢復。仍被存取範圍規則、關聯規則或已儲存的查詢引用的資料來源不能刪除。',
   'pages.telemetry.datasource.delete.inUse.title': '資料來源仍在使用，無法刪除',
   'pages.telemetry.datasource.delete.inUse.hint':
-    '請先刪除或修改引用它的存取範圍規則、關聯規則與已儲存的查詢；只是暫時不用，可以改為停用。',
+    '請先刪除或修改引用它的存取範圍規則、關聯規則與公共的已儲存查詢（個人的已儲存查詢會自動解除綁定）；只是暫時不用，可以改為停用。',
   'pages.telemetry.datasource.readonlyAccount':
     '請使用唯讀帳號：本模組只查詢、不寫入，帳號只需要讀取對應索引、資料表或租戶的權限。',
   'pages.telemetry.datasource.section.connection': '連線',
@@ -345,6 +347,8 @@ export default {
   'pages.telemetry.audit.column.id': '記錄 ID',
   'pages.telemetry.audit.filter.export': '只看匯出',
   'pages.telemetry.audit.filter.native': '只看原生查詢',
+  'pages.telemetry.audit.filter.unmask': '只看顯示原文',
+  'pages.telemetry.audit.tag.unmask': '顯示原文',
   'pages.telemetry.audit.tag.export': '匯出',
   'pages.telemetry.audit.tag.native': '原生查詢',
   'pages.telemetry.audit.query.empty': '沒有記錄查詢條件',

@@ -64,7 +64,7 @@ export const ResultList: React.FC<{
               ms: result.tookMs ?? 0,
             })}
           </span>
-          {rows.length >= limit && (
+          {rows.length + (result.dropped ?? 0) >= limit && (
             <span>{t('pages.telemetry.trace.result.limited', { limit })}</span>
           )}
           {(result.dropped ?? 0) > 0 && (

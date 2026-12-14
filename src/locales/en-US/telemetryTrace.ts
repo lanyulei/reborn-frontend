@@ -56,10 +56,6 @@ export default {
   'pages.telemetry.trace.result.empty': 'No traces match the conditions',
 
   // States
-  'pages.telemetry.trace.state.unavailable.title':
-    'Logs & traces service unavailable',
-  'pages.telemetry.trace.state.unavailable.desc':
-    'The logs & traces service is not deployed or is temporarily unavailable. Contact your administrator',
   'pages.telemetry.trace.state.noDatasource.title':
     'No trace data source available',
   'pages.telemetry.trace.state.noDatasource.desc':
@@ -112,6 +108,10 @@ export default {
     'Logs & traces service unavailable',
   'pages.telemetry.trace.error.unavailable.desc':
     'The logs & traces service is not deployed or is temporarily unavailable. Contact your administrator',
+  'pages.telemetry.trace.error.audit.title':
+    'The query audit could not be recorded',
+  'pages.telemetry.trace.error.audit.desc':
+    'Unmasked queries run only after they are recorded in the audit log. This one was not recorded. Try again later; if it persists, ask an administrator to check the database',
   'pages.telemetry.trace.error.other.title': 'Query failed',
   'pages.telemetry.trace.error.other.desc': 'Try again later',
 

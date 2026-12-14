@@ -21,6 +21,7 @@ const STATUS: Record<QueryErrorKind, 'info' | 'warning' | 'error'> = {
   busy: 'warning',
   unreachable: 'error',
   unavailable: 'error',
+  audit: 'warning',
   other: 'error',
 };
 /** 重试没有意义的几种：条件本身要改，或要找管理员 */

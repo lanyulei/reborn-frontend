@@ -21,7 +21,6 @@ import {
   COLLECT_MODE_META,
   COLLECT_MODE_ORDER,
 } from '@/features/telemetry/meta';
-import { TelemetryUnavailableAlert } from '@/features/telemetry/UnavailableAlert';
 import { usePermissions } from '@/services/system/permissions';
 import { renderCollectManifest } from '@/services/telemetry/collect';
 import type {
@@ -98,7 +97,6 @@ const CollectPage: React.FC = () => {
 
   return (
     <PageContainer title={false}>
-      <TelemetryUnavailableAlert />
       <Card variant="outlined" title={t('pages.telemetry.collect.title')}>
         <Alert
           type="warning"

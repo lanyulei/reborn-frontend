@@ -161,14 +161,11 @@ export default {
   'pages.telemetry.log.link.external.open': '開啟外部位址',
   'pages.telemetry.log.link.noRule.title': '沒有為這個來源設定關聯規則',
   'pages.telemetry.log.link.noRule.hint':
-    '已把帶過來的叢集、命名空間、容器組等條件保留為篩選條件，請自行選擇資料來源。需要自動落到對應的資料來源，請管理員在「設定」裡新增關聯規則。',
+    '已把帶過來的叢集、命名空間、容器組等條件保留為篩選條件，請自行選擇資料來源。需要自動落到對應的資料來源，請管理員在「檢索設定」裡新增關聯規則。',
   'pages.telemetry.log.link.failed.title':
     '沒能依關聯規則解析這次跳轉，已保留帶過來的條件',
 
   // 查不了的情形
-  'pages.telemetry.log.block.moduleUnavailable.title': '日誌鏈路服務不可用',
-  'pages.telemetry.log.block.moduleUnavailable.hint':
-    '平台沒有部署日誌鏈路服務，或它暫時不可用。請聯絡管理員。',
   'pages.telemetry.log.block.noDatasource.title': '沒有可查的日誌資料來源',
   'pages.telemetry.log.block.noDatasource.hint':
     '還沒有啟用的日誌資料來源，或你的角色在任何資料來源上都沒有存取範圍。請聯絡管理員接入資料來源，或為你的角色設定存取範圍。',
@@ -218,4 +215,9 @@ export default {
   'pages.telemetry.log.error.unknown.title': '查詢失敗',
   'pages.telemetry.log.error.unknown.hint':
     '請稍後重試；一直不行請聯絡管理員。',
+  'pages.telemetry.log.error.audit.title': '查詢稽核暫時無法記錄',
+  'pages.telemetry.log.error.audit.hint':
+    '匯出與顯示原文的查詢必須先記入稽核才會執行，這次沒有記錄成功，查詢沒有執行。請稍後重試；一直不行請聯絡管理員檢查資料庫。',
+  'pages.telemetry.log.export.retrying':
+    '第 {n} 頁請求失敗，正在重試（{attempt}/{max}）',
 };

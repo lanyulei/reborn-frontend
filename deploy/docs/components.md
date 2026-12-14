@@ -72,7 +72,7 @@ Agent 侧用 `--ca-file` 指定私有 CA，`--insecure` 只用于开发。
 
 日志检索与链路追踪的查询由这个服务执行。core 负责鉴权、算出当前用户能看的数据范围、记审计，然后把查询转发给它；它连接登记的数据源（Elasticsearch、Loki、Jaeger 等日志 / 链路后端）执行查询，把数据范围加进查询条件并逐行复核，按脱敏规则处理后返回，另外定时给数据源探活。
 
-什么时候启用：要在平台里查日志、看链路时。不启用时 core 拿不到它的地址，日志与链路的菜单照常显示（只看权限）、各页提示「日志链路服务不可用」，其它页面上的「查看日志」「查看链路」入口隐藏，数据源、范围规则、脱敏规则等管理页面照常可用，其余功能不受影响。这是缺省状态，已有的部署升级后不用做任何改动。
+什么时候启用：要在平台里查日志、看链路时。不启用时 core 拿不到它的地址，日志与链路的菜单照常显示（只看权限）、日志检索和链路检索页提示「日志链路服务不可用」，其它页面上的「查看日志」「查看链路」入口隐藏，数据源、范围规则、脱敏规则等管理页面照常可用，其余功能不受影响。这是缺省状态，已有的部署升级后不用做任何改动。
 
 | 部署方式 | 启用办法 |
 |---|---|
@@ -94,6 +94,7 @@ Agent 侧用 `--ca-file` 指定私有 CA，`--insecure` 只用于开发。
 - core 到它的调用有签名、没有加密。地址应当是容器网络内的服务名（compose）、集群内的 Service（Helm）或本机回环（二进制单机）；分机部署要跨主机时走内网，或在它前面放一层 TLS 并把 `REBORN_TELEMETRY_ADDR` 写成 `https://` 地址。
 - 内部密钥登记指纹以后不要随意更换，换了 core 会拒绝启动。轮换办法是两边同时写成 `新,旧`；密钥丢了的补救办法见 [backup-restore.md](backup-restore.md)（`system_key_check` 里的名字是 `telemetry_internal`）。
 - 出站地址策略：镜像与安装包里的开发配置放行私网与回环（日志 / 链路后端通常在内网）。生产环境建议用 `outbound.allow_cidrs` 收窄到后端所在的网段，改法见 [production.md](production.md) 第 5 节；被拒绝的查询返回 400 `TELEMETRY_DATASOURCE_ADDRESS_BLOCKED`。
-- 可以跑多个实例：查询接口无状态，探活自己选主。每个实例约占 17 条数据库连接。
+- 可以跑多个实例：查询接口无状态，探活自己选主。每个实例约占 17 条数据库连接。并发查询数、导出计数、实时追踪时长这些限额在 core 的每个实例内各自计算。
+- 与它相关的指标：数据面 `/metrics` 的 `telemetry_queries_total`（按操作与结果）、`telemetry_recheck_dropped_total`（复核时丢掉的范围外行数，持续增长说明数据源的范围注入没生效）、`telemetry_scope_hidden_total`（Jaeger 这类只能复核的数据源正常隐藏的行 / span 数）；core `/metrics` 的 `core_telemetry_audit_records_total{result=written|dropped|failed}`（查询审计的落库结果，`failed` 增长说明数据库写入有问题，此时导出与显示原文的查询会被拒绝）。
 - 停用：compose 去掉 profile 的同时把 `.env` 里的 `REBORN_TELEMETRY_ADDR` 注释掉再重跑脚本（地址还在的话 core 仍会去连，查询报「数据面不可达」而不是「未部署」）；二进制同样注释掉地址、`systemctl disable --now reborn@telemetry` 并重启 core；Helm 设回 `telemetry.enabled=false`。内部密钥留着不用删。
 - 自监控：compose 的 `observability` profile 缺省不抓它，打开 `telemetry` 后把 `compose/observability/prometheus.yml` 里 `telemetry:8090` 那两行的注释去掉。

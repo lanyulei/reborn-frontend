@@ -17,9 +17,10 @@ export interface ListQueryAuditsParams extends PageQuery {
   status?: QueryAuditStatus;
   /** 操作（log.search / trace.get 等，见 AUDIT_OPS） */
   op?: string;
-  /** 只看导出 / 只看原生查询 */
+  /** 只看导出 / 只看原生查询 / 只看显示原文的查询 */
   export?: boolean;
   native?: boolean;
+  unmask?: boolean;
 }
 
 /** ListQueryAudits 分页查询审计记录（keyword 匹配用户名） */

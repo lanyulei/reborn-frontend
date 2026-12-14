@@ -82,7 +82,7 @@ else
   mv "$tmp" "$SHARED_ENV"
   info "已生成 ${SHARED_ENV}（全部密钥为随机值）"
 fi
-# 日志链路数据面：core 与数据面读同一把内部密钥；地址只在安装它时才写（没有地址 = 未部署，页面提示服务不可用）。已有值的不动。
+# 日志链路数据面：core 与数据面读同一把内部密钥；地址只在安装它时才写（没有地址 = 未部署，日志检索和链路检索页提示服务不可用）。已有值的不动。
 if (( with_telemetry )); then
   [[ -n "$(shared_get REBORN_TELEMETRY_INTERNAL_KEY)" ]] || set_key "$SHARED_ENV" REBORN_TELEMETRY_INTERNAL_KEY "$(rand_hex 32)"
   [[ -n "$(shared_get REBORN_TELEMETRY_ADDR)" ]] || set_key "$SHARED_ENV" REBORN_TELEMETRY_ADDR "http://127.0.0.1:8090"

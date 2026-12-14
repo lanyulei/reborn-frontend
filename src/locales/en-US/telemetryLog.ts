@@ -179,10 +179,6 @@ export default {
     'This jump could not be resolved by the link rules; the values carried over were kept',
 
   // 查不了的情形
-  'pages.telemetry.log.block.moduleUnavailable.title':
-    'The log and trace service is unavailable',
-  'pages.telemetry.log.block.moduleUnavailable.hint':
-    'The log and trace service is not deployed or is temporarily unavailable. Contact an administrator.',
   'pages.telemetry.log.block.noDatasource.title': 'No log data source to query',
   'pages.telemetry.log.block.noDatasource.hint':
     'There is no enabled log data source, or your roles have no access scope on any of them. Ask an administrator to add a data source or configure an access scope for your role.',
@@ -239,4 +235,10 @@ export default {
   'pages.telemetry.log.error.unknown.title': 'The query failed',
   'pages.telemetry.log.error.unknown.hint':
     'Try again later. If it persists, contact an administrator.',
+  'pages.telemetry.log.error.audit.title':
+    'The query audit could not be recorded',
+  'pages.telemetry.log.error.audit.hint':
+    'Exports and unmasked queries run only after they are recorded in the audit log. This one was not recorded, so the query did not run. Try again later; if it persists, ask an administrator to check the database.',
+  'pages.telemetry.log.export.retrying':
+    'Page {n} failed; retrying ({attempt}/{max})',
 };

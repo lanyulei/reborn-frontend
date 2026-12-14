@@ -89,13 +89,13 @@ const FilterRow: React.FC<FilterRowProps> = memo(
   }) => {
     const t = useT();
     const arity = filterArity(filter.op);
-    // 聚焦过取值输入框才去取补全
-    const [touched, setTouched] = useState(false);
+    // 取值输入框聚焦期间才去取补全（离开后不再跟着字段 / 时间范围的变化重新取）
+    const [focused, setFocused] = useState(false);
     const [open, setOpen] = useState(false);
     const { values } = useLogFieldValues(suggestBase, filter.field, {
       limit: SUGGEST_VALUES,
       enabled:
-        touched && arity !== 'none' && FIELD_NAME_REGEX.test(filter.field),
+        focused && arity !== 'none' && FIELD_NAME_REGEX.test(filter.field),
     });
     const valueOptions = useMemo(
       () =>
@@ -149,7 +149,8 @@ const FilterRow: React.FC<FilterRowProps> = memo(
             maxCount={FILTER_LIMITS.values}
             tokenSeparators={[',']}
             placeholder={t('pages.telemetry.log.filter.values')}
-            onFocus={() => setTouched(true)}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
             onChange={(next) => onChange(index, { ...filter, values: next })}
           />
         ) : arity === 'one' ? (
@@ -165,7 +166,8 @@ const FilterRow: React.FC<FilterRowProps> = memo(
                   .toLowerCase()
                   .includes(input.toLowerCase()),
             }}
-            onFocus={() => setTouched(true)}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
             onOpenChange={setOpen}
             onChange={(next: string) =>
               onChange(index, { ...filter, values: next ? [next] : [] })

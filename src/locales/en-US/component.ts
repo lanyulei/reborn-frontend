@@ -523,5 +523,6 @@ export default {
   'component.terminal.end.error': 'error',
   'component.terminal.end.workspaceGone': 'workspace is gone',
   'component.stats.loadFailed': 'Failed to load',
+  'component.stats.loadFailedPartial': 'Some data failed to load',
   'component.stats.days': 'Last {n} days',
 };

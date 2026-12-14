@@ -28,6 +28,8 @@ export type LogErrorKind =
   | 'unreachable'
   /** 数据源已停用或已删除 */
   | 'datasource'
+  /** 导出 / 显示原文的查询审计没能落库（503）：查询没有执行 */
+  | 'audit'
   /** 网络错误（没有收到响应） */
   | 'network'
   | 'unknown';
@@ -46,6 +48,7 @@ const KIND_BY_REASON: Record<string, LogErrorKind> = {
   TELEMETRY_DATASOURCE_UNREACHABLE: 'unreachable',
   TELEMETRY_DATASOURCE_DISABLED: 'datasource',
   TELEMETRY_DATASOURCE_NOT_FOUND: 'datasource',
+  TELEMETRY_AUDIT_UNAVAILABLE: 'audit',
 };
 
 const KIND_BY_STATUS: Record<number, LogErrorKind> = {

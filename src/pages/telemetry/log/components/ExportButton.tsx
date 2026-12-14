@@ -126,6 +126,15 @@ export const ExportButton: React.FC<{
               }
               format={() => formatNumber(state.rows)}
             />
+            {running && state.retry && (
+              <div className={styles.hint}>
+                {t('pages.telemetry.log.export.retrying', {
+                  n: state.retry.page,
+                  attempt: state.retry.attempt,
+                  max: state.retry.max,
+                })}
+              </div>
+            )}
             {state.phase === 'done' && (
               <Alert
                 type={state.capped ? 'warning' : 'success'}

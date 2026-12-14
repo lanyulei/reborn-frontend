@@ -161,14 +161,11 @@ export default {
   'pages.telemetry.log.link.external.open': '打开外部地址',
   'pages.telemetry.log.link.noRule.title': '没有为这个来源配置关联规则',
   'pages.telemetry.log.link.noRule.hint':
-    '已把带过来的集群、命名空间、容器组等条件保留为过滤条件，请自行选择数据源。需要自动落到对应的数据源，请管理员在「设置」里添加关联规则。',
+    '已把带过来的集群、命名空间、容器组等条件保留为过滤条件，请自行选择数据源。需要自动落到对应的数据源，请管理员在「检索设置」里添加关联规则。',
   'pages.telemetry.log.link.failed.title':
     '没能按关联规则解析这次跳转，已保留带过来的条件',
 
   // 查不了的情形
-  'pages.telemetry.log.block.moduleUnavailable.title': '日志链路服务不可用',
-  'pages.telemetry.log.block.moduleUnavailable.hint':
-    '平台没有部署日志链路服务，或它暂时不可用。请联系管理员。',
   'pages.telemetry.log.block.noDatasource.title': '没有可查的日志数据源',
   'pages.telemetry.log.block.noDatasource.hint':
     '还没有启用的日志数据源，或你的角色在任何数据源上都没有访问范围。请联系管理员接入数据源，或为你的角色配置访问范围。',
@@ -207,7 +204,7 @@ export default {
     '每个用户和每个数据源各有并发上限，请稍后重试。',
   'pages.telemetry.log.error.unreachable.title': '数据源无法访问',
   'pages.telemetry.log.error.unreachable.hint':
-    '日志后端没有响应或返回了错误。请稍后重试；一直不行请联系管理员在「数据源」里测试连接。',
+    '日志后端没有响应或返回了错误。请稍后重试；一直不行请联系管理员在「数据来源」里测试连接。',
   'pages.telemetry.log.error.datasource.title': '数据源不可用',
   'pages.telemetry.log.error.datasource.hint':
     '这个数据源已被停用或删除，请重新选择数据源。',
@@ -217,4 +214,9 @@ export default {
   'pages.telemetry.log.error.unknown.title': '查询失败',
   'pages.telemetry.log.error.unknown.hint':
     '请稍后重试；一直不行请联系管理员。',
+  'pages.telemetry.log.error.audit.title': '查询审计暂时无法记录',
+  'pages.telemetry.log.error.audit.hint':
+    '导出与显示原文的查询必须先记入审计才会执行，这次没有记录成功，查询没有执行。请稍后重试；一直不行请联系管理员检查数据库。',
+  'pages.telemetry.log.export.retrying':
+    '第 {n} 页请求失败，正在重试（{attempt}/{max}）',
 };

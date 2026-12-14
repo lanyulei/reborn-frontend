@@ -55,6 +55,16 @@ export const timeRangePresets = (t: Translate) =>
   }));
 
 /**
+ * 时间范围筛选项在搜索栅格里占的格数（手写同类筛选项的页面也用它，保持一致）。一格放不下两个带秒的时间
+ * （每个约 140px）。必须是整数：搜索栏按「格数之和 > 可显示格数」隐藏筛选项、按「span 之和 >= 24」决定有没有
+ * 「展开」按钮，小数会让两者对不上——筛选项被藏起来却没有「展开」可点。
+ */
+export const TIME_RANGE_COL_SIZE = 2;
+
+/** 时间范围选择框的宽度上限：够放两个带秒的时间即可，不随两格的宽度拉满（否则框里大半是空的） */
+export const TIME_RANGE_PICKER_STYLE = { maxWidth: 400 } as const;
+
+/**
  * 「时间范围」筛选列（仅搜索表单，不入表格）：本地时间 → UTC ISO（RFC3339），
  * 映射为后端的起止查询参数名（如 createTimeStart/createTimeEnd、startTime/endTime）。
  */
@@ -66,7 +76,8 @@ export const timeRangeColumn = <T>(
   dataIndex: 'timeRange',
   valueType: 'dateTimeRange',
   hideInTable: true,
-  fieldProps: { presets: timeRangePresets(t) },
+  colSize: TIME_RANGE_COL_SIZE,
+  fieldProps: { presets: timeRangePresets(t), style: TIME_RANGE_PICKER_STYLE },
   search: {
     transform: (value: [string, string]) => ({
       [keys.start]: value?.[0] ? dayjs(value[0]).toISOString() : undefined,

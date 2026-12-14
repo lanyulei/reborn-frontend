@@ -58,8 +58,11 @@ const OperationLogList: React.FC = () => {
   const changeDetail = (r: OperationLog) => {
     const target = changeDetailTarget(r);
     if (!target) return undefined;
-    const allowed =
-      target.kind === 'cmdb' ? access.canCmdbAudit : access.canK8sAudit;
+    const allowed = {
+      cmdb: access.canCmdbAudit,
+      k8s: access.canK8sAudit,
+      event: access.canAuditEvent,
+    }[target.kind];
     return allowed ? target : undefined;
   };
 

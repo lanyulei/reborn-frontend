@@ -3,6 +3,7 @@
  * 不引第三方库。一万行以内：每次行数变化重算一遍前缀和（O(n)），滚动时二分找起止行。
  *
  * - 行高由 ResizeObserver 实测并记在按 key 索引的表里；视口上方的行高度变了，同步修正 scrollTop，画面不跳；
+ * - 头部的行被移除 / 插入（实时追踪裁掉旧行）时按视口顶部那一行锚定，同步修正 scrollTop，画面不跳；
  * - followEnd：行数增加时自动滚到底（实时追踪）；用户往上滚就暂停跟随，滚回底部恢复；
  * - onReachEnd：滚到接近底部时回调（滚动触底加载）。
  */
@@ -188,6 +189,40 @@ export const VirtualList = <T,>({
       if (!alive.has(key)) heights.current.delete(key);
     }
   }, [items, count, getKey]);
+
+  // 头部的行变了（实时追踪裁掉旧行、往前插入）：没在跟随时按视口顶部那一行锚定，滚动位置不跳
+  const previous = useRef<{
+    items: readonly T[];
+    offsets: Float64Array;
+    getKey: (item: T) => string;
+  } | null>(null);
+  useLayoutEffect(() => {
+    const prev = previous.current;
+    previous.current = { items, offsets, getKey };
+    const el = viewportRef.current;
+    if (!el || !prev || prev.items === items) return;
+    if (followEnd && following.current) return;
+    const prevCount = prev.items.length;
+    if (prevCount === 0 || count === 0) return;
+    if (prev.getKey(prev.items[0]) === getKey(items[0])) return;
+    const top = el.scrollTop;
+    const index = rowAt(prev.offsets, prevCount, top);
+    const key = prev.getKey(prev.items[index]);
+    const delta = top - prev.offsets[index];
+    let next = -1;
+    for (let i = 0; i < count; i += 1) {
+      if (getKey(items[i]) === key) {
+        next = i;
+        break;
+      }
+    }
+    // 锚定的那一行也被裁掉了：留在原位（通常是顶部）
+    if (next < 0) return;
+    const wanted = offsets[next] + delta;
+    if (Math.abs(wanted - top) < 1) return;
+    el.scrollTop = wanted;
+    syncScroll();
+  }, [items, offsets, count, getKey, followEnd, syncScroll]);
 
   // 跟随到底：行数或总高度变化后，如果之前就在底部，继续贴底
   useLayoutEffect(() => {

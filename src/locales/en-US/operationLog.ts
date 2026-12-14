@@ -29,6 +29,7 @@ export default {
   'pages.system.operationLog.detail.change': 'Change details',
   'pages.system.operationLog.detail.change.cmdb': 'View resource changes',
   'pages.system.operationLog.detail.change.k8s': 'View container operations',
+  'pages.system.operationLog.detail.change.event': 'View change records',
   'pages.system.operationLog.module.system': 'System',
   'pages.system.operationLog.module.cmdb': 'Resources',
   'pages.system.operationLog.module.k8s': 'Containers',

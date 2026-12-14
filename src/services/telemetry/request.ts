@@ -35,6 +35,7 @@ const domain = createDomainRequest({
     TELEMETRY_SCOPE_TOO_COMPLEX: false,
     TELEMETRY_BUSY: false,
     TELEMETRY_UNSUPPORTED: true,
+    TELEMETRY_AUDIT_UNAVAILABLE: false,
   },
   // 401 且令牌仍保留（刷新令牌遇到暂时性故障）时补一句「请求失败，请重试」
   retryHintOn401: true,

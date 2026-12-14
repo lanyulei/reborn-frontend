@@ -114,8 +114,12 @@ export default function access(
     canAudit:
       has('audit.operation_log') ||
       has('audit.login_log') ||
+      has('audit.event') ||
       has('audit.cmdb') ||
-      has('audit.k8s'),
+      has('audit.k8s') ||
+      has('audit.telemetry'),
+    // 变更记录：各模块配置变更的统一留痕
+    canAuditEvent: has('audit.event'),
     canSystemPlugin: has('system.plugin'),
     canSystemConfig: has('system.config'),
     canNotifyChannel: has('notify.channel'),
@@ -163,7 +167,8 @@ export default function access(
     canTelemetryDatasource: has('telemetry.datasource'),
     canTelemetryCollect: has('telemetry.collect'),
     canTelemetryScope: has('telemetry.scope'),
-    canTelemetryAudit: has('telemetry.audit'),
+    // 查询审计的页面与菜单在审计中心（/audit/telemetry）
+    canTelemetryAudit: has('audit.telemetry'),
     canTelemetrySetting: has('telemetry.setting'),
     canTelemetry:
       has('telemetry.log') ||
@@ -171,8 +176,20 @@ export default function access(
       has('telemetry.datasource') ||
       has('telemetry.collect') ||
       has('telemetry.scope') ||
-      has('telemetry.audit') ||
       has('telemetry.setting'),
+    canCostOverview: has('cost.overview'),
+    canCostResource: has('cost.resource'),
+    canCostAdvisor: has('cost.advisor'),
+    canCostBudget: has('cost.budget'),
+    canCostAllocation: has('cost.allocation'),
+    canCostAccount: has('cost.account'),
+    canCost:
+      has('cost.overview') ||
+      has('cost.resource') ||
+      has('cost.advisor') ||
+      has('cost.budget') ||
+      has('cost.allocation') ||
+      has('cost.account'),
     canJobTemplate: has('job.template'),
     canJobExecution: has('job.execution'),
     canJobProject: has('job.project'),

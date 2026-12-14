@@ -23,7 +23,6 @@ import {
   SIGNAL_META,
   TELEMETRY_LIMITS,
 } from '@/features/telemetry/meta';
-import { TelemetryUnavailableAlert } from '@/features/telemetry/UnavailableAlert';
 import { usePermissions } from '@/services/system/permissions';
 import {
   deleteTelemetryDatasource,
@@ -307,7 +306,6 @@ const DatasourceList: React.FC = () => {
 
   return (
     <PageContainer title={false}>
-      <TelemetryUnavailableAlert />
       <ProTable<TelemetryDatasource>
         cardBordered
         headerTitle={

@@ -592,6 +592,8 @@ export interface QueryAudit {
   reason?: string;
   export?: boolean;
   native?: boolean;
+  /** 查看了未脱敏内容 */
+  unmask?: boolean;
 }
 
 // ---------- 设置与状态 ----------

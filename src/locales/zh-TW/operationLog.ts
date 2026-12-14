@@ -29,6 +29,7 @@ export default {
   'pages.system.operationLog.detail.change': '變更明細',
   'pages.system.operationLog.detail.change.cmdb': '檢視資源變更',
   'pages.system.operationLog.detail.change.k8s': '檢視容器操作稽核',
+  'pages.system.operationLog.detail.change.event': '查看變更記錄',
   'pages.system.operationLog.module.system': '系統管理',
   'pages.system.operationLog.module.cmdb': '資源管理',
   'pages.system.operationLog.module.k8s': '容器平台',

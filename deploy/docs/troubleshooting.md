@@ -49,7 +49,7 @@
 | 系统状态页「向量检索未配置」 | 只检查 `REBORN_KNOWLEDGE_EMBEDDING_API_KEY` 是否设置，不探测服务；配了还不行看 core 日志里的向量化请求错误 |
 | 容器平台资源接口 503 | `REBORN_K8S_INTERNAL_KEY` 没设或 core 与 k8s 不一致 |
 | 持续交付调试终端 409 | core 没配 `REBORN_CICD_ENGINE_ADDR` / `REBORN_CICD_INTERNAL_KEY`，或引擎没装（compose profile `cicd`、二进制 `--with-cicd`、Helm `cicd.enabled`） |
-| 日志与链路的页面提示「日志链路服务不可用」 / 查询接口 503 `TELEMETRY_PLANE_UNAVAILABLE` | core 没配 `REBORN_TELEMETRY_ADDR`（没有地址 = 未部署，这是缺省状态），或 `REBORN_TELEMETRY_INTERNAL_KEY` 没设、不足 32 字节（core 日志里有 `telemetry.internal_key is missing or shorter than 32 bytes`），或数据面没装（compose profile `telemetry`、二进制 `--with-telemetry`、Helm `telemetry.enabled`）。改完要重启 core |
+| 日志检索、链路检索页提示「日志链路服务不可用」 / 查询接口 503 `TELEMETRY_PLANE_UNAVAILABLE` | core 没配 `REBORN_TELEMETRY_ADDR`（没有地址 = 未部署，这是缺省状态），或 `REBORN_TELEMETRY_INTERNAL_KEY` 没设、不足 32 字节（core 日志里有 `telemetry.internal_key is missing or shorter than 32 bytes`），或数据面没装（compose profile `telemetry`、二进制 `--with-telemetry`、Helm `telemetry.enabled`）。改完要重启 core |
 | 日志链路数据面日志里 `server.internal_key is missing`，查询全部失败 | 数据面自己没拿到 `REBORN_TELEMETRY_INTERNAL_KEY`：手工起 compose 时 `.env` 里要写这一项（脚本会自动补），值与 core 相同 |
 | 日志 / 链路查询 400 `TELEMETRY_DATASOURCE_ADDRESS_BLOCKED` | 数据源的后端地址被数据面的出站地址策略拒绝：在它的配置文件 `outbound` 段放行后端所在的网段，见 [production.md](production.md) 第 5 节 |
 

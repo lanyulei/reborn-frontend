@@ -1,4 +1,5 @@
 import agent from './en-US/agent';
+import auditEvent from './en-US/auditEvent';
 import cicd from './en-US/cicd';
 import cicdInsight from './en-US/cicdInsight';
 import cicdPolicy from './en-US/cicdPolicy';
@@ -7,6 +8,7 @@ import cicdTrain from './en-US/cicdTrain';
 import cmdb from './en-US/cmdb';
 import common from './en-US/common';
 import component from './en-US/component';
+import cost from './en-US/cost';
 import enumMessages from './en-US/enum';
 import errors from './en-US/errors';
 import help from './en-US/help';
@@ -47,6 +49,7 @@ export default {
   ...home,
   ...system,
   ...operationLog,
+  ...auditEvent,
   ...operations,
   ...status,
   ...plugin,
@@ -61,6 +64,7 @@ export default {
   ...oncall,
   ...monitor,
   ...telemetry,
+  ...cost,
   ...job,
   ...k8s,
   ...k8sApps,

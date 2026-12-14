@@ -2,12 +2,18 @@
  * 导出当前条件的结果：用 export=true 按游标翻页取回，在浏览器里拼成文件并下载。
  * 导出是一连串带游标的请求加一次本地写文件，属于 CLAUDE.md 里保留手写的「取数的同时也在写」，不走 useQuery。
  * 可以取消；卸载时自动停止。总行数不超过 maxRows（设置里的 export_max_rows）。
+ * 某一页遇到并发超限、超时、数据源暂时不可达、网络错误时自动重试几次（间隔递增），其余错误整次导出失败。
  */
 import dayjs from 'dayjs';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { searchLogs } from '@/services/telemetry/log';
-import type { LogQueryBase, LogRow } from '@/services/telemetry/typings';
+import type {
+  LogQueryBase,
+  LogRow,
+  SearchLogsResult,
+} from '@/services/telemetry/typings';
 import { saveBlob } from '@/utils/download';
+import { isTransientKind, logErrorKind } from '../lib/errors';
 import {
   type ExportFormat,
   exportFilename,
@@ -27,9 +33,29 @@ export interface ExportState {
   /** 取满了上限，后面可能还有数据 */
   capped: boolean;
   error?: unknown;
+  /** 正在重试某一页（第几页、第几次、最多几次） */
+  retry?: { page: number; attempt: number; max: number };
 }
 
 const IDLE: ExportState = { phase: 'idle', rows: 0, max: 0, capped: false };
+
+/** 一页最多重试几次 */
+export const EXPORT_RETRIES = 3;
+/** 第 n 次重试前等多久（毫秒） */
+const retryDelayMs = (attempt: number) => 1500 * attempt;
+
+const sleep = (ms: number, signal: AbortSignal) =>
+  new Promise<void>((resolve) => {
+    const timer = setTimeout(resolve, ms);
+    signal.addEventListener(
+      'abort',
+      () => {
+        clearTimeout(timer);
+        resolve();
+      },
+      { once: true },
+    );
+  });
 
 export const useLogExport = () => {
   const [state, setState] = useState<ExportState>(IDLE);
@@ -67,28 +93,47 @@ export const useLogExport = () => {
       const kept: LogRow[] = [];
       let done = 0;
       let cursor = '';
+      let page = 0;
       try {
         for (;;) {
           const limit = nextExportLimit(done, maxRows);
           if (limit === 0) break;
-          const result = await searchLogs(
-            {
-              ...base,
-              direction: 'desc',
-              export: true,
-              limit,
-              ...(cursor ? { cursor } : {}),
-              ...(unmask ? { unmask: true } : {}),
-            },
-            { signal: abort.signal, silent: true },
-          );
+          page += 1;
+          const query = {
+            ...base,
+            direction: 'desc' as const,
+            export: true,
+            limit,
+            ...(cursor ? { cursor } : {}),
+            ...(unmask ? { unmask: true } : {}),
+          };
+          let result: SearchLogsResult | undefined;
+          for (let attempt = 0; result === undefined; attempt += 1) {
+            try {
+              result = await searchLogs(query, {
+                signal: abort.signal,
+                silent: true,
+              });
+            } catch (error) {
+              if (abort.signal.aborted) return;
+              if (
+                attempt >= EXPORT_RETRIES ||
+                !isTransientKind(logErrorKind(error))
+              )
+                throw error;
+              const retry = { page, attempt: attempt + 1, max: EXPORT_RETRIES };
+              setState((prev) => ({ ...prev, retry }));
+              await sleep(retryDelayMs(attempt + 1), abort.signal);
+              if (abort.signal.aborted) return;
+            }
+          }
           if (abort.signal.aborted) return;
           const rows = (result.rows ?? []).slice(0, limit);
           if (format === 'csv') kept.push(...rows);
           else if (rows.length)
             parts.push(`${rows.map(rowToNdjson).join('\n')}\n`);
           done += rows.length;
-          setState((prev) => ({ ...prev, rows: done }));
+          setState((prev) => ({ ...prev, rows: done, retry: undefined }));
           cursor = result.nextCursor ?? '';
           if (!cursor) break;
         }

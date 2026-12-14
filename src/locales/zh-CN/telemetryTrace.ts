@@ -53,9 +53,6 @@ export default {
   'pages.telemetry.trace.result.empty': '没有符合条件的链路',
 
   // 各种状态
-  'pages.telemetry.trace.state.unavailable.title': '日志链路服务不可用',
-  'pages.telemetry.trace.state.unavailable.desc':
-    '日志链路服务未部署或暂时不可用，请联系管理员',
   'pages.telemetry.trace.state.noDatasource.title': '没有可用的链路数据源',
   'pages.telemetry.trace.state.noDatasource.desc':
     '还没有接入链路数据源，或你在已有的数据源上没有数据范围，请联系管理员',
@@ -101,6 +98,9 @@ export default {
   'pages.telemetry.trace.error.unavailable.title': '日志链路服务不可用',
   'pages.telemetry.trace.error.unavailable.desc':
     '日志链路服务未部署或暂时不可用，请联系管理员',
+  'pages.telemetry.trace.error.audit.title': '查询审计暂时无法记录',
+  'pages.telemetry.trace.error.audit.desc':
+    '显示原文的查询必须先记入审计才会执行，这次没有记录成功。请稍后重试；一直不行请联系管理员检查数据库',
   'pages.telemetry.trace.error.other.title': '查询失败',
   'pages.telemetry.trace.error.other.desc': '请稍后重试',
 

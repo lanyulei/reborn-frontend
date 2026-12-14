@@ -1,5 +1,5 @@
 /**
- * 结果区的各种状态：模块不可用、没有可用的数据源、地址里的数据源不可用、时间跨度超限，以及查询失败
+ * 结果区的各种状态：没有可用的数据源、地址里的数据源不可用、时间跨度超限，以及查询失败
  * （没有数据范围、语法错误、超时、繁忙、数据源不可达等）。错误显示在结果区，不弹全局提示。
  */
 import { history, useAccess } from '@umijs/max';
@@ -38,6 +38,7 @@ const ERROR_STATUS: Record<LogErrorKind, ResultStatus> = {
   busy: 'info',
   unreachable: 'error',
   datasource: 'warning',
+  audit: 'warning',
   network: 'error',
   unknown: 'error',
 };
@@ -50,12 +51,11 @@ const RETRYABLE: readonly LogErrorKind[] = [
   'network',
   'unknown',
   'unavailable',
+  'audit',
 ];
 
 /** 不是查询失败、但同样查不了的情形 */
 export type LogBlockReason =
-  /** 日志链路服务未部署 */
-  | 'moduleUnavailable'
   /** 没有可用的日志数据源 */
   | 'noDatasource'
   /** 地址里的数据源不存在、已停用或无权查询 */
@@ -130,7 +130,7 @@ export const LogBlockState: React.FC<{
   return (
     <div className={styles.wrap}>
       <Result
-        status={reason === 'moduleUnavailable' ? 'warning' : 'info'}
+        status="info"
         title={t(`pages.telemetry.log.block.${reason}.title`)}
         subTitle={t(`pages.telemetry.log.block.${reason}.hint`, {
           limit: rangeLimit ?? '',

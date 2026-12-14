@@ -1,4 +1,5 @@
 import agent from './zh-TW/agent';
+import auditEvent from './zh-TW/auditEvent';
 import cicd from './zh-TW/cicd';
 import cicdInsight from './zh-TW/cicdInsight';
 import cicdPolicy from './zh-TW/cicdPolicy';
@@ -7,6 +8,7 @@ import cicdTrain from './zh-TW/cicdTrain';
 import cmdb from './zh-TW/cmdb';
 import common from './zh-TW/common';
 import component from './zh-TW/component';
+import cost from './zh-TW/cost';
 import enumMessages from './zh-TW/enum';
 import errors from './zh-TW/errors';
 import help from './zh-TW/help';
@@ -47,6 +49,7 @@ export default {
   ...home,
   ...system,
   ...operationLog,
+  ...auditEvent,
   ...operations,
   ...status,
   ...plugin,
@@ -61,6 +64,7 @@ export default {
   ...oncall,
   ...monitor,
   ...telemetry,
+  ...cost,
   ...job,
   ...k8s,
   ...k8sApps,

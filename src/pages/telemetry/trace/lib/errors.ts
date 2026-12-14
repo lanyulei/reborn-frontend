@@ -19,6 +19,8 @@ export type QueryErrorKind =
   | 'unreachable'
   /** 日志链路服务未部署或不可用（503） */
   | 'unavailable'
+  /** 显示原文的查询审计没能落库（503），查询没有执行 */
+  | 'audit'
   | 'other';
 
 const BY_STATUS: Record<number, QueryErrorKind> = {
@@ -39,5 +41,6 @@ export const classifyQueryError = (
 ): QueryErrorKind => {
   if (jaegerWithoutService && reason === 'TELEMETRY_QUERY_INVALID')
     return 'needService';
+  if (reason === 'TELEMETRY_AUDIT_UNAVAILABLE') return 'audit';
   return (status !== undefined && BY_STATUS[status]) || 'other';
 };

@@ -486,5 +486,6 @@ export default {
   'component.terminal.end.error': '出錯',
   'component.terminal.end.workspaceGone': '工作區已清理',
   'component.stats.loadFailed': '載入失敗',
+  'component.stats.loadFailedPartial': '部分資料載入失敗',
   'component.stats.days': '近 {n} 天',
 };

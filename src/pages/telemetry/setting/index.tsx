@@ -4,7 +4,6 @@
 import { PageContainer } from '@ant-design/pro-components';
 import { useSearchParams } from '@umijs/max';
 import type React from 'react';
-import { TelemetryUnavailableAlert } from '@/features/telemetry/UnavailableAlert';
 import { useT } from '@/utils/i18n';
 import { LimitsForm } from './LimitsForm';
 import { LinkRules } from './LinkRules';
@@ -31,7 +30,6 @@ const SettingPage: React.FC = () => {
       tabActiveKey={active}
       onTabChange={(key) => setSearchParams({ tab: key }, { replace: true })}
     >
-      <TelemetryUnavailableAlert />
       {active === 'link' && <LinkRules />}
       {active === 'mask' && <MaskRules />}
       {active === 'limits' && <LimitsForm />}

@@ -7,11 +7,11 @@ export default {
   'menu.telemetry': '日志与链路',
   'menu.telemetry.log': '日志检索',
   'menu.telemetry.trace': '链路检索',
-  'menu.telemetry.datasource': '数据源',
+  'menu.telemetry.datasource': '数据来源',
   'menu.telemetry.collect': '采集接入',
   'menu.telemetry.scope': '访问范围',
   'menu.telemetry.audit': '查询审计',
-  'menu.telemetry.setting': '设置',
+  'menu.telemetry.setting': '检索设置',
   'permission.telemetry.log.save': '保存查询',
   'permission.telemetry.log.native': '原生查询',
   'permission.telemetry.log.export': '导出日志',
@@ -82,8 +82,7 @@ export default {
 
   // 通用：列表分隔符、「名称（补充说明）」
   'pages.telemetry.unavailable.title': '日志链路服务不可用',
-  'pages.telemetry.unavailable.desc':
-    '日志链路服务未部署或暂时不可用。这里的配置可以照常维护，日志与链路的检索、数据源的测试连接等功能要等服务可用后才能使用，请联系管理员部署或检查。',
+  'pages.telemetry.unavailable.desc': '服务未部署或暂时不可用，请联系管理员。',
   'pages.telemetry.separator': '、',
   'pages.telemetry.nameWithDetail': '{name}（{detail}）',
   // 错误码（后端 telemetry.v1.ErrorReason）
@@ -119,6 +118,8 @@ export default {
     '你的数据范围过于复杂，这个数据源无法执行，请联系管理员合并访问范围规则',
   'pages.telemetry.error.TELEMETRY_BUSY': '同时进行的查询太多，请稍后重试',
   'pages.telemetry.error.TELEMETRY_UNSUPPORTED': '这类数据源不支持该操作',
+  'pages.telemetry.error.TELEMETRY_AUDIT_UNAVAILABLE':
+    '查询审计暂时无法记录，请稍后重试',
 
   // 公共
   'pages.telemetry.common.description': '说明',
@@ -155,7 +156,7 @@ export default {
     '删除后无法恢复。仍被访问范围规则、关联规则或保存的查询引用的数据源不能删除。',
   'pages.telemetry.datasource.delete.inUse.title': '数据源仍在使用，无法删除',
   'pages.telemetry.datasource.delete.inUse.hint':
-    '请先删除或修改引用它的访问范围规则、关联规则与保存的查询；只是暂时不用，可以改为停用。',
+    '请先删除或修改引用它的访问范围规则、关联规则与公共的保存查询（个人的保存查询会自动解除绑定）；只是暂时不用，可以改为停用。',
   'pages.telemetry.datasource.readonlyAccount':
     '请使用只读账号：本模块只查询、不写入，账号只需要读取对应索引、表或租户的权限。',
   'pages.telemetry.datasource.section.connection': '连接',
@@ -343,6 +344,8 @@ export default {
   'pages.telemetry.audit.column.id': '记录 ID',
   'pages.telemetry.audit.filter.export': '只看导出',
   'pages.telemetry.audit.filter.native': '只看原生查询',
+  'pages.telemetry.audit.filter.unmask': '只看显示原文',
+  'pages.telemetry.audit.tag.unmask': '显示原文',
   'pages.telemetry.audit.tag.export': '导出',
   'pages.telemetry.audit.tag.native': '原生查询',
   'pages.telemetry.audit.query.empty': '没有记录查询条件',

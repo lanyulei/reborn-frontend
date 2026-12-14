@@ -110,10 +110,18 @@ export const requestLinkInitialValues = (
   };
 };
 
-/** 一条操作日志对应的变更明细页（资源变更审计 / 容器操作审计）；别的模块没有明细页，返回 undefined */
+/** 接口前缀落在这些服务里的写操作会留变更记录（审计中心 → 变更记录），按请求 ID 就能对上 */
+const EVENT_OPERATION_PREFIXES = [
+  '/system.v1.UserService/',
+  '/system.v1.RoleService/',
+  '/plugin.v1.',
+  '/oncall.v1.',
+];
+
+/** 一条操作日志对应的变更明细页（资源变更审计 / 容器操作审计 / 变更记录）；别的模块没有明细页，返回 undefined */
 export const changeDetailTarget = (
   log: Pick<OperationLog, 'id' | 'operation' | 'createTime'>,
-): { kind: 'cmdb' | 'k8s'; path: string } | undefined => {
+): { kind: 'cmdb' | 'k8s' | 'event'; path: string } | undefined => {
   const query = `${REQUEST_ID_PARAM}=${encodeURIComponent(log.id)}&${REQUEST_AT_PARAM}=${encodeURIComponent(log.createTime)}`;
   if (log.operation.startsWith('/cmdb.v1.')) {
     // 模型 / 字段 / 分组这些配置变更在「模型变更」页签，其余（实例、关系）在「实例变更」
@@ -124,6 +132,12 @@ export const changeDetailTarget = (
   }
   if (log.operation.startsWith('/k8s.v1.')) {
     return { kind: 'k8s', path: `/audit/k8s?${query}` };
+  }
+  if (EVENT_OPERATION_PREFIXES.some((p) => log.operation.startsWith(p))) {
+    return {
+      kind: 'event',
+      path: `/audit/event?${REQUEST_ID_PARAM}=${encodeURIComponent(log.id)}`,
+    };
   }
   return undefined;
 };

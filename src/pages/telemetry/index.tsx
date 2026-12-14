@@ -10,7 +10,6 @@ const LANDINGS: Landing[] = [
   ['canTelemetryDatasource', '/telemetry/datasource'],
   ['canTelemetryCollect', '/telemetry/collect'],
   ['canTelemetryScope', '/telemetry/scope'],
-  ['canTelemetryAudit', '/telemetry/audit'],
   ['canTelemetrySetting', '/telemetry/setting'],
 ];
 

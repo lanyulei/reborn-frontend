@@ -33,7 +33,12 @@ import type {
 import { requestLinkInitialValues } from '@/services/system/operationLog';
 import { useEnumText, useOptions, useT, useValueEnum } from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
-import { timeRangePresets, toTableResult } from '@/utils/table';
+import {
+  TIME_RANGE_COL_SIZE,
+  TIME_RANGE_PICKER_STYLE,
+  timeRangePresets,
+  toTableResult,
+} from '@/utils/table';
 import { DiffSummary, DiffView } from '../components/DiffView';
 import { HistoryDiff, isRelationAction } from '../components/HistoryDiff';
 import { useSourceText } from '../components/useSourceText';
@@ -101,7 +106,11 @@ const InstanceAuditTab: React.FC = () => {
       dataIndex: 'timeRange',
       valueType: 'dateTimeRange',
       hideInTable: true,
-      fieldProps: { presets: timeRangePresets(t) },
+      colSize: TIME_RANGE_COL_SIZE,
+      fieldProps: {
+        presets: timeRangePresets(t),
+        style: TIME_RANGE_PICKER_STYLE,
+      },
     },
     {
       title: t('pages.cmdb.ci.column.name'),
@@ -270,7 +279,11 @@ const SchemaAuditTab: React.FC = () => {
       dataIndex: 'timeRange',
       valueType: 'dateTimeRange',
       hideInTable: true,
-      fieldProps: { presets: timeRangePresets(t) },
+      colSize: TIME_RANGE_COL_SIZE,
+      fieldProps: {
+        presets: timeRangePresets(t),
+        style: TIME_RANGE_PICKER_STYLE,
+      },
     },
     {
       title: t('pages.cmdb.audit.column.targetType'),

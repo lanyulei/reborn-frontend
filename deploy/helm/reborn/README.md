@@ -223,7 +223,7 @@ deploy/install.sh helm --prefix ... --tag ... --set cicd.enabled=true --set feat
 deploy/install.sh helm --prefix ... --tag ... --set telemetry.enabled=true
 ```
 
-缺省关闭：不启用时 core 的环境变量里没有它的地址，日志与链路的页面提示服务不可用，其余功能不受影响。启用后多一个 `<release>-telemetry` 的 Deployment 与 Service（8090，只在集群内），core 多出 `REBORN_TELEMETRY_ADDR`（指向这个 Service）与 `REBORN_TELEMETRY_INTERNAL_KEY`（取自 Secret）。core 到它的调用有签名、没有加密，所以只走集群内的 Service，不要把 8090 对外发布。
+缺省关闭：不启用时 core 的环境变量里没有它的地址，日志检索和链路检索页提示服务不可用，其余功能不受影响。启用后多一个 `<release>-telemetry` 的 Deployment 与 Service（8090，只在集群内），core 多出 `REBORN_TELEMETRY_ADDR`（指向这个 Service）与 `REBORN_TELEMETRY_INTERNAL_KEY`（取自 Secret）。core 到它的调用有签名、没有加密，所以只走集群内的 Service，不要把 8090 对外发布。
 
 内部密钥在首次启用时随机生成并写进 Chart 建的 Secret，之后沿用；用 `existingSecret` 时要先在自己的 Secret 里加上 `REBORN_TELEMETRY_INTERNAL_KEY`（`openssl rand -hex 32`），否则 core 与数据面的 Pod 起不来。它需要数据库和主密钥，不接 NATS；每个副本按 17 条数据库连接计入 `postgresql.maxConnections` 的核对。镜像自带的开发配置放行私网与回环出站，生产环境用 `telemetry.configOverride` 贴一份完整配置，把 `outbound` 收窄到日志 / 链路后端所在的网段。
 

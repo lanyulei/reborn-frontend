@@ -6,7 +6,7 @@
  * 文案在 locales/<语言>/telemetryTrace.ts。
  */
 import { PageContainer } from '@ant-design/pro-components';
-import { Card, Result, Spin } from 'antd';
+import { Card, Spin } from 'antd';
 import type React from 'react';
 import { useState } from 'react';
 import {
@@ -14,14 +14,13 @@ import {
   useTelemetryStatus,
 } from '@/features/telemetry/hooks';
 import { SIGNAL_TRACE } from '@/features/telemetry/meta';
+import { TelemetryUnavailable } from '@/features/telemetry/Unavailable';
 import { FALLBACK_RANGE_MINUTES } from '@/features/telemetry/util';
-import { useT } from '@/utils/i18n';
 import { TraceDetail } from './detail/TraceDetail';
 import { useTraceDatasource, useTraceUrl } from './hooks';
 import { SearchView } from './SearchView';
 
 const TraceSearch: React.FC = () => {
-  const t = useT();
   const { status, available, loaded } = useTelemetryStatus();
   const datasources = useTelemetryDatasourceOptions(SIGNAL_TRACE, available);
   const { state, link, write } = useTraceUrl();
@@ -40,11 +39,7 @@ const TraceSearch: React.FC = () => {
   } else if (!available) {
     content = (
       <Card variant="outlined">
-        <Result
-          status="warning"
-          title={t('pages.telemetry.trace.state.unavailable.title')}
-          subTitle={t('pages.telemetry.trace.state.unavailable.desc')}
-        />
+        <TelemetryUnavailable />
       </Card>
     );
   } else {

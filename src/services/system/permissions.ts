@@ -40,8 +40,13 @@ export type MenuPermissionCode =
   | 'telemetry.datasource'
   | 'telemetry.collect'
   | 'telemetry.scope'
-  | 'telemetry.audit'
   | 'telemetry.setting'
+  | 'cost.overview'
+  | 'cost.resource'
+  | 'cost.advisor'
+  | 'cost.budget'
+  | 'cost.allocation'
+  | 'cost.account'
   | 'job.template'
   | 'job.execution'
   | 'job.project'
@@ -88,8 +93,10 @@ export type MenuPermissionCode =
   | 'system.identity'
   | 'audit.operation_log'
   | 'audit.login_log'
+  | 'audit.event'
   | 'audit.cmdb'
   | 'audit.k8s'
+  | 'audit.telemetry'
   | 'system.status'
   | 'system.plugin'
   | 'system.config'
@@ -290,6 +297,20 @@ export type ElementPermissionCode =
   | 'telemetry.setting.link'
   | 'telemetry.setting.mask'
   | 'telemetry.setting.limits'
+  | 'cost.overview.view_all'
+  | 'cost.advisor.manage'
+  | 'cost.advisor.setting'
+  | 'cost.budget.manage'
+  | 'cost.resource.export'
+  | 'cost.allocation.manage'
+  | 'cost.allocation.lock'
+  | 'cost.allocation.unlock'
+  | 'cost.account.create'
+  | 'cost.account.update'
+  | 'cost.account.delete'
+  | 'cost.account.test'
+  | 'cost.account.sync'
+  | 'cost.account.import'
   | 'job.template.create'
   | 'job.template.edit'
   | 'job.template.delete'
@@ -444,8 +465,10 @@ export const MENU_PERMISSIONS: MenuPermissionDef[] = [
   { code: 'system.identity', labelKey: 'menu.system.identity', parentKey: 'menu.system' },
   { code: 'audit.operation_log', labelKey: 'menu.audit.operation-log', parentKey: 'menu.audit' },
   { code: 'audit.login_log', labelKey: 'menu.audit.login-log', parentKey: 'menu.audit' },
+  { code: 'audit.event', labelKey: 'menu.audit.event', parentKey: 'menu.audit' },
   { code: 'audit.cmdb', labelKey: 'menu.audit.cmdb', parentKey: 'menu.audit' },
   { code: 'audit.k8s', labelKey: 'menu.audit.k8s', parentKey: 'menu.audit' },
+  { code: 'audit.telemetry', labelKey: 'menu.audit.telemetry', parentKey: 'menu.audit' },
   { code: 'system.status', labelKey: 'menu.system.status', parentKey: 'menu.system' },
   { code: 'system.plugin', labelKey: 'menu.system.plugin', parentKey: 'menu.system' },
   { code: 'system.config', labelKey: 'menu.system.config', parentKey: 'menu.system' },
@@ -479,8 +502,13 @@ export const MENU_PERMISSIONS: MenuPermissionDef[] = [
   { code: 'telemetry.datasource', labelKey: 'menu.telemetry.datasource', parentKey: 'menu.telemetry' },
   { code: 'telemetry.collect', labelKey: 'menu.telemetry.collect', parentKey: 'menu.telemetry' },
   { code: 'telemetry.scope', labelKey: 'menu.telemetry.scope', parentKey: 'menu.telemetry' },
-  { code: 'telemetry.audit', labelKey: 'menu.telemetry.audit', parentKey: 'menu.telemetry' },
   { code: 'telemetry.setting', labelKey: 'menu.telemetry.setting', parentKey: 'menu.telemetry' },
+  { code: 'cost.overview', labelKey: 'menu.cost.overview', parentKey: 'menu.cost' },
+  { code: 'cost.resource', labelKey: 'menu.cost.resource', parentKey: 'menu.cost' },
+  { code: 'cost.advisor', labelKey: 'menu.cost.advisor', parentKey: 'menu.cost' },
+  { code: 'cost.budget', labelKey: 'menu.cost.budget', parentKey: 'menu.cost' },
+  { code: 'cost.allocation', labelKey: 'menu.cost.allocation', parentKey: 'menu.cost' },
+  { code: 'cost.account', labelKey: 'menu.cost.account', parentKey: 'menu.cost' },
   { code: 'job.template', labelKey: 'menu.job.template', parentKey: 'menu.job' },
   { code: 'job.execution', labelKey: 'menu.job.execution', parentKey: 'menu.job' },
   { code: 'job.project', labelKey: 'menu.job.project', parentKey: 'menu.job' },
@@ -687,6 +715,20 @@ export const ELEMENT_PERMISSIONS: ElementPermissionDef[] = [
   { code: 'telemetry.setting.link', labelKey: 'permission.telemetry.setting.link', parentCode: 'telemetry.setting' },
   { code: 'telemetry.setting.mask', labelKey: 'permission.telemetry.setting.mask', parentCode: 'telemetry.setting' },
   { code: 'telemetry.setting.limits', labelKey: 'permission.telemetry.setting.limits', parentCode: 'telemetry.setting' },
+  { code: 'cost.overview.view_all', labelKey: 'permission.cost.overview.view_all', parentCode: 'cost.overview' },
+  { code: 'cost.advisor.manage', labelKey: 'permission.cost.advisor.manage', parentCode: 'cost.advisor' },
+  { code: 'cost.advisor.setting', labelKey: 'permission.cost.advisor.setting', parentCode: 'cost.advisor' },
+  { code: 'cost.budget.manage', labelKey: 'permission.cost.budget.manage', parentCode: 'cost.budget' },
+  { code: 'cost.resource.export', labelKey: 'permission.cost.resource.export', parentCode: 'cost.resource' },
+  { code: 'cost.allocation.manage', labelKey: 'permission.cost.allocation.manage', parentCode: 'cost.allocation' },
+  { code: 'cost.allocation.lock', labelKey: 'permission.cost.allocation.lock', parentCode: 'cost.allocation' },
+  { code: 'cost.allocation.unlock', labelKey: 'permission.cost.allocation.unlock', parentCode: 'cost.allocation' },
+  { code: 'cost.account.create', labelKey: 'permission.cost.account.create', parentCode: 'cost.account' },
+  { code: 'cost.account.update', labelKey: 'permission.cost.account.update', parentCode: 'cost.account' },
+  { code: 'cost.account.delete', labelKey: 'permission.cost.account.delete', parentCode: 'cost.account' },
+  { code: 'cost.account.test', labelKey: 'permission.cost.account.test', parentCode: 'cost.account' },
+  { code: 'cost.account.sync', labelKey: 'permission.cost.account.sync', parentCode: 'cost.account' },
+  { code: 'cost.account.import', labelKey: 'permission.cost.account.import', parentCode: 'cost.account' },
   { code: 'job.template.create', labelKey: 'permission.job.template.create', parentCode: 'job.template' },
   { code: 'job.template.edit', labelKey: 'permission.job.template.edit', parentCode: 'job.template' },
   { code: 'job.template.delete', labelKey: 'permission.job.template.delete', parentCode: 'job.template' },

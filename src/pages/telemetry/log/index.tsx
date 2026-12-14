@@ -16,6 +16,7 @@ import {
 } from '@/features/telemetry/hooks';
 import { SIGNAL_LOG } from '@/features/telemetry/meta';
 import { useTelemetryEntry } from '@/features/telemetry/TelemetryLink';
+import { TelemetryUnavailable } from '@/features/telemetry/Unavailable';
 import { useUnmaskToggle } from '@/features/telemetry/useUnmaskToggle';
 import { utf8Bytes } from '@/features/telemetry/util';
 import { usePermissions } from '@/services/system/permissions';
@@ -146,9 +147,11 @@ const LogSearch: React.FC = () => {
     maxMinutes: status.tailMaxMinutes ?? FALLBACK_TAIL_MINUTES,
     maxRangeHours: limits?.maxRangeHours,
   });
+  // 直方图、字段列表等辅助请求等列表的首页回来再发：数据源与并发配额先让给列表
+  const auxReady = ready && (tailing || search.loaded);
   const histogram = useLogHistogram(base, {
     runAt,
-    enabled: ready && caps?.histogram === true && !tailing,
+    enabled: auxReady && caps?.histogram === true && !tailing,
   });
   // 字段列表、取值补全只按数据源与时间范围统计
   const rangeBase = useMemo(
@@ -162,7 +165,7 @@ const LogSearch: React.FC = () => {
         : undefined,
     [base],
   );
-  const fields = useLogFields(rangeBase, ready && caps?.fields === true);
+  const fields = useLogFields(rangeBase, auxReady && caps?.fields === true);
   const saved = useSavedQueries(available);
 
   const rows = tailing ? tail.rows : search.rows;
@@ -260,7 +263,7 @@ const LogSearch: React.FC = () => {
     return (
       <PageContainer title={false}>
         <Card variant="outlined">
-          <LogBlockState reason="moduleUnavailable" />
+          <TelemetryUnavailable />
         </Card>
       </PageContainer>
     );
@@ -292,7 +295,9 @@ const LogSearch: React.FC = () => {
                 datasources={datasources}
                 defaultRangeMinutes={status.defaultRangeMinutes}
                 fieldItems={fieldItems}
-                suggestBase={caps?.fieldValues === true ? rangeBase : undefined}
+                suggestBase={
+                  caps?.fieldValues === true && auxReady ? rangeBase : undefined
+                }
                 loading={!tailing && search.fetching}
                 onCancel={search.cancel}
                 tail={
