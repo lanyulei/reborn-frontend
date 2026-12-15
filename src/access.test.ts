@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import type { SystemUser } from '@/services/system/typings';
 import access from './access';
 import enUS from './locales/en-US';
+import jaJP from './locales/ja-JP';
+import koKR from './locales/ko-KR';
 import zhCN from './locales/zh-CN';
 import zhTW from './locales/zh-TW';
 
@@ -10,6 +12,8 @@ const locales: Record<string, Record<string, string>> = {
   'zh-CN': zhCN,
   'zh-TW': zhTW,
   'en-US': enUS,
+  'ja-JP': jaJP,
+  'ko-KR': koKR,
 };
 
 const adminUser: SystemUser = {

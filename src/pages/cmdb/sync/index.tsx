@@ -19,7 +19,6 @@ import {
 } from '@ant-design/pro-components';
 import { history, useQuery } from '@umijs/max';
 import {
-  Alert,
   App,
   Badge,
   Dropdown,
@@ -30,6 +29,7 @@ import {
 } from 'antd';
 import type React from 'react';
 import { useMemo, useRef, useState } from 'react';
+import { HintIcon } from '@/components/HintIcon';
 import { CreateButton } from '@/components/TableActions';
 import { HALF } from '@/constants/layout';
 import {
@@ -368,12 +368,6 @@ const SyncSourcePage: React.FC = () => {
 
   return (
     <PageContainer title={false}>
-      <Alert
-        type="info"
-        showIcon
-        style={{ marginBottom: 16 }}
-        title={t('pages.cmdb.sync.intro')}
-      />
       <ProTable<SyncSource>
         columnEmptyText={t('common.empty')}
         cardBordered
@@ -383,11 +377,14 @@ const SyncSourcePage: React.FC = () => {
         columns={columns}
         scroll={{ x: 'max-content' }}
         headerTitle={
-          has('cmdb.sync.create') && (
-            <CreateButton onClick={() => setCreateOpen(true)}>
-              {t('pages.cmdb.sync.create.title')}
-            </CreateButton>
-          )
+          <Space size={12}>
+            {has('cmdb.sync.create') && (
+              <CreateButton onClick={() => setCreateOpen(true)}>
+                {t('pages.cmdb.sync.create.title')}
+              </CreateButton>
+            )}
+            <HintIcon>{t('pages.cmdb.sync.intro')}</HintIcon>
+          </Space>
         }
         polling={running && pageVisible ? 5_000 : undefined}
         request={async (params) => {

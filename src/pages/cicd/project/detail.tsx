@@ -38,6 +38,7 @@ import {
 } from 'antd';
 import type React from 'react';
 import { useMemo, useState } from 'react';
+import { HintIcon } from '@/components/HintIcon';
 import {
   type KeyValue,
   KeyValueEditor,
@@ -648,12 +649,6 @@ const ScopePanel: React.FC<{ projectId: string; projectName: string }> = ({
 
   return (
     <div>
-      <Alert
-        type="info"
-        showIcon
-        style={{ marginBottom: 16 }}
-        title={t('pages.cicd.scope.hint')}
-      />
       <Space wrap style={{ marginBottom: 16 }}>
         <Select
           showSearch={{ optionFilterProp: 'label' }}
@@ -695,6 +690,7 @@ const ScopePanel: React.FC<{ projectId: string; projectName: string }> = ({
             options={levelOptions}
           />
         )}
+        <HintIcon>{t('pages.cicd.scope.hint')}</HintIcon>
       </Space>
       {roleId && scope.isError && !scope.isFetching && (
         <Alert

@@ -4,9 +4,10 @@
  */
 import type { ActionType, ProColumns } from '@ant-design/pro-components';
 import { ProTable } from '@ant-design/pro-components';
-import { Alert, App, Space, Tag } from 'antd';
+import { App, Space, Tag } from 'antd';
 import type React from 'react';
 import { useMemo, useRef, useState } from 'react';
+import { HintIcon } from '@/components/HintIcon';
 import { CreateButton, DeleteConfirmLink } from '@/components/TableActions';
 import { ENABLED_META } from '@/constants';
 import { useTelemetryDatasourceNames } from '@/features/telemetry/hooks';
@@ -164,20 +165,17 @@ export const MaskRules: React.FC = () => {
 
   return (
     <>
-      <Alert
-        className={styles.intro}
-        type="info"
-        showIcon
-        title={t('pages.telemetry.mask.intro')}
-      />
       <ProTable<MaskRule>
         cardBordered
         headerTitle={
-          canManage && (
-            <CreateButton onClick={() => setFormRow(null)}>
-              {t('pages.telemetry.mask.create.title')}
-            </CreateButton>
-          )
+          <Space size={12}>
+            {canManage && (
+              <CreateButton onClick={() => setFormRow(null)}>
+                {t('pages.telemetry.mask.create.title')}
+              </CreateButton>
+            )}
+            <HintIcon>{t('pages.telemetry.mask.intro')}</HintIcon>
+          </Space>
         }
         rowKey="id"
         actionRef={actionRef}

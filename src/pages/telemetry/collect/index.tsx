@@ -11,9 +11,10 @@ import {
   ProFormRadio,
   ProFormText,
 } from '@ant-design/pro-components';
-import { Alert, Card, Col } from 'antd';
+import { Alert, Card, Col, Space } from 'antd';
 import type React from 'react';
 import { useState } from 'react';
+import { HintIcon } from '@/components/HintIcon';
 import { SectionTitle } from '@/components/SectionTitle';
 import { FULL, HALF } from '@/constants/layout';
 import {
@@ -97,24 +98,25 @@ const CollectPage: React.FC = () => {
 
   return (
     <PageContainer title={false}>
-      <Card variant="outlined" title={t('pages.telemetry.collect.title')}>
-        <Alert
-          type="warning"
-          showIcon
-          className={styles.intro}
-          title={t('pages.telemetry.collect.notes.title')}
-          description={
-            <ul>
-              {notes.map((note) => (
-                <li key={note}>
-                  {KNOWN_NOTES.has(note)
-                    ? t(`pages.telemetry.collect.note.${note}`)
-                    : note}
-                </li>
-              ))}
-            </ul>
-          }
-        />
+      <Card
+        variant="outlined"
+        title={
+          <Space size={8}>
+            {t('pages.telemetry.collect.title')}
+            <HintIcon title={t('pages.telemetry.collect.notes.title')}>
+              <ul>
+                {notes.map((note) => (
+                  <li key={note}>
+                    {KNOWN_NOTES.has(note)
+                      ? t(`pages.telemetry.collect.note.${note}`)
+                      : note}
+                  </li>
+                ))}
+              </ul>
+            </HintIcon>
+          </Space>
+        }
+      >
         <ProForm<RenderCollectManifestParams>
           grid
           rowProps={{ gutter: 16 }}

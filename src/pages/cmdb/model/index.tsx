@@ -20,7 +20,6 @@ import {
 } from '@ant-design/pro-components';
 import { history } from '@umijs/max';
 import {
-  Alert,
   App,
   Button,
   Collapse,
@@ -35,6 +34,7 @@ import {
 } from 'antd';
 import type React from 'react';
 import { useMemo, useRef, useState } from 'react';
+import { HintIcon } from '@/components/HintIcon';
 import { IconBadge } from '@/components/IconPicker';
 import { CreateButton, DeleteConfirmLink } from '@/components/TableActions';
 import {
@@ -319,13 +319,6 @@ const ModelsTab: React.FC = () => {
 
   return (
     <>
-      <Alert
-        type="info"
-        showIcon
-        closable
-        title={t('pages.cmdb.model.tip')}
-        style={{ marginBottom: 16 }}
-      />
       <div className={cx(styles.toolbar, styles.toolbarTight)}>
         {has('cmdb.model.create') && (
           <CreateButton
@@ -365,6 +358,7 @@ const ModelsTab: React.FC = () => {
           value={keyword}
           onChange={(e) => setKeyword(e.target.value)}
         />
+        <HintIcon>{t('pages.cmdb.model.tip')}</HintIcon>
         <span className={styles.spacer} />
         <Segmented
           value={statusFilter}

@@ -11,6 +11,8 @@ const localeLabelMap: Record<string, { emoji: string; label: string }> = {
   'zh-CN': { emoji: '🇨🇳', label: '简体中文' },
   'zh-TW': { emoji: '🇭🇰', label: '繁體中文' },
   'en-US': { emoji: '🇺🇸', label: 'English' },
+  'ko-KR': { emoji: '🇰🇷', label: '한국어' },
+  'ja-JP': { emoji: '🇯🇵', label: '日本語' },
 };
 
 const onLangClick: MenuProps['onClick'] = ({ key }) => {
@@ -25,7 +27,10 @@ export const LangDropdown: React.FC = () => {
   const { styles } = useHeaderActionStyles();
   const allLocales = useMemo(() => getAllLocales(), []);
   const currentLocale = getLocale();
-  const supportLocales = allLocales.filter((l) => l in localeLabelMap);
+  // 按 localeLabelMap 的声明顺序展示，而不是 getAllLocales() 的发现顺序
+  const supportLocales = Object.keys(localeLabelMap).filter((l) =>
+    allLocales.includes(l),
+  );
 
   if (supportLocales.length <= 1) {
     return null;

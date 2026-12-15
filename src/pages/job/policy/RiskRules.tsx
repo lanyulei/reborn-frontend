@@ -13,9 +13,20 @@ import {
   ProTable,
 } from '@ant-design/pro-components';
 import { useQuery } from '@umijs/max';
-import { Alert, App, Badge, Button, Card, Col, Input, Switch } from 'antd';
+import {
+  Alert,
+  App,
+  Badge,
+  Button,
+  Card,
+  Col,
+  Input,
+  Space,
+  Switch,
+} from 'antd';
 import type React from 'react';
 import { useRef, useState } from 'react';
+import { HintIcon } from '@/components/HintIcon';
 import { SectionTitle } from '@/components/SectionTitle';
 import { CreateButton, DeleteConfirmLink } from '@/components/TableActions';
 import { FULL, HALF } from '@/constants/layout';
@@ -336,20 +347,17 @@ export const RiskRules: React.FC = () => {
 
   return (
     <div>
-      <Alert
-        type="info"
-        showIcon
-        title={t('pages.job.policy.rule.intro')}
-        style={{ marginBottom: 16 }}
-      />
       <ProTable<JobRiskRule>
         cardBordered
         headerTitle={
-          canEdit && (
-            <CreateButton onClick={() => setFormRow(null)}>
-              {t('pages.job.policy.rule.create.title')}
-            </CreateButton>
-          )
+          <Space size={12}>
+            {canEdit && (
+              <CreateButton onClick={() => setFormRow(null)}>
+                {t('pages.job.policy.rule.create.title')}
+              </CreateButton>
+            )}
+            <HintIcon>{t('pages.job.policy.rule.intro')}</HintIcon>
+          </Space>
         }
         rowKey="id"
         search={false}

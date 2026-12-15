@@ -6,9 +6,20 @@
 import { LockOutlined, UnlockOutlined } from '@ant-design/icons';
 import { ModalForm, ProFormTextArea } from '@ant-design/pro-components';
 import { useQuery } from '@umijs/max';
-import { Alert, App, Badge, Card, Table, Tag, Tooltip, Typography } from 'antd';
+import {
+  Alert,
+  App,
+  Badge,
+  Card,
+  Space,
+  Table,
+  Tag,
+  Tooltip,
+  Typography,
+} from 'antd';
 import type React from 'react';
 import { useState } from 'react';
+import { HintIcon } from '@/components/HintIcon';
 import { formatAmount } from '@/features/cost/format';
 import { COST_LIMITS } from '@/features/cost/meta';
 import {
@@ -100,7 +111,12 @@ export const PeriodsCard: React.FC<{
 
   return (
     <Card
-      title={t('pages.cost.period.title')}
+      title={
+        <Space size={8}>
+          {t('pages.cost.period.title')}
+          <HintIcon>{t('pages.cost.period.intro')}</HintIcon>
+        </Space>
+      }
       extra={
         <Typography.Text type="secondary">
           {t('pages.cost.period.lockedCount', {
@@ -109,12 +125,6 @@ export const PeriodsCard: React.FC<{
         </Typography.Text>
       }
     >
-      <Alert
-        className={styles.notice}
-        type="info"
-        showIcon
-        title={t('pages.cost.period.intro')}
-      />
       <Table<CostPeriod>
         size="small"
         rowKey="month"

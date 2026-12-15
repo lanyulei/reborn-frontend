@@ -5,9 +5,10 @@
 import type { ProColumns } from '@ant-design/pro-components';
 import { PageContainer, ProTable } from '@ant-design/pro-components';
 import { useQuery } from '@umijs/max';
-import { Alert, App, Tag, Typography } from 'antd';
+import { Alert, App, Space, Tag, Typography } from 'antd';
 import type React from 'react';
 import { useMemo, useState } from 'react';
+import { HintIcon } from '@/components/HintIcon';
 import { CreateButton, DeleteConfirmLink } from '@/components/TableActions';
 import { ENABLED_META } from '@/constants';
 import {
@@ -253,32 +254,29 @@ const CostAllocationPage: React.FC = () => {
           title={t('pages.cost.alloc.applying')}
         />
       )}
-      <Alert
-        className={styles.notice}
-        type="info"
-        showIcon
-        title={t('pages.cost.alloc.intro.title')}
-        description={
-          <ul>
-            <li>{t('pages.cost.alloc.intro.match')}</li>
-            <li>{t('pages.cost.alloc.intro.apply')}</li>
-            <li>
+      <ProTable<CostAllocRule>
+        cardBordered
+        headerTitle={
+          <Space size={12}>
+            {canManage && (
+              <CreateButton onClick={() => openCreate()}>
+                {t('pages.cost.alloc.create.title')}
+              </CreateButton>
+            )}
+            <HintIcon title={t('pages.cost.alloc.intro.title')}>
+              <ul>
+                <li>{t('pages.cost.alloc.intro.match')}</li>
+                <li>{t('pages.cost.alloc.intro.apply')}</li>
+              </ul>
+            </HintIcon>
+            {/* 当前状态（未归属资源数、上次应用时间）是数据不是说明，留在外面一眼可见 */}
+            <span className={styles.hint} style={{ fontWeight: 400 }}>
               {t('pages.cost.alloc.intro.state', {
                 unallocated: formatNumber(data?.unallocatedResources ?? 0),
                 time: formatTime(data?.appliedTime) || t('common.empty'),
               })}
-            </li>
-          </ul>
-        }
-      />
-      <ProTable<CostAllocRule>
-        cardBordered
-        headerTitle={
-          canManage && (
-            <CreateButton onClick={() => openCreate()}>
-              {t('pages.cost.alloc.create.title')}
-            </CreateButton>
-          )
+            </span>
+          </Space>
         }
         rowKey="id"
         search={false}

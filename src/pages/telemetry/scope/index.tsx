@@ -5,9 +5,10 @@
 import type { ActionType, ProColumns } from '@ant-design/pro-components';
 import { PageContainer, ProTable } from '@ant-design/pro-components';
 import { useQuery, useQueryClient } from '@umijs/max';
-import { Alert, App, Tag, Typography } from 'antd';
+import { App, Space, Tag, Typography } from 'antd';
 import type React from 'react';
 import { useMemo, useRef, useState } from 'react';
+import { HintIcon } from '@/components/HintIcon';
 import { CreateButton, DeleteConfirmLink } from '@/components/TableActions';
 import { ENABLED_META } from '@/constants';
 import {
@@ -29,7 +30,6 @@ import { fetchAllPages } from '@/utils/paging';
 import { parseBoolParam, toTableResult } from '@/utils/table';
 import { ConditionTags } from '../components/ConditionTags';
 import { ToggleLink } from '../components/toggle';
-import { useTelemetryStyles } from '../style';
 import { ScopeRuleDrawer } from './ScopeRuleDrawer';
 
 type Option = { value: string; label: string };
@@ -64,7 +64,6 @@ const ScopeRuleList: React.FC = () => {
   const actionRef = useRef<ActionType>(null);
   const queryClient = useQueryClient();
   const { message } = App.useApp();
-  const { styles } = useTelemetryStyles();
   const has = usePermissions();
   const t = useT();
   const enabledEnum = useValueEnum(ENABLED_META);
@@ -214,27 +213,23 @@ const ScopeRuleList: React.FC = () => {
 
   return (
     <PageContainer title={false}>
-      <Alert
-        className={styles.intro}
-        type="info"
-        showIcon
-        title={t('pages.telemetry.scope.intro.title')}
-        description={
-          <ul>
-            <li>{t('pages.telemetry.scope.intro.none')}</li>
-            <li>{t('pages.telemetry.scope.intro.union')}</li>
-            <li>{t('pages.telemetry.scope.intro.k8s')}</li>
-          </ul>
-        }
-      />
       <ProTable<ScopeRule>
         cardBordered
         headerTitle={
-          canManage && (
-            <CreateButton onClick={() => setFormRow(null)}>
-              {t('pages.telemetry.scope.create.title')}
-            </CreateButton>
-          )
+          <Space size={12}>
+            {canManage && (
+              <CreateButton onClick={() => setFormRow(null)}>
+                {t('pages.telemetry.scope.create.title')}
+              </CreateButton>
+            )}
+            <HintIcon title={t('pages.telemetry.scope.intro.title')}>
+              <ul>
+                <li>{t('pages.telemetry.scope.intro.none')}</li>
+                <li>{t('pages.telemetry.scope.intro.union')}</li>
+                <li>{t('pages.telemetry.scope.intro.k8s')}</li>
+              </ul>
+            </HintIcon>
+          </Space>
         }
         rowKey="id"
         actionRef={actionRef}

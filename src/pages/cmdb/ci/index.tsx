@@ -199,8 +199,21 @@ const CIListPage: React.FC = () => {
     refreshCounts();
   };
 
-  // 目录只列启用模型；URL 指定的模型不可见（无权限 / 停用）时回退首个
+  // 目录只列启用模型；URL 指定的模型不可见（无权限 / 停用）时回退菜单第一个
   const enabled = useMemo(() => models.filter((m) => m.status === 1), [models]);
+  // 默认选中左侧菜单可见的第一个模型（收藏置顶，其次按分组顺序），
+  // 不是接口平铺顺序的首行：接口按 create_time+code 排序，证书恰好字母序最小
+  const firstMenuCode = useMemo(() => {
+    if (favorites) {
+      const fav = enabled.find((m) => favorites.includes(m.code));
+      if (fav) return fav.code;
+    }
+    for (const g of groups) {
+      const first = enabled.find((m) => m.category === g.code);
+      if (first) return first.code;
+    }
+    return enabled[0]?.code;
+  }, [favorites, enabled, groups]);
 
   const selectModel = useCallback((code: string) => {
     setActiveCode(code);
@@ -221,11 +234,11 @@ const CIListPage: React.FC = () => {
     if (activeCode) history.replace(`/cmdb/ci?model=${activeCode}`);
   };
   useEffect(() => {
-    if (loading || enabled.length === 0) return;
+    if (loading || !firstMenuCode) return;
     if (!activeCode || !enabled.some((m) => m.code === activeCode)) {
-      selectModel(enabled[0].code);
+      selectModel(firstMenuCode);
     }
-  }, [loading, enabled, activeCode, selectModel]);
+  }, [loading, enabled, firstMenuCode, activeCode, selectModel]);
   // 带着预填进来：模型与字段就绪后打开新建抽屉，并把一次性参数从地址里去掉
   useEffect(() => {
     if (!createPreset || !activeModel || fields === NO_FIELDS) return;

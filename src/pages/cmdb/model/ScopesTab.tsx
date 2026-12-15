@@ -9,9 +9,10 @@ import {
   ProFormSelect,
   ProTable,
 } from '@ant-design/pro-components';
-import { Alert, App, Button, Tag, Typography } from 'antd';
+import { App, Button, Tag, Typography } from 'antd';
 import type React from 'react';
 import { useRef, useState } from 'react';
+import { HintIcon } from '@/components/HintIcon';
 import { listAllModels } from '@/services/cmdb/model';
 import {
   listRoleScopes,
@@ -97,13 +98,8 @@ export const ScopesTab: React.FC = () => {
 
   return (
     <>
-      <Alert
-        type="info"
-        showIcon
-        title={t('pages.cmdb.scope.notice')}
-        style={{ marginBottom: 16 }}
-      />
       <ProTable<RoleScope>
+        headerTitle={<HintIcon>{t('pages.cmdb.scope.notice')}</HintIcon>}
         columnEmptyText={t('common.empty')}
         cardBordered
         rowKey="roleId"

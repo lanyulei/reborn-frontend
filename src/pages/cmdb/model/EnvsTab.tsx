@@ -10,9 +10,10 @@ import {
   ProTable,
 } from '@ant-design/pro-components';
 import { useQueryClient } from '@umijs/max';
-import { Alert, App, Button, Popconfirm, Switch, Tag } from 'antd';
+import { App, Button, Popconfirm, Switch, Tag } from 'antd';
 import type React from 'react';
 import { useRef, useState } from 'react';
+import { HintIcon } from '@/components/HintIcon';
 import {
   createEnv,
   deleteEnv,
@@ -128,17 +129,14 @@ export const EnvsTab: React.FC = () => {
 
   return (
     <>
-      <Alert
-        type="info"
-        showIcon
-        title={
-          strict
-            ? t('pages.cmdb.env.notice.strict')
-            : t('pages.cmdb.env.notice.loose')
-        }
-        style={{ marginBottom: 16 }}
-      />
       <ProTable<CmdbEnv>
+        headerTitle={
+          <HintIcon>
+            {strict
+              ? t('pages.cmdb.env.notice.strict')
+              : t('pages.cmdb.env.notice.loose')}
+          </HintIcon>
+        }
         columnEmptyText={t('common.empty')}
         cardBordered
         rowKey="code"

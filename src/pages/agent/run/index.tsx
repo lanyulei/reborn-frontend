@@ -18,6 +18,7 @@ import {
 } from 'antd';
 import { createStyles } from 'antd-style';
 import React, { useEffect, useRef, useState } from 'react';
+import { HintIcon } from '@/components/HintIcon';
 import { JsonView } from '@/components/JsonView';
 import { ConfirmLink } from '@/components/TableActions';
 import {
@@ -776,20 +777,17 @@ const RunList: React.FC = () => {
   return (
     <>
       <PageContainer title={false}>
-        <Alert
-          type="info"
-          showIcon
-          style={{ marginBottom: 16 }}
-          title={t('pages.agent.run.intro')}
-        />
         <ProTable<AgentRun>
           columnEmptyText={t('common.empty')}
           cardBordered
           rowKey="id"
           headerTitle={
-            <Button onClick={() => setFollowupsOpen(true)}>
-              {t('pages.agent.followup.title')}
-            </Button>
+            <Space size={12}>
+              <Button onClick={() => setFollowupsOpen(true)}>
+                {t('pages.agent.followup.title')}
+              </Button>
+              <HintIcon>{t('pages.agent.run.intro')}</HintIcon>
+            </Space>
           }
           actionRef={actionRef}
           search={{ labelWidth: 'auto' }}

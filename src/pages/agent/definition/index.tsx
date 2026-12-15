@@ -28,6 +28,7 @@ import {
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import React, { useCallback, useRef, useState } from 'react';
+import { HintIcon } from '@/components/HintIcon';
 import {
   ConfirmLink,
   CreateButton,
@@ -1027,21 +1028,18 @@ const AgentList: React.FC = () => {
   return (
     <>
       <PageContainer title={false}>
-        <Alert
-          type="info"
-          showIcon
-          style={{ marginBottom: 16 }}
-          title={t('pages.agent.definition.intro')}
-        />
         <ProTable<AgentDefinition>
           columnEmptyText={t('common.empty')}
           cardBordered
           headerTitle={
-            has('agent.agent.create') && (
-              <CreateButton onClick={() => setCreateOpen(true)}>
-                {t('common.action.create')}
-              </CreateButton>
-            )
+            <Space size={12}>
+              {has('agent.agent.create') && (
+                <CreateButton onClick={() => setCreateOpen(true)}>
+                  {t('common.action.create')}
+                </CreateButton>
+              )}
+              <HintIcon>{t('pages.agent.definition.intro')}</HintIcon>
+            </Space>
           }
           rowKey="id"
           actionRef={actionRef}

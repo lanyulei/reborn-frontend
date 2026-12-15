@@ -5,9 +5,10 @@
  */
 import type { ActionType, ProColumns } from '@ant-design/pro-components';
 import { ProTable } from '@ant-design/pro-components';
-import { Alert, App, Select, Space, Tag, Tooltip, theme } from 'antd';
+import { App, Select, Space, Tag, Tooltip, theme } from 'antd';
 import type React from 'react';
 import { useRef, useState } from 'react';
+import { HintIcon } from '@/components/HintIcon';
 import { RouteTabsPage } from '@/components/RouteTabs';
 import {
   ConfirmLink,
@@ -293,12 +294,6 @@ const SubscriptionList: React.FC = () => {
 
   return (
     <RouteTabsPage tabs={NOTICE_TABS}>
-      <Alert
-        type="info"
-        showIcon
-        title={t('pages.monitor.subscription.notice')}
-        style={{ marginBottom: 16 }}
-      />
       <ProTable<MonitorAlertSubscription>
         cardBordered
         // 换范围即重建：筛选与分页不串
@@ -330,6 +325,7 @@ const SubscriptionList: React.FC = () => {
                 },
               ]}
             />
+            <HintIcon>{t('pages.monitor.subscription.notice')}</HintIcon>
           </Space>
         }
         rowKey="id"

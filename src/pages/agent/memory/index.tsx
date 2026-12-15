@@ -1,7 +1,8 @@
 import type { ActionType, ProColumns } from '@ant-design/pro-components';
 import { PageContainer, ProTable } from '@ant-design/pro-components';
-import { Alert, App, Typography } from 'antd';
+import { App, Typography } from 'antd';
 import React, { useRef } from 'react';
+import { HintIcon } from '@/components/HintIcon';
 import { ConfirmLink, DeleteConfirmLink } from '@/components/TableActions';
 import {
   deleteMemory,
@@ -143,13 +144,8 @@ const MemoryList: React.FC = () => {
 
   return (
     <PageContainer title={false}>
-      <Alert
-        type="info"
-        showIcon
-        style={{ marginBottom: 16 }}
-        title={t('pages.agent.memory.intro')}
-      />
       <ProTable<AgentMemory>
+        headerTitle={<HintIcon>{t('pages.agent.memory.intro')}</HintIcon>}
         columnEmptyText={t('common.empty')}
         cardBordered
         rowKey="id"

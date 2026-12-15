@@ -10,7 +10,7 @@ declare global {
 }
 
 /**
- * 分层约束（见 CLAUDE.md「Layering」）：
+ * 分层约束（见 AGENTS.md「Layering」）：
  * - 页面模块之间不互相引用：要给别的模块用的东西放 src/features/<领域>/；
  * - features / components 不反向依赖 pages。
  */

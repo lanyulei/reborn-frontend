@@ -25,6 +25,7 @@ import {
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import React, { useEffect, useRef, useState } from 'react';
+import { HintIcon } from '@/components/HintIcon';
 import {
   ConfirmLink,
   CreateButton,
@@ -555,21 +556,18 @@ const McpList: React.FC = () => {
   return (
     <>
       <PageContainer title={false}>
-        <Alert
-          type="info"
-          showIcon
-          style={{ marginBottom: 16 }}
-          title={t('pages.agent.mcp.intro')}
-        />
         <ProTable<McpServer>
           columnEmptyText={t('common.empty')}
           cardBordered
           headerTitle={
-            has('agent.mcp.create') && (
-              <CreateButton onClick={() => setCreateOpen(true)}>
-                {t('pages.agent.mcp.action.create')}
-              </CreateButton>
-            )
+            <Space size={12}>
+              {has('agent.mcp.create') && (
+                <CreateButton onClick={() => setCreateOpen(true)}>
+                  {t('pages.agent.mcp.action.create')}
+                </CreateButton>
+              )}
+              <HintIcon>{t('pages.agent.mcp.intro')}</HintIcon>
+            </Space>
           }
           rowKey="id"
           actionRef={actionRef}

@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 
 /**
- * 页面取数的 react-query 口径（服务端数据一律走 useQuery，见 CLAUDE.md「State」）。
+ * 页面取数的 react-query 口径（服务端数据一律走 useQuery，见 AGENTS.md「State」）。
  *
  * PAGE_QUERY_OPTIONS 与原先手写的「useEffect 里请求 + useState 存结果」行为一致：
  * - 每次进入页面（组件挂载）、每次参数变化各请求一次；离开页面即丢弃结果，不跨页面缓存，

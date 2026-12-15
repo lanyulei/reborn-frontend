@@ -8,7 +8,7 @@ compose 部署用 `scripts/compose-backup.sh` / `compose-restore.sh`，二进制
 
 Helm 部署没有对应的备份脚本，见第 6 节。
 
-## 1. 要备份什么
+## 1. 要备份什么 {#what-to-backup}
 
 三样东西缺一不可：
 
@@ -29,7 +29,7 @@ Helm 部署没有对应的备份脚本，见第 6 节。
 
 所以数据库备份必须和当时的密钥文件放在一起保管。只有数据库、没有主密钥的备份是不完整的。
 
-## 2. 备份
+## 2. 备份 {#backup}
 
 compose（服务不用停；postgres 容器必须在运行且健康，本机要有 core 的镜像，脚本用它起一个临时容器打包上传目录）：
 
@@ -67,7 +67,7 @@ sudo scripts/binary-backup.sh /data/backups
 `env.backup` 是明文密钥：备份目录要按密钥的等级保管（加密、限制访问、异地存放）。
 如果不想让密钥和数据落在同一个地方，用 `BACKUP_INCLUDE_ENV=0`，但必须另行把密钥文件安全地存一份，并且能和这份数据库备份对应上。
 
-## 3. 备份计划建议
+## 3. 备份计划建议 {#schedule}
 
 - 每天一次，放在业务低峰；升级前再手工做一次。
 - 脚本不清理旧备份，保留多少份、怎么清理需要自己安排。
@@ -81,7 +81,7 @@ cron 的例子（路径换成实际的；compose 的运行用户要有 docker �
 0 3 * * * /opt/reborn/current/deploy/scripts/binary-backup.sh /data/backups >> /var/log/reborn-backup.log 2>&1
 ```
 
-## 4. 恢复
+## 4. 恢复 {#restore}
 
 ```bash
 scripts/compose-restore.sh <备份目录>          # 交互确认，输入 yes 继续
@@ -144,7 +144,7 @@ sudo scripts/binary-restore.sh <备份目录>
 - 恢复出来的是备份那一刻的状态，之后产生的数据没有了。
 - 二进制恢复用 `reborn.env` 里的账号连库：重建数据库需要它有 `CREATEDB` 权限，否则先手工 `DROP DATABASE` / `CREATE DATABASE` 再跑脚本。
 
-## 5. 恢复演练
+## 5. 恢复演练 {#drill}
 
 目的是确认备份真的能恢复出一套可登录、凭据可用的系统。建议在另一台隔离的主机上做，步骤就是上一节「恢复到一台全新的主机」。
 
@@ -173,7 +173,7 @@ docker compose -p reborn-drill --env-file /tmp/reborn-drill.env -f compose/docke
 rm /tmp/reborn-drill.env
 ```
 
-## 6. Helm 部署
+## 6. Helm 部署 {#helm}
 
 没有脚本，三样东西分别处理：
 

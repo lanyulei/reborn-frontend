@@ -3,7 +3,7 @@
 运维可以设置的环境变量，按服务分组。出处：`backend/.env.example`、`deploy/compose/.env.example`、`deploy/systemd/reborn.env.example`、
 `backend/kit/bootstrap/shared.yaml`、各服务的 `configs/config.yaml` 与 `internal/conf/conf.proto`、`deploy/compose/docker-compose.yml`。
 
-## 1. 配置是怎么生效的
+## 1. 配置是怎么生效的 {#how}
 
 - 加载顺序，后者覆盖前者：`kit/bootstrap/shared.yaml`（编进二进制的共享基线）→ 服务自己的 `configs/config.yaml` → 环境变量。
 - 环境变量只通过占位符生效：`REBORN_FOO_BAR` 去掉前缀后填给配置文件里的 `${FOO_BAR}`。配置文件里没有对应占位符的键，
@@ -35,7 +35,7 @@ compose 的部署脚本只认 `.env`：运行脚本时 shell 里同名的变量�
 二进制部署的 env 文件是 systemd 的 EnvironmentFile 格式：值可以含空格（数据库连接串就是），同样不加引号，可选键同样不要写成 `KEY=`。
 写在 `reborn.env` 里的任何变量全部服务都能看到；同一个变量在 `<服务>.env` 里再写一次，对该服务以后者为准。改完要重启对应的服务（`systemctl restart reborn@<服务>`）。
 
-## 2. 全部服务
+## 2. 全部服务 {#common}
 
 | 变量 | 缺省 | 必填 | 作用 |
 |---|---|---|---|
@@ -66,7 +66,7 @@ compose 的部署脚本只认 `.env`：运行脚本时 shell 里同名的变量�
 
 cmdb 没有自己特有的环境变量，只用上面这一组；notify 另外只读一个 `REBORN_TRUSTED_PROXIES`（见第 3 节）。
 
-### 语音通知的供应商回调
+### 语音通知的供应商回调 {#voice-callback}
 
 语音电话通知要知道通话结果（接没接、按了什么键），靠云厂商回调通知管道（notify）的 `POST /callback/v1/voice/<供应商>/<渠道 ID>/<回调令牌>`。没有这条回调，电话照样能打，但按键认领、未接重拨和通话结果都没有。这个功能没有新增环境变量，要做的只是让这个路径能从公网访问：
 
@@ -77,7 +77,7 @@ cmdb 没有自己特有的环境变量，只用上面这一组；notify 另外�
 
 回调令牌在页面上的语音渠道里配置和轮换，见帮助文档的「短信与电话通知」。
 
-## 3. core
+## 3. core {#core}
 
 | 变量 | 缺省 | 必填 | 作用 | compose |
 |---|---|---|---|---|
@@ -108,7 +108,7 @@ cmdb 没有自己特有的环境变量，只用上面这一组；notify 另外�
 二进制部署的 `reborn.env` 模板已经把服务之间的地址写成本机回环：`REBORN_AI_ADDR=http://127.0.0.1:8070`、`REBORN_AI_CORE_ADDR=http://127.0.0.1:8010`、`REBORN_CICD_ENGINE_ADDR=http://127.0.0.1:8080`。分机部署时改成对方可达的地址。
 `REBORN_TELEMETRY_ADDR` 在模板里是注释掉的，`--with-telemetry` 安装日志链路数据面时脚本才填上（`http://127.0.0.1:8090`）。
 
-### REBORN_SECURITY_FORCE_PASSWORD_CHANGE
+### REBORN_SECURITY_FORCE_PASSWORD_CHANGE {#force-password-change}
 
 强制修改迁移预置的初始口令（`admin` / `Admin123!`）。
 
@@ -125,7 +125,7 @@ cmdb 没有自己特有的环境变量，只用上面这一组；notify 另外�
 | 二进制安装脚本 | `true`（写在 `reborn.env` 里，改成 `false` 并重启 core 即关闭） |
 | Helm | `false`（`security.forcePasswordChange`） |
 
-### 登录二次验证（REBORN_SECURITY_MFA_*）
+### 登录二次验证（REBORN_SECURITY_MFA_*） {#mfa}
 
 用户在口令（或 LDAP、三方登录）之外再过一道验证：动态口令（验证器 App 的 6 位验证码）、通行密钥（WebAuthn：指纹、面容、系统密码或硬件安全密钥），以及两者都不在身边时用的一次性恢复码。口令登录、LDAP 登录、三方登录一律生效，没有按登录方式豁免。不做任何配置时，用户可以在个人设置里自愿开启动态口令。
 
@@ -161,7 +161,7 @@ cmdb 没有自己特有的环境变量，只用上面这一组；notify 另外�
 | 二进制安装脚本 | 写进 `reborn.env` 并重启 core |
 | Helm | `security.mfa.require` / `issuer` / `rpId` / `rpOrigins` |
 
-### REBORN_DATA_SCHEMA_CHECK
+### REBORN_DATA_SCHEMA_CHECK {#schema-check}
 
 core 启动时把数据库的迁移版本与程序内嵌迁移的最高版本比对（只有 core 内嵌迁移脚本，其它服务不查）。
 
@@ -174,7 +174,7 @@ compose 在 `compose/.env`、二进制在 `reborn.env` 里设置即可生效；�
 
 核对结果也显示在「系统管理 → 系统状态」的「版本信息」里（各种结果的含义见 [升级](upgrade.md) 第 6 节）；设成 `off` 时那里显示「未知」。
 
-### 审计数据保留期
+### 审计数据保留期 {#audit-retention}
 
 没有环境变量，改 core 配置文件的 `data.audit_retention`。整段不写时各项取下表的缺省值。
 
@@ -188,7 +188,7 @@ compose 在 `compose/.env`、二进制在 `reborn.env` 里设置即可生效；�
 
 资源实例变更历史与容器操作审计的保留期不在这里：分别是 cmdb 的 `sync.maintenance.history_retention` 与 k8s 的 `plane.audit_retention`。各服务的保留期汇总见第 10 节。
 
-### 成本管理的账单拉取
+### 成本管理的账单拉取 {#cost-bills}
 
 没有专有的环境变量，也不需要部署新的服务：账单由 core 的后台任务按天拉取。有两点依赖：
 
@@ -197,14 +197,14 @@ compose 在 `compose/.env`、二进制在 `reborn.env` 里设置即可生效；�
 
 账单明细（按资源、按天的行，表 `cost_line`）按计费日按月分区，当月与未来两个月的分区由 core 后台每小时预建。保留期在 core 配置文件的 `cost.line_retention`，没有环境变量；不配置或 `0s` 表示永久保留，非零值不得小于 93 天（`8035200s`），否则启动失败。超过保留期的整月分区由后台每小时整个删除：按天汇总与报表不受影响，只有资源成本页、导出与按资源下钻查不到被删月份的明细；已锁定的账期不豁免。
 
-## 4. k8s（容器平台数据面）
+## 4. k8s（容器平台数据面） {#k8s}
 
 | 变量 | 缺省 | 必填 | 作用 | compose |
 |---|---|---|---|---|
 | `REBORN_K8S_INTERNAL_KEY` | 空 | 是 | 与 core 相同的那一把 | 传入（必填） |
 | `REBORN_SERVER_HTTP_ADVERTISE_ADDR` | 空 = `http://<主机名>:8060` | 否 | core 回连本实例的地址。主机名解析不了时要显式填；多实例时每个实例填自己的。二进制安装写在 `k8s.env` 里 | 固定 `http://k8s:8060` |
 
-## 5. ai（AI 数据面）
+## 5. ai（AI 数据面） {#ai}
 
 | 变量 | 缺省 | 必填 | 作用 | compose |
 |---|---|---|---|---|
@@ -219,7 +219,7 @@ compose 在 `compose/.env`、二进制在 `reborn.env` 里设置即可生效；�
 但随仓库的 `ai/configs/config.yaml` 没有对应的占位符（只在注释里给了写法），所以单独设置它们不起作用：
 要先在配置文件的 `llm.strong` / `llm.fast` / `llm.fallback` 段里加上 `api_key: ${LLM_STRONG_API_KEY:}` 这样的一行。
 
-## 6. monitor 与 job
+## 6. monitor 与 job {#monitor-job}
 
 | 变量 | 缺省 | 必填 | 作用 | compose |
 |---|---|---|---|---|
@@ -234,7 +234,7 @@ compose 在 `compose/.env`、二进制在 `reborn.env` 里设置即可生效；�
 | `REBORN_RUNNER_TOKEN` | 空 | 是 | 节点接入令牌，格式 `<节点 ID>.<密钥>` |
 | `REBORN_RUNNER_WORK_DIR` | 空 | 是 | 工作目录。SSH 口令会短暂落在里面，建议 tmpfs；一个目录只给一个节点进程用。`agent-install.sh` 缺省给 `/dev/shm/reborn-job` |
 
-## 7. cicd（持续交付）
+## 7. cicd（持续交付） {#cicd}
 
 引擎（`engine` 角色；compose 的 `cicd` profile、二进制的 `--with-cicd`、Helm 的 `cicd.enabled`）：
 
@@ -258,7 +258,7 @@ compose 在 `compose/.env`、二进制在 `reborn.env` 里设置即可生效；�
 | `REBORN_CICD_RUNNER_K8S_NAMESPACE` | 空 = ServiceAccount 所在的命名空间 | 否 | `kubernetes` 执行器创建作业 Pod 的命名空间 |
 | `REBORN_CICD_RUNNER_K8S_KUBECONFIG` | 空 = 集群内模式 | 否 | `kubernetes` 执行器用的 kubeconfig |
 
-### telemetry（日志链路数据面）
+### telemetry（日志链路数据面） {#telemetry}
 
 可选组件（compose 的 `telemetry` profile、二进制的 `--with-telemetry`、Helm 的 `telemetry.enabled`），缺省不部署，说明见 [components.md](components.md) 第 8 节。它没有自己专有的环境变量，只读下面三个，都与别的服务共用：
 
@@ -272,7 +272,7 @@ compose 在 `compose/.env`、二进制在 `reborn.env` 里设置即可生效；�
 
 两类执行节点的 env 文件里还有一行 `SERVER_ROLES=runner`（`agent-install.sh` 写入）。并发数、标签、镜像拉取策略等其余选项没有环境变量，在节点上的配置文件 `runner` 段里改（`/opt/reborn/agents/<类型>/configs/config.yaml`）。
 
-## 8. 容器平台 Agent
+## 8. 容器平台 Agent {#k8s-agent}
 
 `k8s/cmd/agent`，变量由程序直接读取，没有配置文件。除注册令牌只能走环境变量外，其余各项也可以用对应的命令行参数给（`--server-url`、`--kubeconfig`、`--state-dir`、`--namespace`、`--ca-file`、`--insecure-skip-verify`）。
 `agent-install.sh k8s-agent` 生成的是中继模式（Agent 跑在集群外的转发节点上，用 kubeconfig 连目标集群）；集群内模式用平台生成的安装命令。
@@ -287,9 +287,9 @@ compose 在 `compose/.env`、二进制在 `reborn.env` 里设置即可生效；�
 | `REBORN_CA_FILE` | 空 = 系统根证书 | 校验隧道入口的 CA |
 | `REBORN_INSECURE_SKIP_VERIFY` | 空 | `true` = 不校验隧道入口证书，只用于开发 |
 
-## 9. 部署脚本专用
+## 9. 部署脚本专用 {#deploy-scripts}
 
-### compose（`deploy/compose/.env`）
+### compose（`deploy/compose/.env`） {#compose}
 
 这些不是服务的配置，而是 compose 文件与脚本用的。必填，`install.sh compose` 首次运行时自动生成：
 
@@ -342,7 +342,7 @@ compose 在 `compose/.env`、二进制在 `reborn.env` 里设置即可生效；�
 | `REBORN_VERSION` | 最新发布 | `get.sh` 下载哪个版本的部署包；首次生成 `.env` 时也会写进去。升级用脚本的 `--version` |
 | `REBORN_AGENT_TOKEN` | 空 | `agent-install.sh` 的令牌，代替 `--token`（不留在 shell 历史里） |
 
-### 二进制
+### 二进制 {#binary}
 
 | 变量 | 缺省 | 作用 |
 |---|---|---|
@@ -353,7 +353,7 @@ compose 在 `compose/.env`、二进制在 `reborn.env` 里设置即可生效；�
 本地开发专用：`DEV_PG_PASSWORD`、`DEV_PG_PORT`、`DEV_NATS_PORT`、`DEV_NATS_HTTP_PORT`（`backend/deploy/docker-compose.dev.yml` 的口令与端口），
 `SERVICES`（`make dev-run` 起哪些服务），`TEST_DATABASE_SOURCE`（集成测试库，缺省由开发库 DSN 把库名换成 `reborn_test` 得到）。
 
-## 10. 只能在配置文件里改的项
+## 10. 只能在配置文件里改的项 {#file-only}
 
 镜像与安装包里带的是仓库里的 `configs/config.yaml`，也就是开发配置。上生产前请留意下面几项，它们没有环境变量（具体建议见 [production.md](production.md)）：
 
@@ -362,7 +362,7 @@ compose 在 `compose/.env`、二进制在 `reborn.env` 里设置即可生效；�
 - 上传文件的存储驱动 `data.upload.driver`（`local` / `s3`）及 S3 的 endpoint、bucket；cicd 的 `engine.cache.driver`（`local` / `s3`，留空 = 关闭依赖缓存）。每个上传文件记录自己的驱动，切换后旧文件仍按原驱动读取：切到 `s3` 后本地上传目录要保留，切回 `local` 后 S3 配置也要保留。
 - 模型接入点与模型名（`ai/configs/config.yaml` 的 `llm`）、各类超时、保留期、并发数。
 
-### 改法
+### 改法 {#file-only-edit}
 
 | 部署 | 做法 |
 |---|---|
@@ -372,7 +372,7 @@ compose 在 `compose/.env`、二进制在 `reborn.env` 里设置即可生效；�
 
 配置文件里的时长一律写成秒（如 `900s`、`15552000s`），不支持 `15m`、`180d` 这类简写。改完重启对应的服务。
 
-### 数据保留期一览
+### 数据保留期一览 {#retention}
 
 过期数据由各服务后台定期清理，删除后不可恢复。缩短保留期之前先确认备份。
 
@@ -396,7 +396,7 @@ compose 在 `compose/.env`、二进制在 `reborn.env` 里设置即可生效；�
 
 「—」表示配置文件里没有写明永久保留的写法，不要填 `0s`。
 
-### 其它常用项
+### 其它常用项 {#misc}
 
 | 服务 | 配置键 | 缺省 | 作用 |
 |---|---|---|---|

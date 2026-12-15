@@ -4,7 +4,7 @@
 
 > [!WARNING] > `compose-upgrade.sh`、`binary-upgrade.sh` 还没有实际运行过，Helm Chart 的升级也没有在真实集群上做过。第一次升级请先在测试环境演练，并且一定先备份。
 
-## 1. 原则
+## 1. 原则 {#principles}
 
 - 一个数据库、一套迁移，迁移脚本在 `backend/core/migrations`，编进 core 的二进制（compose 里的 `migrate` 容器用的就是 core 镜像；安装包里是 `bin/migrate`）。
 - 发布顺序固定为：迁移 → core → 各数据面 → 前端。迁移只增不改，按新旧版本可以短暂并存来设计。
@@ -20,7 +20,7 @@
 3. 改过服务配置文件的，记下改了什么。二进制部署升级后配置文件换成新包里的，要重新改；compose 的覆盖文件、Helm 的 `configOverride` 是整份替换，要对照新版本的配置文件补上新增的段。
 4. 作业执行节点、交付执行节点的版本要与平台一致。平台升级后，在各节点上用新版本的安装包、带上同样的参数重跑 `agent-install.sh`（env 文件会被重写）。
 
-## 2. compose 部署
+## 2. compose 部署 {#compose}
 
 ```bash
 scripts/compose-backup.sh                    # 先备份，见 backup-restore.md
@@ -65,7 +65,7 @@ docker compose -p reborn --env-file compose/.env -f compose/docker-compose.yml p
 
 再打开「系统管理 → 系统状态」：「版本信息」应显示「已是最新」，「依赖与数据面」里已部署的组件应为「可用」，「版本」列是各服务实际在跑的版本号。
 
-## 3. 二进制部署
+## 3. 二进制部署 {#binary}
 
 ```bash
 sudo scripts/binary-backup.sh                                  # 先备份
@@ -108,7 +108,7 @@ sudo scripts/binary-upgrade.sh --rollback      # 切回上一个版本并重启�
 
 「上一个版本」指 `/opt/reborn/releases/` 下除当前版本之外最近改动过的那个目录，所以被 `--keep` 清理掉的版本回不去。只有一个版本时脚本报「没有可回退的版本」。
 
-## 4. Helm 部署
+## 4. Helm 部署 {#helm}
 
 ```bash
 helm upgrade reborn oci://ghcr.io/lanyulei/charts/reborn --version <新版本> -n reborn -f my-values.yaml
@@ -119,7 +119,7 @@ helm upgrade reborn oci://ghcr.io/lanyulei/charts/reborn --version <新版本> -
 迁移由 pre-upgrade 钩子的 Job 执行，成功后才更新各 Deployment。与脚本不同，Helm 在迁移完成后同时滚动更新全部服务。
 细节见 [helm/reborn/README.md](../helm/reborn/README.md) 的「升级」一节。
 
-## 5. 源码部署与本地开发
+## 5. 源码部署与本地开发 {#source}
 
 ```bash
 cd backend
@@ -134,7 +134,7 @@ make migrate-down                 # 回退最近一个版本
 make migrate-force VERSION=<n>    # 只写版本号、不执行 SQL，用于修复 dirty
 ```
 
-## 6. 数据库结构版本核对
+## 6. 数据库结构版本核对 {#schema-version}
 
 core 启动时可以核对数据库版本与自身内嵌迁移是否一致，由 `REBORN_DATA_SCHEMA_CHECK` 控制：
 
@@ -159,7 +159,7 @@ core 启动时可以核对数据库版本与自身内嵌迁移是否一致，由
 
 页面上的提示文字写的是源码部署的命令（`make migrate`）；compose 与二进制部署请用本文对应小节的命令。
 
-## 7. 迁移失败、dirty 与回滚
+## 7. 迁移失败、dirty 与回滚 {#migration-failure}
 
 某个迁移脚本执行失败时，版本表会被标成 dirty，之后的迁移不会再执行。处理办法：先按报错修复数据库，把版本号写回失败之前的版本，再重跑。
 迁移工具有四个子命令：`up`（执行全部未执行的迁移，可重复执行）、`version`（当前版本与 dirty 状态）、`force <版本号>`（只写版本号、不执行 SQL）、`down`（回退最近一个版本）。
@@ -194,7 +194,7 @@ sudo scripts/binary-upgrade.sh --package <新安装包>
 - 只回退程序、不回退数据库通常可行（`binary-upgrade.sh --rollback` 做的就是这个；compose 把源码切回旧版本重跑升级脚本，Helm 用 `helm rollback`）：迁移只增不改，`strict` 模式也不拦「数据库比程序新」。但这依赖具体版本的改动，没有逐版本保证，而且 core 与 cmdb 仍须回到同一个版本。
 - 可靠的回滚办法是恢复升级前的备份（`compose-restore.sh` / `binary-restore.sh`），代价是丢掉升级之后产生的数据。所以升级前务必备份。
 
-## 8. 本次版本注意事项
+## 8. 本次版本注意事项 {#release-notes}
 
 迁移编号到 0182。新增的迁移都是幂等的，不覆盖已有数据：
 

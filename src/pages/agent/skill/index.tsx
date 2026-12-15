@@ -7,8 +7,9 @@ import {
   ProFormTextArea,
   ProTable,
 } from '@ant-design/pro-components';
-import { Alert, App, Space, Tag, Tooltip, Typography } from 'antd';
+import { App, Space, Tag, Tooltip, Typography } from 'antd';
 import React, { useRef, useState } from 'react';
+import { HintIcon } from '@/components/HintIcon';
 import {
   ConfirmLink,
   CreateButton,
@@ -328,21 +329,18 @@ const SkillList: React.FC = () => {
   return (
     <>
       <PageContainer title={false}>
-        <Alert
-          type="info"
-          showIcon
-          style={{ marginBottom: 16 }}
-          title={t('pages.agent.skill.intro')}
-        />
         <ProTable<AgentSkill>
           columnEmptyText={t('common.empty')}
           cardBordered
           headerTitle={
-            has('agent.skill.create') && (
-              <CreateButton onClick={() => setCreateOpen(true)}>
-                {t('common.action.create')}
-              </CreateButton>
-            )
+            <Space size={12}>
+              {has('agent.skill.create') && (
+                <CreateButton onClick={() => setCreateOpen(true)}>
+                  {t('common.action.create')}
+                </CreateButton>
+              )}
+              <HintIcon>{t('pages.agent.skill.intro')}</HintIcon>
+            </Space>
           }
           rowKey="id"
           actionRef={actionRef}

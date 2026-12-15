@@ -259,7 +259,9 @@ export const useHelpStyles = createStyles(({ token, css }) => ({
     text-overflow: ellipsis;
     white-space: nowrap;
     border-radius: ${token.borderRadius}px;
-    /* 不做过渡：选中底是渐变（瞬间切换），文字颜色若渐变会慢半拍 */
+    /* 不做过渡（与布局侧栏一致）：选中底是渐变，只能瞬间切换；antd 给 a 的 color 0.3s 过渡会让
+       文字慢半拍——灰字落在蓝底上闪一下 */
+    transition: none;
     &:hover {
       color: ${token.colorText};
       background: ${token.colorFillTertiary};

@@ -14,6 +14,7 @@ import { useQuery } from '@umijs/max';
 import { Alert, App, Card, Modal, Space, Table, Tag, Typography } from 'antd';
 import type React from 'react';
 import { useState } from 'react';
+import { HintIcon } from '@/components/HintIcon';
 import { RouteTabsPage } from '@/components/RouteTabs';
 import {
   ConfirmLink,
@@ -101,7 +102,12 @@ const SourcePage: React.FC = () => {
     <RouteTabsPage tabs={CONFIG_TABS}>
       <Card
         variant="outlined"
-        title={t('pages.incident.source.title')}
+        title={
+          <Space size={8}>
+            {t('pages.incident.source.title')}
+            <HintIcon>{t('pages.incident.source.hint')}</HintIcon>
+          </Space>
+        }
         extra={
           canManage && (
             <CreateButton onClick={() => setSourceForm(null)}>
@@ -111,12 +117,6 @@ const SourcePage: React.FC = () => {
         }
         style={{ marginBottom: 16 }}
       >
-        <Alert
-          type="info"
-          showIcon
-          title={t('pages.incident.source.hint')}
-          style={{ marginBottom: 12 }}
-        />
         <Table<IncidentSourceClient>
           rowKey="id"
           size="small"
@@ -235,7 +235,12 @@ const SourcePage: React.FC = () => {
       </Card>
       <Card
         variant="outlined"
-        title={t('pages.incident.webhook.title')}
+        title={
+          <Space size={8}>
+            {t('pages.incident.webhook.title')}
+            <HintIcon>{t('pages.incident.webhook.hint')}</HintIcon>
+          </Space>
+        }
         extra={
           canWebhook && (
             <CreateButton onClick={() => setWebhookForm(null)}>
@@ -244,12 +249,6 @@ const SourcePage: React.FC = () => {
           )
         }
       >
-        <Alert
-          type="info"
-          showIcon
-          title={t('pages.incident.webhook.hint')}
-          style={{ marginBottom: 12 }}
-        />
         <Table<IncidentWebhook>
           rowKey="id"
           size="small"

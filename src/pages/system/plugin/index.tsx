@@ -19,6 +19,7 @@ import {
   Typography,
 } from 'antd';
 import React, { useRef, useState } from 'react';
+import { HintIcon } from '@/components/HintIcon';
 import { ENABLED_META } from '@/constants';
 import { usePermissions } from '@/services/system/permissions';
 import type { PluginBundle, PluginGroup } from '@/services/system/plugin';
@@ -345,12 +346,6 @@ const PluginList: React.FC = () => {
   return (
     <>
       <PageContainer title={false}>
-        <Alert
-          type="info"
-          showIcon
-          style={{ marginBottom: 16 }}
-          title={t('pages.system.plugin.intro')}
-        />
         {hostWarnings.length > 0 && (
           <Alert
             type="warning"
@@ -369,18 +364,21 @@ const PluginList: React.FC = () => {
           columnEmptyText={t('common.empty')}
           cardBordered
           headerTitle={
-            canRegister && (
-              <Badge count={pending} offset={[-4, 4]}>
-                <Button
-                  type="primary"
-                  onClick={() => {
-                    setDiscoveryOpen(true);
-                  }}
-                >
-                  {t('pages.system.plugin.discovery.title')}
-                </Button>
-              </Badge>
-            )
+            <Space size={12}>
+              {canRegister && (
+                <Badge count={pending} offset={[-4, 4]}>
+                  <Button
+                    type="primary"
+                    onClick={() => {
+                      setDiscoveryOpen(true);
+                    }}
+                  >
+                    {t('pages.system.plugin.discovery.title')}
+                  </Button>
+                </Badge>
+              )}
+              <HintIcon>{t('pages.system.plugin.intro')}</HintIcon>
+            </Space>
           }
           rowKey="id"
           actionRef={actionRef}

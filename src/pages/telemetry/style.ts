@@ -17,14 +17,6 @@ export const useTelemetryStyles = createStyles(({ token, css }) => ({
     border-radius: ${token.borderRadiusSM}px;
     word-break: break-all;
   `,
-  /** 页面顶部的规则说明 */
-  intro: css`
-    margin-bottom: 16px;
-    ul {
-      margin: 0;
-      padding-inline-start: 18px;
-    }
-  `,
   /** 表格单元格里最多一行、超出省略（配合 title 看全文） */
   clamp: css`
     max-width: 320px;

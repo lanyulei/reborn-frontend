@@ -58,7 +58,7 @@ export const useLinkResolve = (
       link.toMs,
     ],
     enabled: enabled && link.hasCtx,
-    // 结果用来改写地址栏：内容相同也要当成新的一次（见 CLAUDE.md「State」）
+    // 结果用来改写地址栏：内容相同也要当成新的一次（见 AGENTS.md「State」）
     structuralSharing: false,
     queryFn: async ({ signal }): Promise<Outcome> => {
       try {

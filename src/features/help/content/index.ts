@@ -3,6 +3,8 @@
  * 加载函数逐篇显式列出，不靠打包器解析带变量的 import()。
  */
 import enUS from './en-US';
+import jaJP from './ja-JP';
+import koKR from './ko-KR';
 import zhCN from './zh-CN';
 import zhTW from './zh-TW';
 
@@ -15,6 +17,8 @@ export const HELP_LOADERS: Record<string, HelpLoaders> = {
   'zh-CN': zhCN,
   'zh-TW': zhTW,
   'en-US': enUS,
+  'ja-JP': jaJP,
+  'ko-KR': koKR,
 };
 
 export interface LoadedHelpDoc {
