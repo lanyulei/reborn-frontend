@@ -31,6 +31,7 @@ import operationLog from './en-US/operationLog';
 import operations from './en-US/operations';
 import pages from './en-US/pages';
 import plugin from './en-US/plugin';
+import provision from './en-US/provision';
 import status from './en-US/status';
 import system from './en-US/system';
 import telemetry from './en-US/telemetry';
@@ -53,6 +54,7 @@ export default {
   ...operations,
   ...status,
   ...plugin,
+  ...provision,
   ...agent,
   ...notify,
   ...cmdb,

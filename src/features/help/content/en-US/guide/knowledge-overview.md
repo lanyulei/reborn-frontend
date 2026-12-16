@@ -66,6 +66,19 @@ The "Index" field in the document detail shows the current state: "Not indexed",
 
 Documents overdue for review are still searchable but rank lower and carry the "Review overdue" tag.
 
+### Built-in help docs {#help-docs}
+
+The help docs that ship with the platform (the ones in the help center) are synced into the knowledge base automatically, so product usage can be found through knowledge search. Only docs that every signed-in user can see are included; the administrator-only operations docs are not.
+
+- Each interface language has one system-maintained space named "Help docs". Every signed-in user can read it; nobody, super administrators included, can create, edit, archive or delete documents in it, nor edit or delete the space or change its permissions.
+- Search returns only the help docs in the current interface language, and the space list shows only the space for that language. A help doc that has not been translated into that language is stored in its Simplified Chinese original.
+- Clicking a help doc's title in the search results opens the matching page in the help center and scrolls to the section that matched.
+- Help docs are not counted in "Visible spaces" and "Published documents" on Knowledge Home, do not appear in "Recently published" or in the "Related knowledge" panels of other modules, and get no AI summary.
+- The content follows platform upgrades: a background task reconciles about every 10 minutes and only touches documents that were added, changed or removed.
+- When the AI assistant searches the knowledge base, it gets the Simplified Chinese help docs by default.
+
+Whether syncing is on is a deployment setting; when it is off this space does not exist. See [Configuration reference](../ops/configuration.md#help-sync).
+
 ### Linked objects {#link}
 
 Documents can link to objects in the platform: "CI", "CI model", "Alert rule", "Incident playbook", "Ticket", "Job template", "Workflow definition". Links are maintained only from the document side: add them under "Linked objects" at the bottom of the document detail, see [Linked objects](knowledge-doc.md#links).

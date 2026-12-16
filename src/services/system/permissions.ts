@@ -41,6 +41,12 @@ export type MenuPermissionCode =
   | 'telemetry.collect'
   | 'telemetry.scope'
   | 'telemetry.setting'
+  | 'provision.stack'
+  | 'provision.plan'
+  | 'provision.permit'
+  | 'provision.template'
+  | 'provision.account'
+  | 'provision.runner'
   | 'cost.overview'
   | 'cost.resource'
   | 'cost.anomaly'
@@ -301,6 +307,37 @@ export type ElementPermissionCode =
   | 'telemetry.setting.link'
   | 'telemetry.setting.mask'
   | 'telemetry.setting.limits'
+  | 'provision.stack.create'
+  | 'provision.stack.update'
+  | 'provision.stack.delete'
+  | 'provision.stack.plan'
+  | 'provision.stack.destroy'
+  | 'provision.stack.check'
+  | 'provision.stack.outputs'
+  | 'provision.plan.approve'
+  | 'provision.plan.approve_elevated'
+  | 'provision.plan.withdraw'
+  | 'provision.plan.withdraw_any'
+  | 'provision.plan.cancel_run'
+  | 'provision.plan.stop_run'
+  | 'provision.plan.pending_state'
+  | 'provision.permit.create'
+  | 'provision.permit.approve'
+  | 'provision.permit.approve_elevated'
+  | 'provision.permit.revoke'
+  | 'provision.template.create'
+  | 'provision.template.update'
+  | 'provision.template.delete'
+  | 'provision.template.version'
+  | 'provision.account.create'
+  | 'provision.account.update'
+  | 'provision.account.delete'
+  | 'provision.account.pause'
+  | 'provision.account.recover'
+  | 'provision.runner.create'
+  | 'provision.runner.update'
+  | 'provision.runner.delete'
+  | 'provision.runner.token'
   | 'cost.overview.view_all'
   | 'cost.anomaly.manage'
   | 'cost.anomaly.setting'
@@ -510,6 +547,12 @@ export const MENU_PERMISSIONS: MenuPermissionDef[] = [
   { code: 'telemetry.collect', labelKey: 'menu.telemetry.collect', parentKey: 'menu.telemetry' },
   { code: 'telemetry.scope', labelKey: 'menu.telemetry.scope', parentKey: 'menu.telemetry' },
   { code: 'telemetry.setting', labelKey: 'menu.telemetry.setting', parentKey: 'menu.telemetry' },
+  { code: 'provision.stack', labelKey: 'menu.provision.stack', parentKey: 'menu.provision' },
+  { code: 'provision.plan', labelKey: 'menu.provision.change', parentKey: 'menu.provision' },
+  { code: 'provision.permit', labelKey: 'menu.provision.permit', parentKey: 'menu.provision' },
+  { code: 'provision.template', labelKey: 'menu.provision.template', parentKey: 'menu.provision' },
+  { code: 'provision.account', labelKey: 'menu.provision.account', parentKey: 'menu.provision' },
+  { code: 'provision.runner', labelKey: 'menu.provision.runner', parentKey: 'menu.provision' },
   { code: 'cost.overview', labelKey: 'menu.cost.overview', parentKey: 'menu.cost' },
   { code: 'cost.resource', labelKey: 'menu.cost.resource', parentKey: 'menu.cost' },
   { code: 'cost.anomaly', labelKey: 'menu.cost.anomaly', parentKey: 'menu.cost' },
@@ -726,6 +769,37 @@ export const ELEMENT_PERMISSIONS: ElementPermissionDef[] = [
   { code: 'telemetry.setting.link', labelKey: 'permission.telemetry.setting.link', parentCode: 'telemetry.setting' },
   { code: 'telemetry.setting.mask', labelKey: 'permission.telemetry.setting.mask', parentCode: 'telemetry.setting' },
   { code: 'telemetry.setting.limits', labelKey: 'permission.telemetry.setting.limits', parentCode: 'telemetry.setting' },
+  { code: 'provision.stack.create', labelKey: 'permission.provision.stack.create', parentCode: 'provision.stack' },
+  { code: 'provision.stack.update', labelKey: 'permission.provision.stack.update', parentCode: 'provision.stack' },
+  { code: 'provision.stack.delete', labelKey: 'permission.provision.stack.delete', parentCode: 'provision.stack' },
+  { code: 'provision.stack.plan', labelKey: 'permission.provision.stack.plan', parentCode: 'provision.stack' },
+  { code: 'provision.stack.destroy', labelKey: 'permission.provision.stack.destroy', parentCode: 'provision.stack' },
+  { code: 'provision.stack.check', labelKey: 'permission.provision.stack.check', parentCode: 'provision.stack' },
+  { code: 'provision.stack.outputs', labelKey: 'permission.provision.stack.outputs', parentCode: 'provision.stack' },
+  { code: 'provision.plan.approve', labelKey: 'permission.provision.plan.approve', parentCode: 'provision.plan' },
+  { code: 'provision.plan.approve_elevated', labelKey: 'permission.provision.plan.approve_elevated', parentCode: 'provision.plan' },
+  { code: 'provision.plan.withdraw', labelKey: 'permission.provision.plan.withdraw', parentCode: 'provision.plan' },
+  { code: 'provision.plan.withdraw_any', labelKey: 'permission.provision.plan.withdraw_any', parentCode: 'provision.plan' },
+  { code: 'provision.plan.cancel_run', labelKey: 'permission.provision.plan.cancel_run', parentCode: 'provision.plan' },
+  { code: 'provision.plan.stop_run', labelKey: 'permission.provision.plan.stop_run', parentCode: 'provision.plan' },
+  { code: 'provision.plan.pending_state', labelKey: 'permission.provision.plan.pending_state', parentCode: 'provision.plan' },
+  { code: 'provision.permit.create', labelKey: 'permission.provision.permit.create', parentCode: 'provision.permit' },
+  { code: 'provision.permit.approve', labelKey: 'permission.provision.permit.approve', parentCode: 'provision.permit' },
+  { code: 'provision.permit.approve_elevated', labelKey: 'permission.provision.permit.approve_elevated', parentCode: 'provision.permit' },
+  { code: 'provision.permit.revoke', labelKey: 'permission.provision.permit.revoke', parentCode: 'provision.permit' },
+  { code: 'provision.template.create', labelKey: 'permission.provision.template.create', parentCode: 'provision.template' },
+  { code: 'provision.template.update', labelKey: 'permission.provision.template.update', parentCode: 'provision.template' },
+  { code: 'provision.template.delete', labelKey: 'permission.provision.template.delete', parentCode: 'provision.template' },
+  { code: 'provision.template.version', labelKey: 'permission.provision.template.version', parentCode: 'provision.template' },
+  { code: 'provision.account.create', labelKey: 'permission.provision.account.create', parentCode: 'provision.account' },
+  { code: 'provision.account.update', labelKey: 'permission.provision.account.update', parentCode: 'provision.account' },
+  { code: 'provision.account.delete', labelKey: 'permission.provision.account.delete', parentCode: 'provision.account' },
+  { code: 'provision.account.pause', labelKey: 'permission.provision.account.pause', parentCode: 'provision.account' },
+  { code: 'provision.account.recover', labelKey: 'permission.provision.account.recover', parentCode: 'provision.account' },
+  { code: 'provision.runner.create', labelKey: 'permission.provision.runner.create', parentCode: 'provision.runner' },
+  { code: 'provision.runner.update', labelKey: 'permission.provision.runner.update', parentCode: 'provision.runner' },
+  { code: 'provision.runner.delete', labelKey: 'permission.provision.runner.delete', parentCode: 'provision.runner' },
+  { code: 'provision.runner.token', labelKey: 'permission.provision.runner.token', parentCode: 'provision.runner' },
   { code: 'cost.overview.view_all', labelKey: 'permission.cost.overview.view_all', parentCode: 'cost.overview' },
   { code: 'cost.anomaly.manage', labelKey: 'permission.cost.anomaly.manage', parentCode: 'cost.anomaly' },
   { code: 'cost.anomaly.setting', labelKey: 'permission.cost.anomaly.setting', parentCode: 'cost.anomaly' },

@@ -12,7 +12,7 @@ import {
   ProFormTextArea,
   ProTable,
 } from '@ant-design/pro-components';
-import { Link } from '@umijs/max';
+import { Link, useIntl } from '@umijs/max';
 import { App, Col, Form, Space, Switch, Tag } from 'antd';
 import type React from 'react';
 import { useRef, useState } from 'react';
@@ -35,6 +35,7 @@ import {
   useT,
 } from '@/utils/i18n';
 import {
+  inLocale,
   LEVEL_META,
   SPACE_TYPE_META,
   SPACE_TYPE_ORDER,
@@ -48,6 +49,7 @@ import { AclDrawer } from './AclDrawer';
 
 const SpaceList: React.FC = () => {
   const t = useT();
+  const { locale } = useIntl();
   const { message } = App.useApp();
   const has = usePermissions();
   const rules = useFormRules();
@@ -84,8 +86,9 @@ const SpaceList: React.FC = () => {
         <div>
           <Link to={spacePath(row.id)}>{row.name}</Link>
           <div className={styles.hint}>
-            {row.code}
-            {row.description ? ` · ${row.description}` : ''}
+            {row.helpLocale
+              ? t('pages.knowledge.space.helpHint')
+              : `${row.code}${row.description ? ` · ${row.description}` : ''}`}
           </div>
         </div>
       ),
@@ -216,7 +219,10 @@ const SpaceList: React.FC = () => {
             keyword: params.keyword?.trim() || undefined,
             type: params.type,
           });
-          return { data: res.items ?? [], success: true };
+          return {
+            data: (res.items ?? []).filter((s) => inLocale(s, locale)),
+            success: true,
+          };
         }}
       />
 

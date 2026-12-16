@@ -218,6 +218,13 @@ body .ant-card .ant-card-body {
   transition: none !important;
 }
 
+// 侧栏里挂载时就已展开的模块不做入场动画（切顶部分组、首次加载）：antd 对一级子菜单在挂载时会从高度 0、
+// 全透明长开，新菜单看起来像在逐行出现。点击模块标题的展开 / 收起是 enter / leave，不在此列
+.ant-pro-sider .ant-menu-sub.ant-motion-collapse-appear {
+  height: auto !important;
+  opacity: 1 !important;
+}
+
 // 侧栏折叠后，含选中项的一级菜单整块是选中底色，图标默认仍是主题色（与底色同色，看不见）：
 // 与展开时的选中项一致，改成同样的渐变底 + 白色图标
 .ant-pro-sider .ant-menu.ant-menu-inline-collapsed > .ant-menu-submenu-selected > .ant-menu-submenu-title {
@@ -249,6 +256,13 @@ body .ant-card .ant-card-body {
 
 .ant-pro-layout .ant-pro-sider .ant-layout-sider-children {
   border-inline-end: 0;
+}
+
+// 侧栏也铺这一张渐变（按视口定位，静止时与页面底重合）：侧栏是固定的，自己没有底色，页面内容横向位移时
+// （触控板的横向回弹、页面比窗口宽）会从菜单下面透出来，白卡片衬在菜单文字后面像是一块白底
+.ant-pro-layout .ant-layout-sider.ant-pro-sider.ant-pro-sider {
+  background: var(--shell-bg);
+  background-attachment: fixed;
 }
 
 // 顶栏分组切换选中时不做过渡：与侧栏一致，文字颜色和底色同时切换

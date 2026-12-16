@@ -268,7 +268,7 @@ export default {
   'pages.system.identity.form.sort.tooltip':
     '로그인 페이지에서의 순서, 값이 작은 것이 앞에 옵니다',
   'pages.system.identity.form.autoCreate.hint':
-    '외부 계정이 사용자에게 바인딩되지 않았을 때 자동 생성합니다: 기본 역할을 부여하며 사용 가능한 비밀번호는 없습니다',
+    '외부 계정이 사용자에게 바인딩되지 않았을 때 사용자를 자동 생성합니다: 기본 역할을 부여하며 사용 가능한 비밀번호는 없습니다',
   'pages.system.identity.form.matchEmail.hint':
     '바인딩되지 않았을 때 검증된 이메일로 기존 사용자와 연결합니다. 최고 관리자에는 적용되지 않습니다',
   'pages.system.identity.form.secret.keep':

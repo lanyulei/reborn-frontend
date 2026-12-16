@@ -245,7 +245,7 @@ export default {
   'pages.system.identity.form.sort': '排序',
   'pages.system.identity.form.sort.tooltip': '登入頁上的順序，小的在前',
   'pages.system.identity.form.autoCreate.hint':
-    '外部帳號沒有綁定用戶時自動創建：賦予預設角色，沒有可用的密碼',
+    '外部帳號未綁定用戶時自動創建用戶：賦予預設角色，無可用密碼',
   'pages.system.identity.form.matchEmail.hint':
     '沒有綁定時按已驗證的郵箱關聯已有用戶；對超級管理員不生效',
   'pages.system.identity.form.secret.keep': '已設置，留空則不修改',

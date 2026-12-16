@@ -54,6 +54,8 @@ export interface KnowledgeSpace {
   documentCount?: number;
   createTime?: string;
   updateTime?: string;
+  /** 非空 = 产品内置帮助文档的托管空间，值为它的语言（如 zh-CN）；内容由系统同步，对任何人只读 */
+  helpLocale?: string;
 }
 
 export interface KnowledgeAclEntry {
@@ -88,7 +90,8 @@ export interface KnowledgeDocument {
   hasDraft?: boolean;
   summary?: string;
   tags?: string[];
-  source?: 'manual' | 'import' | 'assistant' | 'postmortem';
+  source?: 'manual' | 'import' | 'assistant' | 'postmortem' | 'help';
+  /** 来源引用；source 为 help 时是帮助页的文档标识（如 guide/knowledge-overview） */
   sourceRef?: string;
   ownerId: string;
   ownerName?: string;
@@ -129,6 +132,10 @@ export interface KnowledgeSearchHit {
   score?: number;
   reviewOverdue?: boolean;
   citation?: string;
+  /** 文档来源；help = 命中的是产品内置帮助文档 */
+  source?: KnowledgeDocument['source'];
+  /** source 为 help 时是帮助页的文档标识，结果链接到 /help/<sourceRef> */
+  sourceRef?: string;
 }
 
 export interface KnowledgeSearchResult {

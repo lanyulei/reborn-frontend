@@ -452,7 +452,7 @@ export default {
   'pages.cmdb.sync.form.pushModels.tooltip':
     '推送的快照里只能出现这些类型的资源；登记了却没推的类型按「本次一条都没有」处理，不会把已有资源判为消失',
   'pages.cmdb.sync.form.push.hint':
-    '推送型采集源没有凭据：保存后在「更多 › 回调」里启用令牌，外部系统把全量快照 POST 到推送路径即可，每次推送都触发一次同步。「同步周期」只用于判断资源是否陈旧（多久没推就算陈旧）。',
+    '推送型采集源没有凭据：保存后在「更多 › 回调」里启用令牌，外部系统把全量快照 POST 到推送路径即可，每次推送都触发一次同步。「同步周期」只用于判断资源是否陈旧（连续几个周期没推就算陈旧，默认 3 个）。',
   'pages.cmdb.sync.target.push': '推送：{models}',
   'pages.cmdb.sync.nextRun.push': '推送时同步',
   'pages.cmdb.sync.webhook.hint.push':
@@ -666,7 +666,7 @@ export default {
   'pages.cmdb.sync.conflict.claimed': '已认领，下次同步生效',
   'pages.cmdb.quality.title': '数据质量',
   'pages.cmdb.quality.tip':
-    '只统计在册资源（未删除、未退役），「同步陈旧」的不重复计入「未更新」；点击数字查看对应资源',
+    '只统计在册资源（未删除、未退役），「同步陈旧」的变陈旧后 180 天内不重复计入「未更新」；点击数字查看对应资源',
   'pages.cmdb.quality.total': '在册资源',
   'pages.cmdb.quality.issue.missing_required': '缺必填项',
   'pages.cmdb.quality.issue.no_owner': '无负责人',

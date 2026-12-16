@@ -28,6 +28,7 @@ import {
 } from '@/components';
 import { HelpButton } from '@/features/help/HelpButton';
 import { groupMenuData, menuGroupTarget } from '@/features/layout/menuGroups';
+import { siderMenuContentRender } from '@/features/layout/siderMenu';
 import type { LoginProfile } from '@/services/system/auth';
 import { getSystemConfig } from '@/services/system/config';
 import { authRequest, isClientRejection } from '@/services/system/request';
@@ -208,6 +209,9 @@ export const layout: RunTimeLayoutConfig = ({
       }
       return dom;
     },
+    // 侧栏展开哪些模块在渲染时按当前地址直接算出：切顶部分组时新菜单第一帧就是展开的，
+    // 不会先全部收起、再把选中的模块展开一次（见 @/features/layout/siderMenu）
+    menuContentRender: siderMenuContentRender,
     actionsRender: () => {
       // `locale: false` opts out of the language switcher. ProLayout's own
       // `locale` prop is a locale string, so narrow to the boolean toggle here.

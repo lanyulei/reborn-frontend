@@ -104,6 +104,7 @@ cmdb 沒有自己特有的環境變數，只用上面這一組；notify 另外�
 | `REBORN_KNOWLEDGE_EMBEDDING_BASE_URL`                                   | `https://api.siliconflow.cn/v1` | 否               | 向量化服務位址                                                                                                                                                                                                                                                                                                                                                                       | 可選傳入                                                              |
 | `REBORN_KNOWLEDGE_EMBEDDING_MODEL`                                      | `BAAI/bge-m3`                   | 否               | 向量化模型；換模型後要在「知識庫管理」裡重建索引                                                                                                                                                                                                                                                                                                                                     | 可選傳入                                                              |
 | `REBORN_KNOWLEDGE_RERANK_API_KEY`                                       | 空                              | 否               | 知識庫檢索重排金鑰。空 = 保持融合排序。位址與模型沒有環境變數，改設定檔                                                                                                                                                                                                                                                                                                              | 可選傳入                                                              |
+| `REBORN_KNOWLEDGE_HELP_SYNC_BASE_URL`                                   | 空                              | 否               | 前端站點的內網位址，core 從這裡讀內建說明文件並同步進知識庫。空 = 不同步，見下文                                                                                                                                                                                                                                                                                                     | 傳入，預設 `http://frontend:8080`                                     |
 | `REBORN_DATA_UPLOAD_S3_ACCESS_KEY` / `REBORN_DATA_UPLOAD_S3_SECRET_KEY` | 空                              | 用 S3 時是       | 上傳檔案改用 S3 相容物件儲存時的憑據。驅動、endpoint、bucket 沒有環境變數，要改設定檔的 `data.upload`                                                                                                                                                                                                                                                                                | 可選傳入                                                              |
 | `SERVER_LOOPS`                                                          | 空 = 全部分組                   | 否               | `worker` 角色要跑的背景循環分組，逗號分隔，沒有前綴：`oncall`、`file`、`workflow`、`ticket`、`monitor`、`k8s`、`job`、`knowledge`、`incident`、`agent`、`cicd`、`telemetry`、`cost`、`cmdb`、`bus`。寫了不認識的分組名啟動失敗。分開部署時每個分組都要有程序在跑，少一個那個域的背景工作就不發生且不報錯（只在啟動日誌裡有一條 WARN 列出沒啟用的分組）                               | 未傳入                                                                |
 
@@ -198,6 +199,17 @@ compose 在 `compose/.env`、二進位在 `reborn.env` 裡設定即可生效；�
 - 憑據加密：帳單帳號的金鑰用 `REBORN_NOTIFY_MASTER_KEY`（見第 2 節）加密保存。主金鑰為空時不能新建介面拉取的帳號，已有帳號也無法拉取；檔案匯入帳號不受影響。
 
 帳單明細（按資源、按天的行，資料表 `cost_line`）按計費日按月分區，當月與未來兩個月的分區由 core 背景每小時預建。保留期在 core 設定檔的 `cost.line_retention`，沒有環境變數；不設定或 `0s` 表示永久保留，非零值不得小於 93 天（`8035200s`），否則啟動失敗。超過保留期的整月分區由背景每小時整個刪除：按天彙總與報表不受影響，只有資源成本頁、匯出與按資源下鑽查不到被刪月份的明細；已鎖定的帳期不豁免。
+
+### 說明文件同步進知識庫 {#help-sync}
+
+前端建置時會產生一份內建說明文件的清單（`/help-kb/manifest.json`）。core 的後台任務 `knowledge-help-sync`（`knowledge` 分組）定時從 `REBORN_KNOWLEDGE_HELP_SYNC_BASE_URL` 指向的前端站點讀這份清單，按內容摘要對帳，把說明文件同步進每種語言一個的唯讀知識空間，使用者側的表現見 [內建說明文件](../guide/knowledge-overview.md#help-docs)。
+
+- 位址填 core 能存取到的前端內網位址，只接受 `http://` 或 `https://`，不能帶帳號或查詢參數，寫錯啟動失敗。請求不跟隨重新導向，也不走代理環境變數。
+- compose 預設 `http://frontend:8080`，在 `.env` 裡寫 `REBORN_KNOWLEDGE_HELP_SYNC_BASE_URL=`（留空）關閉。Helm 預設叢集內的前端 Service，`features.knowledgeHelpSync.enabled=false` 關閉，`features.knowledgeHelpSync.baseUrl` 改位址。二進位部署預設不同步，在 `/etc/reborn/reborn.env` 裡填 `http://127.0.0.1:<nginx 監聽的連接埠>` 後重啟 core。
+- 週期預設 10 分鐘（`knowledge.help_sync.interval`，下限 1 分鐘），單次請求逾時 10 秒（`knowledge.help_sync.timeout`），這兩項只能在設定檔裡改。
+- 首次同步寫入全部文件，之後只寫有變化的。一輪最多寫 50 篇，沒寫完時立即接著下一輪。多實例時同一時刻只有一個實例執行。
+- 讀不到清單或清單不合法時保持知識庫現狀，下一輪重試，不會刪除已同步的內容。單篇文件的摘要對不上或超過大小上限時只跳過這一篇；下載失敗則中止本輪，下一輪重試。
+- 關閉後已同步的空間和文件保留不動，只是不再更新。
 
 ## 4. k8s（容器平台資料面） {#k8s}
 

@@ -139,6 +139,10 @@ features:
   knowledgeEmbedding:
     baseUrl: ""   # 缺省 https://api.siliconflow.cn/v1
     model: ""     # 缺省 BAAI/bge-m3
+  # 内置帮助文档同步进知识库（core 从前端读文档清单，每种语言一个只读空间）。
+  knowledgeHelpSync:
+    enabled: true
+    baseUrl: ""   # 缺省集群内的前端 Service；前端不在本 Chart 里时填它的内网地址
   # 智能体记忆的向量化服务（ai；密钥是 REBORN_EMBEDDING_API_KEY）。
   embedding:
     baseUrl: ""   # 缺省 https://api.siliconflow.cn/v1

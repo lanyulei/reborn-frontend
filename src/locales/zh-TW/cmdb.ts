@@ -453,7 +453,7 @@ export default {
   'pages.cmdb.sync.form.pushModels.tooltip':
     '推送的快照裡只能出現這些類型的資源；登記了卻沒推的類型按「本次一條都沒有」處理，不會把既有資源判為消失',
   'pages.cmdb.sync.form.push.hint':
-    '推送型採集來源沒有憑證：儲存後在「更多 › 回呼」裡啟用權杖，外部系統把全量快照 POST 到推送路徑即可，每次推送都觸發一次同步。「同步週期」只用於判斷資源是否陳舊（多久沒推就算陳舊）。',
+    '推送型採集來源沒有憑證：儲存後在「更多 › 回呼」裡啟用權杖，外部系統把全量快照 POST 到推送路徑即可，每次推送都觸發一次同步。「同步週期」只用於判斷資源是否陳舊（連續幾個週期沒推就算陳舊，預設 3 個）。',
   'pages.cmdb.sync.target.push': '推送：{models}',
   'pages.cmdb.sync.nextRun.push': '推送時同步',
   'pages.cmdb.sync.webhook.hint.push':
@@ -667,7 +667,7 @@ export default {
   'pages.cmdb.sync.conflict.claimed': '已認領，下次同步生效',
   'pages.cmdb.quality.title': '資料品質',
   'pages.cmdb.quality.tip':
-    '只統計在冊資源（未刪除、未退役），「同步陳舊」的不重複計入「未更新」；點擊數字查看對應資源',
+    '只統計在冊資源（未刪除、未退役），「同步陳舊」的變陳舊後 180 天內不重複計入「未更新」；點擊數字查看對應資源',
   'pages.cmdb.quality.total': '在冊資源',
   'pages.cmdb.quality.issue.missing_required': '缺必填項',
   'pages.cmdb.quality.issue.no_owner': '無負責人',

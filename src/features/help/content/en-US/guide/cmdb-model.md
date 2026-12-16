@@ -301,7 +301,7 @@ When the whole-file validation fails, nothing is imported. Common causes: `versi
 > [!WARNING]
 > After you confirm, items are written one by one with no transaction between them. When one fails, the import stops in place: items before it are already in effect and marked "Written" in the result; it and the ones after were not run, with the failure reason shown in that item's "Note". Fix the cause and import again to continue; items already in effect come out as "Unchanged".
 
-Import runs the same validations as manual actions, and every creation and update of groups, models, fields, unique rules and relation types is recorded in the [Change Records](audit-event.md) of the Audit center. Models and groups created by import are custom and never carry the "Built-in" tag.
+Import runs the same validations as manual actions, and every creation and update of groups, models, fields, unique rules and relation types is recorded in the [Change Records](system-config.md#event) of the Audit center. Models and groups created by import are custom and never carry the "Built-in" tag.
 
 The file can be edited in a text editor after export — to drop models you do not want to import, or to change names and descriptions — as long as the original structure and key names are kept: unknown keys or wrongly typed values make the whole import refused. Do not invent content the file does not have.
 
@@ -323,7 +323,7 @@ Resources, sync sources and Kubernetes clusters all have an "Environment" field,
 | Edit   | "Edit model"        | Change the name and order, or use the "Enabled" switch to disable and enable                                               |
 | Delete | "Delete model"      | An environment still used by resources, sync sources or clusters cannot be deleted; move them to another environment first |
 
-Changes to the dictionary are all recorded in the [Change Records](audit-event.md) of the Audit center with the object type "Environment".
+Changes to the dictionary are all recorded in the [Change Records](system-config.md#event) of the Audit center with the object type "Environment".
 
 Two modes:
 

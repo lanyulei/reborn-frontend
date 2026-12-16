@@ -538,7 +538,8 @@ const RunDrawer: React.FC<{
 const useFollowupStyles = createStyles(({ css }) => ({
   drawer: css`
     .ant-pro-query-filter.ant-pro-query-filter {
-      padding: 0;
+      /* 搜索行与下方表格之间留 16；其余方向贴齐抽屉内容区 */
+      padding: 0 0 16px;
     }
   `,
 }));

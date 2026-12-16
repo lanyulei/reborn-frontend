@@ -12,6 +12,8 @@ A search returns at most 20 results; the line above them reads "N results in N m
 
 In the top right corner of the results page you can click "Helpful" or "Not helpful" to give feedback on the search; administrators use this to improve content. With the assistant permission you can also click "Ask AI" and let the assistant answer using the knowledge base. "Ask AI" also appears next to the home search box and on the document detail page: both open the assistant with the question filled into the input box for you to edit and send; entering from a document detail starts a new conversation and passes that document to the assistant as context. See [Using the assistant](ai-assistant.md#entry).
 
+The platform's built-in help docs also appear in the results (only those in the current interface language); clicking the title opens the matching section in the help center. See [Built-in help docs](knowledge-overview.md#help-docs).
+
 ### Knowledge Home {#home}
 
 The buttons at the top right of the search box lead to [Spaces](/knowledge/space), [Import](/knowledge/ingest) (requires "Write documents") and [Knowledge Admin](/knowledge/admin) (requires "Knowledge Admin").

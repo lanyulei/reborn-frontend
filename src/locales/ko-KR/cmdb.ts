@@ -468,7 +468,7 @@ export default {
   'pages.cmdb.sync.form.pushModels.tooltip':
     "푸시되는 스냅샷에는 이 유형의 리소스만 나타날 수 있습니다. 등록했는데 푸시되지 않은 유형은 '이번에 한 건도 없음'으로 처리되어 기존 리소스가 사라진 것으로 판정하지 않습니다",
   'pages.cmdb.sync.form.push.hint':
-    "푸시형 수집 소스에는 자격 증명이 없습니다. 저장 후 '더보기 › 콜백'에서 토큰을 활성화하면 외부 시스템이 전체 스냅샷을 푸시 경로로 POST할 때마다 동기화가 한 번 트리거됩니다. '동기화 주기'는 리소스가 오래됐는지 판단하는 용도(얼마나 오래 푸시되지 않았으면 오래됨으로 볼지)로만 사용됩니다.",
+    "푸시형 수집 소스에는 자격 증명이 없습니다. 저장 후 '더보기 › 콜백'에서 토큰을 활성화하면 외부 시스템이 전체 스냅샷을 푸시 경로로 POST할 때마다 동기화가 한 번 트리거됩니다. '동기화 주기'는 리소스가 오래됐는지 판단하는 용도(연속 몇 회의 주기 동안 푸시되지 않았으면 오래됨으로 볼지, 기본 3회)로만 사용됩니다.",
   'pages.cmdb.sync.target.push': '푸시: {models}',
   'pages.cmdb.sync.nextRun.push': '푸시 시 동기화',
   'pages.cmdb.sync.webhook.hint.push':
@@ -694,7 +694,7 @@ export default {
     '인수되었습니다. 다음 동기화부터 적용됩니다',
   'pages.cmdb.quality.title': '데이터 품질',
   'pages.cmdb.quality.tip':
-    "삭제·퇴역되지 않은 등록된 리소스만 집계하며, '동기화 오래됨'은 '미갱신'에 중복으로 계수되지 않습니다. 숫자를 클릭하면 해당 리소스를 볼 수 있습니다",
+    "삭제·퇴역되지 않은 등록된 리소스만 집계하며, '동기화 오래됨'은 오래됨으로 표시된 뒤 180일 동안은 '미갱신'에 중복으로 계수되지 않습니다. 숫자를 클릭하면 해당 리소스를 볼 수 있습니다",
   'pages.cmdb.quality.total': '등록된 리소스',
   'pages.cmdb.quality.issue.missing_required': '필수 항목 누락',
   'pages.cmdb.quality.issue.no_owner': '담당자 없음',

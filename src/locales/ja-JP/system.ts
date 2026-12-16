@@ -274,7 +274,7 @@ export default {
   'pages.system.identity.form.sort.tooltip':
     'ログインページでの順序、小さいものが前にきます',
   'pages.system.identity.form.autoCreate.hint':
-    '外部アカウントがユーザーにバインドされていない場合に自動作成します：デフォルトのロールを付与し、利用可能なパスワードはありません',
+    '外部アカウントがユーザーにバインドされていない場合はユーザーを自動作成します：デフォルトのロールを付与し、利用可能なパスワードはありません',
   'pages.system.identity.form.matchEmail.hint':
     '未バインドの場合、検証済みのメールアドレスで既存ユーザーに関連付けます。スーパー管理者には適用されません',
   'pages.system.identity.form.secret.keep':

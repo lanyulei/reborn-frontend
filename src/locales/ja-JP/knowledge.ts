@@ -33,6 +33,7 @@ export default {
   'enum.knowledge.source.import': 'ファイル取込',
   'enum.knowledge.source.assistant': 'アシスタント由来',
   'enum.knowledge.source.postmortem': 'ポストモーテムアーカイブ',
+  'enum.knowledge.source.help': 'ヘルプドキュメント',
 
   'pages.knowledge.askAi': 'AIに質問',
   'pages.knowledge.msg.created': '作成しました',
@@ -87,6 +88,8 @@ export default {
   'pages.knowledge.space.create': '空間を作成',
   'pages.knowledge.space.edit': '空間を編集',
   'pages.knowledge.space.deleteTitle': '空間「{name}」を削除しますか？',
+  'pages.knowledge.space.helpHint':
+    '製品に組み込まれたヘルプドキュメントです。システムが自動で同期し、読み取り専用です',
   'pages.knowledge.space.deleteDesc':
     '空間にドキュメントが残っている場合は削除できません。削除すると元に戻せません。',
   'pages.knowledge.space.form.code': 'コード',

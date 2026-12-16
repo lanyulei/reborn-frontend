@@ -21,6 +21,7 @@ import XMarkdown from '@ant-design/x-markdown';
 import {
   history,
   Link,
+  Navigate,
   useAccess,
   useLocation,
   useParams,
@@ -72,6 +73,7 @@ import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import {
   DOC_STATUS_META,
   docEditPath,
+  helpDocPath,
   INDEX_STATUS_META,
   LINK_TARGET_META,
   LINK_TARGET_ORDER,
@@ -264,6 +266,10 @@ const DocumentDetail: React.FC = () => {
         </Card>
       </PageContainer>
     );
+  }
+  // 内置帮助文档在帮助页阅读：那里才认得它的小节锚点、文档间链接与提示块，知识库里的这一份只供检索
+  if (doc.source === 'help' && doc.sourceRef) {
+    return <Navigate to={helpDocPath(doc.sourceRef)} replace />;
   }
 
   const moreItems = [

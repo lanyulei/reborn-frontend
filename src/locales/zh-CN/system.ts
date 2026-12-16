@@ -243,7 +243,7 @@ export default {
   'pages.system.identity.form.sort': '排序',
   'pages.system.identity.form.sort.tooltip': '登录页上的顺序，小的在前',
   'pages.system.identity.form.autoCreate.hint':
-    '外部账号没有绑定用户时自动创建：赋予默认角色，没有可用的密码',
+    '外部账号未绑定用户时自动创建用户：赋予默认角色，无可用密码',
   'pages.system.identity.form.matchEmail.hint':
     '没有绑定时按已验证的邮箱关联已有用户；对超级管理员不生效',
   'pages.system.identity.form.secret.keep': '已设置，留空则不修改',

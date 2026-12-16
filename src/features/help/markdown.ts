@@ -84,6 +84,24 @@ export const prepareDoc = (
   return { content, headings };
 };
 
+/**
+ * 知识库检索命中帮助文档时的标题路径（`文档标题 > 小节 {#id} > …`，各级标题原样带着锚点标记）
+ * → 去掉标记后的展示文字，以及命中所在小节在帮助页上的锚点（只命中文档开头时没有锚点）。
+ */
+export const helpHeadingPath = (
+  path: string,
+): { text: string; anchor?: string } => {
+  const parts = path.split(' > ').filter(Boolean);
+  const last = parts.length > 1 ? parts[parts.length - 1] : undefined;
+  return {
+    text: parts.map((part) => part.replace(EXPLICIT_ID, '')).join(' > '),
+    anchor:
+      last &&
+      (EXPLICIT_ID.exec(last)?.[1] ??
+        slugify(plainText(last.replace(EXPLICIT_ID, '')))),
+  };
+};
+
 export type HelpLink =
   /** 本篇内的锚点 */
   | { kind: 'anchor'; id: string }

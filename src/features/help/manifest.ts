@@ -52,6 +52,34 @@ export const HELP_DOCS: HelpEntry[] = [
     routes: ['/cmdb/model', '/cmdb/model/:code', '/cmdb/topology'],
   },
   { slug: 'guide/cmdb-sync', group: 'cmdb', routes: ['/cmdb/sync'] },
+  {
+    slug: 'guide/provision-overview',
+    group: 'provision',
+    routes: ['/provision'],
+  },
+  {
+    slug: 'guide/provision-stack',
+    group: 'provision',
+    routes: ['/provision/stack', '/provision/stack/:id', '/provision/apply'],
+  },
+  {
+    slug: 'guide/provision-change',
+    group: 'provision',
+    routes: [
+      '/provision/change',
+      '/provision/plan',
+      '/provision/plan/:id',
+      '/provision/run',
+      '/provision/run/:id',
+      '/provision/pending-state',
+      '/provision/permit',
+    ],
+  },
+  {
+    slug: 'guide/provision-admin',
+    group: 'provision',
+    routes: ['/provision/template', '/provision/account', '/provision/runner'],
+  },
   { slug: 'guide/k8s-overview', group: 'k8s', routes: ['/k8s'] },
   {
     slug: 'guide/k8s-cluster',

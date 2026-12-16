@@ -9,6 +9,9 @@ _roadhog-api-doc
 # production
 /dist
 
+# 帮助文档导出给知识库同步的静态文件（scripts/build-help-kb.mjs 生成）
+/public/help-kb
+
 # misc
 .DS_Store
 npm-debug.log*

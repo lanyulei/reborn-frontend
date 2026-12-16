@@ -166,12 +166,14 @@ const SpaceDocuments: React.FC = () => {
             <Typography.Title level={4} className={styles.headTitle}>
               {space?.name ?? t('menu.knowledge.space-detail')}
             </Typography.Title>
-            {space?.description && (
+            {(space?.helpLocale || space?.description) && (
               <Typography.Paragraph
                 type="secondary"
                 style={{ margin: '8px 0 0' }}
               >
-                {space.description}
+                {space.helpLocale
+                  ? t('pages.knowledge.space.helpHint')
+                  : space.description}
               </Typography.Paragraph>
             )}
           </div>

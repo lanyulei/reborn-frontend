@@ -1,6 +1,6 @@
 # 组件：执行节点、Agent 与外部服务
 
-平台主体（core 与各数据面）装好之后，下面这些东西按需在别的机器上装，或者接外部服务。可选的日志链路数据面随平台一起装，但缺省不启用，见第 8 节。
+平台主体（core 与各数据面）装好之后，下面这些东西按需在别的机器上装，或者接外部服务。可选的日志链路数据面随平台一起装，但缺省不启用，见第 8 节；资源编排的执行引擎与执行节点目前要手工部署，见第 9 节。
 
 ## 1. 一条命令
 
@@ -98,3 +98,36 @@ Agent 侧用 `--ca-file` 指定私有 CA，`--insecure` 只用于开发。
 - 与它相关的指标：数据面 `/metrics` 的 `telemetry_queries_total`（按操作与结果）、`telemetry_recheck_dropped_total`（复核时丢掉的范围外行数，持续增长说明数据源的范围注入没生效）、`telemetry_scope_hidden_total`（Jaeger 这类只能复核的数据源正常隐藏的行 / span 数）；core `/metrics` 的 `core_telemetry_audit_records_total{result=written|dropped|failed}`（查询审计的落库结果，`failed` 增长说明数据库写入有问题，此时导出与显示原文的查询会被拒绝）。
 - 停用：compose 去掉 profile 的同时把 `.env` 里的 `REBORN_TELEMETRY_ADDR` 注释掉再重跑脚本（地址还在的话 core 仍会去连，查询报「数据面不可达」而不是「未部署」）；二进制同样注释掉地址、`systemctl disable --now reborn@telemetry` 并重启 core；Helm 设回 `telemetry.enabled=false`。内部密钥留着不用删。
 - 自监控：compose 的 `observability` profile 缺省不抓它，打开 `telemetry` 后把 `compose/observability/prometheus.yml` 里 `telemetry:8090` 那两行的注释去掉。
+
+## 9. 资源编排的执行引擎与执行节点（provision，可选）
+
+资源编排（用 OpenTofu 模板创建、变更、销毁云上资源）除了 core 之外还需要两样东西：执行引擎和执行节点，都是同一个二进制 `provision`，用 `SERVER_ROLES` 区分角色。没有部署时，资源编排的页面可以打开、可以建模板和资源栈，但运行会一直停在「排队中」。
+
+这一版的部署包（compose、二进制安装脚本、Helm、`agent-install.sh`）还没有包含它，需要自己从源码构建并用 systemd 或容器托管：
+
+```bash
+# 在后端仓库的 provision 目录构建
+go build -o provision ./cmd/provision
+```
+
+执行引擎（`SERVER_ROLES=engine`）：
+
+- 与 core 连同一个数据库，用同一把 `REBORN_NOTIFY_MASTER_KEY`（启动时按指纹核对）。生产环境可以给它单独的数据库账号（角色 `provision_engine_role` 的成员）。
+- 必须直连 PostgreSQL，前面不能放事务级连接池：保留期清理的选主用会话级 advisory lock。每个实例占一个连接池（缺省上限 16）加一条选主用的专用连接。
+- 两个监听：`8100` 只有 `/healthz`、`/livez`、`/metrics`；`8101` 是面向执行节点的协议端口，上面传输节点令牌、云凭据明文与状态文件，必须配证书（`server.runner.cert_file` / `key_file`），或者在前面终结 TLS 并显式写 `server.runner.allow_plaintext: true`，两者都没有则启动失败。
+- 可以多实例部署。core 不直接连它，两者只通过数据库协作，所以不需要在 core 里配置它的地址。
+- core 这边由 `worker` 角色的 `provision` 循环分组负责落账、派发与过期处理；用 `SERVER_LOOPS` 拆分 worker 时要保证有进程在跑这个分组。
+
+执行节点（`SERVER_ROLES=runner`）：
+
+- 部署在能访问云厂商接口的机器上，不连接数据库，不持有主密钥，只主动连接执行引擎的 `8101`。
+- 先在界面的「资源编排 → 执行节点」登记节点得到令牌，再配置三个环境变量后启动：`REBORN_PROVISION_RUNNER_ENGINE_URL`（引擎的协议地址）、`REBORN_PROVISION_RUNNER_TOKEN`（令牌）、`REBORN_PROVISION_RUNNER_WORKDIR`（工作目录）。说明见 [configuration.md](configuration.md) 的资源编排一节。
+- 缺省在容器里运行 OpenTofu：机器上要有容器运行时（docker、podman 或 nerdctl），并在配置文件的 `runner.container_image` 指定执行镜像。镜像里要有 `tofu` 和模板用到的 provider，建议按摘要固定（带 `@sha256:`）。没有容器运行时又没有显式写 `runner.allow_no_container: true` 时节点拒绝启动；这个开关只用于开发。
+- 工作目录里在执行期间有云凭据与状态文件，建议放在 tmpfs 上；一个目录只给一个节点进程用。每次运行结束后它的子目录会被删除。
+- 停止节点用正常的停止信号：它会先排空（不再领取新的运行，等正在执行的结束，最长等 `runner.drain_timeout`，缺省 2 小时）。systemd 单元的 `TimeoutStopSec` 要不小于这个值。强行杀掉正在执行的节点，那次运行的结果会记为未知，对应的资源栈要先做只读核对才能继续变更。
+
+注意：
+
+- 执行引擎的 `engine.stop_grace` 不得小于执行节点的 `runner.stop_grace`（两边缺省都是 300 秒）。
+- 相关指标：引擎 `/metrics` 的 `provision_runner_api_requests_total`（节点协议请求，按操作与结果）、`provision_runs_total`（运行与状态事件）；core `/metrics` 的 `core_loop_backlog{loop="provision-settle"}`、`{loop="provision-launch"}`、`{loop="provision-expire"}`（待落账、待派发、待过期处理的积压）。
+- 受保护的资源类型（销毁时需要销毁许可的有状态资源）有一份平台内置清单，其中的类型名还没有逐个对照各 provider 的实际资源类型核实。上线前请按所用 provider 的文档校对，并在 core 配置文件的 `provision.protected_types` 里覆盖。

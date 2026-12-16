@@ -226,6 +226,7 @@ const AdminPage: React.FC = () => {
               </SectionTitle>
               <Flex gap={8} wrap align="center">
                 <SpaceSelect
+                  allHelpLocales
                   value={rebuildSpace}
                   onChange={(v) =>
                     setRebuildSpace(typeof v === 'string' ? v : undefined)

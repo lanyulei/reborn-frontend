@@ -469,7 +469,7 @@ export default {
   'pages.cmdb.sync.form.pushModels.tooltip':
     'Only resources of these models may appear in a pushed snapshot; a registered model with no resources in a push is treated as "none this time" and does not mark existing resources as disappeared',
   'pages.cmdb.sync.form.push.hint':
-    'A push source has no credential: after saving, enable the token under "More › Webhook"; the external system POSTs a full snapshot to the push path, and every push triggers one sync. "Sync interval" is only used to decide when resources become stale.',
+    'A push source has no credential: after saving, enable the token under "More › Webhook"; the external system POSTs a full snapshot to the push path, and every push triggers one sync. "Sync interval" is only used to decide when resources become stale (no push for several intervals in a row, 3 by default).',
   'pages.cmdb.sync.target.push': 'Push: {models}',
   'pages.cmdb.sync.nextRun.push': 'On push',
   'pages.cmdb.sync.webhook.hint.push':
@@ -693,7 +693,7 @@ export default {
   'pages.cmdb.sync.conflict.claimed': 'Claimed; takes effect on the next sync',
   'pages.cmdb.quality.title': 'Data quality',
   'pages.cmdb.quality.tip':
-    'In-service resources only (not deleted or retired); stale ones are not counted again as not updated. Click a number to see them',
+    'In-service resources only (not deleted or retired); stale ones are not counted again as not updated for 180 days after they go stale. Click a number to see them',
   'pages.cmdb.quality.total': 'In service',
   'pages.cmdb.quality.issue.missing_required': 'Missing required',
   'pages.cmdb.quality.issue.no_owner': 'No owner',

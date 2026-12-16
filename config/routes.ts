@@ -103,6 +103,112 @@ export default [
     ],
   },
   {
+    // 资源编排：用模板声明云上资源，变更先出计划、审批后执行（OpenTofu）。
+    // 「变更记录」是菜单分组：变更计划 / 执行记录 / 未采纳的状态，页头用路由页签切换
+    path: '/provision',
+    name: 'provision',
+    icon: 'deploymentUnit',
+    access: 'canProvision',
+    routes: [
+      {
+        // 按权限落到第一个可访问的子页（见 src/pages/provision/index.tsx）
+        path: '/provision',
+        hideInMenu: true,
+        component: './provision',
+      },
+      {
+        path: '/provision/stack',
+        name: 'stack',
+        component: './provision/stack',
+        access: 'canProvisionStack',
+      },
+      {
+        path: '/provision/stack/:id',
+        name: 'stack-detail',
+        hideInMenu: true,
+        parentKeys: ['/provision/stack'],
+        component: './provision/stack/detail',
+        access: 'canProvisionStack',
+      },
+      {
+        // 申请资源：选模板、填变量，新建一个栈（只登记，不动云上资源）
+        path: '/provision/apply',
+        name: 'apply',
+        component: './provision/apply',
+        access: 'canProvisionApply',
+      },
+      {
+        path: '/provision/change',
+        name: 'change',
+        component: './provision/group',
+        access: 'canProvisionPlan',
+      },
+      {
+        path: '/provision/plan',
+        name: 'plan',
+        hideInMenu: true,
+        parentKeys: ['/provision/change'],
+        component: './provision/plan',
+        access: 'canProvisionPlan',
+      },
+      {
+        // 不单设 access：从资源栈页也能点进来（沿用上级的 canProvision），能看到什么由接口权限判定
+        path: '/provision/plan/:id',
+        name: 'plan-detail',
+        hideInMenu: true,
+        parentKeys: ['/provision/change'],
+        component: './provision/plan/detail',
+      },
+      {
+        path: '/provision/run',
+        name: 'run',
+        hideInMenu: true,
+        parentKeys: ['/provision/change'],
+        component: './provision/run',
+        access: 'canProvisionPlan',
+      },
+      {
+        path: '/provision/run/:id',
+        name: 'run-detail',
+        hideInMenu: true,
+        parentKeys: ['/provision/change'],
+        component: './provision/run/detail',
+      },
+      {
+        path: '/provision/pending-state',
+        name: 'pending-state',
+        hideInMenu: true,
+        parentKeys: ['/provision/change'],
+        component: './provision/pendingState',
+        access: 'canProvisionPlan',
+      },
+      {
+        path: '/provision/permit',
+        name: 'permit',
+        component: './provision/permit',
+        access: 'canProvisionPermit',
+      },
+      {
+        path: '/provision/template',
+        name: 'template',
+        component: './provision/template',
+        access: 'canProvisionTemplate',
+      },
+      {
+        path: '/provision/account',
+        name: 'account',
+        component: './provision/account',
+        access: 'canProvisionAccount',
+      },
+      {
+        path: '/provision/runner',
+        name: 'runner',
+        component: './provision/runner',
+        access: 'canProvisionRunner',
+      },
+    ],
+  },
+  {
     // 工单：提交工单（模板卡片）、工单列表（待办 / 已办 / 我提交的）、全部工单（管理视图）、工单统计、工单模板（分类与模板）
     path: '/ticket',
     name: 'ticket',

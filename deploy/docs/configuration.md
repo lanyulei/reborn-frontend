@@ -57,6 +57,7 @@ compose 的部署脚本只认 `.env`：运行脚本时 shell 里同名的变量�
 | ai | `api`、`worker` |
 | cicd | `engine`、`runner` |
 | telemetry | `api`、`worker` |
+| provision | `engine`、`runner` |
 
 `SERVER_ROLES` 怎么用：
 
@@ -102,8 +103,9 @@ cmdb 没有自己特有的环境变量，只用上面这一组；notify 另外�
 | `REBORN_KNOWLEDGE_EMBEDDING_BASE_URL` | `https://api.siliconflow.cn/v1` | 否 | 向量化服务地址 | 可选传入 |
 | `REBORN_KNOWLEDGE_EMBEDDING_MODEL` | `BAAI/bge-m3` | 否 | 向量化模型；换模型后要在「知识库管理」里重建索引 | 可选传入 |
 | `REBORN_KNOWLEDGE_RERANK_API_KEY` | 空 | 否 | 知识库检索重排密钥。空 = 保持融合排序。地址与模型没有环境变量，改配置文件 | 可选传入 |
+| `REBORN_KNOWLEDGE_HELP_SYNC_BASE_URL` | 空 | 否 | 前端站点的内网地址，core 从这里读内置帮助文档并同步进知识库。空 = 不同步，见下文 | 传入，缺省 `http://frontend:8080` |
 | `REBORN_DATA_UPLOAD_S3_ACCESS_KEY` / `REBORN_DATA_UPLOAD_S3_SECRET_KEY` | 空 | 用 S3 时是 | 上传文件改用 S3 兼容对象存储时的凭据。驱动、endpoint、bucket 没有环境变量，要改配置文件的 `data.upload` | 可选传入 |
-| `SERVER_LOOPS` | 空 = 全部分组 | 否 | `worker` 角色要跑的后台循环分组，逗号分隔，没有前缀：`oncall`、`file`、`workflow`、`ticket`、`monitor`、`k8s`、`job`、`knowledge`、`incident`、`agent`、`cicd`、`telemetry`、`cost`、`cmdb`、`bus`。写了不认识的分组名启动失败。分开部署时每个分组都要有进程在跑，少一个那个域的后台工作就不发生且不报错（只在启动日志里有一条 WARN 列出没启用的分组） | 未传入 |
+| `SERVER_LOOPS` | 空 = 全部分组 | 否 | `worker` 角色要跑的后台循环分组，逗号分隔，没有前缀：`oncall`、`file`、`workflow`、`ticket`、`monitor`、`k8s`、`job`、`knowledge`、`incident`、`agent`、`cicd`、`telemetry`、`cost`、`cmdb`、`provision`、`bus`。写了不认识的分组名启动失败。分开部署时每个分组都要有进程在跑，少一个那个域的后台工作就不发生且不报错（只在启动日志里有一条 WARN 列出没启用的分组） | 未传入 |
 
 二进制部署的 `reborn.env` 模板已经把服务之间的地址写成本机回环：`REBORN_AI_ADDR=http://127.0.0.1:8070`、`REBORN_AI_CORE_ADDR=http://127.0.0.1:8010`、`REBORN_CICD_ENGINE_ADDR=http://127.0.0.1:8080`。分机部署时改成对方可达的地址。
 `REBORN_TELEMETRY_ADDR` 在模板里是注释掉的，`--with-telemetry` 安装日志链路数据面时脚本才填上（`http://127.0.0.1:8090`）。
@@ -197,6 +199,17 @@ compose 在 `compose/.env`、二进制在 `reborn.env` 里设置即可生效；�
 
 账单明细（按资源、按天的行，表 `cost_line`）按计费日按月分区，当月与未来两个月的分区由 core 后台每小时预建。保留期在 core 配置文件的 `cost.line_retention`，没有环境变量；不配置或 `0s` 表示永久保留，非零值不得小于 93 天（`8035200s`），否则启动失败。超过保留期的整月分区由后台每小时整个删除：按天汇总与报表不受影响，只有资源成本页、导出与按资源下钻查不到被删月份的明细；已锁定的账期不豁免。
 
+### 帮助文档同步进知识库 {#help-sync}
+
+前端构建时会生成一份内置帮助文档的清单（`/help-kb/manifest.json`）。core 的后台任务 `knowledge-help-sync`（`knowledge` 分组）定时从 `REBORN_KNOWLEDGE_HELP_SYNC_BASE_URL` 指向的前端站点读这份清单，按内容摘要对账，把帮助文档同步进每种语言一个的只读知识空间，用户侧的表现见 [内置帮助文档](../guide/knowledge-overview.md#help-docs)。
+
+- 地址填 core 能访问到的前端内网地址，只接受 `http://` 或 `https://`，不能带账号或查询参数，写错启动失败。请求不跟随重定向，也不走代理环境变量。
+- compose 缺省 `http://frontend:8080`，在 `.env` 里写 `REBORN_KNOWLEDGE_HELP_SYNC_BASE_URL=`（留空）关闭。Helm 缺省集群内的前端 Service，`features.knowledgeHelpSync.enabled=false` 关闭，`features.knowledgeHelpSync.baseUrl` 改地址。二进制部署缺省不同步，在 `/etc/reborn/reborn.env` 里填 `http://127.0.0.1:<nginx 监听的端口>` 后重启 core。
+- 周期缺省 10 分钟（`knowledge.help_sync.interval`，下限 1 分钟），单次请求超时 10 秒（`knowledge.help_sync.timeout`），这两项只能在配置文件里改。
+- 首次同步写入全部文档，之后只写有变化的。一轮最多写 50 篇，没写完时立即接着下一轮。多实例时同一时刻只有一个实例执行。
+- 读不到清单或清单不合法时保持知识库现状，下一轮重试，不会删除已同步的内容。单篇文档的摘要对不上或超过大小上限时只跳过这一篇；下载失败则中止本轮，下一轮重试。
+- 关闭后已同步的空间和文档保留不动，只是不再更新。
+
 ## 4. k8s（容器平台数据面） {#k8s}
 
 | 变量 | 缺省 | 必填 | 作用 | compose |
@@ -269,6 +282,27 @@ compose 在 `compose/.env`、二进制在 `reborn.env` 里设置即可生效；�
 | `REBORN_NOTIFY_MASTER_KEY` | 空 | 是 | 见第 2 节。数据源的凭据由 core 加密保存，它用主密钥解开后连接后端 | 同其它服务 |
 
 它不接事件总线。监听地址（缺省 `0.0.0.0:8090`）、出站地址策略 `outbound` 等只能在配置文件里改，见第 10 节。
+
+### provision（资源编排） {#provision}
+
+可选组件，部署办法见 [components.md](components.md) 第 9 节。一个二进制两种角色。
+
+执行引擎（`engine` 角色）没有自己专有的环境变量，只读下面两个，都与别的服务共用：
+
+| 变量 | 缺省 | 必填 | 作用 |
+|---|---|---|---|
+| `REBORN_DATA_DATABASE_SOURCE` | 空 | 是 | 见第 2 节。生产环境可以单独给它换成 `provision_engine_role` 的成员账号。必须直连 PostgreSQL |
+| `REBORN_NOTIFY_MASTER_KEY` | 空 | 是 | 见第 2 节。云账号凭据、敏感变量、状态文件都用它加密；没有它引擎不启动 |
+
+执行节点（`runner` 角色，单独部署）：
+
+| 变量 | 缺省 | 必填 | 作用 |
+|---|---|---|---|
+| `REBORN_PROVISION_RUNNER_ENGINE_URL` | 空 | 是 | 执行引擎的节点协议地址，如 `https://provision-engine.example.com:8101` |
+| `REBORN_PROVISION_RUNNER_TOKEN` | 空 | 是 | 接入令牌（`<节点 ID>.<密钥>`），在界面的「资源编排 → 执行节点」登记或重置节点时得到 |
+| `REBORN_PROVISION_RUNNER_WORKDIR` | 空 | 是 | 工作目录。执行期间里面有云凭据与状态文件，建议 tmpfs；一个目录只给一个节点进程用 |
+
+监听地址、证书、容器运行时与执行镜像等只能在配置文件里改，见第 10 节。
 
 两类执行节点的 env 文件里还有一行 `SERVER_ROLES=runner`（`agent-install.sh` 写入）。并发数、标签、镜像拉取策略等其余选项没有环境变量，在节点上的配置文件 `runner` 段里改（`/opt/reborn/agents/<类型>/configs/config.yaml`）。
 
@@ -389,6 +423,7 @@ compose 在 `compose/.env`、二进制在 `reborn.env` 里设置即可生效；�
 | cmdb | `sync.maintenance.run_retention` | 180 天 | 同步任务与运行记录（每个采集源最近一次运行始终保留） | `0s` |
 | k8s | `plane.audit_retention` | 180 天 | 容器操作审计与终端会话记录 | `0s` |
 | job | `engine.log_retention` | 90 天 | 已结束执行的日志 | `0s` |
+| provision | `engine.log_retention` | 90 天 | 资源编排已结束运行的日志与资源进度（状态版本不随它清理，永久保留） | `0s` |
 | monitor | `engine.maintenance.alert_retention` | 180 天 | 非活跃告警及其通知记录 | `0s` |
 | monitor | `engine.maintenance.eval_record_retention` | 7 天 | 规则的判定记录 | — |
 | notify | `pipeline.maintenance.retention.event` / `dispatch` / `dlq` | 各 180 天 | 通知事件、发送任务、死信 | — |
@@ -416,6 +451,24 @@ compose 在 `compose/.env`、二进制在 `reborn.env` 里设置即可生效；�
 | k8s | `plane.max_file_mb` | `100` | 容器文件传输的单次大小上限（MB） |
 | k8s | `plane.inspection_interval` / `inspection_disabled` | `86400s` / `false` | 定时巡检间隔；`true` = 只保留手动触发 |
 | job | `runner.capacity` | `2` | 一个作业执行节点同时执行的任务数（在节点上的配置文件里改） |
+| core | `provision.plan_ttl` | `86400s` | 资源编排：变更计划的有效期，生成后超过它没有执行即过期（10 分钟到 7 天） |
+| core | `provision.permit_ttl` | `86400s` | 资源编排：销毁许可的缺省有效期（申请时可另行指定，至多 7 天） |
+| core | `provision.cooling` | `1800s` | 资源编排：生产环境整栈销毁批准后的冷静期，须小于 `plan_ttl` |
+| core | `provision.run_timeout` | `7200s` | 资源编排：一次运行的最长时限（1 分钟到 24 小时） |
+| core | `provision.blast_count` / `blast_percent` | `5` / `30` | 资源编排：一次销毁或替换的资源超过这么多个，或栈内不少于 10 个资源时超过这个百分比，计划要升级审批 |
+| core | `provision.warn_resources` / `max_resources` | `200` / `500` | 资源编排：执行后栈内资源数超过前者给出提示；会新增资源且超过后者则拦截 |
+| core | `provision.protected_types` | 内置清单 | 资源编排：任何环境里都受保护的有状态资源类型（销毁或替换需要销毁许可）。内置清单未逐个对照 provider 核实，上线前请校对后覆盖 |
+| core | `provision.deletion_guard_attrs` | `deletion_protection`、`delete_protection` | 资源编排：云上删除保护属性的名字。新建有状态资源时这些属性为 false，生产环境拦截，其它环境提示 |
+| provision | `server.runner.addr` | `0.0.0.0:8101` | 执行引擎面向执行节点的协议监听 |
+| provision | `server.runner.cert_file` / `key_file` / `allow_plaintext` | 空 / 空 / `false` | 协议监听的 TLS 证书；没有证书又没有显式允许明文时启动失败 |
+| provision | `engine.lease` | `60s` | 运行的租约。执行节点超过它没有上报即判为失联，运行记为结果未知，不会重新派发（下限 10 秒） |
+| provision | `engine.stop_grace` | `300s` | 节点收尾宽限。节点失联后，栈在「运行开始时间 + 运行时限 + 它」之前不允许新的变更；不得小于节点的 `runner.stop_grace` |
+| provision | `runner.capacity` | `2` | 一个执行节点同时执行的运行数（在节点上的配置文件里改，下同） |
+| provision | `runner.executor_path` | 空 = 在 `PATH` 里找 `tofu` | OpenTofu 可执行文件的路径 |
+| provision | `runner.container_runtime` / `container_image` | 自动查找 / 空 | 容器运行时与执行镜像（内含 OpenTofu 与所需 provider，建议按摘要固定） |
+| provision | `runner.allow_no_container` | `false` | `true` = 不用容器，直接以子进程运行 OpenTofu。仅限开发 |
+| provision | `runner.ca_file` | 空 = 系统根证书 | 校验执行引擎 TLS 证书的 CA 文件 |
+| provision | `runner.stop_grace` / `drain_timeout` | `300s` / `7200s` | 中止一次运行后等 OpenTofu 收尾的时长；进程停止时等在途运行结束的时长 |
 | job | `runner.strict_host_key` | `false` | `false` = 首次连接自动记录主机公钥，之后公钥变化即拒绝；`true` = 只连接 `known_hosts` 里已有公钥的主机 |
 | cicd | `runner.capacity` | `2` | 一个交付执行节点同时运行的作业数（在节点上的配置文件里改） |
 | cicd | `runner.debug_retention` | `3600s` | 失败作业的工作区保留多久供调试终端使用（docker 执行器）；`0` = 不保留 |

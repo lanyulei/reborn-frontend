@@ -290,7 +290,7 @@ const IdentityProviderList: React.FC = () => {
               name={['config', 'corpId']}
               label="CorpId"
               colProps={HALF}
-              extra={t('pages.system.identity.form.dingtalkCorpId.hint')}
+              tooltip={t('pages.system.identity.form.dingtalkCorpId.hint')}
               rules={[rules.required('CorpId'), rules.maxChars(64)]}
             />
           </>
@@ -324,7 +324,7 @@ const IdentityProviderList: React.FC = () => {
               name={['config', 'ldapStartTls']}
               label="StartTLS"
               colProps={HALF}
-              extra={t('pages.system.identity.form.ldapStartTls.hint')}
+              tooltip={t('pages.system.identity.form.ldapStartTls.hint')}
             />
             <ProFormSwitch
               name={['config', 'ldapSkipVerify']}
@@ -452,13 +452,13 @@ const IdentityProviderList: React.FC = () => {
         name="autoCreate"
         label={t('pages.system.identity.column.autoCreate')}
         colProps={HALF}
-        extra={t('pages.system.identity.form.autoCreate.hint')}
+        tooltip={t('pages.system.identity.form.autoCreate.hint')}
       />
       <ProFormSwitch
         name="matchEmail"
         label={t('pages.system.identity.column.matchEmail')}
         colProps={HALF}
-        extra={t('pages.system.identity.form.matchEmail.hint')}
+        tooltip={t('pages.system.identity.form.matchEmail.hint')}
       />
       <ProFormDependency name={['type']}>
         {({ type }: { type?: IdentityProviderType }) =>
@@ -474,7 +474,7 @@ const IdentityProviderList: React.FC = () => {
                 <Col span={24}>
                   <Form.Item
                     label={t('pages.system.identity.form.callback')}
-                    extra={t(
+                    tooltip={t(
                       `pages.system.identity.form.callback.hint.${type}`,
                     )}
                   >

@@ -1,0 +1,382 @@
+/**
+ * 运行详情（/provision/run/:id）：状态、结果、日志（实时）、资源级进度、变更集或差异。
+ * 运行未结束时每 3 秒刷新（页面可见时）。排队中的可以撤销；执行中的可以紧急停止。
+ */
+import { Link, useParams, useQuery } from '@umijs/max';
+import { Alert, App, Button, Descriptions, Flex, Table, Tabs, Tag } from 'antd';
+import type React from 'react';
+import { getProvisionErrorMessage } from '@/services/provision/request';
+import {
+  cancelProvisionRun,
+  getProvisionRun,
+  listProvisionRunEvents,
+  stopProvisionRun,
+} from '@/services/provision/run';
+import type {
+  ProvisionRun,
+  ProvisionRunEvent,
+} from '@/services/provision/typings';
+import { usePermissions } from '@/services/system/permissions';
+import { formatTime } from '@/utils/format';
+import { useEnumText, useT } from '@/utils/i18n';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
+import { usePageVisible } from '@/utils/usePageVisible';
+import { ChangeSetView } from '../components/ChangeSetView';
+import { DetailShell } from '../components/DetailShell';
+import { formatDuration, secondsBetween } from '../components/format';
+import { useNow, useUserText } from '../components/hooks';
+import {
+  isActiveRun,
+  OUTCOME_META,
+  RUN_KIND_META,
+  RUN_STATUS_META,
+} from '../components/meta';
+import { RunLog } from '../components/RunLog';
+import { useProvisionStyles } from '../components/styles';
+import { Code, Counts, EnumBadge } from '../components/tags';
+
+/** 资源级进度：一次取完（至多翻 20 批），运行未结束时随详情一起刷新 */
+const loadEvents = async (runId: string): Promise<ProvisionRunEvent[]> => {
+  const all: ProvisionRunEvent[] = [];
+  let after = '0';
+  for (let i = 0; i < 20; i += 1) {
+    const { items } = await listProvisionRunEvents(runId, after, {
+      silent: true,
+    });
+    if (!items?.length) break;
+    all.push(...items);
+    after = items[items.length - 1].seq;
+    if (items.length < 500) break;
+  }
+  return all;
+};
+
+const EventsTab: React.FC<{ run: ProvisionRun }> = ({ run }) => {
+  const t = useT();
+  const active = isActiveRun(run);
+  const { data, isLoading } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['provision', 'run-events', run.id],
+    queryFn: () => loadEvents(run.id).catch(() => [] as ProvisionRunEvent[]),
+    refetchInterval: active ? 3000 : false,
+  });
+  const phaseColor: Record<string, string> = {
+    start: 'processing',
+    complete: 'success',
+    errored: 'error',
+  };
+  return (
+    <Table<ProvisionRunEvent>
+      size="small"
+      rowKey="seq"
+      loading={isLoading}
+      dataSource={data ?? []}
+      pagination={
+        (data?.length ?? 0) > 100
+          ? { pageSize: 100, showSizeChanger: false }
+          : false
+      }
+      locale={{ emptyText: t('pages.provision.run.events.empty') }}
+      columns={[
+        {
+          title: t('pages.provision.run.events.elapsed'),
+          width: 110,
+          render: (_, row) =>
+            formatDuration(Number(row.elapsedMillis ?? 0) / 1000, t),
+        },
+        {
+          title: t('pages.provision.resource.address'),
+          render: (_, row) => <Code>{row.address}</Code>,
+        },
+        {
+          title: t('pages.provision.changeset.action'),
+          dataIndex: 'action',
+          width: 100,
+        },
+        {
+          title: t('pages.provision.run.events.phase'),
+          width: 110,
+          render: (_, row) => (
+            <Tag color={phaseColor[row.phase ?? '']}>
+              {t(`pages.provision.run.events.phase.${row.phase ?? 'start'}`)}
+            </Tag>
+          ),
+        },
+        {
+          title: t('pages.provision.run.events.message'),
+          dataIndex: 'message',
+        },
+      ]}
+    />
+  );
+};
+
+const RunView: React.FC<{ run: ProvisionRun; onChanged: () => void }> = ({
+  run,
+  onChanged,
+}) => {
+  const t = useT();
+  const { message, modal } = App.useApp();
+  const { styles } = useProvisionStyles();
+  const has = usePermissions();
+  const userText = useUserText();
+  const kindText = useEnumText(RUN_KIND_META);
+  const outcomeText = useEnumText(OUTCOME_META);
+  const active = isActiveRun(run);
+  const now = useNow(active);
+  const seconds = secondsBetween(run.startTime, run.finishTime, now);
+
+  const confirm = (
+    kind: 'cancel' | 'stop',
+    action: (id: string) => Promise<void>,
+    doneId: string,
+  ) =>
+    modal.confirm({
+      title: t(`pages.provision.run.${kind}.title`),
+      content: t(`pages.provision.run.${kind}.description`),
+      okButtonProps: { danger: kind === 'stop' },
+      onOk: async () => {
+        try {
+          await action(run.id);
+          message.success(t(doneId));
+          onChanged();
+        } catch {
+          // 失败由请求层提示
+        }
+      },
+    });
+
+  return (
+    <div>
+      <Flex justify="space-between" align="center" wrap gap={8}>
+        <Flex align="center" gap={12} wrap>
+          <Link to={`/provision/stack/${run.stackId}`}>
+            {run.stackName || run.stackId.slice(0, 8)}
+          </Link>
+          <Tag>{kindText(run.kind)}</Tag>
+          {run.destroy && (
+            <Tag color="error">{t('pages.provision.plan.kind.destroy')}</Tag>
+          )}
+          <EnumBadge meta={RUN_STATUS_META} value={run.status} />
+          <Counts counts={run.counts} />
+        </Flex>
+        <Flex gap={8}>
+          {run.status === 'queued' && has('provision.plan.cancel_run') && (
+            <Button
+              onClick={() =>
+                confirm(
+                  'cancel',
+                  cancelProvisionRun,
+                  'pages.provision.run.canceled',
+                )
+              }
+            >
+              {t('pages.provision.run.action.cancel')}
+            </Button>
+          )}
+          {run.status === 'running' &&
+            !run.stopRequested &&
+            has('provision.plan.stop_run') && (
+              <Button
+                danger
+                onClick={() =>
+                  confirm(
+                    'stop',
+                    stopProvisionRun,
+                    'pages.provision.run.stopRequested',
+                  )
+                }
+              >
+                {t('pages.provision.run.action.stop')}
+              </Button>
+            )}
+        </Flex>
+      </Flex>
+
+      <div style={{ marginTop: 12 }}>
+        {run.status === 'unknown' && (
+          <Alert
+            className={styles.notice}
+            type="error"
+            showIcon
+            title={t('pages.provision.run.notice.unknown')}
+          />
+        )}
+        {run.stopRequested && active && (
+          <Alert
+            className={styles.notice}
+            type="warning"
+            showIcon
+            title={t('pages.provision.run.notice.stopping', {
+              user: userText(run.stopUser),
+            })}
+          />
+        )}
+        {run.error && (
+          <Alert
+            className={styles.notice}
+            type="error"
+            showIcon
+            title={run.error}
+          />
+        )}
+        {(run.violations?.length ?? 0) > 0 && (
+          <Alert
+            className={styles.notice}
+            type="error"
+            showIcon
+            title={t('pages.provision.run.notice.violations')}
+            description={
+              <ul style={{ margin: 0, paddingInlineStart: 18 }}>
+                {run.violations?.map((v) => (
+                  <li key={v}>{v}</li>
+                ))}
+              </ul>
+            }
+          />
+        )}
+        {(run.failures?.length ?? 0) > 0 && (
+          <Alert
+            className={styles.notice}
+            type="error"
+            showIcon
+            title={t('pages.provision.run.notice.failures')}
+            description={
+              <ul style={{ margin: 0, paddingInlineStart: 18 }}>
+                {run.failures?.map((f) => (
+                  <li key={f.address}>
+                    <Code>{f.address}</Code> {f.message}
+                  </li>
+                ))}
+              </ul>
+            }
+          />
+        )}
+      </div>
+
+      <Descriptions
+        size="small"
+        column={3}
+        items={[
+          {
+            key: 'creator',
+            label: t('pages.provision.common.creator'),
+            children:
+              userText(run.creator) || t('pages.provision.run.bySystem'),
+          },
+          {
+            key: 'createTime',
+            label: t('common.column.createTime'),
+            children: formatTime(run.createTime),
+          },
+          {
+            key: 'duration',
+            label: t('pages.provision.run.column.duration'),
+            children:
+              seconds === undefined
+                ? t('common.empty')
+                : formatDuration(seconds, t),
+          },
+          {
+            key: 'outcome',
+            label: t('pages.provision.run.outcome'),
+            children: run.outcome
+              ? outcomeText(run.outcome)
+              : t('common.empty'),
+          },
+          {
+            key: 'applied',
+            label: t('pages.provision.run.applied'),
+            children:
+              run.kind === 'apply'
+                ? t(
+                    run.applied
+                      ? 'pages.provision.common.yes'
+                      : 'pages.provision.common.no',
+                  )
+                : t('common.empty'),
+          },
+          {
+            key: 'plan',
+            label: t('pages.provision.run.plan'),
+            children: run.planId ? (
+              <Link to={`/provision/plan/${run.planId}`}>
+                {run.planId.slice(0, 8)}
+              </Link>
+            ) : (
+              t('common.empty')
+            ),
+          },
+        ]}
+      />
+
+      <Tabs
+        style={{ marginTop: 8 }}
+        // 隐藏的页签卸载：日志 / 进度各自的轮询随之停止
+        destroyOnHidden
+        items={[
+          {
+            key: 'log',
+            label: t('pages.provision.run.tab.log'),
+            children: <RunLog runId={run.id} truncated={run.logTruncated} />,
+          },
+          {
+            key: 'events',
+            label: t('pages.provision.run.tab.events'),
+            children: <EventsTab run={run} />,
+          },
+          ...(run.kind === 'plan'
+            ? [
+                {
+                  key: 'changeset',
+                  label: t('pages.provision.run.tab.changeset'),
+                  children: <ChangeSetView changeset={run.changeset} />,
+                },
+              ]
+            : []),
+          ...(run.kind === 'check' || run.kind === 'sync' || run.drift
+            ? [
+                {
+                  key: 'drift',
+                  label: t('pages.provision.run.tab.drift'),
+                  children: (
+                    <ChangeSetView
+                      changeset={run.drift}
+                      emptyText={t('pages.provision.run.drift.empty')}
+                    />
+                  ),
+                },
+              ]
+            : []),
+        ]}
+      />
+    </div>
+  );
+};
+
+const ProvisionRunDetailPage: React.FC = () => {
+  const { id = '' } = useParams<{ id: string }>();
+  const t = useT();
+  const visible = usePageVisible();
+  const { data, error, isLoading, refetch } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['provision', 'run', id],
+    queryFn: () =>
+      getProvisionRun(id, { silent: true }).then((result) => result.run),
+    refetchInterval: (query) =>
+      visible && isActiveRun(query.state.data) ? 3000 : false,
+  });
+  return (
+    <DetailShell
+      backTo="/provision/run"
+      backText={t('pages.provision.run.backToList')}
+      loading={isLoading}
+      error={!data && error ? getProvisionErrorMessage(error) : undefined}
+      onRetry={() => void refetch()}
+    >
+      {data && <RunView run={data} onChanged={() => void refetch()} />}
+    </DetailShell>
+  );
+};
+
+export default ProvisionRunDetailPage;

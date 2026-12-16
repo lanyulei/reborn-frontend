@@ -33,6 +33,7 @@ export default {
   'enum.knowledge.source.import': '파일 가져오기',
   'enum.knowledge.source.assistant': '어시스턴트 유래',
   'enum.knowledge.source.postmortem': '포스트모템 보관',
+  'enum.knowledge.source.help': '도움말 문서',
 
   'pages.knowledge.askAi': 'AI 질문',
   'pages.knowledge.msg.created': '생성했습니다',
@@ -84,6 +85,8 @@ export default {
   'pages.knowledge.space.create': '스페이스 생성',
   'pages.knowledge.space.edit': '스페이스 편집',
   'pages.knowledge.space.deleteTitle': '‘{name}’ 스페이스를 삭제하시겠습니까?',
+  'pages.knowledge.space.helpHint':
+    '제품에 내장된 도움말 문서입니다. 시스템이 자동으로 동기화하며 읽기 전용입니다',
   'pages.knowledge.space.deleteDesc':
     '스페이스에 문서가 남아 있으면 삭제할 수 없습니다. 삭제 후 복구할 수 없습니다.',
   'pages.knowledge.space.form.code': '코드',

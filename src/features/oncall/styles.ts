@@ -479,7 +479,7 @@ export const useOncallStyles = createStyles(({ token, css, prefixCls }) => ({
     flex-wrap: wrap;
     gap: 16px;
     align-items: center;
-    padding: 20px 24px;
+    padding: 16px 24px;
     background: ${token.colorBgContainer};
     border: 1px solid color-mix(in srgb, ${token.colorBorder} 25%, ${token.colorBorderSecondary});
     border-radius: ${token.borderRadiusLG}px;

@@ -277,6 +277,10 @@ exec /app/bin/migrate -conf /app/configs up
 {{- include "reborn.plainEnv" (dict "name" "REBORN_MONITOR_SITE_URL" "value" .Values.features.monitorSiteUrl) }}
 {{- include "reborn.plainEnv" (dict "name" "REBORN_KNOWLEDGE_EMBEDDING_BASE_URL" "value" .Values.features.knowledgeEmbedding.baseUrl) }}
 {{- include "reborn.plainEnv" (dict "name" "REBORN_KNOWLEDGE_EMBEDDING_MODEL" "value" .Values.features.knowledgeEmbedding.model) }}
+{{- if .Values.features.knowledgeHelpSync.enabled }}
+- name: REBORN_KNOWLEDGE_HELP_SYNC_BASE_URL
+  value: {{ .Values.features.knowledgeHelpSync.baseUrl | default (printf "http://%s-frontend:%v" (include "reborn.fullname" .) .Values.frontend.service.port) | quote }}
+{{- end }}
 {{ include "reborn.secretEnv" (dict "ctx" . "name" "REBORN_KNOWLEDGE_EMBEDDING_API_KEY" "optional" true) }}
 {{ include "reborn.secretEnv" (dict "ctx" . "name" "REBORN_KNOWLEDGE_RERANK_API_KEY" "optional" true) }}
 {{ include "reborn.secretEnv" (dict "ctx" . "name" "REBORN_DATA_UPLOAD_S3_ACCESS_KEY" "optional" true) }}

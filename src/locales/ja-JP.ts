@@ -31,6 +31,7 @@ import operationLog from './ja-JP/operationLog';
 import operations from './ja-JP/operations';
 import pages from './ja-JP/pages';
 import plugin from './ja-JP/plugin';
+import provision from './ja-JP/provision';
 import status from './ja-JP/status';
 import system from './ja-JP/system';
 import telemetry from './ja-JP/telemetry';
@@ -53,6 +54,7 @@ export default {
   ...operations,
   ...status,
   ...plugin,
+  ...provision,
   ...agent,
   ...notify,
   ...cmdb,

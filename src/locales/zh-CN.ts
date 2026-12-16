@@ -31,6 +31,7 @@ import operationLog from './zh-CN/operationLog';
 import operations from './zh-CN/operations';
 import pages from './zh-CN/pages';
 import plugin from './zh-CN/plugin';
+import provision from './zh-CN/provision';
 import status from './zh-CN/status';
 import system from './zh-CN/system';
 import telemetry from './zh-CN/telemetry';
@@ -53,6 +54,7 @@ export default {
   ...operations,
   ...status,
   ...plugin,
+  ...provision,
   ...agent,
   ...notify,
   ...cmdb,

@@ -8,6 +8,7 @@ import type {
   KnowledgeJobStatus,
   KnowledgeLevel,
   KnowledgeLinkTargetType,
+  KnowledgeSpace,
   KnowledgeSpaceType,
   KnowledgeVisibility,
 } from '@/services/knowledge/typings';
@@ -104,6 +105,17 @@ export const tagLengthRule = (message: string) => ({
       ? Promise.reject(new Error(message))
       : Promise.resolve(),
 });
+
+/**
+ * 内置帮助文档每种语言各有一个托管空间：列表与选择器里只留当前界面语言的那一个，
+ * 其余语言的不显示（检索同样只取当前语言，见 searchKnowledge 的 locale）。
+ */
+export const inLocale = (space: KnowledgeSpace, locale: string): boolean =>
+  !space.helpLocale || space.helpLocale === locale;
+
+/** 帮助页路径：slug 是帮助文档标识，anchor 是小节锚点 */
+export const helpDocPath = (slug: string, anchor?: string) =>
+  `/help/${slug}${anchor ? `#${encodeURIComponent(anchor)}` : ''}`;
 
 /** 文档阅读页路径 */
 export const docPath = (id: string) => `/knowledge/doc/${id}`;

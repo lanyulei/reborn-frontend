@@ -10,6 +10,8 @@ export interface SearchParams {
   tags?: string[];
   /** 1-20，缺省 5 */
   topK?: number;
+  /** 界面语言：内置帮助文档只返回这一种语言的（不填按 zh-CN）；不影响用户自己写的文档 */
+  locale?: string;
 }
 
 /** Search 检索知识库 */

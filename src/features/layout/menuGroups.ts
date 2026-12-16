@@ -9,7 +9,10 @@ import type { MenuDataItem } from '@ant-design/pro-components';
 
 /** 分组与组内模块（模块 = 一级路由的第一段路径），顺序即显示顺序 */
 export const MENU_GROUPS: { key: string; modules: string[] }[] = [
-  { key: 'delivery', modules: ['cmdb', 'k8s', 'cicd', 'job', 'cost'] },
+  {
+    key: 'delivery',
+    modules: ['cmdb', 'provision', 'k8s', 'cicd', 'job', 'cost'],
+  },
   { key: 'observe', modules: ['monitor', 'telemetry', 'incident', 'oncall'] },
   { key: 'service', modules: ['ticket', 'workflow', 'knowledge'] },
   { key: 'ai', modules: ['agent', 'assistant'] },
@@ -27,6 +30,15 @@ export const menuGroupTarget = (item: MenuDataItem): string | undefined =>
 const moduleOf = (path?: string) => path?.split('/')[1] ?? '';
 
 const visible = (item: MenuDataItem) => !!item.name && !item.hideInMenu;
+
+/**
+ * 当前页所在的模块在侧栏菜单里的 key。模块是一级路由，菜单项的 key 就是它的地址；
+ * 不属于任何模块的页面（首页等）没有对应项
+ */
+export const moduleKeyOf = (pathname: string): string | undefined => {
+  const module = moduleOf(pathname);
+  return module ? `/${module}` : undefined;
+};
 
 /**
  * 点分组时进模块的哪个地址。模块有自己的入口页（与模块同地址的子路由，按权限落到合适的子页）就用它；

@@ -194,6 +194,22 @@ export default function access(
       has('cost.digest') ||
       has('cost.allocation') ||
       has('cost.account'),
+    canProvisionStack: has('provision.stack'),
+    // 申请资源是「资源栈」页上的一个按钮权限：有它才显示这个菜单
+    canProvisionApply:
+      isAdmin || (elements ?? []).includes('provision.stack.create'),
+    canProvisionPlan: has('provision.plan'),
+    canProvisionPermit: has('provision.permit'),
+    canProvisionTemplate: has('provision.template'),
+    canProvisionAccount: has('provision.account'),
+    canProvisionRunner: has('provision.runner'),
+    canProvision:
+      has('provision.stack') ||
+      has('provision.plan') ||
+      has('provision.permit') ||
+      has('provision.template') ||
+      has('provision.account') ||
+      has('provision.runner'),
     canJobTemplate: has('job.template'),
     canJobExecution: has('job.execution'),
     canJobProject: has('job.project'),

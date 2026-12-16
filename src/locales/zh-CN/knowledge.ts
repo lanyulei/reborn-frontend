@@ -33,6 +33,7 @@ export default {
   'enum.knowledge.source.import': '文件导入',
   'enum.knowledge.source.assistant': '助手沉淀',
   'enum.knowledge.source.postmortem': '复盘归档',
+  'enum.knowledge.source.help': '帮助文档',
 
   'pages.knowledge.askAi': '问 AI',
   'pages.knowledge.msg.created': '创建成功',
@@ -84,6 +85,7 @@ export default {
   'pages.knowledge.space.create': '新建空间',
   'pages.knowledge.space.edit': '编辑空间',
   'pages.knowledge.space.deleteTitle': '删除空间「{name}」？',
+  'pages.knowledge.space.helpHint': '产品内置的帮助文档，由系统自动同步，只读',
   'pages.knowledge.space.deleteDesc':
     '空间内仍有文档时无法删除；删除后不可恢复。',
   'pages.knowledge.space.form.code': '编码',

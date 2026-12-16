@@ -33,6 +33,7 @@ export default {
   'enum.knowledge.source.import': 'File import',
   'enum.knowledge.source.assistant': 'From assistant',
   'enum.knowledge.source.postmortem': 'Postmortem archive',
+  'enum.knowledge.source.help': 'Help docs',
 
   'pages.knowledge.askAi': 'Ask AI',
   'pages.knowledge.msg.created': 'Created',
@@ -86,6 +87,8 @@ export default {
   'pages.knowledge.space.create': 'New space',
   'pages.knowledge.space.edit': 'Edit space',
   'pages.knowledge.space.deleteTitle': 'Delete space "{name}"?',
+  'pages.knowledge.space.helpHint':
+    'Built-in product help docs, synced automatically and read-only',
   'pages.knowledge.space.deleteDesc':
     'A space that still has documents cannot be deleted. This cannot be undone.',
   'pages.knowledge.space.form.code': 'Code',

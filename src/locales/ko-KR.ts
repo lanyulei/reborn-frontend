@@ -31,6 +31,7 @@ import operationLog from './ko-KR/operationLog';
 import operations from './ko-KR/operations';
 import pages from './ko-KR/pages';
 import plugin from './ko-KR/plugin';
+import provision from './ko-KR/provision';
 import status from './ko-KR/status';
 import system from './ko-KR/system';
 import telemetry from './ko-KR/telemetry';
@@ -53,6 +54,7 @@ export default {
   ...operations,
   ...status,
   ...plugin,
+  ...provision,
   ...agent,
   ...notify,
   ...cmdb,
