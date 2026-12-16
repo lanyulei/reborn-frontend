@@ -5,7 +5,7 @@
 import { SyncOutlined } from '@ant-design/icons';
 import type { ActionType, ProColumns } from '@ant-design/pro-components';
 import { PageContainer, ProTable } from '@ant-design/pro-components';
-import { history, Link, useSearchParams } from '@umijs/max';
+import { history, Link } from '@umijs/max';
 import { App, Badge, Select, Space, Tag, Tooltip, theme } from 'antd';
 import type React from 'react';
 import { useRef, useState } from 'react';
@@ -44,6 +44,7 @@ import { usePermissions } from '@/services/system/permissions';
 import { formatTime } from '@/utils/format';
 import { useEnumText, useT, useValueEnum } from '@/utils/i18n';
 import { parseBoolParam, timeRangeColumn, toTableResult } from '@/utils/table';
+import { useUrlParams } from '@/utils/urlState';
 
 type TabKey = 'active' | 'mine' | 'all' | 'candidate';
 const TABS: readonly TabKey[] = ['active', 'mine', 'all', 'candidate'];
@@ -56,8 +57,8 @@ const IncidentList: React.FC = () => {
   const { token } = theme.useToken();
   const { styles } = useIncidentStyles();
   const actionRef = useRef<ActionType>(null);
-  const [searchParams, setSearchParams] = useSearchParams();
-  const tabParam = searchParams.get('tab') as TabKey | null;
+  const [params, patch] = useUrlParams();
+  const tabParam = params.get('tab') as TabKey | null;
   const tab: TabKey = tabParam && TABS.includes(tabParam) ? tabParam : 'active';
   const [refresh, setRefresh] = useState<number>(30);
   const [createOpen, setCreateOpen] = useState(false);
@@ -66,11 +67,7 @@ const IncidentList: React.FC = () => {
   const statusEnum = useValueEnum(STATUS_META);
   const candidateText = useEnumText(CANDIDATE_STATUS_META);
 
-  const setTab = (next: TabKey) => {
-    const params = new URLSearchParams(searchParams);
-    params.set('tab', next);
-    setSearchParams(params, { replace: true });
-  };
+  const setTab = (next: TabKey) => patch({ tab: next });
 
   const columns: ProColumns<Incident>[] = [
     {

@@ -41,6 +41,9 @@ export default {
   'common.timeRange.preset.year1': '最近一年',
   'common.column.enabled': '啟用',
 
+  'common.export.csv': '匯出 CSV',
+  'common.export.done': '已匯出 {n} 筆記錄',
+  'common.export.tooMany': '符合條件的記錄超過 {n} 筆，請縮小篩選範圍後再匯出',
   'common.msg.created': '建立成功',
   'common.msg.saved': '儲存成功',
   'common.msg.deleted': '刪除成功',

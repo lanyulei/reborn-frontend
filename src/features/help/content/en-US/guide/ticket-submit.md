@@ -52,7 +52,7 @@ The [Ticket List](/ticket/mine) is where you handle tickets day to day; the "Tic
 | "Submitted"  | Tickets you submitted                                      | "Number", "Priority", "Status", "Satisfaction", "Submitted at"                                                                                                    |
 
 - "Submitted" can be searched by title or number and filtered by "Status"; the other three tabs search by title only.
-- Click the title or a link in the action column to open the ticket detail. Going back returns you to the tab you came from.
+- Click the title or a link in the action column to open the ticket detail. The active tab is kept in the URL (`?tab=`), so going back, refreshing or sharing the link returns to the same tab.
 - In "Submitted" the "Service" column is the template name; in the other three tabs it shows the name of the workflow the ticket follows.
 - To-dos you handle as someone's delegate also appear in your "To Do".
 

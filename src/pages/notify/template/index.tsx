@@ -34,7 +34,7 @@ import {
   useT,
   useValueEnum,
 } from '@/utils/i18n';
-import { parseBoolParam, toTableResult } from '@/utils/table';
+import { parseBoolParam, toTableResult, updateTimeColumn } from '@/utils/table';
 import {
   BizIdFormField,
   BizIdReadonlyField,
@@ -156,13 +156,7 @@ const TemplateList: React.FC = () => {
       valueEnum: enabledEnum,
       width: 90,
     },
-    {
-      title: t('common.column.updateTime'),
-      dataIndex: 'updateTime',
-      valueType: 'dateTime',
-      search: false,
-      width: 160,
-    },
+    updateTimeColumn(t),
     {
       title: t('common.column.action'),
       valueType: 'option',

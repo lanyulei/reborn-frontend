@@ -35,7 +35,7 @@ import {
   useT,
   useValueEnum,
 } from '@/utils/i18n';
-import { parseBoolParam, toTableResult } from '@/utils/table';
+import { parseBoolParam, toTableResult, updateTimeColumn } from '@/utils/table';
 
 /** 流程标识格式（与后端 proto 校验一致） */
 const KEY_PATTERN = /^[a-z][a-z0-9_-]{1,63}$/;
@@ -167,13 +167,7 @@ const DefinitionList: React.FC = () => {
       valueEnum: statusEnum,
       width: 90,
     },
-    {
-      title: t('common.column.updateTime'),
-      dataIndex: 'updateTime',
-      valueType: 'dateTime',
-      search: false,
-      width: 160,
-    },
+    updateTimeColumn(t),
     {
       title: t('common.column.action'),
       valueType: 'option',

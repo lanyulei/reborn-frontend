@@ -19,6 +19,7 @@ import {
 } from '@/services/telemetry/link';
 import type { LinkRule } from '@/services/telemetry/typings';
 import { useEnumText, useT, useValueEnum } from '@/utils/i18n';
+import { updateTimeColumn } from '@/utils/table';
 import { ConditionTags } from '../components/ConditionTags';
 import { ToggleLink } from '../components/toggle';
 import { LinkResolveTool } from './LinkResolveTool';
@@ -136,12 +137,7 @@ export const LinkRules: React.FC = () => {
       width: 90,
       renderText: (_, record) => String(record.spec.enabled ?? false),
     },
-    {
-      title: t('common.column.updateTime'),
-      dataIndex: 'updateTime',
-      valueType: 'dateTime',
-      width: 170,
-    },
+    updateTimeColumn(t, 170),
     {
       title: t('common.column.action'),
       valueType: 'option',

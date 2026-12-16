@@ -21,7 +21,6 @@ import {
   DeleteConfirmLink,
 } from '@/components/TableActions';
 import { ENABLED_META } from '@/constants';
-import { FULL, HALF } from '@/constants/layout';
 import {
   createProvisionTemplate,
   deleteProvisionTemplate,
@@ -43,7 +42,7 @@ import {
   useT,
   useValueEnum,
 } from '@/utils/i18n';
-import { toTableResult } from '@/utils/table';
+import { toTableResult, updateTimeColumn } from '@/utils/table';
 import { LAYER_META, PROVISION_LIMITS } from '../components/meta';
 import { useProvisionStyles } from '../components/styles';
 import { VersionsDrawer } from './VersionsDrawer';
@@ -65,9 +64,10 @@ const TemplateDrawer: React.FC<{
           ? 'pages.provision.template.edit.title'
           : 'pages.provision.template.create.title',
       )}
-      width={720}
+      width={760}
       grid
       rowProps={{ gutter: 16 }}
+      colProps={{ span: 12 }}
       open
       onOpenChange={(open) => {
         if (!open) onClose();
@@ -109,7 +109,6 @@ const TemplateDrawer: React.FC<{
       <ProFormText
         name="name"
         label={t('pages.provision.common.name')}
-        colProps={HALF}
         rules={[
           rules.required(t('pages.provision.common.name')),
           rules.max(PROVISION_LIMITS.nameMax),
@@ -119,14 +118,13 @@ const TemplateDrawer: React.FC<{
         name="layer"
         label={t('pages.provision.template.column.layer')}
         tooltip={t('pages.provision.template.form.layer.tooltip')}
-        colProps={HALF}
         allowClear={false}
         options={layerOptions}
       />
       <ProFormTextArea
         name="description"
         label={t('pages.provision.common.description')}
-        colProps={FULL}
+        colProps={{ span: 24 }}
         fieldProps={{
           rows: 2,
           maxLength: PROVISION_LIMITS.descriptionMax,
@@ -137,7 +135,7 @@ const TemplateDrawer: React.FC<{
         name="enabled"
         label={t('common.column.enabled')}
         tooltip={t('pages.provision.template.form.enabled.tooltip')}
-        colProps={FULL}
+        colProps={{ span: 24 }}
       />
     </DrawerForm>
   );
@@ -206,13 +204,7 @@ const ProvisionTemplatePage: React.FC = () => {
       width: 90,
       renderText: (_, record) => String(record.spec.enabled ?? false),
     },
-    {
-      title: t('common.column.updateTime'),
-      dataIndex: 'updateTime',
-      valueType: 'dateTime',
-      search: false,
-      width: 170,
-    },
+    updateTimeColumn(t, 170),
     {
       title: t('common.column.action'),
       valueType: 'option',

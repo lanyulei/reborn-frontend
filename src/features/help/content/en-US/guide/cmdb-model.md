@@ -15,6 +15,8 @@ Both pages require the "Models" menu permission. Creating, editing and deleting 
 
 Everything listed here is every model, unrestricted by data scope.
 
+The selected tab, along with the search keyword and the "Enabled / Disabled" filter on the Models tab, is kept in the URL: refreshing the page or sharing the link restores the same view.
+
 ### Groups {#groups}
 
 Groups categorise models; the model list on the left of Instances is also arranged by group.

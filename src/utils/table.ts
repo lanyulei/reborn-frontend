@@ -85,3 +85,18 @@ export const timeRangeColumn = <T>(
     }),
   },
 });
+
+/**
+ * 「更新时间」列：各列表页共用的展示列（不参与搜索表单）。
+ * 列宽沿用各页面既有值（160 / 170），由调用方传入。
+ */
+export const updateTimeColumn = <T>(
+  t: Translate,
+  width = 160,
+): ProColumns<T> => ({
+  title: t('common.column.updateTime'),
+  dataIndex: 'updateTime',
+  valueType: 'dateTime',
+  search: false,
+  width,
+});

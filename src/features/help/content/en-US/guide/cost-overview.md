@@ -228,7 +228,7 @@ When the date range crosses a locked month, the resource's attribution inside th
 
 Resource-level detail can be given a retention period by operations configuration (kept forever by default). Months past retention lose only the detail; daily aggregates and reports continue, but the Resource Cost page, exports and per-resource drilldown no longer cover those months.
 
-Whoever holds "Export resource costs" gets "Export CSV" at the top right of the list: under the current filters and search terms it exports the top 10000 resources by amount as a CSV with the same columns as the list plus service code and cloud tags. The export covers the same scope as the list, so a department-scoped viewer exports only their departments' resources; above 10000 a note says only the leading part was exported — narrow the dates or filters and export the rest. Every export is recorded in the audit center.
+Whoever holds "Export resource costs" gets "Export CSV" at the top left of the list: under the current filters and search terms it exports the top 10000 resources by amount as a CSV with the same columns as the list plus service code and cloud tags. The export covers the same scope as the list, so a department-scoped viewer exports only their departments' resources; above 10000 a note says only the leading part was exported — narrow the dates or filters and export the rest. Every export is recorded in the audit center.
 
 ## Cost anomalies {#anomaly}
 
@@ -261,7 +261,7 @@ The platform only finds them. Once the cause is confirmed (a batch of subscripti
 
 ### Settings {#anomaly-setting}
 
-"Settings" at the top right of the page (requires the "Edit settings" button permission):
+"Settings" at the top left of the page (requires the "Edit settings" button permission):
 
 | Item               | Description                                                                             |
 | ------------------ | --------------------------------------------------------------------------------------- |
@@ -320,7 +320,7 @@ A few notes:
 - Expiry lead times: 30, 7 and 1 day by default. A resource is listed once it expires within the largest value (30 days), and expired resources stay listed; a reminder fires each time it crosses one value.
 - Idle observation days: 7 by default. A resource is listed and reminded only after being idle this many days in a row, to avoid counting a brief stop or a freshly detached disk as idle. Those not yet at the count appear in "Observing" at the top and not in the list. Entering 0 lists a resource as soon as it is found.
 
-These two, which types are enabled and whether to remind are all changed under "Settings" at the top right (requires the "Edit settings" button permission):
+These two, which types are enabled and whether to remind are all changed under "Settings" at the top left (requires the "Edit settings" button permission):
 
 | Item              | Description                                                                                                                                                   |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |

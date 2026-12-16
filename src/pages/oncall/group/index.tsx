@@ -19,7 +19,7 @@ import {
 import type { OncallGroup } from '@/services/oncall/typings';
 import { usePermissions } from '@/services/system/permissions';
 import { useSubmitter, useT } from '@/utils/i18n';
-import { parseBoolParam, toTableResult } from '@/utils/table';
+import { parseBoolParam, toTableResult, updateTimeColumn } from '@/utils/table';
 import { GroupFormFields, type GroupFormValues } from './GroupFormFields';
 
 const OncallGroupList: React.FC = () => {
@@ -94,13 +94,7 @@ const OncallGroupList: React.FC = () => {
           t('common.empty')
         ),
     },
-    {
-      title: t('common.column.updateTime'),
-      dataIndex: 'updateTime',
-      valueType: 'dateTime',
-      search: false,
-      width: 160,
-    },
+    updateTimeColumn(t),
     {
       title: t('common.column.action'),
       valueType: 'option',

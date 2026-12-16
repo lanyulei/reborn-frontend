@@ -4,7 +4,7 @@
  */
 import type { ActionType, ProColumns } from '@ant-design/pro-components';
 import { PageContainer, ProTable } from '@ant-design/pro-components';
-import { Link, useSearchParams } from '@umijs/max';
+import { Link } from '@umijs/max';
 import { Space, Tag } from 'antd';
 import type React from 'react';
 import { useRef, useState } from 'react';
@@ -30,6 +30,7 @@ import { listCicdReleases } from '@/services/cicd/release';
 import type { CicdRelease, ReleaseStatus } from '@/services/cicd/typings';
 import { useEnumText, useT, useValueEnum } from '@/utils/i18n';
 import { timeRangeColumn } from '@/utils/table';
+import { useUrlParams } from '@/utils/urlState';
 import { TrainList } from '../train/TrainList';
 
 const REFRESH_MS = 5000;
@@ -43,7 +44,7 @@ const ReleaseList: React.FC = () => {
   const projects = useProjectOptions();
   const statusEnum = useValueEnum(RELEASE_STATUS_META);
   const kindText = useEnumText(RELEASE_KIND_META);
-  const [params, setParams] = useSearchParams();
+  const [params, patch] = useUrlParams();
   const tab = params.get('tab') === 'train' ? 'train' : 'release';
   // 当前页有进行中的发布才轮询（在 request 里更新，值变化才触发重渲染）
   const [active, setActive] = useState(false);
@@ -170,12 +171,9 @@ const ReleaseList: React.FC = () => {
         { key: 'train', tab: t('pages.cicd.release.tab.trains') },
       ]}
       tabActiveKey={tab}
-      onTabChange={(key) => {
-        const next = new URLSearchParams(params);
-        if (key === 'train') next.set('tab', 'train');
-        else next.delete('tab');
-        setParams(next, { replace: true });
-      }}
+      onTabChange={(key) =>
+        patch({ tab: key === 'train' ? 'train' : undefined })
+      }
     >
       {tab === 'train' ? (
         <TrainList />

@@ -27,7 +27,7 @@ import {
 import type { AgentSkill } from '@/services/agent/typings';
 import { usePermissions } from '@/services/system/permissions';
 import { useFormRules, useSubmitter, useT, useValueEnum } from '@/utils/i18n';
-import { parseBoolParam, toTableResult } from '@/utils/table';
+import { parseBoolParam, toTableResult, updateTimeColumn } from '@/utils/table';
 import { splitNames } from '../meta';
 
 /** 技能名：小写字母开头，只含小写字母 / 数字 / 下划线 / 连字符，2-64 字符（与后端一致）。 */
@@ -176,13 +176,7 @@ const SkillList: React.FC = () => {
       valueEnum: enabledEnum,
       width: 90,
     },
-    {
-      title: t('common.column.updateTime'),
-      dataIndex: 'updateTime',
-      valueType: 'dateTime',
-      search: false,
-      width: 160,
-    },
+    updateTimeColumn(t),
     {
       title: t('common.column.action'),
       valueType: 'option',

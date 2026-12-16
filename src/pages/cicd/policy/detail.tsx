@@ -5,7 +5,7 @@
 import { EditOutlined, PlusOutlined } from '@ant-design/icons';
 import type { ActionType, ProColumns } from '@ant-design/pro-components';
 import { PageContainer, ProTable } from '@ant-design/pro-components';
-import { Link, useParams, useQuery, useSearchParams } from '@umijs/max';
+import { Link, useParams, useQuery } from '@umijs/max';
 import {
   App,
   Button,
@@ -48,6 +48,7 @@ import { usePermissions } from '@/services/system/permissions';
 import { useEnumText, useT, useValueEnum } from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS, useLastDefined } from '@/utils/query';
 import { parseBoolParam, toTableResult } from '@/utils/table';
+import { useUrlParams } from '@/utils/urlState';
 import { ExemptionModal } from './ExemptionModal';
 import { PolicyDrawer } from './PolicyDrawer';
 
@@ -356,7 +357,7 @@ const PolicyDetailView: React.FC<{ id: string }> = ({ id }) => {
   const has = usePermissions();
   const { styles } = useCicdStyles();
   const kindText = useEnumText(POLICY_KIND_META);
-  const [params, setParams] = useSearchParams();
+  const [params, patch] = useUrlParams();
   const tab = params.get('tab') ?? 'hits';
   const [editing, setEditing] = useState(false);
 
@@ -461,12 +462,7 @@ const PolicyDetailView: React.FC<{ id: string }> = ({ id }) => {
       >
         <Tabs
           activeKey={tab}
-          onChange={(key) => {
-            const next = new URLSearchParams(params);
-            if (key === 'hits') next.delete('tab');
-            else next.set('tab', key);
-            setParams(next, { replace: true });
-          }}
+          onChange={(key) => patch({ tab: key === 'hits' ? undefined : key })}
           items={[
             {
               key: 'hits',

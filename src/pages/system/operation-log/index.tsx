@@ -1,15 +1,19 @@
-import type { ProColumns } from '@ant-design/pro-components';
+import type { ProColumns, ProFormInstance } from '@ant-design/pro-components';
 import { PageContainer, ProTable } from '@ant-design/pro-components';
 import { Link, useAccess, useSearchParams } from '@umijs/max';
 import { Badge, Descriptions, Typography } from 'antd';
-import React from 'react';
+import dayjs from 'dayjs';
+import React, { useRef } from 'react';
 import { JsonView } from '@/components/JsonView';
+import { ExportButton } from '@/components/TableActions';
 import {
   changeDetailTarget,
   isOperationLogId,
   listOperationLogs,
   type OperationLog,
 } from '@/services/system/operationLog';
+import { useCsvExport } from '@/utils/csv';
+import { formatTime } from '@/utils/format';
 import { useT } from '@/utils/i18n';
 import { operationTitle } from '@/utils/operationTitle';
 import { parseBoolParam, timeRangeColumn, toTableResult } from '@/utils/table';
@@ -54,6 +58,56 @@ const OperationLogList: React.FC = () => {
   const [searchParams] = useSearchParams();
   const initialId = searchParams.get('id') ?? undefined;
   const access = useAccess();
+  const formRef = useRef<ProFormInstance>(undefined);
+  const { exporting, exportCsv } = useCsvExport<OperationLog>({
+    filename: 'operation-logs',
+    headers: [
+      t('pages.system.operationLog.column.time'),
+      t('pages.system.operationLog.column.username'),
+      t('pages.system.operationLog.column.operation'),
+      t('pages.system.operationLog.detail.operation'),
+      t('pages.system.operationLog.column.target'),
+      t('pages.system.operationLog.column.result'),
+      t('pages.system.operationLog.detail.code'),
+      t('pages.system.operationLog.detail.reason'),
+      t('pages.system.operationLog.column.ip'),
+      t('pages.system.operationLog.column.latency'),
+      t('pages.system.operationLog.column.id'),
+    ],
+    toRow: (r) => [
+      formatTime(r.createTime),
+      r.username || t('pages.system.operationLog.anonymous'),
+      operationTitle(r.operation, r.title),
+      r.operation,
+      r.target,
+      r.status
+        ? t('pages.system.operationLog.result.failed')
+        : t('pages.system.operationLog.result.success'),
+      r.code || '',
+      r.reason || '',
+      r.ip,
+      r.latencyMs ?? 0,
+      r.id,
+    ],
+    fetchPage: (page, pageSize) => {
+      const values = formRef.current?.getFieldsValue() ?? {};
+      const id = (values.id as string | undefined)?.trim();
+      // 与表格同一规则：日志 ID 不是 UUID 就不发请求（查不到）
+      if (id && !isOperationLogId(id)) return { items: [], total: '0' };
+      const range = values.timeRange as [string, string] | undefined;
+      return listOperationLogs({
+        id: id || undefined,
+        username: values.username?.trim() || undefined,
+        operation: values.module ? `/${values.module}.v1.` : undefined,
+        target: values.target?.trim() || undefined,
+        failed: parseBoolParam(values.failed),
+        startTime: range?.[0] ? dayjs(range[0]).toISOString() : undefined,
+        endTime: range?.[1] ? dayjs(range[1]).toISOString() : undefined,
+        page,
+        pageSize,
+      });
+    },
+  });
   /** 这条日志对应的变更明细页（资源变更审计 / 容器操作审计）；没有明细页或没有那一页的权限时为空 */
   const changeDetail = (r: OperationLog) => {
     const target = changeDetailTarget(r);
@@ -177,7 +231,9 @@ const OperationLogList: React.FC = () => {
       <ProTable<OperationLog>
         columnEmptyText={t('common.empty')}
         cardBordered
+        headerTitle={<ExportButton loading={exporting} onClick={exportCsv} />}
         rowKey="id"
+        formRef={formRef}
         tableLayout="auto"
         scroll={{ x: true }}
         search={{ labelWidth: 'auto' }}

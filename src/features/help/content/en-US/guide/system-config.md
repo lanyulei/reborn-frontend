@@ -177,6 +177,8 @@ The operation log and login log are kept for 180 days each by default; expired r
 
 Every operation that modifies data is recorded automatically, whether successful, refused or failed. Merely viewing data produces no record.
 
+Click "Export CSV" at the top right of the list to download all records matching the current filters as a CSV file; above 5000 records, narrow the filters first.
+
 The list shows time, operator, operation, target, result, IP address and latency (milliseconds). Operations without a signed-in identity show "Anonymous" as the operator. A failed result shows "Failed (status code)".
 
 Filter by these conditions:
@@ -230,6 +232,8 @@ Filter by these conditions:
 - "Object ID": the full identifier, exact match.
 - "Request ID": the full request ID, exact match.
 
+Click "Export CSV" to download all records matching the current filters as a CSV file that opens directly in spreadsheet apps; above 5000 records, narrow the filters first. The exported columns match the list, plus object ID, scope and request ID.
+
 Click the expand icon in front of a row for the details:
 
 | Field         | Description                                                                                                                                                          |
@@ -249,6 +253,8 @@ A few notes:
 ### Login log {#login-log}
 
 Sign-in attempts are recorded, showing username, result, IP address, User-Agent and sign-in time. Password sign-in and sign-in through LDAP, OIDC and the other [sign-in methods](system-identity.md) share the same set of results. Filter by username (fuzzy match), result and time range.
+
+Click "Export CSV" at the top right of the list to download all records matching the current filters as a CSV file; above 5000 records, narrow the filters first.
 
 Every password sign-in attempt is recorded. External sign-in methods record successful sign-ins, disabled accounts, token issuance failures, LDAP wrong passwords and lockouts, failed two-step verification, and these two failures: redirect-based sign-ins through OIDC, Feishu, DingTalk or WeCom that did not complete (authorization expired or reused, the identity source refused or returned an error), with the result "External sign-in not completed" — at that point the user is not yet known and the username is empty; and an external account that verified but has no matching user of this system (not bound, and auto create off for that method), with the result "User not found" and the external account's login as the username (the e-mail or display name when there is none). These two records hold only the source IP, User-Agent and result; authorization codes and identity source responses are not stored. Errors such as an unreachable LDAP directory server are not recorded. After 20 unfinished third-party sign-ins from one source within a minute, callbacks in that minute are refused outright and no longer recorded. During a temporary restriction after repeated failures, each round of restriction records only the first refused attempt with the result "Locked out"; the other refused attempts are not recorded.
 

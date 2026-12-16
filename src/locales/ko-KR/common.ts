@@ -41,6 +41,10 @@ export default {
   'common.timeRange.preset.year1': '최근 1년',
   'common.column.enabled': '활성화',
 
+  'common.export.csv': 'CSV 내보내기',
+  'common.export.done': '{n}건의 기록을 내보냈습니다',
+  'common.export.tooMany':
+    '조건에 맞는 기록이 {n}건을 초과합니다. 범위를 좁힌 후 내보내세요',
   'common.msg.created': '생성되었습니다',
   'common.msg.saved': '저장되었습니다',
   'common.msg.deleted': '삭제되었습니다',

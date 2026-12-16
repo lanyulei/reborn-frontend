@@ -31,7 +31,6 @@ import type React from 'react';
 import { useMemo, useRef, useState } from 'react';
 import { HintIcon } from '@/components/HintIcon';
 import { CreateButton } from '@/components/TableActions';
-import { HALF } from '@/constants/layout';
 import {
   createSource,
   deleteSource,
@@ -416,9 +415,10 @@ const SyncSourcePage: React.FC = () => {
           }
         }}
         title={t('pages.cmdb.sync.create.title')}
-        width={720}
+        width={760}
         grid
         rowProps={{ gutter: 16 }}
+        colProps={{ span: 12 }}
         open={createOpen}
         onOpenChange={setCreateOpen}
         drawerProps={{ destroyOnHidden: true }}
@@ -449,7 +449,6 @@ const SyncSourcePage: React.FC = () => {
         <ProFormText
           name="name"
           label={t('pages.cmdb.sync.column.name')}
-          colProps={HALF}
           rules={[
             rules.required(t('pages.cmdb.sync.column.name')),
             rules.max(64),
@@ -458,7 +457,6 @@ const SyncSourcePage: React.FC = () => {
         <ProFormSelect
           name="provider"
           label={t('pages.cmdb.sync.column.provider')}
-          colProps={HALF}
           options={providerOptions}
           allowClear={false}
         />
@@ -473,9 +471,10 @@ const SyncSourcePage: React.FC = () => {
         <DrawerForm<SourceFormValues>
           key={`edit-source-${editRow.id}`}
           title={t('pages.cmdb.sync.edit.title', { name: editRow.name })}
-          width={720}
+          width={760}
           grid
           rowProps={{ gutter: 16 }}
+          colProps={{ span: 12 }}
           open={!!editRow}
           onOpenChange={(open) => {
             if (!open) setEditRow(null);
@@ -507,7 +506,6 @@ const SyncSourcePage: React.FC = () => {
           <ProFormText
             name="name"
             label={t('pages.cmdb.sync.column.name')}
-            colProps={HALF}
             rules={[
               rules.required(t('pages.cmdb.sync.column.name')),
               rules.max(64),
@@ -516,7 +514,6 @@ const SyncSourcePage: React.FC = () => {
           <ProFormSelect
             name="provider"
             label={t('pages.cmdb.sync.column.provider')}
-            colProps={HALF}
             options={providerOptions}
             disabled
           />

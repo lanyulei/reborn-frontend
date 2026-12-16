@@ -116,6 +116,8 @@ Notes:
 
 The query audit lives in the audit center: [Log & Trace Queries](/audit/telemetry) records every log and trace query, is read-only, and needs the audit center's "Log & Trace Queries" menu permission. The old address `/telemetry/audit` redirects here.
 
+Click "Export CSV" at the top right of the list to download all records matching the current filters as a CSV file; above 5000 records, narrow the filters first.
+
 - A time range is required, defaulting to the last day, spanning at most 92 days per query: after fixing one end, dates beyond the span are unselectable in the picker, and going beyond shows "The time range may span at most 92 days". You can also filter by username, data source, signal and result, or show only exports, only native queries, only unmasked queries.
 - Live tail queries every 3 seconds; the same tail (same user, data source and conditions) is recorded once per 60 seconds. Changed conditions, exports and unmasked queries are recorded every time.
 - Exports and unmasked queries write the audit before results return: when the audit cannot be written (the database being briefly down, say) the query fails with "The query audit could not be recorded" and returns no data; other queries write the audit asynchronously and are unaffected.

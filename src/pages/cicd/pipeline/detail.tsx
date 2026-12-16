@@ -14,7 +14,7 @@ import {
 } from '@ant-design/icons';
 import type { ProColumns } from '@ant-design/pro-components';
 import { PageContainer, ProTable } from '@ant-design/pro-components';
-import { Link, useParams, useQuery, useSearchParams } from '@umijs/max';
+import { Link, useParams, useQuery } from '@umijs/max';
 import {
   Alert,
   App,
@@ -67,6 +67,7 @@ import type {
 import { usePermissions } from '@/services/system/permissions';
 import { useT } from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS, useLastDefined } from '@/utils/query';
+import { useUrlParams } from '@/utils/urlState';
 import { PipelineDrawer } from './PipelineDrawer';
 import { RevisionTab } from './RevisionTab';
 import { RunModal } from './RunModal';
@@ -114,13 +115,8 @@ const PipelineDetailView: React.FC<{ id: string }> = ({ id }) => {
   const { styles } = useCicdStyles();
   const polled = usePolledRequest();
   // 页签与编辑器形态（画布 / YAML）记在 URL 里
-  const [params, setParams] = useSearchParams();
-  const setParam = (key: string, value?: string) => {
-    const next = new URLSearchParams(params);
-    if (value) next.set(key, value);
-    else next.delete(key);
-    setParams(next, { replace: true });
-  };
+  const [params, patch] = useUrlParams();
+  const setParam = (key: string, value?: string) => patch({ [key]: value });
   const tab = params.get('tab') ?? 'definition';
   const editorParam = params.get('editor');
   const [editing, setEditing] = useState(false);

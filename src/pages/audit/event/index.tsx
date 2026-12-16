@@ -2,8 +2,10 @@ import type { ProColumns, ProFormInstance } from '@ant-design/pro-components';
 import { PageContainer, ProTable } from '@ant-design/pro-components';
 import { useSearchParams } from '@umijs/max';
 import { Descriptions, Tag, Typography } from 'antd';
+import dayjs from 'dayjs';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { JsonView } from '@/components/JsonView';
+import { ExportButton } from '@/components/TableActions';
 import { OperationLogLink } from '@/features/system/OperationLogLink';
 import {
   type AuditEvent,
@@ -12,6 +14,8 @@ import {
   listAuditModules,
 } from '@/services/audit/event';
 import { REQUEST_ID_PARAM } from '@/services/system/operationLog';
+import { useCsvExport } from '@/utils/csv';
+import { formatTime } from '@/utils/format';
 import { useT } from '@/utils/i18n';
 import { timeRangeColumn, toTableResult } from '@/utils/table';
 
@@ -20,6 +24,7 @@ import { timeRangeColumn, toTableResult } from '@/utils/table';
  * 模块、对象类型、动作的名称都取自服务端的模块清单——新模块接入后这里不用改；清单里没有的编码原样显示。
  * 地址带 ?requestId= 时按请求 ID 定位（从操作日志跳过来）。
  */
+
 const AuditEventList: React.FC = () => {
   const t = useT();
   const [searchParams] = useSearchParams();
@@ -50,6 +55,55 @@ const AuditEventList: React.FC = () => {
   const actionName = (module: string, code: string) =>
     moduleMap.get(module)?.actions?.find((a) => a.code === code)?.name || code;
   const selected = moduleCode ? moduleMap.get(moduleCode) : undefined;
+
+  /** 导出当前筛选条件下的全部记录为 CSV（列与列表一致，另加对象标识 / 所属范围 / 请求 ID） */
+  const { exporting, exportCsv } = useCsvExport<AuditEvent>({
+    filename: 'audit-events',
+    headers: [
+      t('pages.audit.event.column.time'),
+      t('pages.audit.event.column.module'),
+      t('pages.audit.event.column.objectType'),
+      t('pages.audit.event.column.object'),
+      t('pages.audit.event.column.action'),
+      t('pages.audit.event.column.summary'),
+      t('pages.audit.event.column.operator'),
+      t('pages.audit.event.column.ip'),
+      t('pages.audit.event.column.objectId'),
+      t('pages.audit.event.detail.scope'),
+      t('pages.audit.event.column.requestId'),
+    ],
+    toRow: (r) => [
+      formatTime(r.createTime),
+      moduleName(r.module),
+      objectName(r.module, r.objectType),
+      r.objectName || r.objectId || '',
+      actionName(r.module, r.action),
+      r.summary || '',
+      r.operatorName || t('pages.audit.event.system'),
+      r.clientIp || '',
+      r.objectId || '',
+      r.scope || '',
+      r.requestId || '',
+    ],
+    // 筛选在点击时从表单读取；时间范围按 timeRangeColumn 的 transform 口径转 RFC3339
+    fetchPage: (page, pageSize) => {
+      const values = formRef.current?.getFieldsValue() ?? {};
+      const range = values.timeRange as [string, string] | undefined;
+      return listAuditEvents({
+        module: values.module || undefined,
+        objectType: values.objectType || undefined,
+        action: values.action || undefined,
+        objectId: values.objectId?.trim() || undefined,
+        operator: values.operator?.trim() || undefined,
+        keyword: values.keyword?.trim() || undefined,
+        requestId: values.requestId?.trim() || undefined,
+        startTime: range?.[0] ? dayjs(range[0]).toISOString() : undefined,
+        endTime: range?.[1] ? dayjs(range[1]).toISOString() : undefined,
+        page,
+        pageSize,
+      });
+    },
+  });
 
   const columns: ProColumns<AuditEvent>[] = [
     timeRangeColumn<AuditEvent>(t, { start: 'startTime', end: 'endTime' }),
@@ -184,6 +238,7 @@ const AuditEventList: React.FC = () => {
       <ProTable<AuditEvent>
         columnEmptyText={t('common.empty')}
         cardBordered
+        headerTitle={<ExportButton loading={exporting} onClick={exportCsv} />}
         rowKey="id"
         tableLayout="auto"
         scroll={{ x: true }}

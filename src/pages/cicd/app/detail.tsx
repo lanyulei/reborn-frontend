@@ -5,27 +5,17 @@
 import {
   DeleteOutlined,
   DisconnectOutlined,
-  DownOutlined,
   EditOutlined,
   LockOutlined,
   MoreOutlined,
   PlayCircleOutlined,
-  RollbackOutlined,
   SettingOutlined,
   UnlockOutlined,
 } from '@ant-design/icons';
-import type { ProColumns } from '@ant-design/pro-components';
 import { PageContainer, ProTable } from '@ant-design/pro-components';
-import {
-  history,
-  Link,
-  useParams,
-  useQuery,
-  useSearchParams,
-} from '@umijs/max';
+import { history, Link, useParams, useQuery } from '@umijs/max';
 import {
   App,
-  Badge,
   Button,
   Card,
   Descriptions,
@@ -40,11 +30,10 @@ import {
   Tag,
   Tooltip,
   Typography,
-  theme,
 } from 'antd';
 import type React from 'react';
 import { useState } from 'react';
-import { formatAgo, formatTime, shortSha } from '@/features/cicd/format';
+import { formatAgo } from '@/features/cicd/format';
 import {
   useNow,
   usePageVisible,
@@ -53,20 +42,13 @@ import {
 } from '@/features/cicd/hooks';
 import {
   APP_KIND_META,
-  DEPLOY_METHOD_META,
   isActiveRelease,
   isActiveRun,
   WEBHOOK_STATE_META,
 } from '@/features/cicd/meta';
 import { ProvenanceDrawer } from '@/features/cicd/ProvenanceDrawer';
 import { useCicdStyles } from '@/features/cicd/styles';
-import {
-  EnvClassTag,
-  ReleaseStatusTag,
-  RunHistory,
-  RunStatusTag,
-  TriggerTag,
-} from '@/features/cicd/tags';
+import { RunStatusTag } from '@/features/cicd/tags';
 import {
   deleteCicdAppEnv,
   deleteCicdApplication,
@@ -84,36 +66,35 @@ import type {
   CicdRelease,
   CicdRun,
   CicdVersion,
-  ReleaseKind,
   ScopeLevel,
 } from '@/services/cicd/typings';
 import { usePermissions } from '@/services/system/permissions';
 import { useEnumText, useT } from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS, useLastDefined } from '@/utils/query';
-import { DriftCheckButton, DriftTag } from './Drift';
+import { useUrlParams } from '@/utils/urlState';
+import {
+  buildPipelineColumns,
+  buildReleaseColumns,
+  buildRunColumns,
+  buildVersionColumns,
+  type ReleaseIntent,
+} from './columns';
+import { DriftCheckButton } from './Drift';
 import { EditDrawer } from './EditDrawer';
 import { EnvBindingDrawer } from './EnvBindingDrawer';
+import { EnvLanes } from './EnvLanes';
 import { ReleaseModal } from './ReleaseModal';
 
 const REFRESH_MS = 5000;
-
-type ReleaseIntent = {
-  env: CicdAppEnv;
-  kind: ReleaseKind;
-  versionId?: string;
-  releaseId?: string;
-};
 
 const AppDetailView: React.FC<{ id: string }> = ({ id }) => {
   const t = useT();
   const { message, modal } = App.useApp();
   const has = usePermissions();
   const { styles } = useCicdStyles();
-  const { token } = theme.useToken();
   const visible = usePageVisible();
   const kindText = useEnumText(APP_KIND_META);
-  const methodText = useEnumText(DEPLOY_METHOD_META);
-  const [params, setParams] = useSearchParams();
+  const [params, patch] = useUrlParams();
   const tab = params.get('tab') ?? 'envs';
   const [bindingEnv, setBindingEnv] = useState<CicdAppEnv>();
   const [editing, setEditing] = useState(false);
@@ -172,10 +153,9 @@ const AppDetailView: React.FC<{ id: string }> = ({ id }) => {
   const webhook = app.webhookState
     ? WEBHOOK_STATE_META[app.webhookState]
     : undefined;
-  const setTab = (key: string) => {
-    params.set('tab', key);
-    setParams(params, { replace: true });
-  };
+  // 页签记在地址里（?tab=，缺省「环境」不写）：刷新、后退、分享链接都还原
+  const setTab = (key: string) =>
+    patch({ tab: key === 'envs' ? undefined : key });
 
   const runMain = async () => {
     if (!app.mainPipelineId) return;
@@ -308,281 +288,19 @@ const AppDetailView: React.FC<{ id: string }> = ({ id }) => {
 
   // 版本页签的「发布」只列当前档位够得着的环境
   const boundEnvs = envs.filter((e) => e.bound && !releaseLack(e));
+  const canRelease = has('cicd.app.release');
 
-  const versionColumns: ProColumns<CicdVersion>[] = [
-    {
-      title: t('pages.cicd.version.column.name'),
-      dataIndex: 'name',
-      render: (_, v) => (
-        <div>
-          <span className={styles.code}>{v.name}</span>
-          {v.signed && (
-            <Tooltip
-              title={t('pages.cicd.supplyChain.signed.tooltip', {
-                fingerprint: (v.signKeyFingerprint ?? '').slice(0, 16),
-              })}
-            >
-              <Tag color="success" style={{ marginInlineStart: 8 }}>
-                {t('pages.cicd.supplyChain.signed')}
-              </Tag>
-            </Tooltip>
-          )}
-          {v.hasSbom && (
-            <Tooltip
-              title={t('pages.cicd.supplyChain.sbom.tooltip', {
-                n: v.sbomComponents ?? 0,
-              })}
-            >
-              <Tag color="blue" style={{ marginInlineStart: v.signed ? 0 : 8 }}>
-                SBOM
-              </Tag>
-            </Tooltip>
-          )}
-          <div className={styles.cellSub}>
-            {v.ref} · {shortSha(v.commitSha)}
-            {v.runId && (
-              <>
-                {' · '}
-                <Link to={`/cicd/run/${v.runId}`}>#{v.runNumber}</Link>
-              </>
-            )}
-          </div>
-        </div>
-      ),
-    },
-    {
-      title: t('pages.cicd.version.column.image'),
-      dataIndex: 'image',
-      width: 260,
-      render: (_, v) =>
-        v.image ? (
-          <Typography.Text
-            className={styles.code}
-            style={{ maxWidth: 240 }}
-            ellipsis={{ tooltip: v.image }}
-            copyable={{ text: v.image }}
-          >
-            {v.image}
-          </Typography.Text>
-        ) : (
-          t('common.empty')
-        ),
-    },
-    {
-      title: t('pages.cicd.version.column.envs'),
-      dataIndex: 'envs',
-      width: 140,
-      render: (_, v) =>
-        v.envs?.length ? (
-          v.envs.map((e) => <Tag key={e}>{e}</Tag>)
-        ) : (
-          <span className={styles.hint}>
-            {t('pages.cicd.version.notDeployed')}
-          </span>
-        ),
-    },
-    {
-      title: t('pages.cicd.version.column.reports'),
-      dataIndex: 'testsTotal',
-      width: 180,
-      render: (_, v) => {
-        const parts: string[] = [];
-        if (v.testsTotal)
-          parts.push(
-            t('pages.cicd.version.tests', {
-              total: v.testsTotal,
-              failed: v.testsFailed ?? 0,
-            }),
-          );
-        if (v.coveragePercent)
-          parts.push(
-            t('pages.cicd.version.coverage', {
-              percent: v.coveragePercent.toFixed(1),
-            }),
-          );
-        if (v.vulnsCritical || v.vulnsHigh)
-          parts.push(
-            t('pages.cicd.version.vulns', {
-              critical: v.vulnsCritical ?? 0,
-              high: v.vulnsHigh ?? 0,
-            }),
-          );
-        return parts.length ? (
-          <span className={styles.cellSub}>{parts.join(' · ')}</span>
-        ) : (
-          t('common.empty')
-        );
-      },
-    },
-    {
-      title: t('common.column.createTime'),
-      dataIndex: 'createTime',
-      width: 160,
-      render: (_, v) => formatTime(v.createTime),
-    },
-    {
-      title: t('common.column.action'),
-      valueType: 'option',
-      width: 140,
-      fixed: 'right',
-      render: (_, v) => [
-        has('cicd.app.release') &&
-          (boundEnvs.length === 1 ? (
-            <a
-              key="release"
-              onClick={() =>
-                setReleaseIntent({
-                  env: boundEnvs[0],
-                  kind: 1,
-                  versionId: v.id,
-                })
-              }
-            >
-              {t('pages.cicd.release.action.release')}
-            </a>
-          ) : boundEnvs.length > 1 ? (
-            <Dropdown
-              key="release"
-              menu={{
-                items: boundEnvs.map((e) => ({
-                  key: e.envId,
-                  label: t('pages.cicd.version.releaseTo', {
-                    env: e.envName,
-                  }),
-                  onClick: () =>
-                    setReleaseIntent({ env: e, kind: 1, versionId: v.id }),
-                })),
-              }}
-            >
-              <a>
-                {t('pages.cicd.release.action.release')} <DownOutlined />
-              </a>
-            </Dropdown>
-          ) : null),
-        <a key="provenance" onClick={() => setProvenance(v)}>
-          {t('pages.cicd.supplyChain.provenance')}
-        </a>,
-      ],
-    },
-  ];
-
-  const pipelineColumns: ProColumns<CicdPipeline>[] = [
-    {
-      title: t('pages.cicd.common.name'),
-      dataIndex: ['spec', 'name'],
-      render: (_, p) => (
-        <Space size={6}>
-          <Link to={`/cicd/pipeline/${p.id}`}>{p.spec.name}</Link>
-          {p.spec.isMain && (
-            <Tag color="blue" style={{ marginInlineEnd: 0 }}>
-              {t('pages.cicd.pipeline.main')}
-            </Tag>
-          )}
-          {p.spec.enabled === false && (
-            <Tag style={{ marginInlineEnd: 0 }}>{t('enum.enabled.false')}</Tag>
-          )}
-        </Space>
-      ),
-    },
-    {
-      title: t('pages.cicd.pipeline.column.recent'),
-      dataIndex: 'recent',
-      render: (_, p) => <RunHistory runs={p.recent} />,
-    },
-    {
-      title: t('pages.cicd.pipeline.column.owner'),
-      dataIndex: 'ownerName',
-      width: 120,
-    },
-    {
-      title: t('common.column.updateTime'),
-      dataIndex: 'updateTime',
-      width: 170,
-      render: (_, p) => formatTime(p.updateTime),
-    },
-  ];
-
-  const runColumns: ProColumns<CicdRun>[] = [
-    {
-      title: t('pages.cicd.run.column.number'),
-      dataIndex: 'number',
-      width: 90,
-      render: (_, r) => (
-        <Link to={`/cicd/run/${r.id}`} className={styles.code}>
-          #{r.number}
-        </Link>
-      ),
-    },
-    {
-      title: t('common.column.status'),
-      dataIndex: 'status',
-      width: 110,
-      render: (_, r) => <RunStatusTag status={r.status} />,
-    },
-    { title: t('pages.cicd.run.column.pipeline'), dataIndex: 'pipelineName' },
-    {
-      title: t('pages.cicd.run.column.ref'),
-      dataIndex: ['event', 'branch'],
-      render: (_, r) => (
-        <div>
-          <span className={styles.code}>
-            {r.event?.tag ?? r.event?.branch ?? r.event?.ref}
-          </span>
-          <div className={styles.cellSub}>
-            {shortSha(r.event?.sha)} {r.event?.message?.split('\n')[0]}
-          </div>
-        </div>
-      ),
-    },
-    {
-      title: t('pages.cicd.run.column.trigger'),
-      dataIndex: 'trigger',
-      width: 100,
-      render: (_, r) => <TriggerTag trigger={r.trigger} />,
-    },
-    {
-      title: t('common.column.createTime'),
-      dataIndex: 'createTime',
-      width: 170,
-      render: (_, r) => formatTime(r.createTime),
-    },
-  ];
-
-  const releaseColumns: ProColumns<CicdRelease>[] = [
-    {
-      title: t('pages.cicd.release.column.env'),
-      dataIndex: 'envName',
-      width: 160,
-      render: (_, r) => (
-        <Space size={4}>
-          <Link to={`/cicd/release/${r.id}`}>{r.envName}</Link>
-          <EnvClassTag envClass={r.envClass} />
-        </Space>
-      ),
-    },
-    {
-      title: t('pages.cicd.release.column.version'),
-      dataIndex: 'versionName',
-      render: (_, r) => <span className={styles.code}>{r.versionName}</span>,
-    },
-    {
-      title: t('common.column.status'),
-      dataIndex: 'status',
-      width: 120,
-      render: (_, r) => <ReleaseStatusTag status={r.status} />,
-    },
-    {
-      title: t('pages.cicd.release.column.actor'),
-      dataIndex: 'actorName',
-      width: 120,
-    },
-    {
-      title: t('common.column.createTime'),
-      dataIndex: 'createTime',
-      width: 170,
-      render: (_, r) => formatTime(r.createTime),
-    },
-  ];
+  const versionColumns = buildVersionColumns({
+    t,
+    styles,
+    canRelease,
+    boundEnvs,
+    onRelease: setReleaseIntent,
+    onProvenance: setProvenance,
+  });
+  const pipelineColumns = buildPipelineColumns({ t });
+  const runColumns = buildRunColumns({ t, styles });
+  const releaseColumns = buildReleaseColumns({ t, styles });
 
   return (
     <>
@@ -729,189 +447,16 @@ const AppDetailView: React.FC<{ id: string }> = ({ id }) => {
                 envs.length === 0 ? (
                   <Empty description={t('pages.cicd.app.noEnvs')} />
                 ) : (
-                  <div className={styles.lanes}>
-                    {envs.map((env) => {
-                      const lack = releaseLack(env);
-                      const blocked =
-                        Boolean(env.active) || env.locked || Boolean(lack);
-                      const menu = envMenu(env);
-                      return (
-                        <div key={env.envId} className={styles.lane}>
-                          <div className={styles.laneHead}>
-                            <Badge
-                              status={
-                                env.active
-                                  ? 'processing'
-                                  : env.drift?.drifted
-                                    ? 'warning'
-                                    : env.current
-                                      ? 'success'
-                                      : 'default'
-                              }
-                            />
-                            <span className={styles.laneName}>
-                              {env.envName}
-                            </span>
-                            <EnvClassTag envClass={env.envClass} />
-                            <span className={styles.laneHeadExtra}>
-                              <DriftTag drift={env.drift} />
-                              {env.locked && (
-                                <Tooltip
-                                  title={t('pages.cicd.env.lockedBy', {
-                                    user: env.lockUserName ?? '',
-                                    reason: env.lockReason ?? '',
-                                  })}
-                                >
-                                  <LockOutlined
-                                    style={{ color: token.colorError }}
-                                  />
-                                </Tooltip>
-                              )}
-                              {env.bound && menu.length > 0 && (
-                                <Dropdown
-                                  trigger={['click']}
-                                  menu={{ items: menu }}
-                                >
-                                  <Button
-                                    type="text"
-                                    size="small"
-                                    icon={<MoreOutlined />}
-                                    title={t('common.action.more')}
-                                  />
-                                </Dropdown>
-                              )}
-                            </span>
-                          </div>
-                          {!env.bound ? (
-                            <div className={styles.laneUnbound}>
-                              <span>{t('pages.cicd.app.envUnbound')}</span>
-                              {has('cicd.app.edit') && (
-                                <Button onClick={() => setBindingEnv(env)}>
-                                  {t('pages.cicd.app.bindEnv')}
-                                </Button>
-                              )}
-                            </div>
-                          ) : (
-                            <>
-                              <div className={styles.laneBody}>
-                                <div>
-                                  <div className={styles.laneLabel}>
-                                    {t('pages.cicd.app.currentVersion')}
-                                  </div>
-                                  {env.current ? (
-                                    <>
-                                      <div className={styles.laneVersion}>
-                                        {env.current.versionName}
-                                      </div>
-                                      <div className={styles.laneMeta}>
-                                        {env.current.actorName} ·{' '}
-                                        {formatAgo(
-                                          env.current.finishTime ??
-                                            env.current.createTime,
-                                          now,
-                                          t,
-                                        )}
-                                      </div>
-                                    </>
-                                  ) : (
-                                    <div className={styles.secondary}>
-                                      {t('pages.cicd.app.neverReleased')}
-                                    </div>
-                                  )}
-                                </div>
-                                {env.active && (
-                                  <div className={styles.laneActive}>
-                                    <ReleaseStatusTag
-                                      status={env.active.status}
-                                    />
-                                    <Link
-                                      to={`/cicd/release/${env.active.id}`}
-                                      className={styles.code}
-                                    >
-                                      {env.active.versionName}
-                                    </Link>
-                                  </div>
-                                )}
-                                <dl className={styles.laneInfo}>
-                                  <dt>{t('pages.cicd.appEnv.method')}</dt>
-                                  <dd>
-                                    <Space size={6} wrap>
-                                      {env.spec
-                                        ? methodText(env.spec.method)
-                                        : t('common.empty')}
-                                      {env.pendingConfig && (
-                                        <Tag
-                                          color="warning"
-                                          style={{ marginInlineEnd: 0 }}
-                                        >
-                                          {t('pages.cicd.app.pendingConfig')}
-                                        </Tag>
-                                      )}
-                                      {env.approvalRequired && (
-                                        <Tag style={{ marginInlineEnd: 0 }}>
-                                          {t('pages.cicd.env.approvalRequired')}
-                                        </Tag>
-                                      )}
-                                    </Space>
-                                  </dd>
-                                  <dt>{t('pages.cicd.env.targets')}</dt>
-                                  <dd>
-                                    {env.targets?.length
-                                      ? env.targets.map((tg) => (
-                                          <div
-                                            key={`${tg.clusterId}/${tg.namespace}`}
-                                          >
-                                            {tg.clusterName ?? tg.clusterId} /{' '}
-                                            {tg.namespace}
-                                          </div>
-                                        ))
-                                      : t('common.empty')}
-                                  </dd>
-                                </dl>
-                              </div>
-                              {has('cicd.app.release') && (
-                                <div className={styles.laneFoot}>
-                                  <Tooltip title={lack}>
-                                    <Button
-                                      type="primary"
-                                      disabled={blocked}
-                                      onClick={() =>
-                                        setReleaseIntent({ env, kind: 1 })
-                                      }
-                                    >
-                                      {t('pages.cicd.release.action.release')}
-                                    </Button>
-                                  </Tooltip>
-                                  {env.current && (
-                                    <Tooltip
-                                      title={
-                                        lack ??
-                                        t(
-                                          'pages.cicd.release.action.rollback.tooltip',
-                                        )
-                                      }
-                                    >
-                                      <Button
-                                        icon={<RollbackOutlined />}
-                                        disabled={blocked}
-                                        onClick={() =>
-                                          setReleaseIntent({ env, kind: 2 })
-                                        }
-                                      >
-                                        {t(
-                                          'pages.cicd.release.action.rollback',
-                                        )}
-                                      </Button>
-                                    </Tooltip>
-                                  )}
-                                </div>
-                              )}
-                            </>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
+                  <EnvLanes
+                    envs={envs}
+                    now={now}
+                    releaseLack={releaseLack}
+                    envMenu={envMenu}
+                    canRelease={canRelease}
+                    canEdit={has('cicd.app.edit')}
+                    onBind={setBindingEnv}
+                    onRelease={setReleaseIntent}
+                  />
                 ),
             },
             {

@@ -13,7 +13,7 @@ import {
   ProTable,
 } from '@ant-design/pro-components';
 import { Link, useAccess } from '@umijs/max';
-import { Alert, App, Button, Segmented, Tag, Typography } from 'antd';
+import { Alert, App, Button, Segmented, Space, Tag, Typography } from 'antd';
 import type React from 'react';
 import { useRef, useState } from 'react';
 import {
@@ -394,8 +394,30 @@ const CostAdvisorPage: React.FC = () => {
         }}
       </StatBlock>
 
+      {/* 工具栏带页签（toolbar.menu）时 headerTitle 不渲染：筛选与设置放在表格卡片上方左侧一行 */}
+      <Space style={{ marginTop: 16 }}>
+        <Segmented
+          key="status"
+          value={status}
+          options={[
+            { value: 1, label: t('pages.cost.advisor.status.open') },
+            { value: 2, label: t('pages.cost.advisor.status.ignored') },
+          ]}
+          onChange={(value) => setStatus(value as CostFindingStatus)}
+        />
+        {canSetting && (
+          <Button
+            key="setting"
+            icon={<SettingOutlined />}
+            loading={settingLoading}
+            onClick={() => void openSetting()}
+          >
+            {t('pages.cost.advisor.setting.title')}
+          </Button>
+        )}
+      </Space>
       <ProTable<CostFinding>
-        style={{ marginTop: 16 }}
+        style={{ marginTop: 8 }}
         cardBordered
         rowKey="id"
         actionRef={actionRef}
@@ -416,27 +438,6 @@ const CostAdvisorPage: React.FC = () => {
               setCategory(Number(key) === 2 ? 2 : (1 as CostFindingCategory)),
           },
         }}
-        toolBarRender={() => [
-          <Segmented
-            key="status"
-            value={status}
-            options={[
-              { value: 1, label: t('pages.cost.advisor.status.open') },
-              { value: 2, label: t('pages.cost.advisor.status.ignored') },
-            ]}
-            onChange={(value) => setStatus(value as CostFindingStatus)}
-          />,
-          canSetting && (
-            <Button
-              key="setting"
-              icon={<SettingOutlined />}
-              loading={settingLoading}
-              onClick={() => void openSetting()}
-            >
-              {t('pages.cost.advisor.setting.title')}
-            </Button>
-          ),
-        ]}
         request={async (params) => {
           const result = await listCostFindings({
             category,

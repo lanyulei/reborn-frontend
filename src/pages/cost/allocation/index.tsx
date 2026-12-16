@@ -30,6 +30,7 @@ import { usePermissions } from '@/services/system/permissions';
 import { formatNumber, formatTime } from '@/utils/format';
 import { useEnumText, useT, useValueEnum } from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS, useLastDefined } from '@/utils/query';
+import { updateTimeColumn } from '@/utils/table';
 import { useCostAccounts } from '../components/hooks';
 import { ToggleLink } from '../components/ToggleLink';
 import { useCostStyles } from '../style';
@@ -211,12 +212,7 @@ const CostAllocationPage: React.FC = () => {
       width: 90,
       renderText: (_, record) => String(record.spec.enabled ?? false),
     },
-    {
-      title: t('common.column.updateTime'),
-      dataIndex: 'updateTime',
-      valueType: 'dateTime',
-      width: 170,
-    },
+    updateTimeColumn(t, 170),
     {
       title: t('common.column.action'),
       valueType: 'option',

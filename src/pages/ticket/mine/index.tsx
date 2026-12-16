@@ -4,7 +4,7 @@
  */
 import type { ActionType, ProColumns } from '@ant-design/pro-components';
 import { PageContainer, ProTable } from '@ant-design/pro-components';
-import { history, useSearchParams } from '@umijs/max';
+import { history } from '@umijs/max';
 import { Button, Rate, Space, Tag } from 'antd';
 import type React from 'react';
 import { useRef, useState } from 'react';
@@ -17,6 +17,7 @@ import { listMyTickets, listTicketTasks } from '@/services/ticket';
 import type { TicketPriority, TicketStatus } from '@/services/ticket/typings';
 import { useT, useValueEnum } from '@/utils/i18n';
 import { toTableResult } from '@/utils/table';
+import { useUrlParams } from '@/utils/urlState';
 
 type View = 'todo' | 'done' | 'cc' | 'mine';
 const VIEWS: readonly View[] = ['todo', 'done', 'cc', 'mine'];
@@ -47,13 +48,14 @@ const MyTickets: React.FC = () => {
   const has = usePermissions();
   const t = useT();
   const statusEnum = useValueEnum(TICKET_STATUS_META);
-  // 当前视图记在地址里：从工单详情返回时回到原来的页签
-  const [searchParams, setSearchParams] = useSearchParams();
-  const viewParam = searchParams.get('view') as View | null;
+  // 当前视图记在地址里（?tab=，与全站页签同一参数名）：从工单详情返回时回到原来的页签；
+  // 旧链接的 ?view= 也认，切换页签后归一到 tab
+  const [params, patch] = useUrlParams();
+  const viewParam = (params.get('tab') ?? params.get('view')) as View | null;
   const view: View =
     viewParam && VIEWS.includes(viewParam) ? viewParam : 'todo';
   const setView = (next: View) =>
-    setSearchParams(next === 'todo' ? {} : { view: next }, { replace: true });
+    patch({ tab: next === 'todo' ? undefined : next, view: undefined });
 
   const [delegationOpen, setDelegationOpen] = useState(false);
   const open = (row: Row) => history.push(`/ticket/detail/${row.ticketId}`);

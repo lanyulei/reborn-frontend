@@ -8,7 +8,6 @@
 import {
   DeleteOutlined,
   DownloadOutlined,
-  SearchOutlined,
   UploadOutlined,
 } from '@ant-design/icons';
 import type {
@@ -16,27 +15,14 @@ import type {
   ProColumns,
   ProFormInstance,
 } from '@ant-design/pro-components';
-import {
-  ModalForm,
-  PageContainer,
-  ProForm,
-  ProFormCheckbox,
-  ProFormDependency,
-  ProFormSelect,
-  ProTable,
-} from '@ant-design/pro-components';
+import { PageContainer, ProTable } from '@ant-design/pro-components';
 import { history, useModel, useQuery, useSearchParams } from '@umijs/max';
-import type { MenuProps } from 'antd';
 import {
   Alert,
   App,
   Button,
   Dropdown,
-  Empty,
-  Input,
-  Menu,
   Space,
-  Spin,
   Tag,
   Tooltip,
   Typography,
@@ -44,7 +30,6 @@ import {
 import dayjs from 'dayjs';
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { IconGlyph } from '@/components/IconPicker';
 import {
   ConfirmLink,
   CreateButton,
@@ -60,7 +45,6 @@ import {
   type BatchCIsResult,
   batchDeleteCIs,
   batchTransitionCIs,
-  batchUpdateCIs,
   deleteCI,
   exportCIs,
   listCIs,
@@ -69,11 +53,9 @@ import {
 } from '@/services/cmdb/ci';
 import { getQuality } from '@/services/cmdb/insight';
 import { getModel } from '@/services/cmdb/model';
-import { linkCIs } from '@/services/cmdb/relation';
 import type {
   CmdbCI,
   CmdbCIStatus,
-  CmdbDirection,
   CmdbField,
   CmdbQualityIssue,
   CmdbRelationType,
@@ -82,15 +64,16 @@ import { usePermissions } from '@/services/system/permissions';
 import { saveBlob } from '@/utils/download';
 import { useEnumText, useT, useValueEnum } from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
-import { toTableResult } from '@/utils/table';
+import { toTableResult, updateTimeColumn } from '@/utils/table';
 import { CIForm } from '../components/CIForm';
 import { CISelect } from '../components/CISelect';
-import { EnvFormItem } from '../components/EnvSelect';
 import { ImportModal } from '../components/ImportModal';
 import { OwnerSelect } from '../components/OwnerSelect';
 import { SavedViews } from '../components/SavedViews';
 import { useAttrColumns } from '../components/schema';
 import { useCatalog } from '../components/useCatalog';
+import { BatchEditModal, BatchLinkModal } from './BatchModals';
+import { ModelSidebar } from './ModelSidebar';
 import { runBatch } from './runBatch';
 import { useCIFilters } from './useCIFilters';
 
@@ -122,7 +105,6 @@ const CIListPage: React.FC = () => {
   // 本地保存的列设置按账号区分
   const { initialState } = useModel('@@initialState');
   const userId = initialState?.currentUser?.id ?? 'anonymous';
-  const [modelKeyword, setModelKeyword] = useState('');
   const [activeCode, setActiveCode] = useState<string | undefined>(
     () => searchParams.get('model') ?? undefined,
   );
@@ -272,56 +254,6 @@ const CIListPage: React.FC = () => {
       setExporting(false);
     }
   };
-
-  const kw = modelKeyword.trim().toLowerCase();
-  const visibleModels = useMemo(
-    () =>
-      enabled.filter(
-        (m) =>
-          !kw ||
-          m.name.toLowerCase().includes(kw) ||
-          m.code.toLowerCase().includes(kw),
-      ),
-    [enabled, kw],
-  );
-
-  const menuItems = useMemo<MenuProps['items']>(() => {
-    const menuItem = (m: (typeof visibleModels)[number]) => ({
-      key: m.code,
-      label: (
-        <span className={styles.modelMenuItem}>
-          <IconGlyph icon={m.icon} size={16} />
-          <span className={styles.modelMenuName}>{m.name}</span>
-          <span className={styles.modelMenuCount}>
-            {m.ciCount ? Number(m.ciCount) : 0}
-          </span>
-        </span>
-      ),
-    });
-    const items: MenuProps['items'] = [];
-    if (favorites) {
-      const favs = visibleModels.filter((m) => favorites.includes(m.code));
-      if (favs.length > 0) {
-        items.push({
-          key: 'favorites',
-          type: 'group' as const,
-          label: t('pages.cmdb.overview.favorites'),
-          children: favs.map(menuItem),
-        });
-      }
-    }
-    for (const g of groups) {
-      const list = visibleModels.filter((m) => m.category === g.code);
-      if (list.length === 0) continue;
-      items.push({
-        key: `group-${g.code}`,
-        type: 'group' as const,
-        label: g.name,
-        children: list.map(menuItem),
-      });
-    }
-    return items;
-  }, [favorites, groups, visibleModels, t, styles]);
 
   const {
     relationOptions,
@@ -540,13 +472,7 @@ const CIListPage: React.FC = () => {
           search: false,
           width: 160,
         }
-      : {
-          title: t('common.column.updateTime'),
-          dataIndex: 'updateTime',
-          valueType: 'dateTime',
-          search: false,
-          width: 160,
-        },
+      : updateTimeColumn(t),
     {
       title: t('common.column.action'),
       valueType: 'option',
@@ -622,46 +548,14 @@ const CIListPage: React.FC = () => {
   return (
     <PageContainer title={false}>
       <div className={styles.split}>
-        <aside className={styles.splitSide}>
-          <div className={styles.splitSideTitle}>
-            {t('pages.cmdb.ci.models.title')}
-          </div>
-          <div style={{ padding: '8px 16px 0' }}>
-            <Input
-              allowClear
-              prefix={<SearchOutlined />}
-              placeholder={t('pages.cmdb.ci.models.search')}
-              value={modelKeyword}
-              onChange={(e) => setModelKeyword(e.target.value)}
-            />
-          </div>
-          {loading && models.length === 0 ? (
-            <div style={{ padding: 24, textAlign: 'center' }}>
-              <Spin />
-            </div>
-          ) : visibleModels.length === 0 ? (
-            <Empty
-              image={Empty.PRESENTED_IMAGE_SIMPLE}
-              description={t('pages.cmdb.ci.models.empty')}
-              style={{ padding: 24 }}
-            />
-          ) : (
-            <Menu
-              mode="inline"
-              inlineIndent={12}
-              className={styles.modelMenu}
-              selectedKeys={activeCode ? [activeCode] : []}
-              items={menuItems}
-              onClick={({ key }) => selectModel(key)}
-              style={{
-                borderInlineEnd: 0,
-                marginTop: 4,
-                marginBottom: 6,
-                background: 'transparent',
-              }}
-            />
-          )}
-        </aside>
+        <ModelSidebar
+          loading={loading}
+          models={enabled}
+          groups={groups}
+          favorites={favorites}
+          activeCode={activeCode}
+          onSelect={selectModel}
+        />
         <div className={styles.splitMain}>
           {activeModel && issue && !recycle && (
             <Alert
@@ -916,163 +810,25 @@ const CIListPage: React.FC = () => {
       )}
       {/* 批量关联：把选中的资源一次关联到同一个目标（在目标侧调用，方向取反） */}
       {activeModel && (
-        <ModalForm<{ relation: string; targetId: string }>
-          key={`batch-link-${activeModel.code}`}
-          title={t('pages.cmdb.ci.batchLink.title', { n: selectedIds.length })}
-          width={520}
+        <BatchLinkModal
           open={batchOpen}
           onOpenChange={setBatchOpen}
-          modalProps={{ destroyOnHidden: true }}
-          onFinish={async (values) => {
-            const rel = splitRelation(values.relation);
-            if (!rel) return false;
-            const reverse: CmdbDirection =
-              rel.relDirection === 'outgoing' ? 'incoming' : 'outgoing';
-            const { linked } = await linkCIs(
-              values.targetId,
-              rel.relType,
-              reverse,
-              selectedIds,
-            );
-            message.success(
-              t('pages.cmdb.detail.relation.linked', { count: linked }),
-            );
+          selectedIds={selectedIds}
+          relationOptions={relationOptions}
+          splitRelation={splitRelation}
+          onDone={() => {
             setSelectedIds([]);
             reload();
-            return true;
           }}
-        >
-          <ProFormSelect
-            name="relation"
-            label={t('pages.cmdb.ci.filter.relation')}
-            options={relationOptions.map((o) => ({
-              label: o.label,
-              value: o.value,
-            }))}
-            rules={[
-              {
-                required: true,
-                message: t('common.validation.select', {
-                  label: t('pages.cmdb.ci.filter.relation'),
-                }),
-              },
-            ]}
-          />
-          <ProFormDependency name={['relation']}>
-            {({ relation }) => {
-              const rel = relationOptions.find((o) => o.value === relation);
-              return (
-                <ProForm.Item
-                  name="targetId"
-                  label={t('pages.cmdb.ci.filter.relTarget')}
-                  rules={[
-                    {
-                      required: true,
-                      message: t('common.validation.select', {
-                        label: t('pages.cmdb.ci.filter.relTarget'),
-                      }),
-                    },
-                  ]}
-                >
-                  <CISelect
-                    modelCode={rel?.target}
-                    placeholder={t(
-                      'pages.cmdb.ci.filter.relTarget.placeholder',
-                    )}
-                  />
-                </ProForm.Item>
-              );
-            }}
-          </ProFormDependency>
-        </ModalForm>
+        />
       )}
       {/* 批量编辑：只提交填写了的项（负责人 / 环境 / 增删标签） */}
-      <ModalForm<{
-        owner?: string;
-        clearOwner?: boolean;
-        env?: string;
-        addTags?: string[];
-        removeTags?: string[];
-      }>
-        title={t('pages.cmdb.ci.batch.edit.title', { n: selectedIds.length })}
-        width={520}
+      <BatchEditModal
         open={batchEditOpen}
         onOpenChange={setBatchEditOpen}
-        modalProps={{ destroyOnHidden: true }}
-        onFinish={async (values) => {
-          const addTags = values.addTags ?? [];
-          const removeTags = values.removeTags ?? [];
-          const env = values.env?.trim();
-          // 负责人：勾选「清空」提交空串；否则选了才提交
-          const owner = values.clearOwner ? '' : values.owner || undefined;
-          if (
-            owner === undefined &&
-            !env &&
-            !addTags.length &&
-            !removeTags.length
-          ) {
-            message.warning(t('pages.cmdb.ci.batch.edit.empty'));
-            return false;
-          }
-          reportBatch(
-            await runBatch(
-              selectedIds,
-              (ids) =>
-                batchUpdateCIs({
-                  ids,
-                  owner,
-                  env: env || undefined,
-                  addTags: addTags.length ? addTags : undefined,
-                  removeTags: removeTags.length ? removeTags : undefined,
-                }),
-              t('pages.cmdb.ci.batch.notProcessed'),
-            ),
-          );
-          return true;
-        }}
-      >
-        <Typography.Paragraph type="secondary">
-          {t('pages.cmdb.ci.batch.edit.tip')}
-        </Typography.Paragraph>
-        <ProFormDependency name={['clearOwner']}>
-          {({ clearOwner }) =>
-            !clearOwner && (
-              <ProForm.Item
-                name="owner"
-                label={t('pages.cmdb.ci.column.owner')}
-              >
-                <OwnerSelect
-                  placeholder={t('pages.cmdb.ci.form.owner.placeholder')}
-                />
-              </ProForm.Item>
-            )
-          }
-        </ProFormDependency>
-        <ProFormCheckbox name="clearOwner">
-          {t('pages.cmdb.ci.batch.edit.clearOwner')}
-        </ProFormCheckbox>
-        <EnvFormItem />
-        <ProFormSelect
-          name="addTags"
-          label={t('pages.cmdb.ci.batch.edit.addTags')}
-          fieldProps={{
-            mode: 'tags',
-            open: false,
-            tokenSeparators: [',', ' '],
-            maxCount: 20,
-          }}
-        />
-        <ProFormSelect
-          name="removeTags"
-          label={t('pages.cmdb.ci.batch.edit.removeTags')}
-          fieldProps={{
-            mode: 'tags',
-            open: false,
-            tokenSeparators: [',', ' '],
-            maxCount: 20,
-          }}
-        />
-      </ModalForm>
+        selectedIds={selectedIds}
+        onResults={reportBatch}
+      />
       {activeModel && editRow && (
         <CIForm
           open={!!editRow}

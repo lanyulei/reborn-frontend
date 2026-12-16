@@ -28,7 +28,6 @@ import {
 import type React from 'react';
 import { useRef } from 'react';
 import { SectionTitle } from '@/components/SectionTitle';
-import { FULL, HALF } from '@/constants/layout';
 import {
   createProvisionTemplateVersion,
   getProvisionTemplateVersion,
@@ -212,6 +211,7 @@ export const VersionForm: React.FC<{
       width={960}
       grid
       rowProps={{ gutter: 16 }}
+      colProps={{ span: 12 }}
       open
       onOpenChange={(open) => {
         if (!open) onClose();
@@ -256,7 +256,6 @@ export const VersionForm: React.FC<{
         name="label"
         label={t('pages.provision.template.version.label')}
         tooltip={t('pages.provision.template.version.label.tooltip')}
-        colProps={HALF}
         placeholder="1.0.0"
         rules={[
           rules.required(t('pages.provision.template.version.label')),
@@ -269,14 +268,13 @@ export const VersionForm: React.FC<{
       <ProFormText
         name="note"
         label={t('pages.provision.template.version.note')}
-        colProps={HALF}
         rules={[rules.max(PROVISION_LIMITS.noteMax)]}
       />
       <ProFormSelect
         name="providers"
         label={t('pages.provision.template.version.providers')}
         tooltip={t('pages.provision.template.version.providers.tooltip')}
-        colProps={FULL}
+        colProps={{ span: 24 }}
         mode="tags"
         placeholder="registry.opentofu.org/hashicorp/random"
         fieldProps={{ maxCount: 20, open: false, suffixIcon: null }}
@@ -298,7 +296,7 @@ export const VersionForm: React.FC<{
         name="protectedTypes"
         label={t('pages.provision.template.version.protectedTypes')}
         tooltip={t('pages.provision.template.version.protectedTypes.tooltip')}
-        colProps={FULL}
+        colProps={{ span: 24 }}
         mode="tags"
         fieldProps={{ maxCount: 100, open: false, suffixIcon: null }}
         rules={[
@@ -310,7 +308,7 @@ export const VersionForm: React.FC<{
       />
 
       <Col span={24}>
-        <SectionTitle>
+        <SectionTitle style={{ marginTop: 4 }}>
           {t('pages.provision.template.version.files')}
         </SectionTitle>
         <div className={styles.hint} style={{ marginBottom: 12 }}>
@@ -411,7 +409,7 @@ export const VersionForm: React.FC<{
       </Col>
 
       <Col span={24}>
-        <SectionTitle>
+        <SectionTitle style={{ marginTop: 4 }}>
           {t('pages.provision.template.version.variables')}
         </SectionTitle>
         <div className={styles.hint} style={{ marginBottom: 12 }}>

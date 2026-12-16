@@ -4,16 +4,18 @@
 import { PageContainer } from '@ant-design/pro-components';
 import { Card } from 'antd';
 import type React from 'react';
-import { useState } from 'react';
 import { useT } from '@/utils/i18n';
+import { useEnumParam } from '@/utils/urlState';
 import { GlobalPolicy } from './GlobalPolicy';
 import { RiskRules } from './RiskRules';
 
-type TabKey = 'rules' | 'global';
+const TABS = ['rules', 'global'] as const;
+type TabKey = (typeof TABS)[number];
 
 const PolicyPage: React.FC = () => {
   const t = useT();
-  const [tab, setTab] = useState<TabKey>('rules');
+  // 页签记在地址里（?tab=）：刷新、后退、分享链接都还原所选页签
+  const [tab, setTab] = useEnumParam<TabKey>('tab', TABS, 'rules');
   return (
     <PageContainer
       title={false}

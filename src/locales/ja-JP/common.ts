@@ -41,6 +41,10 @@ export default {
   'common.timeRange.preset.year1': '過去1年',
   'common.column.enabled': '有効',
 
+  'common.export.csv': 'CSV エクスポート',
+  'common.export.done': '{n} 件の記録をエクスポートしました',
+  'common.export.tooMany':
+    '条件に一致する記録が {n} 件を超えています。絞り込んでからエクスポートしてください',
   'common.msg.created': '作成しました',
   'common.msg.saved': '保存しました',
   'common.msg.deleted': '削除しました',

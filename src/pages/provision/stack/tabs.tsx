@@ -21,7 +21,7 @@ import type {
 import { formatBytes } from '@/utils/format';
 import { useT } from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
-import { toTableResult } from '@/utils/table';
+import { toTableResult, updateTimeColumn } from '@/utils/table';
 import { useUserText } from '../components/hooks';
 import { useProvisionStyles } from '../components/styles';
 import { Code } from '../components/tags';
@@ -76,13 +76,7 @@ export const ResourcesTab: React.FC<{
               t('common.empty')
             ),
         },
-        {
-          title: t('common.column.updateTime'),
-          dataIndex: 'updateTime',
-          valueType: 'dateTime',
-          search: false,
-          width: 170,
-        },
+        updateTimeColumn(t, 170),
       ]}
       request={async (params) =>
         toTableResult(

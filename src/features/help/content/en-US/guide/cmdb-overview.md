@@ -131,7 +131,9 @@ At most 200 are listed. Click "New Resource", pick a resource type, and the crea
 
 ## Resource change audit {#audit}
 
-[Resource Changes](/audit/cmdb) records who changed what and when, in two tabs.
+[Resource Changes](/audit/cmdb) records who changed what and when, in two tabs; the active tab is kept in the URL (`?tab=`), so refreshing or sharing the link restores it.
+
+Click "Export CSV" at the top left of the list to download all records matching the current filters as a CSV file; above 5000 records, narrow the filters first.
 
 "Instance Changes" records actions on resources:
 

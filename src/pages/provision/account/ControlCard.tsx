@@ -3,7 +3,7 @@
  * 声明恢复是在数据库做过恢复之后用的：全部未执行的计划作废，每个栈核对通过之前只允许只读核对。
  */
 import { ModalForm, ProFormText } from '@ant-design/pro-components';
-import { App, Button, Card, Descriptions, Flex, Tag, Typography } from 'antd';
+import { App, Card, Descriptions, Flex, Tag, Typography, theme } from 'antd';
 import type React from 'react';
 import { useState } from 'react';
 import { HintIcon } from '@/components/HintIcon';
@@ -30,6 +30,7 @@ export const ControlCard: React.FC<{
   const has = usePermissions();
   const rules = useFormRules();
   const userText = useUserText();
+  const { token } = theme.useToken();
   const [dialog, setDialog] = useState<'pause' | 'recover'>();
   if (!control) return null;
   const epoch = control.recoveryEpoch ?? 0;
@@ -54,6 +55,7 @@ export const ControlCard: React.FC<{
       variant="outlined"
       size="small"
       style={{ marginBottom: 16 }}
+      styles={{ header: { padding: '16px 24px' } }}
       title={
         <Flex align="center" gap={8}>
           {t('pages.provision.control.title')}
@@ -61,21 +63,28 @@ export const ControlCard: React.FC<{
         </Flex>
       }
       extra={
-        <Flex gap={8}>
+        <Flex gap={16}>
           {has('provision.account.pause') &&
             (control.paused ? (
-              <Button onClick={resume}>
+              <a onClick={resume}>
                 {t('pages.provision.control.action.resume')}
-              </Button>
+              </a>
             ) : (
-              <Button danger onClick={() => setDialog('pause')}>
+              // 危险操作链接：与表格操作列同款的主题危险色（ConfirmLink 一致）
+              <a
+                onClick={() => setDialog('pause')}
+                style={{ color: token.colorError }}
+              >
                 {t('pages.provision.control.action.pause')}
-              </Button>
+              </a>
             ))}
           {has('provision.account.recover') && (
-            <Button danger onClick={() => setDialog('recover')}>
+            <a
+              onClick={() => setDialog('recover')}
+              style={{ color: token.colorError }}
+            >
               {t('pages.provision.control.action.recover')}
-            </Button>
+            </a>
           )}
         </Flex>
       }

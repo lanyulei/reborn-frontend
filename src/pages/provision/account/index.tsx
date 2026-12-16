@@ -15,7 +15,7 @@ import {
 import type { ProvisionAccount } from '@/services/provision/typings';
 import { usePermissions } from '@/services/system/permissions';
 import { useT } from '@/utils/i18n';
-import { toTableResult } from '@/utils/table';
+import { toTableResult, updateTimeColumn } from '@/utils/table';
 import { useProvisionControl } from '../components/hooks';
 import { useProvisionStyles } from '../components/styles';
 import { AccountDrawer } from './AccountDrawer';
@@ -95,13 +95,7 @@ const ProvisionAccountPage: React.FC = () => {
       width: 110,
       renderText: (_, record) => record.spec.maxConcurrency || 3,
     },
-    {
-      title: t('common.column.updateTime'),
-      dataIndex: 'updateTime',
-      valueType: 'dateTime',
-      search: false,
-      width: 170,
-    },
+    updateTimeColumn(t, 170),
     {
       title: t('common.column.action'),
       valueType: 'option',

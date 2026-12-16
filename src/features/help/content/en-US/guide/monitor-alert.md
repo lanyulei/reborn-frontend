@@ -9,6 +9,8 @@ This page covers how to view, acknowledge and close alerts in the alert list, an
 - "Active": events in the "Firing" state, plus their "Handling" state.
 - "History": "Resolved" and "Closed" events, plus "Status", "Resolved / closed", "Acknowledged by" and "Time to acknowledge". Without a "First fired" range it lists only what fired in the last 7 days; pick a time range for older ones, at most 90 days wide.
 
+The active tab is kept in the URL (`?tab=`), so refreshing the page or sharing the link returns to the same tab.
+
 Columns present on both tabs: severity, rule, labels, value, rule group, datasource, first fired, duration, notifications. Muted alerts carry a "Muted" tag after the rule name. How the event state moves is in [Alert event states](monitor-overview.md#lifecycle).
 
 Filters:

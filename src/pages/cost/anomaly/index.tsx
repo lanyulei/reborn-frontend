@@ -17,7 +17,7 @@ import {
   ProTable,
 } from '@ant-design/pro-components';
 import { Link, useAccess } from '@umijs/max';
-import { Alert, App, Button, Segmented, Tag, Typography } from 'antd';
+import { Alert, App, Button, Segmented, Space, Tag, Typography } from 'antd';
 import dayjs from 'dayjs';
 import type React from 'react';
 import { useRef, useState } from 'react';
@@ -289,35 +289,37 @@ const CostAnomalyPage: React.FC = () => {
         scroll={{ x: 'max-content' }}
         params={{ status }}
         headerTitle={
-          <span className={styles.hint}>
-            {info.lastDetectDay
-              ? t('pages.cost.anomaly.lastDetect', { day: info.lastDetectDay })
-              : t('pages.cost.anomaly.neverDetected')}
-            {' · '}
-            {t('pages.cost.anomaly.openCount', { count: info.openCount })}
-          </span>
+          <Space>
+            <Segmented
+              key="status"
+              value={status}
+              options={[
+                { value: 1, label: t('pages.cost.anomaly.status.open') },
+                { value: 2, label: t('pages.cost.anomaly.status.handled') },
+              ]}
+              onChange={(value) => setStatus(value as CostAnomalyStatus)}
+            />
+            {canSetting && (
+              <Button
+                key="setting"
+                icon={<SettingOutlined />}
+                loading={settingLoading}
+                onClick={() => void openSetting()}
+              >
+                {t('pages.cost.anomaly.setting.title')}
+              </Button>
+            )}
+            <span className={styles.hint}>
+              {info.lastDetectDay
+                ? t('pages.cost.anomaly.lastDetect', {
+                    day: info.lastDetectDay,
+                  })
+                : t('pages.cost.anomaly.neverDetected')}
+              {' · '}
+              {t('pages.cost.anomaly.openCount', { count: info.openCount })}
+            </span>
+          </Space>
         }
-        toolBarRender={() => [
-          <Segmented
-            key="status"
-            value={status}
-            options={[
-              { value: 1, label: t('pages.cost.anomaly.status.open') },
-              { value: 2, label: t('pages.cost.anomaly.status.handled') },
-            ]}
-            onChange={(value) => setStatus(value as CostAnomalyStatus)}
-          />,
-          canSetting && (
-            <Button
-              key="setting"
-              icon={<SettingOutlined />}
-              loading={settingLoading}
-              onClick={() => void openSetting()}
-            >
-              {t('pages.cost.anomaly.setting.title')}
-            </Button>
-          ),
-        ]}
         request={async (params) => {
           const [from, to] = (params.range ?? []) as (string | undefined)[];
           const result = await listCostAnomalies({

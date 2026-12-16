@@ -2,13 +2,14 @@
  * 查询审计（只读）：谁在什么时候查了哪个数据源、查了什么、结果如何。成功、失败、被拒绝的查询都记；
  * 展开一行看查询条件。时间范围必选（审计表按月分区，不带时间范围的查询会扫全部分区）。
  */
-import type { ProColumns } from '@ant-design/pro-components';
+import type { ProColumns, ProFormInstance } from '@ant-design/pro-components';
 import { PageContainer, ProTable } from '@ant-design/pro-components';
-import { Descriptions, Space, Tag, Typography } from 'antd';
+import { App, Descriptions, Space, Tag, Typography } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import type React from 'react';
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { JsonView } from '@/components/JsonView';
+import { ExportButton } from '@/components/TableActions';
 import { useTelemetryDatasourceNames } from '@/features/telemetry/hooks';
 import {
   AUDIT_MAX_WINDOW_DAYS,
@@ -25,6 +26,7 @@ import type {
   QueryAuditStatus,
   TelemetryQuerySignal,
 } from '@/services/telemetry/typings';
+import { useCsvExport } from '@/utils/csv';
 import { useEnumText, useT, useValueEnum } from '@/utils/i18n';
 import { parseBoolParam, timeRangeColumn, toTableResult } from '@/utils/table';
 
@@ -47,9 +49,75 @@ const disabledAuditDate = (current: Dayjs, info: { from?: Dayjs }) => {
 
 const AuditList: React.FC = () => {
   const t = useT();
+  const { message } = App.useApp();
   const statusEnum = useValueEnum(AUDIT_STATUS_META);
+  const statusText = useEnumText(AUDIT_STATUS_META);
   const signalText = useEnumText(SIGNAL_META);
   const opText = useEnumText(AUDIT_OP_META);
+  const formRef = useRef<ProFormInstance>(undefined);
+  const { exporting, exportCsv } = useCsvExport<QueryAudit>({
+    filename: 'telemetry-query-audits',
+    headers: [
+      t('pages.telemetry.audit.column.time'),
+      t('pages.telemetry.audit.column.user'),
+      t('pages.telemetry.audit.column.datasource'),
+      t('pages.telemetry.audit.column.op'),
+      t('pages.telemetry.audit.column.status'),
+      t('pages.telemetry.audit.column.reason'),
+      t('pages.telemetry.audit.column.rows'),
+      t('pages.telemetry.audit.column.dropped'),
+      t('pages.telemetry.audit.column.duration'),
+      t('pages.telemetry.audit.column.clientIp'),
+      t('pages.telemetry.audit.column.id'),
+    ],
+    toRow: (r) => [
+      formatTime(r.time),
+      r.username || '',
+      r.datasourceName || '',
+      [
+        r.op ? opText(r.op) : '',
+        r.native ? t('pages.telemetry.audit.tag.native') : '',
+        r.export ? t('pages.telemetry.audit.tag.export') : '',
+        r.unmask ? t('pages.telemetry.audit.tag.unmask') : '',
+      ]
+        .filter(Boolean)
+        .join(' '),
+      r.status != null ? statusText(r.status) : '',
+      r.reason ? (telemetryReasonText(r.reason, undefined) ?? r.reason) : '',
+      r.rows ?? 0,
+      r.dropped ?? 0,
+      r.durationMs ?? 0,
+      r.clientIp || '',
+      r.id,
+    ],
+    fetchPage: (page, pageSize) => {
+      const values = formRef.current?.getFieldsValue() ?? {};
+      const range = values.timeRange as [string, string] | undefined;
+      // 时间范围必选（与搜索表单同一规则）：没有范围不导出
+      if (!(range?.[0] && range[1])) {
+        message.warning(t('pages.telemetry.audit.timeRange.required'));
+        return { items: [], total: '0' };
+      }
+      return listQueryAudits({
+        page,
+        pageSize,
+        startTime: dayjs(range[0]).toISOString(),
+        endTime: dayjs(range[1]).toISOString(),
+        keyword: values.keyword || undefined,
+        datasourceId: values.datasourceId || undefined,
+        op: values.op || undefined,
+        signal: values.signal
+          ? (Number(values.signal) as TelemetryQuerySignal)
+          : undefined,
+        status: values.status
+          ? (Number(values.status) as QueryAuditStatus)
+          : undefined,
+        export: parseBoolParam(values.export),
+        native: parseBoolParam(values.native),
+        unmask: parseBoolParam(values.unmask),
+      });
+    },
+  });
   const { options: datasourceOptions } = useTelemetryDatasourceNames();
   const signalEnum = useMemo(
     () =>
@@ -223,6 +291,8 @@ const AuditList: React.FC = () => {
       <ProTable<QueryAudit>
         cardBordered
         rowKey="id"
+        headerTitle={<ExportButton loading={exporting} onClick={exportCsv} />}
+        formRef={formRef}
         // 时间范围必选：搜索表单的校验规则要生效
         form={{ ignoreRules: false }}
         search={{ labelWidth: 'auto' }}

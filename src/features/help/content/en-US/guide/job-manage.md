@@ -434,7 +434,7 @@ If a node never comes online, troubleshoot below:
 
 ## Security policy {#policy}
 
-[Security Policy](/job/policy) has two tabs: "Risky-command rules" and "Global policy".
+[Security Policy](/job/policy) has two tabs: "Risky-command rules" and "Global policy". The active tab is kept in the URL (`?tab=`), so refreshing or sharing the link restores it.
 
 ### Risky-command rules {#risk-rules}
 

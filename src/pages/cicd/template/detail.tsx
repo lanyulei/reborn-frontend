@@ -15,13 +15,7 @@ import {
   ProFormSelect,
   ProFormTextArea,
 } from '@ant-design/pro-components';
-import {
-  history,
-  Link,
-  useParams,
-  useQuery,
-  useSearchParams,
-} from '@umijs/max';
+import { history, Link, useParams, useQuery } from '@umijs/max';
 import {
   Alert,
   App,
@@ -66,6 +60,7 @@ import type { CicdTemplateVersion } from '@/services/cicd/typingsPolicy';
 import { usePermissions } from '@/services/system/permissions';
 import { inputPlaceholder, selectPlaceholder, useT } from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS, useLastDefined } from '@/utils/query';
+import { useUrlParams } from '@/utils/urlState';
 import { fromRows, type ParamRow, ParamsEditor, toRows } from './ParamsEditor';
 
 /** 发布弹窗：选灰度项目 → canary；不选 → released（替换同 key 当前的 released 版本） */
@@ -237,7 +232,7 @@ const TemplateVersionDetailView: React.FC<{ id: string }> = ({ id }) => {
   const has = usePermissions();
   const { styles } = useCicdStyles();
   const projects = useProjectOptions();
-  const [params, setParams] = useSearchParams();
+  const [params, patch] = useUrlParams();
   const tab = params.get('tab') ?? 'yaml';
   const [yaml, setYaml] = useState('');
   const [rows, setRows] = useState<ParamRow[]>([]);
@@ -560,12 +555,7 @@ const TemplateVersionDetailView: React.FC<{ id: string }> = ({ id }) => {
       >
         <Tabs
           activeKey={tab}
-          onChange={(key) => {
-            const next = new URLSearchParams(params);
-            if (key === 'yaml') next.delete('tab');
-            else next.set('tab', key);
-            setParams(next, { replace: true });
-          }}
+          onChange={(key) => patch({ tab: key === 'yaml' ? undefined : key })}
           items={[
             {
               key: 'yaml',

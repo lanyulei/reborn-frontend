@@ -33,7 +33,7 @@ import type {
 } from '@/services/monitor/typings';
 import { usePermissions } from '@/services/system/permissions';
 import { useEnumText, useT, useValueEnum } from '@/utils/i18n';
-import { parseBoolParam, toTableResult } from '@/utils/table';
+import { parseBoolParam, toTableResult, updateTimeColumn } from '@/utils/table';
 import { DatasourceDrawer } from './DatasourceDrawer';
 
 const HEALTH_BADGE: Record<
@@ -210,13 +210,7 @@ const DatasourceList: React.FC = () => {
       width: 90,
       renderText: (_, record) => String(record.spec.enabled ?? false),
     },
-    {
-      title: t('common.column.updateTime'),
-      dataIndex: 'updateTime',
-      valueType: 'dateTime',
-      search: false,
-      width: 170,
-    },
+    updateTimeColumn(t, 170),
     {
       title: t('common.column.action'),
       valueType: 'option',

@@ -39,6 +39,7 @@ import {
   useT,
   useValueEnum,
 } from '@/utils/i18n';
+import { updateTimeColumn } from '@/utils/table';
 import { buildTree, type TreeNode } from '@/utils/tree';
 import { fetchDeptUserCandidates } from './candidates';
 import MemberDrawer from './MemberDrawer';
@@ -213,13 +214,7 @@ const DeptList: React.FC = () => {
       search: false,
       width: 80,
     },
-    {
-      title: t('common.column.updateTime'),
-      dataIndex: 'updateTime',
-      valueType: 'dateTime',
-      search: false,
-      width: 160,
-    },
+    updateTimeColumn(t),
     {
       title: t('common.column.action'),
       valueType: 'option',

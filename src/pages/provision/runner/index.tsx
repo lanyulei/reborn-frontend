@@ -20,7 +20,6 @@ import {
   DeleteConfirmLink,
 } from '@/components/TableActions';
 import { ENABLED_META } from '@/constants';
-import { FULL, HALF } from '@/constants/layout';
 import {
   createProvisionRunner,
   deleteProvisionRunner,
@@ -67,9 +66,10 @@ const RunnerDrawer: React.FC<{
           ? 'pages.provision.runner.edit.title'
           : 'pages.provision.runner.create.title',
       )}
-      width={720}
+      width={760}
       grid
       rowProps={{ gutter: 16 }}
+      colProps={{ span: 12 }}
       open
       onOpenChange={(open) => {
         if (!open) onClose();
@@ -105,7 +105,6 @@ const RunnerDrawer: React.FC<{
       <ProFormText
         name="name"
         label={t('pages.provision.common.name')}
-        colProps={HALF}
         rules={[
           rules.required(t('pages.provision.common.name')),
           rules.max(PROVISION_LIMITS.nameMax),
@@ -115,12 +114,11 @@ const RunnerDrawer: React.FC<{
         name="enabled"
         label={t('common.column.enabled')}
         tooltip={t('pages.provision.runner.form.enabled.tooltip')}
-        colProps={HALF}
       />
       <ProFormTextArea
         name="description"
         label={t('pages.provision.common.description')}
-        colProps={FULL}
+        colProps={{ span: 24 }}
         fieldProps={{
           rows: 2,
           maxLength: PROVISION_LIMITS.descriptionMax,

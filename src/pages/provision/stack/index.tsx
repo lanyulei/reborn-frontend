@@ -16,7 +16,7 @@ import {
   type ProvisionStackStatus,
 } from '@/services/provision/typings';
 import { useOptions, useT } from '@/utils/i18n';
-import { toTableResult } from '@/utils/table';
+import { toTableResult, updateTimeColumn } from '@/utils/table';
 import {
   useProvisionAccounts,
   useProvisionControl,
@@ -135,13 +135,7 @@ const ProvisionStackPage: React.FC = () => {
       width: 140,
       renderText: (_, record) => userText(record.ownerUser),
     },
-    {
-      title: t('common.column.updateTime'),
-      dataIndex: 'updateTime',
-      valueType: 'dateTime',
-      search: false,
-      width: 170,
-    },
+    updateTimeColumn(t, 170),
   ];
 
   return (

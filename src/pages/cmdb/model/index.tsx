@@ -71,6 +71,7 @@ import {
   useSubmitter,
   useT,
 } from '@/utils/i18n';
+import { useUrlParams } from '@/utils/urlState';
 import { UiIcon } from '../components/icons';
 import { type CatalogGroup, useCatalog } from '../components/useCatalog';
 import { EnvsTab } from './EnvsTab';
@@ -171,8 +172,12 @@ const ModelsTab: React.FC = () => {
   const submitter = useSubmitter();
   const { styles, cx } = useCmdbStyles();
   const { loading, allModels, groups, groupsEditable, reload } = useCatalog();
-  const [keyword, setKeyword] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | '1' | '2'>('all');
+  // 搜索词与状态筛选记在地址里（?keyword=&status=）：切页签回来、刷新、分享链接都能还原
+  const [params, patchParams] = useUrlParams();
+  const keyword = params.get('keyword') ?? '';
+  const statusParam = params.get('status');
+  const statusFilter: 'all' | '1' | '2' =
+    statusParam === '1' || statusParam === '2' ? statusParam : 'all';
   const [createOpen, setCreateOpen] = useState(false);
   // 从空分组的“立即添加”进入时预选该分组
   const [createGroup, setCreateGroup] = useState<string | undefined>();
@@ -356,13 +361,17 @@ const ModelsTab: React.FC = () => {
           prefix={<SearchOutlined />}
           placeholder={t('pages.cmdb.model.search.placeholder')}
           value={keyword}
-          onChange={(e) => setKeyword(e.target.value)}
+          onChange={(e) =>
+            patchParams({ keyword: e.target.value || undefined })
+          }
         />
         <HintIcon>{t('pages.cmdb.model.tip')}</HintIcon>
         <span className={styles.spacer} />
         <Segmented
           value={statusFilter}
-          onChange={(v) => setStatusFilter(v as 'all' | '1' | '2')}
+          onChange={(v) =>
+            patchParams({ status: v === 'all' ? undefined : (v as string) })
+          }
           options={[
             { label: t('pages.cmdb.model.filter.all'), value: 'all' },
             { label: t('common.status.enabled'), value: '1' },
@@ -761,26 +770,30 @@ const RelationTypesTab: React.FC = () => {
 const ModelPage: React.FC = () => {
   const t = useT();
   const has = usePermissions();
-  const [tab, setTab] = useState('models');
+  // 页签在地址里（?tab=，与容器平台列表页一致）：刷新、后退、分享链接都还原所选页签；
+  // 未知值（含无权限的「数据范围」）回退到「模型」
+  const [params, patchParams] = useUrlParams();
+  const tabs = [
+    { key: 'models', tab: t('pages.cmdb.model.tab.models') },
+    { key: 'relationTypes', tab: t('pages.cmdb.model.tab.relationTypes') },
+    { key: 'envs', tab: t('pages.cmdb.model.tab.envs') },
+    ...(has('cmdb.model.scope')
+      ? [{ key: 'scopes', tab: t('pages.cmdb.model.tab.scopes') }]
+      : []),
+  ];
+  const active = tabs.find((tab) => tab.key === params.get('tab')) ?? tabs[0];
   return (
     <PageContainer
       title={false}
-      tabList={[
-        { key: 'models', tab: t('pages.cmdb.model.tab.models') },
-        { key: 'relationTypes', tab: t('pages.cmdb.model.tab.relationTypes') },
-        { key: 'envs', tab: t('pages.cmdb.model.tab.envs') },
-        ...(has('cmdb.model.scope')
-          ? [{ key: 'scopes', tab: t('pages.cmdb.model.tab.scopes') }]
-          : []),
-      ]}
-      tabActiveKey={tab}
-      onTabChange={setTab}
+      tabList={tabs}
+      tabActiveKey={active.key}
+      onTabChange={(key) => patchParams({ tab: key })}
     >
-      {tab === 'relationTypes' ? (
+      {active.key === 'relationTypes' ? (
         <RelationTypesTab />
-      ) : tab === 'envs' ? (
+      ) : active.key === 'envs' ? (
         <EnvsTab />
-      ) : tab === 'scopes' ? (
+      ) : active.key === 'scopes' ? (
         <ScopesTab />
       ) : (
         <ModelsTab />

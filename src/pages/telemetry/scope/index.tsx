@@ -27,7 +27,7 @@ import {
 import type { ScopeRule } from '@/services/telemetry/typings';
 import { useT, useValueEnum } from '@/utils/i18n';
 import { fetchAllPages } from '@/utils/paging';
-import { parseBoolParam, toTableResult } from '@/utils/table';
+import { parseBoolParam, toTableResult, updateTimeColumn } from '@/utils/table';
 import { ConditionTags } from '../components/ConditionTags';
 import { ToggleLink } from '../components/toggle';
 import { ScopeRuleDrawer } from './ScopeRuleDrawer';
@@ -177,13 +177,7 @@ const ScopeRuleList: React.FC = () => {
       width: 90,
       renderText: (_, record) => String(record.spec.enabled ?? false),
     },
-    {
-      title: t('common.column.updateTime'),
-      dataIndex: 'updateTime',
-      valueType: 'dateTime',
-      search: false,
-      width: 170,
-    },
+    updateTimeColumn(t, 170),
     {
       title: t('common.column.action'),
       valueType: 'option',

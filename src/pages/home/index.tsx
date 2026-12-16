@@ -133,13 +133,13 @@ const Home: React.FC = () => {
       key: 'todo',
       label: t('pages.home.stat.todo'),
       value: count(todo.data?.total),
-      to: '/ticket/mine?view=todo',
+      to: '/ticket/mine?tab=todo',
     },
     canTicket && {
       key: 'processing',
       label: t('pages.home.stat.processing'),
       value: count(processing.data?.total),
-      to: '/ticket/mine?view=mine',
+      to: '/ticket/mine?tab=mine',
     },
     canIncident && {
       key: 'incidents',
@@ -328,7 +328,7 @@ const Home: React.FC = () => {
               <Col xs={24} lg={12}>
                 <Panel
                   title={t('pages.home.todo')}
-                  more="/ticket/mine?view=todo"
+                  more="/ticket/mine?tab=todo"
                   loading={todo.isLoading}
                   empty={t('pages.home.todo.empty')}
                 >
@@ -345,7 +345,7 @@ const Home: React.FC = () => {
                         to={
                           task.businessId
                             ? `/ticket/detail/${task.businessId}`
-                            : '/ticket/mine?view=todo'
+                            : '/ticket/mine?tab=todo'
                         }
                         meta={[
                           task.definitionName,
@@ -362,7 +362,7 @@ const Home: React.FC = () => {
               <Col xs={24} lg={12}>
                 <Panel
                   title={t('pages.home.submitted')}
-                  more="/ticket/mine?view=mine"
+                  more="/ticket/mine?tab=mine"
                   loading={submitted.isLoading}
                   empty={t('pages.home.submitted.empty')}
                 >

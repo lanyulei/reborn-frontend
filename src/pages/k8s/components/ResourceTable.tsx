@@ -510,7 +510,7 @@ export const ResourceTable: React.FC<ResourceTableProps> = ({
 
   const resetPage = () => setPage(1);
 
-  // 紧凑模式的筛选控件：默认放在表头右侧，页签布局放在左侧
+  // 紧凑模式的筛选控件：放在表头左侧（与页签布局、整页的工具栏位置一致）
   const filters = [
     compact && caps?.keyword && (
       <FilterInput
@@ -648,22 +648,43 @@ export const ResourceTable: React.FC<ResourceTableProps> = ({
               }
         }
         scroll={{ x: 'max-content' }}
-        // headerTitle 容器（list-toolbar-title）自身无间距：包一层统一行内 8px 间距
+        // headerTitle 容器（list-toolbar-title）自身无间距：包一层统一行内 8px 间距；
+        // 筛选控件与提示一律放左侧（紧凑模式的筛选控件只在 compact 下有内容）
         headerTitle={
-          (toolbar || tabLayout) && (
+          (toolbar || tabLayout || compact) && (
             <span
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 8,
-                // 工具栏标题容器带 500 字重 / 16px：页签布局下恢复筛选控件的默认字体
-                ...(tabLayout
+                // 工具栏标题容器带 500 字重 / 16px：非整页布局下恢复筛选控件的默认字体
+                ...(tabLayout || compact
                   ? { fontSize: token.fontSize, fontWeight: 400 }
                   : undefined),
               }}
             >
               {toolbar}
-              {tabLayout && filters}
+              {filters}
+              {compact && !tabLayout && hasWide && (
+                <Button key="wide" onClick={() => setShowWide((v) => !v)}>
+                  {t(
+                    showWide
+                      ? 'pages.k8s.table.lessColumns'
+                      : 'pages.k8s.table.moreColumns',
+                  )}
+                </Button>
+              )}
+              {watchable && watchStopped && (
+                <Tooltip title={t('pages.k8s.table.watchStopped.tip')}>
+                  <Tag
+                    color="warning"
+                    style={{ cursor: 'pointer', marginInlineEnd: 0 }}
+                    onClick={() => setWatchTick((n) => n + 1)}
+                  >
+                    {t('pages.k8s.table.watchStopped')}
+                  </Tag>
+                </Tooltip>
+              )}
             </span>
           )
         }
@@ -686,27 +707,7 @@ export const ResourceTable: React.FC<ResourceTableProps> = ({
           resetPage();
         }}
         toolBarRender={() => [
-          ...(tabLayout ? [] : filters),
-          compact && !tabLayout && hasWide && (
-            <Button key="wide" onClick={() => setShowWide((v) => !v)}>
-              {t(
-                showWide
-                  ? 'pages.k8s.table.lessColumns'
-                  : 'pages.k8s.table.moreColumns',
-              )}
-            </Button>
-          ),
-          watchable && watchStopped && (
-            <Tooltip key="watch" title={t('pages.k8s.table.watchStopped.tip')}>
-              <Tag
-                color="warning"
-                style={{ cursor: 'pointer', marginInlineEnd: 0 }}
-                onClick={() => setWatchTick((n) => n + 1)}
-              >
-                {t('pages.k8s.table.watchStopped')}
-              </Tag>
-            </Tooltip>
-          ),
+          // 紧凑（抽屉）模式没有内置工具条：右侧只留刷新，与整页表格三件套的位置一致
           compact && !tabLayout && (
             <Tooltip key="reload" title={t('pages.k8s.table.reload')}>
               <Button icon={<ReloadOutlined />} onClick={() => void load()} />

@@ -236,7 +236,7 @@ A few notes:
 
 ### View and revoke {#kubeconfig-revoke}
 
-The list shows each credential's cluster, "Note", "Status" ("Active", "Revoked", "Expired"), "Issued", "Expires" and "Last used" (time and source IP; "Never" when unused). "Active only" at the top right is on by default; turn it off to see all.
+The list shows each credential's cluster, "Note", "Status" ("Active", "Revoked", "Expired"), "Issued", "Expires" and "Last used" (time and source IP; "Never" when unused). "Active only" at the top left is on by default; turn it off to see all.
 
 An "Active" credential can be "Revoked", confirmed in a dialog. Revocation is immediate: `kubectl` sessions using it are refused, and it cannot be undone. Revoke credentials you no longer use.
 
@@ -323,6 +323,8 @@ Pods that have finished running are not checked.
 ## Operation audit {#audit}
 
 The container platform's audit lives under "Audit" in [Container Operations](/audit/k8s) and needs the "Container Operations" page permission. The page has two read-only tabs: "Changes" and "Terminal sessions".
+
+Click "Export CSV" at the top left of the list to download all records matching the current filters as a CSV file; above 5000 records, narrow the filters first.
 
 Both tabs are filtered by data scope: you see only records in clusters and namespaces within your data scope; records of cluster-scoped objects and of cluster registration or data scope configuration require data scope on every namespace of the cluster; records belonging to no cluster are visible only to super administrators.
 

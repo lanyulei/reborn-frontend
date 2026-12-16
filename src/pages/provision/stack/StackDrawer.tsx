@@ -12,7 +12,6 @@ import {
 import { App, Col, Form } from 'antd';
 import type React from 'react';
 import { UserSelect } from '@/components/UserSelect';
-import { FULL, HALF } from '@/constants/layout';
 import { updateProvisionStack } from '@/services/provision/stack';
 import {
   PROVISION_TIERS,
@@ -59,9 +58,10 @@ export const StackDrawer: React.FC<{
   return (
     <DrawerForm<StackFormValues>
       title={t('pages.provision.stack.edit.title', { name: stack.name })}
-      width={720}
+      width={760}
       grid
       rowProps={{ gutter: 16 }}
+      colProps={{ span: 12 }}
       open
       onOpenChange={(open) => {
         if (!open) onClose();
@@ -123,14 +123,12 @@ export const StackDrawer: React.FC<{
       <ProFormText
         name="env"
         label={t('pages.provision.stack.column.env')}
-        colProps={HALF}
         rules={[rules.max(PROVISION_LIMITS.envMax)]}
       />
       <ProFormSelect
         name="tier"
         label={t('pages.provision.stack.tier')}
         tooltip={t('pages.provision.stack.tier.tooltip')}
-        colProps={HALF}
         allowClear={false}
         options={tierOptions}
       />
@@ -138,12 +136,11 @@ export const StackDrawer: React.FC<{
         name="destroyProtect"
         label={t('pages.provision.stack.column.destroyProtect')}
         tooltip={t('pages.provision.stack.destroyProtect.tooltip')}
-        colProps={HALF}
       />
       <ProFormTextArea
         name="description"
         label={t('pages.provision.common.description')}
-        colProps={FULL}
+        colProps={{ span: 24 }}
         fieldProps={{
           rows: 2,
           maxLength: PROVISION_LIMITS.descriptionMax,

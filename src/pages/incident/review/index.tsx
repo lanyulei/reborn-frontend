@@ -3,7 +3,7 @@
  */
 import type { ActionType, ProColumns } from '@ant-design/pro-components';
 import { PageContainer, ProTable } from '@ant-design/pro-components';
-import { Link, useSearchParams } from '@umijs/max';
+import { Link } from '@umijs/max';
 import { Badge, Form, Tag } from 'antd';
 import type React from 'react';
 import { useRef } from 'react';
@@ -28,6 +28,7 @@ import type {
 import { formatTime } from '@/utils/format';
 import { useT, useValueEnum } from '@/utils/i18n';
 import { parseBoolParam, toTableResult } from '@/utils/table';
+import { useUrlParams } from '@/utils/urlState';
 
 type TabKey = 'incidents' | 'items';
 
@@ -43,9 +44,8 @@ const ReviewBoard: React.FC = () => {
   const t = useT();
   const { styles } = useIncidentStyles();
   const actionRef = useRef<ActionType>(null);
-  const [searchParams, setSearchParams] = useSearchParams();
-  const tab: TabKey =
-    searchParams.get('tab') === 'items' ? 'items' : 'incidents';
+  const [params, patch] = useUrlParams();
+  const tab: TabKey = params.get('tab') === 'items' ? 'items' : 'incidents';
   const reviewEnum = useValueEnum({
     1: REVIEW_META[1],
     2: REVIEW_META[2],
@@ -233,11 +233,9 @@ const ReviewBoard: React.FC = () => {
         { key: 'items', tab: t('pages.incident.review.tab.items') },
       ]}
       tabActiveKey={tab}
-      onTabChange={(key) => {
-        const params = new URLSearchParams(searchParams);
-        params.set('tab', key);
-        setSearchParams(params, { replace: true });
-      }}
+      onTabChange={(key) =>
+        patch({ tab: key === 'items' ? 'items' : undefined })
+      }
     >
       {tab === 'incidents' ? (
         <ProTable<Incident>

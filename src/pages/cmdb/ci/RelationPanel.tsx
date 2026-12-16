@@ -208,25 +208,21 @@ export const RelationPanel: React.FC<{
                   : (targetModel?.name ?? summary.targetModel),
               })}
             </Typography.Text>
+            {canLink && (
+              <Button
+                key="link"
+                type="primary"
+                onClick={() => setLinkOpen(true)}
+              >
+                {t('pages.cmdb.detail.relation.link')}
+              </Button>
+            )}
+            {canLink && !anyTarget && targetModel && has('cmdb.ci.create') && (
+              <Button key="create" onClick={() => setCreateOpen(true)}>
+                {t('pages.cmdb.detail.relation.createAndLink')}
+              </Button>
+            )}
           </Space>
-        }
-        toolBarRender={() =>
-          canLink
-            ? [
-                <Button
-                  key="link"
-                  type="primary"
-                  onClick={() => setLinkOpen(true)}
-                >
-                  {t('pages.cmdb.detail.relation.link')}
-                </Button>,
-                !anyTarget && targetModel && has('cmdb.ci.create') && (
-                  <Button key="create" onClick={() => setCreateOpen(true)}>
-                    {t('pages.cmdb.detail.relation.createAndLink')}
-                  </Button>
-                ),
-              ]
-            : []
         }
         request={async (params) => {
           const result = await listRelated(ci.id, {

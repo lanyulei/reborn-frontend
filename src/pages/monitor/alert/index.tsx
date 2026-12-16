@@ -63,6 +63,7 @@ import type {
 import { usePermissions } from '@/services/system/permissions';
 import { useT, useValueEnum } from '@/utils/i18n';
 import { parseBoolParam, timeRangeColumn, toTableResult } from '@/utils/table';
+import { useEnumParam } from '@/utils/urlState';
 import { usePageVisible } from '@/utils/usePageVisible';
 import { labelFilterSearch } from '../components/LabelFilter';
 import { AlertDetailView } from './AlertDetail';
@@ -74,6 +75,7 @@ import { InhibitSource } from './Timeline';
 import { AlertViewBar } from './Views';
 
 type TabKey = 'active' | 'history';
+const TAB_KEYS = ['active', 'history'] as const;
 type AggBy = 'none' | 'rule' | 'severity' | 'group' | 'label';
 
 const AGG_OPTIONS: readonly AggBy[] = [
@@ -142,7 +144,8 @@ const AlertList: React.FC = () => {
   const severityEnum = useValueEnum(NOTIFY_SEVERITY_META);
   const statusEnum = useValueEnum(ALERT_STATUS_META);
 
-  const [tab, setTab] = useState<TabKey>('active');
+  // 页签记在地址里（?tab=）：刷新、后退、分享链接都还原；与按规则 / 按资源跳入的参数互不干扰
+  const [tab, setTab] = useEnumParam<TabKey>('tab', TAB_KEYS, 'active');
   const [detailId, setDetailId] = useState<string>();
   const [compact, setCompact] = useState(true);
   const [refreshS, setRefreshS] = useState<number>(0);
@@ -239,12 +242,16 @@ const AlertList: React.FC = () => {
     return () => clearInterval(timer);
   }, [autoRefresh, refreshS, visible]);
 
-  const showHistory = useCallback((value: string) => {
-    setDetailId(undefined);
-    setCardFilter(undefined);
-    setFingerprint(value);
-    setTab('history');
-  }, []);
+  const showHistory = useCallback(
+    (value: string) => {
+      setDetailId(undefined);
+      setCardFilter(undefined);
+      setFingerprint(value);
+      setTab('history');
+    },
+    // setTab 随地址参数变化重建（不从首次渲染的地址快照里取旧值）
+    [setTab],
+  );
 
   /** 详情里「该资源的告警」：关掉抽屉，按资源筛选当前页签 */
   const showCi = (ci: { id: string; name: string }) => {

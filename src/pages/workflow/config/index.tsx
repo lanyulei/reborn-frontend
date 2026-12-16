@@ -4,8 +4,8 @@
  */
 import { PageContainer } from '@ant-design/pro-components';
 import type React from 'react';
-import { useState } from 'react';
 import { useT } from '@/utils/i18n';
+import { useEnumParam } from '@/utils/urlState';
 import { CalendarForm } from './Calendar';
 import { Clients } from './Clients';
 import { Webhooks } from './Webhooks';
@@ -15,7 +15,8 @@ const TABS: readonly Tab[] = ['calendar', 'webhook', 'client'];
 
 const WorkflowConfig: React.FC = () => {
   const t = useT();
-  const [tab, setTab] = useState<Tab>('calendar');
+  // 页签记在地址里（?tab=）：刷新、后退、分享链接都还原所选页签
+  const [tab, setTab] = useEnumParam<Tab>('tab', TABS, 'calendar');
   return (
     <PageContainer
       title={false}

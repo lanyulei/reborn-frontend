@@ -19,6 +19,7 @@ import {
   Modal,
   Segmented,
   Select,
+  Space,
   Switch,
   Tag,
   Tooltip,
@@ -410,7 +411,7 @@ const OncallCalendar: React.FC = () => {
     },
   ];
 
-  // 内容卡片头部右侧操作：月视图与列表共用，切换视图时位置不变
+  // 视图切换操作：月视图在内容卡片头部右侧，列表视图在表格工具栏左侧
   const actions = (
     <div className={styles.toolbarActions}>
       {canOverride && (
@@ -607,28 +608,29 @@ const OncallCalendar: React.FC = () => {
             `${record.scheduleId}-${record.role}-${record.startTime}`
           }
           search={false}
-          options={false}
           headerTitle={
-            <DatePicker.RangePicker
-              allowClear={false}
-              // 表格标题区默认加粗，日期保持常规字重
-              style={{ fontWeight: 'normal' }}
-              value={listRange}
-              onChange={(value) => {
-                if (!value?.[0] || !value?.[1]) return;
-                if (value[1].diff(value[0], 'day') >= MAX_RANGE_DAYS) {
-                  message.warning(
-                    t('pages.oncall.filter.rangeLimit', {
-                      days: MAX_RANGE_DAYS,
-                    }),
-                  );
-                  return;
-                }
-                setListRange([value[0], value[1]]);
-              }}
-            />
+            <Space>
+              <DatePicker.RangePicker
+                allowClear={false}
+                // 表格标题区默认加粗，日期保持常规字重
+                style={{ fontWeight: 'normal' }}
+                value={listRange}
+                onChange={(value) => {
+                  if (!value?.[0] || !value?.[1]) return;
+                  if (value[1].diff(value[0], 'day') >= MAX_RANGE_DAYS) {
+                    message.warning(
+                      t('pages.oncall.filter.rangeLimit', {
+                        days: MAX_RANGE_DAYS,
+                      }),
+                    );
+                    return;
+                  }
+                  setListRange([value[0], value[1]]);
+                }}
+              />
+              {actions}
+            </Space>
           }
-          toolBarRender={() => [actions]}
           pagination={{ showSizeChanger: true }}
           loading={loading}
           dataSource={listData}

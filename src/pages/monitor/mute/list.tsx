@@ -29,7 +29,7 @@ import type {
 } from '@/services/monitor/typings';
 import { usePermissions } from '@/services/system/permissions';
 import { useEnumText, useT, useValueEnum } from '@/utils/i18n';
-import { parseBoolParam, toTableResult } from '@/utils/table';
+import { parseBoolParam, toTableResult, updateTimeColumn } from '@/utils/table';
 import { useWindowText } from '../components/TimeWindowsEditor';
 import { MuteDrawer } from './MuteDrawer';
 
@@ -213,13 +213,7 @@ const MuteList: React.FC = () => {
       width: 110,
       renderText: (value?: string) => value || t('common.empty'),
     },
-    {
-      title: t('common.column.updateTime'),
-      dataIndex: 'updateTime',
-      valueType: 'dateTime',
-      search: false,
-      width: 170,
-    },
+    updateTimeColumn(t, 170),
     {
       title: t('common.column.action'),
       valueType: 'option',

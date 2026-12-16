@@ -35,6 +35,7 @@ import {
   useT,
   useValueEnum,
 } from '@/utils/i18n';
+import { updateTimeColumn } from '@/utils/table';
 
 const NAME_MAX = 64;
 const URL_MAX = 1024;
@@ -101,12 +102,7 @@ export const Webhooks: React.FC = () => {
       valueEnum: statusEnum,
       width: 90,
     },
-    {
-      title: t('common.column.updateTime'),
-      dataIndex: 'updateTime',
-      valueType: 'dateTime',
-      width: 160,
-    },
+    updateTimeColumn(t),
     {
       title: t('common.column.action'),
       valueType: 'option',

@@ -6,7 +6,7 @@
  * 不用气泡确认（Popconfirm）。操作列里的链接用 DeleteConfirmLink / ConfirmLink；
  * 按钮、菜单项等其它入口直接调 App.useApp() 的 modal.confirm，破坏性操作加 okButtonProps: { danger: true }。
  */
-import { PlusOutlined } from '@ant-design/icons';
+import { DownloadOutlined, PlusOutlined } from '@ant-design/icons';
 import { App, Button, theme } from 'antd';
 import type React from 'react';
 import { useT } from '@/utils/i18n';
@@ -29,6 +29,19 @@ export const CreateButton: React.FC<{
     {children}
   </Button>
 );
+
+/** 列表工具栏的「导出 CSV」按钮（导出逻辑见 useCsvExport） */
+export const ExportButton: React.FC<{
+  loading?: boolean;
+  onClick: () => void;
+}> = ({ loading, onClick }) => {
+  const t = useT();
+  return (
+    <Button icon={<DownloadOutlined />} loading={loading} onClick={onClick}>
+      {t('common.export.csv')}
+    </Button>
+  );
+};
 
 interface ConfirmLinkProps {
   title: React.ReactNode;

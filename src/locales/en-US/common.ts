@@ -41,6 +41,10 @@ export default {
   'common.timeRange.preset.year1': 'Last year',
   'common.column.enabled': 'Enabled',
 
+  'common.export.csv': 'Export CSV',
+  'common.export.done': 'Exported {n} records',
+  'common.export.tooMany':
+    'More than {n} records match the filters; narrow them down first',
   'common.msg.created': 'Created successfully',
   'common.msg.saved': 'Saved successfully',
   'common.msg.deleted': 'Deleted successfully',

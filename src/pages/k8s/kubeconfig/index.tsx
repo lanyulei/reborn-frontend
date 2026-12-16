@@ -4,7 +4,7 @@
 import type { ActionType, ProColumns } from '@ant-design/pro-components';
 import { ProTable } from '@ant-design/pro-components';
 import { useModel } from '@umijs/max';
-import { App, Badge, Switch } from 'antd';
+import { App, Badge, Space, Switch } from 'antd';
 import type React from 'react';
 import { useRef, useState } from 'react';
 import { ConfirmLink, CreateButton } from '@/components/TableActions';
@@ -119,28 +119,28 @@ const Tokens: React.FC = () => {
         scroll={{ x: 'max-content' }}
         params={{ all, activeOnly }}
         headerTitle={
-          has('k8s.kubeconfig.issue') && (
-            <CreateButton onClick={() => setIssuing(true)}>
-              {t('pages.k8s.kubeconfig.issue')}
-            </CreateButton>
-          )
-        }
-        toolBarRender={() => [
-          <span key="active">
-            {t('pages.k8s.kubeconfig.activeOnly')}{' '}
-            <Switch
-              size="small"
-              checked={activeOnly}
-              onChange={setActiveOnly}
-            />
-          </span>,
-          isAdmin && (
-            <span key="all">
-              {t('pages.k8s.kubeconfig.all')}{' '}
-              <Switch size="small" checked={all} onChange={setAll} />
+          <Space>
+            {has('k8s.kubeconfig.issue') && (
+              <CreateButton onClick={() => setIssuing(true)}>
+                {t('pages.k8s.kubeconfig.issue')}
+              </CreateButton>
+            )}
+            <span key="active">
+              {t('pages.k8s.kubeconfig.activeOnly')}{' '}
+              <Switch
+                size="small"
+                checked={activeOnly}
+                onChange={setActiveOnly}
+              />
             </span>
-          ),
-        ]}
+            {isAdmin && (
+              <span key="all">
+                {t('pages.k8s.kubeconfig.all')}{' '}
+                <Switch size="small" checked={all} onChange={setAll} />
+              </span>
+            )}
+          </Space>
+        }
         request={async (params) =>
           toTableResult(
             await listKubeTokens({

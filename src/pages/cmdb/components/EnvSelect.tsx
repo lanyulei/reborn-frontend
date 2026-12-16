@@ -45,16 +45,14 @@ export function useEnvDictionary(): EnvDictionary {
 export const envOptionLabel = (e: CmdbEnv) =>
   e.name && e.name !== e.code ? `${e.name} (${e.code})` : e.code;
 
-/** 单个环境（资源 / 采集源表单） */
+/** 单个环境（资源 / 采集源表单）。注意：内部是 ProForm.Item，不消费 colProps；在 grid 表单里由调用方包 Col */
 export const EnvFormItem: React.FC<{
   name?: string;
   label?: string;
   tooltip?: string;
   placeholder?: string;
-  /** 透传 ProForm.Item 的栅格 */
-  colProps?: { span?: number };
   allowClear?: boolean;
-}> = ({ name = 'env', label, tooltip, placeholder, colProps, allowClear }) => {
+}> = ({ name = 'env', label, tooltip, placeholder, allowClear }) => {
   const t = useT();
   const rules = useFormRules();
   const dict = useEnvDictionary();
@@ -77,7 +75,6 @@ export const EnvFormItem: React.FC<{
           ? t('pages.cmdb.env.input.strict')
           : t('pages.cmdb.env.input.hint'))
       }
-      colProps={colProps}
       rules={[rules.max(ENV_MAX_LEN)]}
     >
       {strict ? (

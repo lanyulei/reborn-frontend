@@ -19,7 +19,7 @@ export default [
     path: '/home',
     name: 'home',
     icon: 'home',
-    component: './Home',
+    component: './home',
   },
   {
     // 帮助文档：不进菜单，入口是顶栏的帮助图标与头像菜单；登录即可访问（文档集的可见范围在页面内判断）

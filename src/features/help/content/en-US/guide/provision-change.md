@@ -1,0 +1,136 @@
+# Changes, Approvals and Destroys
+
+This chapter covers how to read and approve change plans, how to inspect runs, how to handle unadopted state, and the gates a destroy must pass.
+
+The [Changes](/provision/change) menu has three tabs: plans, runs, and unadopted state.
+
+## Change plans {#plan}
+
+Each plan-type run that computes changes produces a plan. The [Plans](/provision/plan) tab lists all plans; open one for the details:
+
+- Resource changes: per-resource actions (create, update, replace, destroy). Expand a row for the before/after comparison of attributes; attributes marked "triggers replacement" are why the resource gets replaced, and "known after apply" means the value comes back from the vendor only after execution. Sensitive attributes are not shown.
+- Output value changes.
+- Rule checks: which rules were hit and for which resources.
+- Approval records.
+
+### Plan statuses {#plan-status}
+
+| Status           | Meaning                                                                                                            |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Blocked          | Hit a blocking rule; cannot execute. Adjust and regenerate the plan                                                |
+| Pending approval | Awaiting approval                                                                                                  |
+| Approved         | Approved and waiting to be dispatched (a production whole-stack destroy also waits out the cooling-off period)     |
+| Rejected         | Someone rejected it; the plan is finished                                                                          |
+| Running          | A runner is executing it                                                                                           |
+| Executed         | Finished successfully                                                                                              |
+| Failed           | Errored during execution or the outcome is unknown; the cloud may already have changes                             |
+| Voided           | Withdrawn, or found stale before execution (state changed, drift found, referenced output changed), never executed |
+| Expired          | Not executed within the validity period (24 hours by default)                                                      |
+| No changes       | The plan run computed no changes; only a record is left                                                            |
+
+### Rule checks {#guard}
+
+| Rule                                                                                                                              | Result                              |
+| --------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| The stack has "no destroy" on, but the plan contains destroys or replacements                                                     | Block                               |
+| Destroying or replacing a protected resource without a matching destroy permit                                                    | Block                               |
+| Whole-stack destroy without a whole-stack permit                                                                                  | Block                               |
+| Would add resources and exceed the per-stack limit after execution (500 by default)                                               | Block — split into more stacks      |
+| A resource carries tags but not the platform's stack tag                                                                          | Block                               |
+| Creating a stateful resource without cloud-side delete protection                                                                 | Block in production, warn elsewhere |
+| Destroying or replacing too many resources at once (more than 5 by default, or over 30% when the stack has at least 10 resources) | Escalated approval                  |
+| Whole-stack destroy, or the plan consumes a destroy permit                                                                        | Escalated approval                  |
+| Resource count would exceed the recommended value after execution (200 by default)                                                | Warning                             |
+| A template-version-only upgrade that introduces resource changes                                                                  | Warning                             |
+
+Protected resources are two kinds: stateful resources (databases, cloud disks, object storage, etc. — determined jointly by the platform's built-in list and the template version's "protected resource types"), and any resource in a production stack.
+
+### Approval {#approve}
+
+- The initiator cannot approve their own plan.
+- An ordinary plan passes with one agreement.
+- Plans requiring escalated approval need two distinct people to agree, at least one of them via "senior approve" (requires the "Senior-approve change" button permission).
+- A rejection from anyone finishes the plan.
+- Each person can state a position once.
+
+After approval the platform dispatches execution automatically — no further action is needed. Before dispatch it re-verifies: if the state changed after the plan, the stack got "no destroy" turned on, a referenced lower-stack output changed, or a data recovery was declared, the plan is voided. While global or cloud-account dispatch is paused, approved plans keep waiting.
+
+### Withdrawal {#withdraw}
+
+Plans pending approval and approved-but-not-started can be withdrawn. Anyone with "Withdraw own changes" can withdraw their own; anyone with "Withdraw any change" can withdraw anyone's. A withdrawn plan is voided and the stack can generate a new plan.
+
+## Runs {#run}
+
+The [Runs](/provision/run) tab lists all runs. There are four kinds:
+
+| Kind                  | Credentials | What it does                                                                    |
+| --------------------- | ----------- | ------------------------------------------------------------------------------- |
+| Plan                  | Read-only   | Checks first; computes changes only without drift                               |
+| Apply                 | Read-write  | Re-verifies before executing, then executes the approved plan                   |
+| Read-only check       | Read-only   | Compares the actual cloud with the recorded state                               |
+| State follows reality | Read-only   | Updates the recorded state to the actual cloud without touching cloud resources |
+
+Run details have four tabs: logs (followed live while running, sensitive values masked), resource progress (start, finish and error times per resource), resource changes, and drift.
+
+| Status    | Meaning                                                                                                              |
+| --------- | -------------------------------------------------------------------------------------------------------------------- |
+| Queued    | Waiting for a runner to pick it up. If it stays queued, check for online runners and whether dispatch is paused      |
+| Running   | A runner is executing                                                                                                |
+| Success   | Finished normally                                                                                                    |
+| Failed    | Ended with an error. The details list static-check failures or failed resources                                      |
+| Unknown   | The runner went missing; how far it got is unknown. The platform does not redispatch; the stack enters "needs check" |
+| Cancelled | Cancelled while queued                                                                                               |
+
+A queued run can be "cancelled", a running one "aborted". After an abort the runner stops at the end of the current resource operation; completed changes are not rolled back, and the stack may rest at "partially applied".
+
+## Unadopted state {#pending-state}
+
+Normally, after each resource change the runner hands the state file back to the platform, which verifies and stores it as a new state version. In two cases the platform does not store it directly but keeps it as "unadopted state", and the stack enters "needs check":
+
+- The node could not reach the platform during the run, and by the time it could hand back the state, the run's lease had expired.
+- The handed-back state does not match the plan: resources appeared that were not in the plan, or resources from the plan disappeared.
+
+Handle it in the [Unadopted state](/provision/pending-state) tab (requires the "Handle unadopted state" button permission):
+
+- Adopt: the state becomes the stack's new state version. Before adopting, compare against that run's logs and the vendor console to confirm it reflects the actual cloud.
+- Discard: not adopted; the stack keeps its previous state.
+
+After either action, run a read-only check on the stack.
+
+## Destroy permits {#permit}
+
+A destroy permit is an approval independent of change plans; it answers "may these resources be destroyed, and is the data backed up". It is needed when:
+
+- The plan destroys or replaces stateful resources.
+- The plan destroys or replaces any resource in a production stack.
+- A whole-stack destroy (any environment needs a whole-stack permit).
+
+Apply on the [Destroy permits](/provision/permit) page or from "More" in the stack details:
+
+| Field            | Notes                                                                                |
+| ---------------- | ------------------------------------------------------------------------------------ |
+| Stack            | Which stack the permit targets                                                       |
+| Entire stack     | On means a whole-stack destroy; off means picking resources one by one               |
+| Destroy reason   | Required                                                                             |
+| Backup status    | Required. State whether data is backed up and where; approvers judge on this         |
+| Validity (hours) | How long it is usable after approval, at most 7 days; empty uses the 24-hour default |
+
+Approval rules:
+
+- The applicant cannot approve their own permit.
+- Someone who has turned off this stack's "no destroy" switch cannot approve its destroy permit.
+- Non-production stacks need one approval; production stacks need two distinct approvals, at least one via senior approval.
+
+Once approved, the next plan within its coverage consumes the permit. A permit is single-use; after use, expiry or revocation, apply again. Permits pending approval or approved can be "revoked".
+
+## Destroying a whole stack {#destroy}
+
+1. Confirm no other stack references its outputs.
+2. In the stack details click "Edit" and turn off "no destroy". Whoever turns it off is recorded.
+3. Apply for a whole-stack destroy permit and wait for approval. The approver cannot be the person from step 2.
+4. In the stack details' "More", click "Destroy" and confirm by typing the stack's name. The platform generates a destroy plan.
+5. A destroy plan always requires escalated approval: two agreements, at least one via senior approval.
+6. A production stack has a 30-minute cooling-off period after approval, during which it can be withdrawn; execution starts afterwards.
+7. When the run finishes the stack becomes "destroyed" and its record can be deleted.
+
+Destroying only some resources does not go through this flow: edit the configuration so the template no longer creates them, and the generated change plan will contain destroy actions; when protected resources are involved, first apply for a destroy permit covering those resources.

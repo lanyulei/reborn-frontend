@@ -39,6 +39,7 @@ import {
   useSubmitter,
   useT,
 } from '@/utils/i18n';
+import { updateTimeColumn } from '@/utils/table';
 
 const CODE_PATTERN = /^[a-z][a-z0-9_-]{1,31}$/;
 const HTTPS_URL_PATTERN = /^https:\/\/\S+$/;
@@ -160,12 +161,7 @@ const IdentityProviderList: React.FC = () => {
       width: 110,
       render: (_, record) => Number(record.identityCount ?? 0),
     },
-    {
-      title: t('common.column.updateTime'),
-      dataIndex: 'updateTime',
-      valueType: 'dateTime',
-      width: 170,
-    },
+    updateTimeColumn(t, 170),
     {
       title: t('common.column.action'),
       valueType: 'option',

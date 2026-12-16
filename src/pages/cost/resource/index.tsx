@@ -332,7 +332,7 @@ const CostResourcePage: React.FC = () => {
         columns={columns}
         columnEmptyText={t('common.empty')}
         scroll={{ x: 'max-content' }}
-        toolBarRender={() => [
+        headerTitle={
           has('cost.resource.export') && (
             <Button
               key="export"
@@ -342,8 +342,8 @@ const CostResourcePage: React.FC = () => {
             >
               {t('pages.cost.resource.export')}
             </Button>
-          ),
-        ]}
+          )
+        }
         request={async (params) => {
           const result = await listCostResources({
             ...toQuery(params),

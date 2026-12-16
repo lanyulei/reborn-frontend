@@ -4,13 +4,14 @@
  * 表格行只出变更字段摘要，完整的字段级前后对比在展开行里。
  * 实例 diff 按行所属模型懒取字段定义（页内缓存），驱动字段名与取值渲染。
  */
-import type { ProColumns } from '@ant-design/pro-components';
+import type { ProColumns, ProFormInstance } from '@ant-design/pro-components';
 import { PageContainer, ProTable } from '@ant-design/pro-components';
 import { history, useAccess, useQuery, useSearchParams } from '@umijs/max';
 import { App } from 'antd';
 import dayjs from 'dayjs';
 import type React from 'react';
 import { useId, useRef, useState } from 'react';
+import { ExportButton } from '@/components/TableActions';
 import {
   CMDB_ACTION_META,
   CMDB_SCHEMA_ACTION_META,
@@ -31,6 +32,8 @@ import type {
   CmdbSchemaTargetType,
 } from '@/services/cmdb/typings';
 import { requestLinkInitialValues } from '@/services/system/operationLog';
+import { useCsvExport } from '@/utils/csv';
+import { formatTime } from '@/utils/format';
 import { useEnumText, useOptions, useT, useValueEnum } from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import {
@@ -39,6 +42,7 @@ import {
   timeRangePresets,
   toTableResult,
 } from '@/utils/table';
+import { useEnumParam } from '@/utils/urlState';
 import { DiffSummary, DiffView } from '../components/DiffView';
 import { HistoryDiff, isRelationAction } from '../components/HistoryDiff';
 import { useSourceText } from '../components/useSourceText';
@@ -83,11 +87,55 @@ const useModelMeta = () => {
 const InstanceAuditTab: React.FC = () => {
   const t = useT();
   const actionEnum = useValueEnum(CMDB_ACTION_META);
+  const actionText = useEnumText(CMDB_ACTION_META);
   const userNames = useUserNames();
   const sourceText = useSourceText();
   const { names, ensureFields, fieldsOf, fieldsVersion } = useModelMeta();
   const { message } = App.useApp();
   const [searchParams] = useSearchParams();
+  const formRef = useRef<ProFormInstance>(undefined);
+  const { exporting, exportCsv } = useCsvExport<CmdbHistory>({
+    filename: 'cmdb-instance-audit',
+    headers: [
+      t('pages.cmdb.detail.history.column.time'),
+      t('pages.cmdb.ci.column.name'),
+      t('pages.cmdb.ci.column.model'),
+      t('pages.cmdb.detail.history.column.action'),
+      t('pages.cmdb.detail.history.column.operator'),
+      t('pages.cmdb.detail.history.column.source'),
+      t('pages.system.operationLog.requestId'),
+    ],
+    toRow: (r) => [
+      formatTime(r.createTime),
+      r.ciName || r.ciId,
+      names[r.modelCode ?? ''] ?? r.modelCode ?? '',
+      actionText(r.action),
+      userNames[r.operator ?? ''] || r.operator,
+      sourceText(r.source),
+      r.requestId || '',
+    ],
+    fetchPage: (page, pageSize) => {
+      const values = formRef.current?.getFieldsValue() ?? {};
+      const range = values.timeRange as [string, string] | undefined;
+      const requestId = (values.requestId as string | undefined)?.trim();
+      // 与表格同一规则：按请求 ID 查必须圈定时间
+      if (requestId && !(range?.[0] && range[1])) {
+        message.warning(t('pages.system.operationLog.requestId.needRange'));
+        return { items: [], total: '0' };
+      }
+      return listHistory({
+        requestId: requestId || undefined,
+        page,
+        pageSize,
+        modelCode: values.modelCode || undefined,
+        action: (values.action as CmdbHistory['action']) || undefined,
+        operator: values.operator || undefined,
+        keyword: values.ciName || undefined,
+        from: range?.[0] ? dayjs(range[0]).toISOString() : undefined,
+        to: range?.[1] ? dayjs(range[1]).toISOString() : undefined,
+      });
+    },
+  });
   // 从操作日志跳过来：地址上带请求 ID 与那次调用的时间，作为搜索表单的初始值
   const linkInitial = requestLinkInitialValues(searchParams);
   const { canSystemOperationLog: canOperationLog } = useAccess();
@@ -207,6 +255,8 @@ const InstanceAuditTab: React.FC = () => {
     <ProTable<CmdbHistory>
       cardBordered
       rowKey="id"
+      headerTitle={<ExportButton loading={exporting} onClick={exportCsv} />}
+      formRef={formRef}
       search={{ labelWidth: 'auto' }}
       form={{ initialValues: linkInitial }}
       columns={columns}
@@ -254,9 +304,53 @@ const InstanceAuditTab: React.FC = () => {
 const SchemaAuditTab: React.FC = () => {
   const t = useT();
   const actionEnum = useValueEnum(CMDB_SCHEMA_ACTION_META);
+  const actionText = useEnumText(CMDB_SCHEMA_ACTION_META);
   const targetText = useEnumText(CMDB_SCHEMA_TARGET_META);
   const userNames = useUserNames();
   const [searchParams] = useSearchParams();
+  const formRef = useRef<ProFormInstance>(undefined);
+  const { exporting, exportCsv } = useCsvExport<CmdbSchemaAudit>({
+    filename: 'cmdb-schema-audit',
+    headers: [
+      t('pages.cmdb.detail.history.column.time'),
+      t('pages.cmdb.audit.column.targetType'),
+      t('pages.cmdb.audit.column.target'),
+      t('pages.cmdb.ci.column.model'),
+      t('pages.cmdb.detail.history.column.action'),
+      t('pages.cmdb.detail.history.column.operator'),
+      t('pages.system.operationLog.requestId'),
+    ],
+    toRow: (r) => [
+      formatTime(r.createTime),
+      targetText(r.targetType),
+      r.targetName
+        ? r.targetType === 'unique_rule'
+          ? r.targetName
+          : `${r.targetName} (${r.targetCode})`
+        : r.targetCode,
+      r.modelCode ? (names[r.modelCode] ?? r.modelCode) : '',
+      actionText(r.action),
+      userNames[r.operator ?? ''] || r.operator,
+      r.requestId || '',
+    ],
+    fetchPage: (page, pageSize) => {
+      const values = formRef.current?.getFieldsValue() ?? {};
+      const range = values.timeRange as [string, string] | undefined;
+      return listSchemaAudit({
+        requestId:
+          (values.requestId as string | undefined)?.trim() || undefined,
+        page,
+        pageSize,
+        targetType: (values.targetType as CmdbSchemaTargetType) || undefined,
+        modelCode: values.modelCode || undefined,
+        action: (values.action as 'create' | 'update' | 'delete') || undefined,
+        operator: values.operator || undefined,
+        keyword: values.keyword || undefined,
+        from: range?.[0] ? dayjs(range[0]).toISOString() : undefined,
+        to: range?.[1] ? dayjs(range[1]).toISOString() : undefined,
+      });
+    },
+  });
   const linkInitial = requestLinkInitialValues(searchParams);
   const { canSystemOperationLog: canOperationLog } = useAccess();
   const linkable = useOperationLogLinkable();
@@ -378,6 +472,8 @@ const SchemaAuditTab: React.FC = () => {
     <ProTable<CmdbSchemaAudit>
       cardBordered
       rowKey="id"
+      headerTitle={<ExportButton loading={exporting} onClick={exportCsv} />}
+      formRef={formRef}
       search={{ labelWidth: 'auto' }}
       form={{ initialValues: linkInitial }}
       columns={columns}
@@ -411,13 +507,13 @@ const SchemaAuditTab: React.FC = () => {
   );
 };
 
+const TABS = ['instances', 'schema'] as const;
+type TabKey = (typeof TABS)[number];
+
 const AuditPage: React.FC = () => {
   const t = useT();
-  const [searchParams] = useSearchParams();
-  // 地址带 tab=schema 时直接落在「模型变更」（从操作日志跳过来看模型 / 字段的变更）
-  const [tab, setTab] = useState(
-    searchParams.get('tab') === 'schema' ? 'schema' : 'instances',
-  );
+  // 页签记在地址里（?tab=）：从操作日志带 tab=schema 跳过来直接落在「模型变更」，刷新 / 分享也还原
+  const [tab, setTab] = useEnumParam<TabKey>('tab', TABS, 'instances');
   return (
     <PageContainer
       title={false}
@@ -426,7 +522,7 @@ const AuditPage: React.FC = () => {
         { key: 'schema', tab: t('pages.cmdb.audit.tab.schema') },
       ]}
       tabActiveKey={tab}
-      onTabChange={setTab}
+      onTabChange={(key) => setTab(key as TabKey)}
     >
       {tab === 'schema' ? <SchemaAuditTab /> : <InstanceAuditTab />}
     </PageContainer>

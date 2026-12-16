@@ -3,7 +3,7 @@
  * 两个页签（?tab=）：运行统计、DORA 指标（./Dora.tsx）。运行统计的筛选放在地址栏（days / project / pipeline）。
  */
 import { PageContainer } from '@ant-design/pro-components';
-import { useQuery, useSearchParams } from '@umijs/max';
+import { useQuery } from '@umijs/max';
 import { Card, Col, Row, Segmented, Select } from 'antd';
 import type React from 'react';
 import { BarList } from '@/components/Charts';
@@ -244,7 +244,7 @@ const RunStats: React.FC = () => {
 
 const StatsPage: React.FC = () => {
   const t = useT();
-  const [params, setParams] = useSearchParams();
+  const [params, patch] = useUrlParams();
   const tab = params.get('tab') === 'dora' ? 'dora' : 'runs';
   return (
     <PageContainer
@@ -254,10 +254,7 @@ const StatsPage: React.FC = () => {
         { key: 'dora', tab: t('pages.cicd.dora.tab.dora') },
       ]}
       tabActiveKey={tab}
-      onTabChange={(key) => {
-        params.set('tab', key);
-        setParams(params, { replace: true });
-      }}
+      onTabChange={(key) => patch({ tab: key === 'dora' ? 'dora' : undefined })}
     >
       {tab === 'dora' ? <Dora /> : <RunStats />}
     </PageContainer>

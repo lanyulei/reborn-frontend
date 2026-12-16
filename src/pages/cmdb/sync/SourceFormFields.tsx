@@ -8,7 +8,6 @@ import {
 } from '@ant-design/pro-components';
 import { Alert, Col } from 'antd';
 import type React from 'react';
-import { HALF } from '@/constants/layout';
 import { listAllModels } from '@/services/cmdb/model';
 import {
   type CmdbProvider,
@@ -531,7 +530,6 @@ const PluginProviderFields: React.FC<{ editing?: boolean }> = ({ editing }) => {
       <ProFormText.Password
         name="credential"
         label={credentialLabel}
-        colProps={HALF}
         tooltip={t('pages.cmdb.sync.form.pluginCredential.tooltip')}
         placeholder={
           editing ? t('pages.cmdb.sync.form.credential.editPlaceholder') : ''
@@ -576,6 +574,7 @@ const ResourceField: React.FC<{ provider: CloudProvider }> = ({ provider }) => {
       name="resources"
       label={t('pages.cmdb.sync.form.resources')}
       mode="multiple"
+      colProps={{ span: 24 }}
       tooltip={t('pages.cmdb.sync.form.resources.tooltip')}
       // 只列该厂商能采集的类型
       options={CLOUD_RESOURCES.filter(
@@ -618,7 +617,6 @@ const BuiltinProviderFields: React.FC<{
           <ProFormSelect
             name="regions"
             label={t('pages.cmdb.sync.form.regionId')}
-            colProps={HALF}
             mode="tags"
             tooltip={t(
               POOL_REGION_PROVIDERS.includes(provider)
@@ -661,7 +659,6 @@ const BuiltinProviderFields: React.FC<{
           <ProFormText
             name="endpoint"
             label={t('pages.cmdb.sync.form.endpoint')}
-            colProps={HALF}
             tooltip={t('pages.cmdb.sync.form.endpoint.tooltip')}
             dependencies={['regions']}
             rules={[
@@ -686,7 +683,6 @@ const BuiltinProviderFields: React.FC<{
           <ProFormText
             name={provider === 'tencent' ? 'secret_id' : 'access_key_id'}
             label={accountLabel(provider)}
-            colProps={HALF}
             rules={[rules.required(accountLabel(provider)), rules.max(128)]}
           />
         </>
@@ -695,7 +691,6 @@ const BuiltinProviderFields: React.FC<{
           <ProFormText
             name="url"
             label={t('pages.cmdb.sync.form.vcenterUrl')}
-            colProps={HALF}
             placeholder="https://vcenter.example.com/sdk"
             rules={[
               rules.required(t('pages.cmdb.sync.form.vcenterUrl')),
@@ -705,7 +700,6 @@ const BuiltinProviderFields: React.FC<{
           <ProFormText
             name="username"
             label={t('pages.cmdb.sync.form.username')}
-            colProps={HALF}
             placeholder="administrator@vsphere.local"
             rules={[
               rules.required(t('pages.cmdb.sync.form.username')),
@@ -716,14 +710,12 @@ const BuiltinProviderFields: React.FC<{
             name="insecure"
             label={t('pages.cmdb.sync.form.insecure')}
             tooltip={t('pages.cmdb.sync.form.insecure.tooltip')}
-            colProps={HALF}
           />
         </>
       )}
       <ProFormText.Password
         name="credential"
         label={credentialLabel}
-        colProps={HALF}
         placeholder={
           editing ? t('pages.cmdb.sync.form.credential.editPlaceholder') : ''
         }
@@ -742,6 +734,7 @@ const BuiltinProviderFields: React.FC<{
       <ProFormTextArea
         name="field_map_text"
         label={t('pages.cmdb.sync.form.fieldMap')}
+        colProps={{ span: 24 }}
         tooltip={t('pages.cmdb.sync.form.fieldMap.tooltip')}
         placeholder={
           provider === 'vmware'
@@ -760,16 +753,17 @@ export const CommonFields: React.FC = () => {
   const rules = useFormRules();
   return (
     <>
-      <EnvFormItem
-        label={t('pages.cmdb.sync.form.env')}
-        colProps={HALF}
-        placeholder={t('common.optional')}
-        tooltip={t('pages.cmdb.sync.form.env.tooltip')}
-      />
+      {/* ProForm.Item 不消费 colProps（也不会继承表单级默认列宽）：手工包 Col 进栅格，与其他字段对齐 */}
+      <Col span={12}>
+        <EnvFormItem
+          label={t('pages.cmdb.sync.form.env')}
+          placeholder={t('common.optional')}
+          tooltip={t('pages.cmdb.sync.form.env.tooltip')}
+        />
+      </Col>
       <ProFormDigit
         name="intervalMinutes"
         label={t('pages.cmdb.sync.form.interval')}
-        colProps={HALF}
         min={5}
         max={10080}
         fieldProps={{ precision: 0 }}
@@ -778,18 +772,13 @@ export const CommonFields: React.FC = () => {
       <ProFormDigit
         name="graceHours"
         label={t('pages.cmdb.sync.form.grace')}
-        colProps={HALF}
         min={0}
         max={720}
         fieldProps={{ precision: 0 }}
         tooltip={t('pages.cmdb.sync.form.grace.tooltip')}
         rules={[rules.required(t('pages.cmdb.sync.form.grace'))]}
       />
-      <ProFormSwitch
-        name="enabled"
-        label={t('common.column.enabled')}
-        colProps={HALF}
-      />
+      <ProFormSwitch name="enabled" label={t('common.column.enabled')} />
     </>
   );
 };

@@ -144,7 +144,7 @@ The handover only moves to-dos that already exist. To have newly arriving to-dos
 
 ## Working calendar {#calendar}
 
-Open the "Working Calendar" tab of [Workflow Settings](/workflow/config). Editing requires the "Edit working calendar" permission.
+Open the "Working Calendar" tab of [Workflow Settings](/workflow/config) (the active tab is kept in the URL; `?tab=` links straight to it). Editing requires the "Edit working calendar" permission.
 
 There is exactly one working calendar for the whole platform. Without the permission it is read-only.
 

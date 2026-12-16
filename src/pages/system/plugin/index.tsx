@@ -34,7 +34,7 @@ import {
   updateBundle,
 } from '@/services/system/plugin';
 import { useSubmitter, useT, useValueEnum } from '@/utils/i18n';
-import { toTableResult } from '@/utils/table';
+import { toTableResult, updateTimeColumn } from '@/utils/table';
 import { BundleFields } from './BundleFields';
 import { DetailDrawer } from './DetailDrawer';
 import { DISCOVERY_QUERY_KEY, DiscoveryDrawer } from './DiscoveryDrawer';
@@ -220,13 +220,7 @@ const PluginList: React.FC = () => {
       search: false,
       width: 90,
     },
-    {
-      title: t('common.column.updateTime'),
-      dataIndex: 'updateTime',
-      valueType: 'dateTime',
-      search: false,
-      width: 160,
-    },
+    updateTimeColumn(t),
     {
       title: t('common.column.action'),
       valueType: 'option',

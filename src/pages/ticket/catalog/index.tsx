@@ -17,6 +17,7 @@ import type {
   TicketTemplate,
 } from '@/services/ticket/typings';
 import { useT, useValueEnum } from '@/utils/i18n';
+import { updateTimeColumn } from '@/utils/table';
 import { CategoryDrawer } from './CategoryDrawer';
 import { TemplateDrawer } from './TemplateDrawer';
 
@@ -101,13 +102,7 @@ const Catalog: React.FC = () => {
       width: 80,
       renderText: (_, record) => record.sort ?? 0,
     },
-    {
-      title: t('common.column.updateTime'),
-      dataIndex: 'updateTime',
-      valueType: 'dateTime',
-      search: false,
-      width: 160,
-    },
+    updateTimeColumn(t),
     {
       title: t('common.column.action'),
       valueType: 'option',

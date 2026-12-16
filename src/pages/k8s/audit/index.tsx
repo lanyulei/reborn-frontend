@@ -2,7 +2,7 @@
  * 操作审计（只读）：变更记录（全部写操作、Secret 明文查看、集群与授权的配置变更）│ 终端会话。
  * 缺省只回看 7 天，跨度上限 90 天。
  */
-import type { ProColumns } from '@ant-design/pro-components';
+import type { ProColumns, ProFormInstance } from '@ant-design/pro-components';
 import { ProTable } from '@ant-design/pro-components';
 import { useModel, useQuery, useSearchParams } from '@umijs/max';
 import {
@@ -14,9 +14,11 @@ import {
   Tag,
   Typography,
 } from 'antd';
+import dayjs from 'dayjs';
 import type React from 'react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import SectionTitle from '@/components/SectionTitle';
+import { ExportButton } from '@/components/TableActions';
 import { formatTime } from '@/features/k8s/cells';
 import {
   OperationLogLink,
@@ -27,6 +29,7 @@ import type { ExecSession, K8sAudit } from '@/services/k8s/typings';
 import { useClusterOptions } from '@/services/k8s/useClusterOptions';
 import { requestLinkInitialValues } from '@/services/system/operationLog';
 import { usePermissions } from '@/services/system/permissions';
+import { useCsvExport } from '@/utils/csv';
 import { formatBytes } from '@/utils/format';
 import { useT } from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
@@ -270,6 +273,59 @@ const Audits: React.FC = () => {
   // 从操作日志跳过来：地址上带请求 ID 与那次调用的时间，作为搜索表单的初始值
   const linkInitial = requestLinkInitialValues(searchParams);
   const [detailId, setDetailId] = useState<string>();
+  const formRef = useRef<ProFormInstance>(undefined);
+  const { exporting, exportCsv } = useCsvExport<K8sAudit>({
+    filename: 'k8s-audits',
+    headers: [
+      t('pages.k8s.audit.time'),
+      t('pages.k8s.audit.user'),
+      t('pages.k8s.scope.cluster'),
+      t('pages.k8s.column.namespace'),
+      t('pages.k8s.audit.resource'),
+      t('pages.k8s.column.name'),
+      t('pages.k8s.audit.action'),
+      t('pages.k8s.audit.result'),
+      t('pages.k8s.audit.clientIp'),
+      t('pages.system.operationLog.requestId'),
+    ],
+    toRow: (r) => [
+      formatTime(r.createTime),
+      r.username,
+      r.clusterName || '',
+      r.namespace || '',
+      r.kind || r.resource || '',
+      r.name || r.id,
+      [
+        r.action && actionEnum[r.action] ? actionEnum[r.action].text : r.action,
+        r.emergency ? t('pages.k8s.audit.emergency') : '',
+      ]
+        .filter(Boolean)
+        .join(' '),
+      r.result === 2
+        ? t('pages.k8s.audit.result.2')
+        : t('pages.k8s.audit.result.1'),
+      r.clientIp,
+      r.requestId || '',
+    ],
+    fetchPage: (page, pageSize) => {
+      const values = formRef.current?.getFieldsValue() ?? {};
+      const range = values.timeRange as [string, string] | undefined;
+      return listAudits({
+        page,
+        pageSize,
+        createTimeStart: range?.[0] ? dayjs(range[0]).toISOString() : undefined,
+        createTimeEnd: range?.[1] ? dayjs(range[1]).toISOString() : undefined,
+        clusterId: values.clusterId || undefined,
+        namespace: values.namespace?.trim() || undefined,
+        resource: values.resource?.trim() || undefined,
+        name: values.name?.trim() || undefined,
+        action: values.action || undefined,
+        result: values.result ? Number(values.result) : undefined,
+        keyword: values.keyword?.trim() || undefined,
+        requestId: values.requestId?.trim() || undefined,
+      });
+    },
+  });
 
   const actionEnum = useMemo(
     () =>
@@ -388,6 +444,8 @@ const Audits: React.FC = () => {
       <ProTable<K8sAudit>
         cardBordered
         rowKey="id"
+        headerTitle={<ExportButton loading={exporting} onClick={exportCsv} />}
+        formRef={formRef}
         search={{ labelWidth: 'auto' }}
         form={{ initialValues: linkInitial }}
         columns={columns}
@@ -439,6 +497,50 @@ const Sessions: React.FC = () => {
   const { initialState } = useModel('@@initialState');
   const me = initialState?.currentUser;
   const [replay, setReplay] = useState<ExecSession>();
+  const formRef = useRef<ProFormInstance>(undefined);
+  const { exporting, exportCsv } = useCsvExport<ExecSession>({
+    filename: 'k8s-exec-sessions',
+    headers: [
+      t('pages.k8s.session.startTime'),
+      t('pages.k8s.audit.user'),
+      t('pages.k8s.scope.cluster'),
+      t('pages.k8s.session.kind'),
+      t('pages.k8s.column.namespace'),
+      t('pages.k8s.kind.Pod'),
+      t('pages.k8s.column.container'),
+      t('pages.k8s.session.endTime'),
+      t('pages.k8s.session.endReason'),
+      t('pages.k8s.session.bytes'),
+      t('pages.k8s.audit.clientIp'),
+    ],
+    toRow: (r) => [
+      formatTime(r.startTime),
+      r.username,
+      r.clusterName || '',
+      t(`pages.k8s.session.kind.${[2, 3].includes(r.kind ?? 1) ? r.kind : 1}`),
+      r.namespace || '',
+      r.pod || '',
+      r.container || '',
+      formatTime(r.endTime) || t('pages.k8s.session.active'),
+      r.endReason && END_REASONS.includes(r.endReason)
+        ? t(`pages.k8s.session.end.${r.endReason}`)
+        : r.endReason || '',
+      `${formatBytes(r.bytesIn) || '0 B'} / ${formatBytes(r.bytesOut) || '0 B'}`,
+      r.clientIp || '',
+    ],
+    fetchPage: (page, pageSize) => {
+      const values = formRef.current?.getFieldsValue() ?? {};
+      const range = values.timeRange as [string, string] | undefined;
+      return listExecSessions({
+        page,
+        pageSize,
+        startTimeStart: range?.[0] ? dayjs(range[0]).toISOString() : undefined,
+        startTimeEnd: range?.[1] ? dayjs(range[1]).toISOString() : undefined,
+        clusterId: values.clusterId || undefined,
+        keyword: values.keyword?.trim() || undefined,
+      });
+    },
+  });
   // 集群终端里能看到的范围就是本人的全部权限，它的录像只有超级管理员与本人可回放（后端同样校验）
   const canReplay = (row: ExecSession) =>
     row.kind !== 3 ||
@@ -561,6 +663,8 @@ const Sessions: React.FC = () => {
       <ProTable<ExecSession>
         cardBordered
         rowKey="id"
+        headerTitle={<ExportButton loading={exporting} onClick={exportCsv} />}
+        formRef={formRef}
         search={{ labelWidth: 'auto' }}
         columns={columns}
         scroll={{ x: 'max-content' }}

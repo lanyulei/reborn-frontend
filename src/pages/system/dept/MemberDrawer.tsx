@@ -4,7 +4,7 @@
  */
 import type { ActionType, ProColumns } from '@ant-design/pro-components';
 import { ModalForm, ProTable } from '@ant-design/pro-components';
-import { App, Checkbox, Drawer, Form } from 'antd';
+import { App, Checkbox, Drawer, Form, Space } from 'antd';
 import type React from 'react';
 import { useRef, useState } from 'react';
 import { UserDeptTags } from '@/components/DeptSelect/UserDeptTags';
@@ -120,21 +120,19 @@ const MemberDrawer: React.FC<{
           columns={columns}
           params={{ deptId: dept.id, includeSub }}
           headerTitle={
-            <Checkbox
-              checked={includeSub}
-              onChange={(e) => setIncludeSub(e.target.checked)}
-            >
-              {t('pages.system.dept.member.includeSub')}
-            </Checkbox>
-          }
-          toolBarRender={() =>
-            canManage
-              ? [
-                  <CreateButton key="add" onClick={() => setAddOpen(true)}>
-                    {t('pages.system.dept.member.add')}
-                  </CreateButton>,
-                ]
-              : []
+            <Space>
+              {canManage && (
+                <CreateButton key="add" onClick={() => setAddOpen(true)}>
+                  {t('pages.system.dept.member.add')}
+                </CreateButton>
+              )}
+              <Checkbox
+                checked={includeSub}
+                onChange={(e) => setIncludeSub(e.target.checked)}
+              >
+                {t('pages.system.dept.member.includeSub')}
+              </Checkbox>
+            </Space>
           }
           pagination={{ defaultPageSize: 10, showSizeChanger: false }}
           request={async (params) => {

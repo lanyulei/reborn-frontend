@@ -72,7 +72,7 @@ Click a shift in the month view, or "View" in the list, to open the shift detail
 
 ## Overrides {#override}
 
-Overrides handle temporary changes such as leave or travel. They require the "Override / revoke shifts" permission and admin of the group that owns the schedule. There are three entry points: the "Override" button at the top right of the calendar, "Override" in the shift detail, and "Override" on an unfinished shift in the list.
+Overrides handle temporary changes such as leave or travel. They require the "Override / revoke shifts" permission and admin of the group that owns the schedule. There are three entry points: the "Override" button at the top of the calendar, "Override" in the shift detail, and "Override" on an unfinished shift in the list.
 
 1. Pick the "Role": primary or backup.
 2. Pick who is "Covered by": only available members of the group.

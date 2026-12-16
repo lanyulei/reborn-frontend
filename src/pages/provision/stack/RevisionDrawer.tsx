@@ -13,7 +13,6 @@ import { App, Col, Form } from 'antd';
 import type React from 'react';
 import { useEffect } from 'react';
 import { SectionTitle } from '@/components/SectionTitle';
-import { FULL, HALF } from '@/constants/layout';
 import { submitProvisionPlan } from '@/services/provision/run';
 import {
   saveProvisionRevision,
@@ -83,9 +82,10 @@ export const RevisionDrawer: React.FC<{
     <DrawerForm<RevisionFormValues>
       form={form}
       title={t('pages.provision.revision.edit.title', { name: stack.name })}
-      width={720}
+      width={760}
       grid
       rowProps={{ gutter: 16 }}
+      colProps={{ span: 12 }}
       open
       onOpenChange={(open) => {
         if (!open) onClose();
@@ -157,7 +157,6 @@ export const RevisionDrawer: React.FC<{
         name="templateVersionId"
         label={t('pages.provision.stack.templateVersion')}
         tooltip={t('pages.provision.revision.version.tooltip')}
-        colProps={HALF}
         allowClear={false}
         options={versions.map((v) => ({
           value: v.id,
@@ -168,11 +167,10 @@ export const RevisionDrawer: React.FC<{
       <ProFormText
         name="note"
         label={t('pages.provision.revision.note')}
-        colProps={HALF}
         rules={[rules.max(PROVISION_LIMITS.noteMax)]}
       />
       <Col span={24}>
-        <SectionTitle>
+        <SectionTitle style={{ marginTop: 4 }}>
           {t('pages.provision.apply.section.variables')}
         </SectionTitle>
       </Col>
@@ -182,7 +180,7 @@ export const RevisionDrawer: React.FC<{
         savedSecrets={latestRevision?.sensitiveNames}
       />
       <Col span={24}>
-        <SectionTitle>
+        <SectionTitle style={{ marginTop: 4 }}>
           {t('pages.provision.apply.section.references')}
         </SectionTitle>
         <div style={{ marginBottom: 16 }}>
@@ -192,7 +190,7 @@ export const RevisionDrawer: React.FC<{
           />
         </div>
       </Col>
-      <ProFormCheckbox name="planNow" colProps={FULL}>
+      <ProFormCheckbox name="planNow" colProps={{ span: 24 }}>
         {t('pages.provision.revision.planNow')}
       </ProFormCheckbox>
     </DrawerForm>

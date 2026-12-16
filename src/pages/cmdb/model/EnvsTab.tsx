@@ -10,7 +10,7 @@ import {
   ProTable,
 } from '@ant-design/pro-components';
 import { useQueryClient } from '@umijs/max';
-import { App, Button, Popconfirm, Switch, Tag } from 'antd';
+import { App, Button, Popconfirm, Space, Switch, Tag } from 'antd';
 import type React from 'react';
 import { useRef, useState } from 'react';
 import { HintIcon } from '@/components/HintIcon';
@@ -131,18 +131,28 @@ export const EnvsTab: React.FC = () => {
     <>
       <ProTable<CmdbEnv>
         headerTitle={
-          <HintIcon>
-            {strict
-              ? t('pages.cmdb.env.notice.strict')
-              : t('pages.cmdb.env.notice.loose')}
-          </HintIcon>
+          <Space>
+            {canCreate && (
+              <Button
+                key="create"
+                type="primary"
+                onClick={() => setCreateOpen(true)}
+              >
+                {t('pages.cmdb.env.create.title')}
+              </Button>
+            )}
+            <HintIcon>
+              {strict
+                ? t('pages.cmdb.env.notice.strict')
+                : t('pages.cmdb.env.notice.loose')}
+            </HintIcon>
+          </Space>
         }
         columnEmptyText={t('common.empty')}
         cardBordered
         rowKey="code"
         actionRef={actionRef}
         search={false}
-        options={false}
         pagination={false}
         columns={columns}
         scroll={{ x: 'max-content' }}
@@ -151,19 +161,6 @@ export const EnvsTab: React.FC = () => {
           setStrict(!!result.strict);
           return { data: result.items, success: true };
         }}
-        toolBarRender={() =>
-          canCreate
-            ? [
-                <Button
-                  key="create"
-                  type="primary"
-                  onClick={() => setCreateOpen(true)}
-                >
-                  {t('pages.cmdb.env.create.title')}
-                </Button>,
-              ]
-            : []
-        }
       />
       <ModalForm<{ code: string; name: string; sort?: number }>
         key="create-env"

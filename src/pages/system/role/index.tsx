@@ -32,7 +32,7 @@ import {
   useT,
   useValueEnum,
 } from '@/utils/i18n';
-import { toTableResult } from '@/utils/table';
+import { toTableResult, updateTimeColumn } from '@/utils/table';
 
 /** 通知 biz 标识格式（与后端 proto 校验一致） */
 const BIZ_ID_PATTERN = /^[a-z0-9_-]{1,64}$/;
@@ -172,13 +172,7 @@ const RoleList: React.FC = () => {
       search: false,
       width: 160,
     },
-    {
-      title: t('common.column.updateTime'),
-      dataIndex: 'updateTime',
-      valueType: 'dateTime',
-      search: false,
-      width: 160,
-    },
+    updateTimeColumn(t),
     {
       title: t('common.column.action'),
       valueType: 'option',

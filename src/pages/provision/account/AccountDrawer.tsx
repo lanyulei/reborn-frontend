@@ -19,7 +19,6 @@ import {
   validateKeyValues,
 } from '@/components/KeyValueEditor';
 import { SectionTitle } from '@/components/SectionTitle';
-import { FULL, HALF } from '@/constants/layout';
 import {
   createProvisionAccount,
   updateProvisionAccount,
@@ -106,9 +105,10 @@ export const AccountDrawer: React.FC<{
           ? 'pages.provision.account.edit.title'
           : 'pages.provision.account.create.title',
       )}
-      width={720}
+      width={760}
       grid
       rowProps={{ gutter: 16 }}
+      colProps={{ span: 12 }}
       open
       onOpenChange={(open) => {
         if (!open) onClose();
@@ -164,7 +164,6 @@ export const AccountDrawer: React.FC<{
       <ProFormText
         name="name"
         label={t('pages.provision.common.name')}
-        colProps={HALF}
         rules={[
           rules.required(t('pages.provision.common.name')),
           rules.max(PROVISION_LIMITS.nameMax),
@@ -174,7 +173,6 @@ export const AccountDrawer: React.FC<{
         name="provider"
         label={t('pages.provision.account.column.provider')}
         tooltip={t('pages.provision.account.form.provider.tooltip')}
-        colProps={HALF}
         placeholder="alicloud"
         rules={[
           rules.required(t('pages.provision.account.column.provider')),
@@ -187,7 +185,7 @@ export const AccountDrawer: React.FC<{
       <ProFormTextArea
         name="description"
         label={t('pages.provision.common.description')}
-        colProps={FULL}
+        colProps={{ span: 24 }}
         fieldProps={{
           rows: 2,
           maxLength: PROVISION_LIMITS.descriptionMax,
@@ -195,14 +193,14 @@ export const AccountDrawer: React.FC<{
         }}
       />
       <Col span={24}>
-        <SectionTitle>
+        <SectionTitle style={{ marginTop: 4 }}>
           {t('pages.provision.account.form.section.env')}
         </SectionTitle>
       </Col>
       {envField('readEnv', 'pages.provision.account.form.readEnv')}
       {envField('writeEnv', 'pages.provision.account.form.writeEnv')}
       <Col span={24}>
-        <SectionTitle>
+        <SectionTitle style={{ marginTop: 4 }}>
           {t('pages.provision.account.form.section.safety')}
         </SectionTitle>
       </Col>
@@ -210,19 +208,16 @@ export const AccountDrawer: React.FC<{
         name="writeFenceable"
         label={t('pages.provision.account.form.writeFenceable')}
         tooltip={t('pages.provision.account.form.writeFenceable.tooltip')}
-        colProps={HALF}
       />
       <ProFormSwitch
         name="allowProduction"
         label={t('pages.provision.account.form.allowProduction')}
         tooltip={t('pages.provision.account.form.allowProduction.tooltip')}
-        colProps={HALF}
       />
       <ProFormDigit
         name="maxConcurrency"
         label={t('pages.provision.account.form.maxConcurrency')}
         tooltip={t('pages.provision.account.form.maxConcurrency.tooltip')}
-        colProps={HALF}
         min={1}
         max={PROVISION_LIMITS.maxConcurrency}
         fieldProps={{ precision: 0 }}
@@ -231,7 +226,6 @@ export const AccountDrawer: React.FC<{
         name="paused"
         label={t('pages.provision.account.form.paused')}
         tooltip={t('pages.provision.account.form.paused.tooltip')}
-        colProps={HALF}
       />
       <ProFormDependency name={['paused']}>
         {({ paused }) =>
@@ -239,7 +233,7 @@ export const AccountDrawer: React.FC<{
             <ProFormText
               name="pauseReason"
               label={t('pages.provision.account.form.pauseReason')}
-              colProps={FULL}
+              colProps={{ span: 24 }}
               rules={[rules.max(PROVISION_LIMITS.descriptionMax)]}
             />
           ) : null
