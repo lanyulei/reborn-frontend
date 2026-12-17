@@ -5,18 +5,52 @@
  * 只改菜单的呈现层级：路由、页面地址、路由级权限（access）都不动。分组不是路由，没有自己的权限——
  * 组里有可见的模块才显示这个分组；点分组进它的第一个可见模块（有入口页用入口页，没有就进第一个可见页面）。
  */
+import {
+  BulbOutlined,
+  CloudServerOutlined,
+  ControlOutlined,
+  CustomerServiceOutlined,
+  RadarChartOutlined,
+} from '@ant-design/icons';
 import type { MenuDataItem } from '@ant-design/pro-components';
+import { type ComponentType, createElement } from 'react';
 
-/** 分组与组内模块（模块 = 一级路由的第一段路径），顺序即显示顺序 */
-export const MENU_GROUPS: { key: string; modules: string[] }[] = [
+/** 分组与组内模块（模块 = 一级路由的第一段路径），顺序即显示顺序；icon 显示在顶栏分组上（组内模块图标之外另选，不重复） */
+export const MENU_GROUPS: {
+  key: string;
+  icon: ComponentType;
+  modules: string[];
+}[] = [
   {
+    // 资源全生命周期：资产纳管 → 编排 → 容器 → 交付 → 作业 → 成本
     key: 'delivery',
+    icon: CloudServerOutlined,
     modules: ['cmdb', 'provision', 'k8s', 'cicd', 'job', 'cost'],
   },
-  { key: 'observe', modules: ['monitor', 'telemetry', 'incident', 'oncall'] },
-  { key: 'service', modules: ['ticket', 'workflow', 'knowledge'] },
-  { key: 'ai', modules: ['agent', 'assistant'] },
-  { key: 'platform', modules: ['notify', 'audit', 'system'] },
+  {
+    // 监控告警 → 日志链路 → 故障 → 值班：可观测的发现与响应闭环
+    key: 'observe',
+    icon: RadarChartOutlined,
+    modules: ['monitor', 'telemetry', 'incident', 'oncall'],
+  },
+  {
+    // 工单 → 流程 → 知识库：面向服务台与协作
+    key: 'service',
+    icon: CustomerServiceOutlined,
+    modules: ['ticket', 'workflow', 'knowledge'],
+  },
+  {
+    // 智能体 → 智能助手（成员图标是实验瓶与机器人，分组取「智能」的灯泡）
+    key: 'ai',
+    icon: BulbOutlined,
+    modules: ['agent', 'assistant'],
+  },
+  {
+    // 通知 → 审计 → 系统管理：平台自身的治理
+    key: 'platform',
+    icon: ControlOutlined,
+    modules: ['notify', 'audit', 'system'],
+  },
 ];
 
 const GROUP_KEY_PREFIX = 'menu-group:';
@@ -92,6 +126,7 @@ export const groupMenuData = (menuData: MenuDataItem[]): MenuDataItem[] => {
       path: `/~group/${group.key}`,
       name: group.key,
       locale: `menu.group.${group.key}`,
+      icon: createElement(group.icon),
       groupTarget: landingPath(first),
       children,
     });
