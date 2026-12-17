@@ -65,7 +65,7 @@ export default {
   'pages.provision.error.PROVISION_REFERENCE_INVALID':
     'Invalid cross-stack reference',
   'pages.provision.error.PROVISION_STACK_BUSY':
-    'The stack has an unfinished run or plan. Wait for it to finish',
+    'The stack has an unfinished run or plan, or a state version restore in progress. Wait for it to finish',
   'pages.provision.error.PROVISION_STACK_STATE':
     "The stack's current state does not allow this action",
   'pages.provision.error.PROVISION_FENCED':
@@ -83,6 +83,8 @@ export default {
     'This state has already been handled',
   'pages.provision.error.PROVISION_CONFIRM_MISMATCH':
     'The confirmation text does not match',
+  'pages.provision.error.PROVISION_FORBIDDEN':
+    'You are not allowed to do this: you are not a member of the project the stack belongs to, or your level is too low',
   'pages.provision.enum.stackStatus.empty': 'Empty',
   'pages.provision.enum.stackStatus.synced': 'In sync',
   'pages.provision.enum.stackStatus.partial': 'Partially applied',
@@ -149,6 +151,49 @@ export default {
     'A template-only upgrade produces resource changes',
   'pages.provision.enum.guardRule.stale_reference':
     'A referenced upstream output has changed',
+  'pages.provision.enum.guardRule.cascade_delete':
+    'Destroying also removes dependent resources or data',
+  'pages.provision.enum.cascadeKind.attached_disks':
+    'disks released with the instance',
+  'pages.provision.enum.cascadeKind.public_ip':
+    'public IPs released with the resource',
+  'pages.provision.enum.cascadeKind.backups': 'automatic backups',
+  'pages.provision.enum.cascadeKind.data': 'data stored in the resource',
+  'pages.provision.enum.cascadeKind.objects':
+    'files in the object storage bucket',
+  'pages.provision.enum.cascadeKind.encrypted_data':
+    'encrypted data (it cannot be decrypted once the key is destroyed)',
+  'pages.provision.enum.cascadeKind.listeners':
+    'listeners on the load balancer',
+  'pages.provision.enum.templateWarning.count_indexed_stateful':
+    'A stateful resource is expanded by index (count): removing one item in the middle rebuilds all the ones after it. Prefer for_each keyed by name.',
+  'pages.provision.enum.templateWarning.deletion_guard_off':
+    'Deletion protection is off for a stateful resource. Turn it on; built-in templates should have it on everywhere.',
+  'pages.provision.enum.errorCategory.permission_denied':
+    'Insufficient credential permissions',
+  'pages.provision.enum.errorCategory.permission_denied.hint':
+    'The credentials lack a permission this change needs, or the role assumed by temporary credentials was not granted it. Ask an administrator to check the write credentials or the role of the cloud account, then retry.',
+  'pages.provision.enum.errorCategory.quota': 'Quota exhausted',
+  'pages.provision.enum.errorCategory.quota.hint':
+    'The cloud account has used up its quota for this type of resource in this region. Request a quota increase in the cloud console, or change the region or size, then generate a new plan once it is approved.',
+  'pages.provision.enum.errorCategory.out_of_stock': 'Out of stock',
+  'pages.provision.enum.errorCategory.out_of_stock.hint':
+    'The selected size is temporarily out of stock in this zone. Change the zone or size, or generate a new plan later.',
+  'pages.provision.enum.errorCategory.invalid_parameter': 'Invalid parameter',
+  'pages.provision.enum.errorCategory.invalid_parameter.hint':
+    'The cloud API rejected a submitted value (a name, size, CIDR block, port range, etc.). Fix the variable or template as the error says, then generate a new plan.',
+  'pages.provision.enum.errorCategory.not_found': 'Not found',
+  'pages.provision.enum.errorCategory.not_found.hint':
+    'The resource no longer exists in the cloud; someone may have deleted it outside the platform. Run a read-only check first so the recorded state follows reality, then generate a new plan.',
+  'pages.provision.enum.errorCategory.conflict': 'Operation conflict',
+  'pages.provision.enum.errorCategory.conflict.hint':
+    'Another operation on the same resource has not finished, or a value collides with an existing resource (same name, same CIDR block, etc.). Retry after the previous operation completes, or change the value.',
+  'pages.provision.enum.errorCategory.throttling': 'Throttled',
+  'pages.provision.enum.errorCategory.throttling.hint':
+    'Calls to the cloud API exceeded the rate limit. The provider backs off and retries on its own, so an occasional occurrence can simply be retried. If it happens often, ask an administrator to lower the concurrency limit of the cloud account, or the engine.parallelism setting of the engine.',
+  'pages.provision.enum.errorCategory.timeout': 'Timeout',
+  'pages.provision.enum.errorCategory.timeout.hint':
+    'A call to the cloud API timed out, usually because of a hiccup on the cloud side or on the network. Retry later; run a read-only check first to make sure no resource was left half-modified.',
   'pages.provision.enum.outcome.ok': 'Completed',
   'pages.provision.enum.outcome.no_changes': 'No changes',
   'pages.provision.enum.outcome.drifted': 'Drift found',
@@ -169,6 +214,12 @@ export default {
   'pages.provision.common.yes': 'Yes',
   'pages.provision.common.no': 'No',
   'pages.provision.common.sensitive': 'sensitive',
+  'pages.provision.common.confirmName': 'Type the stack name {name} to confirm',
+  'pages.provision.common.confirmName.tip':
+    'A last check before releasing a destroy: type the stack name exactly, so a destroy is never approved by reflex.',
+  'pages.provision.common.confirmName.mismatch':
+    'Does not match the stack name',
+  'pages.provision.common.listSeparator': ', ',
   'pages.provision.action.enable': 'Enable',
   'pages.provision.action.disable': 'Disable',
   'pages.provision.duration.hour': '{n} h',
@@ -195,22 +246,46 @@ export default {
   'pages.provision.account.form.writeEnv': 'Read-write credentials',
   'pages.provision.account.form.writeEnv.tooltip':
     'Environment variables injected into the runner when applying an approved plan. Issued only for the apply stage.',
-  'pages.provision.account.form.env.key': 'Variable name',
+  'pages.provision.account.form.env.key': 'ALICLOUD_ACCESS_KEY',
   'pages.provision.account.form.env.value': 'Value',
   'pages.provision.account.form.env.add': 'Add variable',
   'pages.provision.account.form.env.keep':
     'Saved credentials are never shown. Leave empty to keep them; fill in to replace the whole set.',
   'pages.provision.account.form.env.rule':
-    'Variable names may contain letters, digits and underscores, must not start with a digit, and must be unique',
+    'Variable names may contain uppercase letters, digits and underscores, must start with an uppercase letter or underscore, must be unique, and are at most 64 characters',
   'pages.provision.account.form.maxConcurrency': 'Max concurrency',
   'pages.provision.account.form.maxConcurrency.tooltip':
     'The maximum number of runs executing at once under this account, to avoid provider API throttling.',
   'pages.provision.account.form.allowProduction': 'Allow production',
   'pages.provision.account.form.allowProduction.tooltip':
-    'When the write credentials are a long-lived key, the account can serve production stacks only with this on. Accounts with revocable write credentials are not restricted.',
-  'pages.provision.account.form.writeFenceable': 'Write credentials revocable',
-  'pages.provision.account.form.writeFenceable.tooltip':
-    'Turn on when the write credentials are short-lived and can be revoked at any time. Keep off for long-lived keys: they cannot be taken back from a lost runner, so such accounts need "Allow production" to serve production stacks.',
+    'When the write credentials are a long-lived key (temporary credentials not enabled), the account can serve production stacks only with this on. Accounts that run with temporary credentials are not restricted.',
+  'pages.provision.account.form.sts': 'Run with temporary credentials',
+  'pages.provision.account.form.sts.tooltip':
+    'When on, the long-lived key in the write credentials is kept by the execution engine only, to obtain temporary credentials from the cloud provider. Each run receives a temporary credential valid only for that run; the long-lived key is no longer handed to runners. If a runner loses contact, the credential it holds simply expires. Recommended for production stacks.',
+  'pages.provision.account.form.sts.kind': 'Issuing method',
+  'pages.provision.account.form.sts.kind.aliyun': 'Alibaba Cloud',
+  'pages.provision.account.form.sts.kind.tencent': 'Tencent Cloud',
+  'pages.provision.account.form.sts.roleArn': 'Role ARN',
+  'pages.provision.account.form.sts.roleArn.tooltip':
+    'The role assumed at run time; read and write permissions on the resources are granted to it. The long-lived key in the write credentials must be allowed to assume it.',
+  'pages.provision.account.form.sts.roleArn.rule':
+    'Not a valid ARN; expected a form like {example}',
+  'pages.provision.account.form.sts.maxDuration':
+    'Maximum session duration (seconds)',
+  'pages.provision.account.form.sts.maxDuration.tooltip':
+    'Must match the role setting in the cloud (900 to 43200; blank means 3600). A run is not dispatched if the validity it needs (run timeout plus stop grace) exceeds it.',
+  'pages.provision.account.form.sts.region': 'STS region',
+  'pages.provision.account.form.sts.region.rule':
+    'Not a valid region id, e.g. ap-guangzhou',
+  'pages.provision.account.form.sts.writeEnvHint':
+    'With this on, the write credentials only need the access key pair used for issuing: {keys}.',
+  'pages.provision.account.form.sts.needWriteEnv':
+    'Enter {keys} in the write credentials when enabling temporary credentials for the first time or changing the issuing method.',
+  'pages.provision.account.column.credential': 'Write credentials',
+  'pages.provision.account.column.credential.tooltip':
+    'What executing runs receive: temporary = issued by the engine from the long-lived key, valid for one run; long-lived key = handed to the runner as is.',
+  'pages.provision.account.credential.temporary': 'Temporary',
+  'pages.provision.account.credential.longTerm': 'Long-lived key',
   'pages.provision.account.form.paused': 'Paused',
   'pages.provision.account.form.paused.tooltip':
     'While paused, queued runs under this account are not dispatched. Runs already executing are not affected.',
@@ -231,6 +306,8 @@ export default {
     'Production stacks are created with destroy protection on. Destroying or replacing any of their resources requires a destroy permit approved by two people.',
   'pages.provision.apply.noVersion':
     'This template has no published version yet',
+  'pages.provision.apply.project.placeholder': 'Leave empty for no project',
+  'pages.provision.apply.project.none': 'No delivery project available',
   'pages.provision.apply.planNow': 'Generate a plan right after creation',
   'pages.provision.apply.submit': 'Submit',
   'pages.provision.apply.created': 'Stack created',
@@ -265,9 +342,15 @@ export default {
   'pages.provision.control.epoch': 'Data recovery',
   'pages.provision.control.epoch.none': 'Never declared',
   'pages.provision.control.epoch.value': '#{n}, declared by {user} at {time}',
+  'pages.provision.control.runners': 'Runners',
+  'pages.provision.control.runners.value':
+    '{registered} registered, {online} online',
+  'pages.provision.control.runners.none':
+    'No runner is enabled; submitted changes stay queued',
   'pages.provision.control.action.pause': 'Pause dispatch',
   'pages.provision.control.action.resume': 'Resume dispatch',
   'pages.provision.control.action.recover': 'Declare data recovery',
+  'pages.provision.control.action.recoveryChecks': 'Run consistency checks',
   'pages.provision.control.pause.title': 'Pause dispatch',
   'pages.provision.control.pause.description':
     'No queued run is sent to runners until dispatch is resumed.',
@@ -281,8 +364,16 @@ export default {
   'pages.provision.control.recover.confirm': 'Type {text} to confirm',
   'pages.provision.control.recover.mismatch':
     'The confirmation text does not match',
+  'pages.provision.control.recoveryChecks.title':
+    'Submit a read-only check for every stack that needs one?',
+  'pages.provision.control.recoveryChecks.description':
+    'Use this after a database restore: submits one read-only check for each stack not checked since the recovery was declared, or in the Needs check state, so the recorded state is corrected against the cloud. It only reads cloud resources and changes nothing. Stacks with a run or an unfinished plan in flight, and destroyed stacks, are skipped; at most 200 are submitted at a time.',
+  'pages.provision.control.recoveryChecks.done':
+    '{submitted} read-only checks submitted, {skipped} stacks skipped',
   'pages.provision.control.recover.done': 'Data recovery declared',
   'pages.provision.guard.none': 'No rule was triggered',
+  'pages.provision.guard.cascadeOf':
+    'Destroying these {count} resources also deletes: ',
   'pages.provision.log.loading': 'Loading log',
   'pages.provision.log.following': 'Following',
   'pages.provision.log.done': 'Finished',
@@ -344,8 +435,12 @@ export default {
   'pages.provision.plan.digest': 'Plan digest',
   'pages.provision.plan.planRun': 'Plan run',
   'pages.provision.plan.applyRun': 'Apply run',
+  'pages.provision.plan.permit': 'Destroy permit',
   'pages.provision.plan.section.changeset': 'Resource changes',
   'pages.provision.plan.section.guard': 'Rule checks',
+  'pages.provision.plan.section.dependents': 'Affected upper stacks',
+  'pages.provision.plan.dependents.hint':
+    'This plan changes or removes the outputs below. The upper stacks that reference them are not applied automatically: after this plan runs, save their configuration again and generate new plans.',
   'pages.provision.plan.section.approvals': 'Approvals',
   'pages.provision.plan.notice.blocked':
     'This plan is blocked by rules and cannot be applied. Adjust according to the rule checks below and submit the change again.',
@@ -367,6 +462,33 @@ export default {
   'pages.provision.reference.stack': 'Source stack',
   'pages.provision.reference.output': 'Output',
   'pages.provision.reference.from': 'From',
+  'pages.provision.reference.rule':
+    'Only an upper layer may reference a lower one: Network < Data < Compute. The same layer and the reverse direction cannot be referenced; the Other layer is unrestricted.',
+  'pages.provision.reference.upper': 'Referencing stack',
+  'pages.provision.reference.lower': 'Referenced stack',
+  'pages.provision.reference.upperTitle':
+    'Upper stacks: they use outputs of this stack',
+  'pages.provision.reference.upperEmpty':
+    'No stack references outputs of this stack',
+  'pages.provision.reference.upperCount': 'Outputs referenced in {n} places',
+  'pages.provision.reference.lowerTitle':
+    'Lower stacks: this stack uses their outputs',
+  'pages.provision.reference.lowerEmpty':
+    'This stack references no outputs of other stacks',
+  'pages.provision.reference.lowerCount':
+    'References to other stacks’ outputs: {n}',
+  'pages.provision.reference.stale': 'Changed',
+  'pages.provision.reference.stackNotAllowed':
+    '{name} (outputs cannot be referenced from this layer)',
+  'pages.provision.reference.sensitiveOutput':
+    '{name} (sensitive, cannot be referenced)',
+  'pages.provision.reference.stackMisplaced':
+    '{name} (breaks the layer rule; registered before it was enforced and may stay)',
+  'pages.provision.reference.misplaced': 'Wrong direction',
+  'pages.provision.reference.misplaced.tip':
+    'This reference breaks the rule that only an upper layer references lower ones. It was registered before the rule was enforced and may stay as it is; once changed it has to follow the rule.',
+  'pages.provision.reference.output.tip':
+    'Only current outputs of this stack can be chosen; sensitive outputs cannot be referenced.',
   'pages.provision.resource.address': 'Address',
   'pages.provision.resource.type': 'Type',
   'pages.provision.resource.externalId': 'Cloud ID',
@@ -383,13 +505,14 @@ export default {
   'pages.provision.revision.notApplied':
     'This configuration has not been applied yet. The latest saved content is shown below.',
   'pages.provision.revision.secretsIncomplete':
-    'After switching template versions, these sensitive variables must be entered again: {names}',
+    'Once you enter any sensitive variable, every previously saved sensitive variable must be entered again (the platform cannot decrypt saved values). Still missing: {names}',
   'pages.provision.run.column.kind': 'Type',
   'pages.provision.run.column.duration': 'Duration',
   'pages.provision.run.bySystem': 'System',
   'pages.provision.run.backToList': 'Back to runs',
   'pages.provision.run.outcome': 'Outcome',
   'pages.provision.run.plan': 'Plan',
+  'pages.provision.run.executorImage': 'Executor image',
   'pages.provision.run.applied': 'Changed cloud resources',
   'pages.provision.run.tab.log': 'Log',
   'pages.provision.run.tab.events': 'Resource progress',
@@ -409,6 +532,7 @@ export default {
     '{user} requested a stop. Waiting for the runner to stop.',
   'pages.provision.run.notice.violations': 'Static check failed',
   'pages.provision.run.notice.failures': 'These resources failed',
+  'pages.provision.run.failure.category': 'Category: {name}',
   'pages.provision.run.action.cancel': 'Cancel',
   'pages.provision.run.action.stop': 'Stop',
   'pages.provision.run.cancel.title': 'Cancel this run?',
@@ -423,6 +547,8 @@ export default {
   'pages.provision.runner.online': 'Online',
   'pages.provision.runner.offline': 'Offline',
   'pages.provision.runner.draining': 'Draining',
+  'pages.provision.runner.notDeployedHint':
+    'No runner is enabled, so submitted changes stay queued. Deploy the engine and runners first, or enable a runner.',
   'pages.provision.runner.column.online': 'Connection',
   'pages.provision.runner.column.hostname': 'Hostname',
   'pages.provision.runner.column.version': 'Version',
@@ -471,6 +597,10 @@ export default {
   'pages.provision.stack.column.template': 'Template',
   'pages.provision.stack.column.account': 'Cloud account',
   'pages.provision.stack.column.region': 'Region',
+  'pages.provision.stack.column.project': 'Project',
+  'pages.provision.stack.filter.noProject': 'No project',
+  'pages.provision.stack.project.tooltip':
+    'The delivery project the stack belongs to. Who can view or change it follows your level in that project (View to see, Develop to change; production stacks need Release). Leave it empty and the stack belongs to no project: anyone with the permission can view and change it.',
   'pages.provision.stack.column.env': 'Environment',
   'pages.provision.stack.column.owner': 'Owner',
   'pages.provision.stack.column.resources': 'Resources',
@@ -478,13 +608,13 @@ export default {
   'pages.provision.stack.backToList': 'Back to stacks',
   'pages.provision.stack.tab.resources': 'Resources',
   'pages.provision.stack.tab.config': 'Configuration',
+  'pages.provision.stack.tab.references': 'References',
   'pages.provision.stack.tab.outputs': 'Outputs',
   'pages.provision.stack.tab.revisions': 'Revisions',
   'pages.provision.stack.tab.states': 'State versions',
   'pages.provision.stack.action.plan': 'Generate plan',
   'pages.provision.stack.action.revise': 'Edit configuration',
   'pages.provision.stack.action.check': 'Read-only check',
-  'pages.provision.stack.action.sync': 'Sync state',
   'pages.provision.stack.action.edit': 'Edit',
   'pages.provision.stack.action.destroy': 'Destroy',
   'pages.provision.stack.action.delete': 'Delete',
@@ -495,9 +625,6 @@ export default {
   'pages.provision.stack.check.title': 'Run a read-only check?',
   'pages.provision.stack.check.description':
     'Compares what actually exists in the cloud with the recorded state: the stack returns to in sync when they match and is marked drifted when they differ. Nothing is changed.',
-  'pages.provision.stack.sync.title': 'Sync state with reality?',
-  'pages.provision.stack.sync.description':
-    'Updates the recorded state to match the cloud without changing cloud resources. Available only while the stack is drifted. Afterwards the stack becomes "Partially applied" and needs a new plan: if the configuration still differs, the plan changes the resources back to match it.',
   'pages.provision.stack.destroy.title': 'Destroy stack "{name}"',
   'pages.provision.stack.destroy.description':
     'This generates a destroy plan. Once approved and applied, the {n} cloud resources in the stack are deleted and their data cannot be recovered.',
@@ -516,8 +643,6 @@ export default {
   'pages.provision.stack.notice.viewRun': 'View run',
   'pages.provision.stack.notice.activePlan': 'A plan is still open.',
   'pages.provision.stack.notice.viewPlan': 'View plan',
-  'pages.provision.stack.notice.drifted':
-    'The cloud differs from the recorded state, and no plan can be generated until this is resolved. First use "Sync state" to update the record to match the cloud, then generate a plan: it changes the resources back to the configuration, so edit the configuration first if you want to keep the cloud-side changes.',
   'pages.provision.stack.notice.needsCheck':
     'The outcome of the last run is uncertain. Run a read-only check before making further changes.',
   'pages.provision.stack.notice.partial':
@@ -526,12 +651,54 @@ export default {
     'A lost run may still be changing cloud resources. No new change can be applied before {time}.',
   'pages.provision.stack.notice.recovery':
     'Data recovery was declared. This stack needs a read-only check before further changes.',
+  'pages.provision.stack.notice.staleReferences':
+    'Inputs are out of date: an output of a stack referenced by this one changed after the configuration was saved. Edit the configuration to pick up the latest value before generating a new plan.',
   'pages.provision.state.serial': 'Serial',
   'pages.provision.state.resourceCount': 'Resources',
   'pages.provision.state.size': 'Size',
   'pages.provision.state.sha256': 'Digest',
   'pages.provision.state.source': 'Source',
   'pages.provision.state.adopted': 'Adopted manually',
+  'permission.provision.stack.restore_state': 'Request state version restore',
+  'permission.provision.stack.review_state_restore':
+    'Review state version restores',
+  'pages.provision.error.PROVISION_STATE_RESTORE_STATE':
+    'This restore request has already been handled, or the stack already has an open restore request',
+  'pages.provision.enum.action.move': 'Rename',
+  'pages.provision.enum.restoreStatus.pending': 'Pending approval',
+  'pages.provision.enum.restoreStatus.approved': 'Approved, waiting to restore',
+  'pages.provision.enum.restoreStatus.restored': 'Restored',
+  'pages.provision.enum.restoreStatus.rejected': 'Rejected',
+  'pages.provision.enum.restoreStatus.failed': 'Restore failed',
+  'pages.provision.changeset.moveOnly':
+    'Only the address the platform knows the resource by changes. The cloud resource is not touched.',
+  'pages.provision.restore.open.pending':
+    '{user} requested restoring the state to version {serial}. Waiting for another person to approve',
+  'pages.provision.restore.open.approved':
+    'The restore to version {serial} is approved and waiting for the execution engine. New runs cannot be submitted until it finishes',
+  'pages.provision.restore.request': 'Restore to this version',
+  'pages.provision.restore.approve': 'Approve',
+  'pages.provision.restore.reject': 'Reject',
+  'pages.provision.restore.cancel': 'Cancel restore',
+  'pages.provision.restore.history': 'Restore requests',
+  'pages.provision.restore.target': 'Restore to',
+  'pages.provision.restore.result': 'New version',
+  'pages.provision.restore.reason': 'Reason',
+  'pages.provision.restore.requestUser': 'Requested by',
+  'pages.provision.restore.review': 'Review',
+  'pages.provision.restore.note': 'Review note',
+  'pages.provision.restore.request.title':
+    'Request restoring state version {serial}',
+  'pages.provision.restore.request.description':
+    'Restoring rolls the resource list the platform remembers back to this version, which may no longer match what is in the cloud. Another person must approve the request. On approval the current change plan is voided, and after the restore a read-only check is required before any further change.',
+  'pages.provision.restore.approve.title':
+    'Approve restoring state version {serial}',
+  'pages.provision.restore.approve.description':
+    'On approval the current change plan of this stack is voided and the stack moves to "Needs check". New runs cannot be submitted until the execution engine finishes the restore. Make sure you have verified the reason with the requester.',
+  'pages.provision.restore.reject.title': 'Reject restore request',
+  'pages.provision.restore.cancel.title': 'Cancel approved restore',
+  'pages.provision.restore.reject.description':
+    'A new request can be made after rejecting or cancelling. After cancelling an approved request the stack still needs a read-only check.',
   'pages.provision.template.keyword': 'Name',
   'pages.provision.template.column.layer': 'Layer',
   'pages.provision.template.create.title': 'New template',
@@ -554,6 +721,9 @@ export default {
   'pages.provision.template.version.create.title': 'Publish version: {name}',
   'pages.provision.template.version.publish': 'Publish',
   'pages.provision.template.version.published': 'Version published',
+  'pages.provision.template.warning.published':
+    'Version published with {n} notices',
+  'pages.provision.template.warning.title': 'Notices ({n})',
   'pages.provision.template.version.none': 'No published versions yet',
   'pages.provision.template.version.label': 'Version',
   'pages.provision.template.version.label.tooltip':
@@ -574,10 +744,22 @@ export default {
     'Resource types may contain lowercase letters, digits and underscores only',
   'pages.provision.template.version.files': 'Template files',
   'pages.provision.template.version.files.hint':
-    'OpenTofu configuration files (.tf). Do not put access keys in them; credentials come from the cloud account.',
+    'OpenTofu configuration files (.tf). A dependency lock file, .terraform.lock.hcl, may be included to pin provider versions and checksums. Never put access keys in the files; credentials come from the cloud account.',
   'pages.provision.template.version.files.path': 'File path',
   'pages.provision.template.version.files.add': 'Add file',
   'pages.provision.template.version.files.upload': 'Choose local files',
+  'pages.provision.template.version.files.untitled': 'Untitled',
+  'pages.provision.template.version.starter':
+    'Start from a sample (new versions only)',
+  'pages.provision.template.version.starter.minimal':
+    'Minimal · platform variables only',
+  'pages.provision.template.version.starter.ecs':
+    'Alibaba Cloud · ECS + VPC + security group',
+  'pages.provision.template.version.starter.apply': 'Fill in',
+  'pages.provision.template.version.starter.applied':
+    'Sample filled in; edit as needed before publishing',
+  'pages.provision.template.version.starter.overwrite':
+    'The sample replaces all current files. Continue?',
   'pages.provision.template.version.files.required':
     'At least one template file is required',
   'pages.provision.template.version.files.duplicate':
@@ -613,4 +795,155 @@ export default {
   'pages.provision.variable.value': 'Value',
   'pages.provision.variable.rule.list': 'Enter a JSON array, e.g. ["a", "b"]',
   'pages.provision.variable.rule.map': 'Enter a JSON object (key-value pairs)',
+  'pages.provision.variable.secretHint':
+    'Leave sensitive variables empty to keep the saved values. If you change one of them, all previously saved sensitive variables must be entered again.',
+  'pages.provision.template.version.files.tooMany':
+    'A template can have at most {max} files. Adding these would exceed the limit, so nothing was added',
+  'pages.provision.template.version.files.tooLarge':
+    'Template files must not exceed 1 MiB in total',
+  'pages.provision.template.version.runTimeout': 'Run time limit',
+  'pages.provision.template.version.runTimeout.tooltip':
+    'How long a run using this template version may take. When the limit is reached the runner interrupts the executor and waits for it to finish up instead of killing it. Temporary credentials are requested for this duration too. Leave empty to use the platform setting (2 hours by default).',
+  'pages.provision.template.version.runTimeout.default': 'Platform default',
+  'pages.provision.template.version.runTimeout.unit': 'min',
+  'pages.provision.template.version.runTimeout.value': '{n} min',
+  'pages.provision.stack.empty.new': 'No stacks yet',
+  'permission.provision.stack.resolve_drift':
+    'Request out-of-band change handling',
+  'permission.provision.stack.review_drift':
+    'Review out-of-band change handling',
+  'permission.provision.stack.remove_waiver': 'Remove drift waivers',
+  'pages.provision.error.PROVISION_DRIFT_STATE':
+    'The out-of-band change or its request has changed state, or the stack already has an unfinished request',
+  'pages.provision.enum.driftKind.attribute': 'Attribute difference',
+  'pages.provision.enum.driftKind.external_write': 'External write',
+  'pages.provision.enum.driftKind.orphan': 'Orphan resource',
+  'pages.provision.enum.driftStatus.open': 'Open',
+  'pages.provision.enum.driftStatus.resolved': 'Resolved',
+  'pages.provision.enum.driftStatus.waived': 'Waived',
+  'pages.provision.enum.driftStatus.closed': 'Closed',
+  'pages.provision.enum.driftStatus.cleared': 'Cleared',
+  'pages.provision.enum.resolutionKind.adopt': 'Adopt actual state',
+  'pages.provision.enum.resolutionKind.revert': 'Revert',
+  'pages.provision.enum.resolutionKind.waive': 'Waive',
+  'pages.provision.enum.resolutionKind.close': 'Close',
+  'pages.provision.enum.resolutionStatus.pending': 'Pending approval',
+  'pages.provision.enum.resolutionStatus.running': 'In progress',
+  'pages.provision.enum.resolutionStatus.done': 'Done',
+  'pages.provision.enum.resolutionStatus.failed': 'Failed',
+  'pages.provision.enum.resolutionStatus.rejected': 'Rejected',
+  'pages.provision.enum.trigger.manual': 'Manual',
+  'pages.provision.enum.trigger.schedule': 'Scheduled check',
+  'pages.provision.enum.trigger.event': 'Event-triggered',
+  'pages.provision.enum.trigger.resolution': 'Out-of-band handling',
+  'pages.provision.stack.action.drift': 'Handle out-of-band changes',
+  'pages.provision.stack.tab.drift': 'Out-of-band changes',
+  'pages.provision.stack.notice.drifted':
+    'The actual cloud state differs from the recorded state; no change plan can be generated until it is handled. You can adopt the actual state, revert, waive or close; adopting, waiving and closing need approval from another person.',
+  'pages.provision.stack.notice.viewDrift': 'View out-of-band changes',
+  'pages.provision.stack.notice.openDrifts':
+    '{count} out-of-band change(s) are waiting to be handled.',
+  'pages.provision.stack.notice.checkRequested':
+    "A change to this stack's resources was noticed at {time}; a read-only check will run automatically shortly.",
+  'pages.provision.drift.attributes': 'Changed attributes',
+  'pages.provision.drift.attribute': 'Attribute',
+  'pages.provision.drift.externalId': 'Cloud ID',
+  'pages.provision.drift.lastRun': 'Last run that saw it',
+  'pages.provision.drift.column.kind': 'Kind',
+  'pages.provision.drift.column.target': 'Resource',
+  'pages.provision.drift.column.source': 'Found by',
+  'pages.provision.drift.column.seen': 'Seen',
+  'pages.provision.drift.column.lastTime': 'Last seen',
+  'pages.provision.drift.column.resolution': 'Handling',
+  'pages.provision.drift.column.scope': 'Scope',
+  'pages.provision.drift.column.link': 'Related',
+  'pages.provision.drift.suspected': 'Suspected',
+  'pages.provision.drift.action.delete': 'resource deleted out of band',
+  'pages.provision.drift.source.check': 'Read-only check',
+  'pages.provision.drift.source.audit': 'Cloud audit log',
+  'pages.provision.drift.source.cmdb': 'Resource management',
+  'pages.provision.drift.open.pending':
+    '{user} requested "{kind}"; waiting for approval from another person.',
+  'pages.provision.drift.open.running':
+    '"{kind}" started by {user} is in progress.',
+  'pages.provision.drift.approve': 'Approve',
+  'pages.provision.drift.reject': 'Reject',
+  'pages.provision.drift.cancel': 'Cancel request',
+  'pages.provision.drift.cancel.title': 'Cancel this request?',
+  'pages.provision.drift.request.adopt': 'Request adopt',
+  'pages.provision.drift.request.revert': 'Revert changes',
+  'pages.provision.drift.request.waive': 'Request waiver',
+  'pages.provision.drift.request.close': 'Close selected',
+  'pages.provision.drift.request.adopt.title':
+    'Request to adopt the actual cloud state?',
+  'pages.provision.drift.request.adopt.description':
+    'After another person approves, the platform updates the recorded state to match the cloud without touching cloud resources. Where configuration and reality still differ, the next change plan changes the resources back to the configuration; to keep the cloud-side change, edit the configuration as well.',
+  'pages.provision.drift.request.revert.title':
+    'Revert the out-of-band changes?',
+  'pages.provision.drift.request.revert.description':
+    'The platform immediately generates a revert plan that changes cloud resources back to the configuration. The plan needs approval as usual; handling is complete once it is approved and applied successfully.',
+  'pages.provision.drift.request.waive.title':
+    'Request a waiver for the {count} selected item(s)?',
+  'pages.provision.drift.request.waive.description':
+    'After another person approves, differences on the changed attributes of these resources no longer count as drift, and change plans will not change them back. Suitable for attributes managed by other systems, such as an instance count adjusted by auto scaling.',
+  'pages.provision.drift.request.close.title':
+    'Close the {count} selected item(s)?',
+  'pages.provision.drift.request.close.description':
+    'This means the external writes or orphan resources have been reviewed by a person and need no further handling. Confirmed items need approval from another person; suspected-only selections close immediately. The platform runs a read-only check afterwards.',
+  'pages.provision.drift.waivers': 'Active waivers',
+  'pages.provision.drift.removeWaiver.title': 'Remove this waiver?',
+  'pages.provision.drift.removeWaiver.description':
+    'Afterwards a difference on this attribute counts as drift again, and the platform runs a read-only check.',
+  'pages.provision.drift.resolutions': 'Handling requests',
+  'pages.provision.drift.scope.all': 'All differences',
+  'pages.provision.drift.scope.items': '{count} item(s)',
+  'pages.provision.drift.reason': 'Reason',
+  'pages.provision.drift.review': 'Review',
+  'pages.provision.drift.note': 'Note',
+  'pages.provision.drift.approve.title': 'Approve "{kind}"?',
+  'pages.provision.drift.approve.adopt.description':
+    'On approval the platform submits a state sync that updates the recorded state to match the cloud, without touching cloud resources.',
+  'pages.provision.drift.approve.waive.description':
+    'On approval, differences on these attributes no longer count as drift, and the platform runs a read-only check.',
+  'pages.provision.drift.approve.close.description':
+    'On approval the selected items are closed, and the platform runs a read-only check.',
+  'pages.provision.drift.approve.revert.description':
+    'A revert is approved through its revert plan.',
+  'pages.provision.drift.reject.title': 'Reject this request?',
+  'pages.provision.drift.reject.description':
+    'After rejection the out-of-band changes stay open and a new request can be made.',
+  'pages.provision.plan.kind.revert': 'Revert',
+  'pages.provision.plan.section.drift': 'Out-of-band changes to be overwritten',
+  'pages.provision.run.notice.waiversDropped':
+    'Waivers were not applied in this run: the configuration failed to load with them, so the runner dropped all waivers and ran again.',
+  'pages.provision.account.form.section.drift': 'Out-of-band changes',
+  'pages.provision.account.form.audit': 'Use cloud audit log',
+  'pages.provision.account.form.audit.tooltip':
+    "When on, the engine periodically pulls this account's cloud audit log with the read-only credential to find out-of-band writes on managed resources and orphan resources. The read-only credential needs permission to query audit events. Strict-tier stacks require it; it cannot be turned off while a strict-tier stack uses the account.",
+  'pages.provision.account.form.cmdbSource': 'Linked collection source',
+  'pages.provision.account.form.cmdbSource.tooltip':
+    'The resource-management cloud collection source for this account. It is synced once after a successful apply, and resource management uses it to show which stack a resource belongs to. Leave empty to skip.',
+  'pages.provision.account.form.identities': 'Automation identities',
+  'pages.provision.account.form.identities.tooltip':
+    'Identities used by automation such as backup, auto scaling or operations platforms. Their writes to managed resources only trigger a read-only check and are not counted as out-of-band changes directly. Up to 50.',
+  'pages.provision.account.form.identities.add': 'Add identity',
+  'pages.provision.account.form.identities.match': 'Match by',
+  'pages.provision.account.form.identities.match.principal': 'Principal ID',
+  'pages.provision.account.form.identities.match.access_key': 'Access key ID',
+  'pages.provision.account.form.identities.match.name': 'User or role name',
+  'pages.provision.account.form.identities.value': 'Value',
+  'pages.provision.account.form.identities.note': 'Purpose (optional)',
+  'pages.provision.account.column.audit': 'Audit log',
+  'pages.provision.account.column.audit.tooltip':
+    'Whether this account\'s cloud audit log is in use; click "On" to see pull progress per region',
+  'pages.provision.account.audit.on': 'On',
+  'pages.provision.account.audit.off': 'Off',
+  'pages.provision.account.audit.progress': 'Audit log pull progress',
+  'pages.provision.account.audit.none':
+    'No pulls yet. Nothing is pulled when the engine is not deployed or the account has no stacks.',
+  'pages.provision.account.audit.cursor': 'Read up to',
+  'pages.provision.account.audit.lastPull': 'Last pull',
+  'pages.provision.account.audit.events': 'Stored events',
+  'pages.provision.account.audit.ok': 'OK',
+  'pages.provision.account.audit.failed': 'Failed {count} time(s) in a row',
 };

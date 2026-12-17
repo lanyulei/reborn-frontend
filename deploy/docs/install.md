@@ -28,6 +28,7 @@ Reborn 是两个仓库（[reborn-frontend](https://github.com/lanyulei/reborn-fr
 - 二进制：`build-binaries.sh` 在开发机上交叉编译出过 linux/amd64 与 linux/arm64 安装包；`binary-install.sh` 在一个 Debian 容器里用模拟的 systemctl 跑通过「解包 → 生成密钥 → 迁移 → 起 core 与七个数据面（含 cicd）并等健康 → 重跑幂等」。没有在带真实 systemd 的主机上装过，nginx 部分没有跑过。
 - Helm：`helm lint` 与全部 `ci/` 取值的 `helm template` 渲染通过，没有在真实集群上安装过。
 - `agent-install.sh`、各 `*-upgrade.sh` / `*-backup.sh` / `*-restore.sh`：只做过语法检查与代码审阅，从未实跑。
+- 资源编排（2026-12-17 加入部署包）：执行镜像（`docker/Dockerfile.provision-executor`）在 arm64 机器上构建过 linux/arm64，并交叉构建过 linux/amd64；镜像里的 OpenTofu 与两个 provider 都按锁文件核对过校验和。把执行节点直接跑在开发机上（Docker Desktop 的 Linux 容器）、连一台私有的引擎，真机跑通了登记节点 → 建栈 → 生成计划 → 他人审批 → 执行（容器里断网，只用镜像目录安装 provider）、含替换的计划要输入栈名、下层栈输出变化后上层栈「输入已过期」、宣布数据恢复后的一致性检查。没有验证：`provision` profile 的 compose 安装、`--with-provision` 的二进制安装、`agent-install.sh provision-runner`（需要带 systemd 与 Docker Engine 的 Linux 主机）与 Helm 的实际安装，这几样只做过语法检查、`helm lint` 与渲染。
 - 本地开发（`backend/` 下 `make dev-up` / `make dev-run`）是日常在用的路径。
 
 第一次使用请先在测试环境走一遍，遇到问题以脚本的实际行为为准，并反馈修正文档。
@@ -92,7 +93,7 @@ helm upgrade --install reborn oci://ghcr.io/lanyulei/charts/reborn -n reborn --c
 
 改完密码后打开「系统管理 → 系统状态」。这一页只读，分三块：
 
-- 组件：数据库、事件总线和各数据面（notify / cmdb / monitor / job / k8s / ai / cicd）是否就绪，各有多少在线实例、什么版本。
+- 组件：数据库、事件总线和各数据面（notify / cmdb / monitor / job / k8s / ai / cicd）与各执行节点是否就绪，各有多少在线实例、什么版本。
 - 可选能力：对话模型、知识库向量检索、知识库重排是否已配置。
 - 数据库结构：与程序内嵌的迁移是否一致（落后、dirty、比程序新）。
 
@@ -101,6 +102,7 @@ helm upgrade --install reborn oci://ghcr.io/lanyulei/charts/reborn -n reborn --c
 - 迁移预置了四个按岗位划好的角色（只读访客、运维工程师、研发工程师、值班响应），创建账号后可以直接绑定；它们只含功能权限，资源可见范围、集群与命名空间档位等数据范围仍要在各自页面给角色划。
 - AI 助手与智能体需要配置 `REBORN_LLM_API_KEY`（compose 在 `compose/.env`，二进制在 `/etc/reborn/reborn.env`，Helm 在 Secret），然后重跑安装脚本 / 重启 ai 服务。预置的四个智能体缺省停用。
 - 作业执行节点、持续交付执行节点、容器平台 Agent 在各自的机器上装：见 [components.md](components.md)。
+- 要在平台里管理云上资源（资源编排），再启用资源编排执行引擎（缺省不装，提交的运行一直排队）并装它的执行节点：见 [components.md](components.md) 第 9 节。
 - 要在平台里查日志、看链路，再启用日志链路数据面（缺省不装，日志检索和链路检索页提示服务不可用）：见 [components.md](components.md) 第 8 节。
 - 其它可选项（知识库向量化、站点对外地址等）见 [配置参考](configuration.md)。
 
@@ -122,7 +124,7 @@ make dev-run             # 前台起全部服务，Ctrl-C 全部停
 - 停掉基础设施：`make dev-down`（保留数据）；`make dev-clean` 连数据卷一起删。
 - 基础设施的口令与端口可以用 `DEV_PG_PASSWORD`、`DEV_PG_PORT`、`DEV_NATS_PORT` 覆盖（`backend/deploy/docker-compose.dev.yml`）。
 - 自检：`make check-all`；集成测试：`make integration`。
-- 服务端口：core 8010、notify 8020、cmdb 8030、monitor 8040、job 8050、k8s 8060、ai 8070、cicd 8080、telemetry 8090（后两个是可选组件）。
+- 服务端口：core 8010、notify 8020、cmdb 8030、monitor 8040、job 8050、k8s 8060、ai 8070、cicd 8080、telemetry 8090、provision 8100（后三个是可选组件；资源编排的节点协议端口是 8101）。
 
 前端：
 

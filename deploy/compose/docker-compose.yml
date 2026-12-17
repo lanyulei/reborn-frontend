@@ -7,6 +7,7 @@
 # 与 frontend（nginx：静态资源 + /api 反向代理到 core）。只有 frontend 对宿主机发布端口。
 # 可选 profile（.env 里 COMPOSE_PROFILES=cicd,observability）：
 #   cicd           持续交付引擎（engine 角色；执行节点另行部署，见 docs/components.md）
+#   provision      资源编排执行引擎（engine 角色；执行节点另行部署，见 docs/components.md 第 9 节）
 #   telemetry      日志链路数据面（日志 / 链路的检索；另需在 .env 里给出 REBORN_TELEMETRY_ADDR 与 REBORN_TELEMETRY_INTERNAL_KEY）
 #   observability  自监控（Prometheus + 告警规则），见 observability/
 #
@@ -66,7 +67,8 @@ services:
       POSTGRES_DB: reborn
       TZ: ${TZ:-Asia/Shanghai}
     # 各服务单实例时最多约占 185 条连接（连接池上限合计 144 + 每实例 1 条心跳连接 + 选主锁约 20 条 + 预留 10 条，含 cicd）；
-    # 再打开 telemetry profile 时加 17 条，已经贴近缺省的 200：两个可选组件都开时把 POSTGRES_MAX_CONNECTIONS 调到 220 以上。
+    # 再打开 telemetry profile 时加 17 条，已经贴近缺省的 200：两个可选组件都开时把 POSTGRES_MAX_CONNECTIONS 调到 220 以上；
+    # provision profile 每个实例再加 17 条（连接池 16 + 选主用的 1 条专用连接）。
     # 内存参数按 2~4GB 的小主机取值，大主机按需调高。
     command:
       - postgres
@@ -356,6 +358,41 @@ services:
       <<: *plane-depends
       nats:
         condition: service_healthy
+    stop_grace_period: 40s
+    logging: *logging
+    networks: [reborn]
+
+  # ── 可选：资源编排执行引擎（COMPOSE_PROFILES=provision）────────────────────
+  # 只跑 engine 角色：执行节点协议（8101）、租约清扫、未采纳状态的采纳、保留期清理。它与 core 只通过数据库协作
+  # （provision_* 表）并共用主密钥，不接事件总线，core 里不需要配它的地址。
+  # 执行节点（runner）不在 compose 里：它要用宿主机的容器运行时起执行容器、挂接主机路径，部署在能连到 8101 的
+  # Linux 机器上（可以就是本机：scripts/agent-install.sh provision-runner --engine-url http://127.0.0.1:8101），见 docs/components.md 第 9 节。
+  # 8101 缺省只发布在宿主机的回环地址上（REBORN_PROVISION_RUNNER_BIND / _PORT 可改）。这个端口上传输节点令牌、
+  # 云凭据明文与状态文件：远端节点要接入时，把证书与私钥放进 compose/provision/ 目录（cert.pem、key.pem），
+  # 在 .env 里给出下面两个路径，并把 BIND 改成节点能访问的网卡地址——配了证书就走 TLS。
+  provision:
+    profiles: ["provision"]
+    image: ${REBORN_IMAGE_PREFIX:-ghcr.io/lanyulei/reborn}/provision:${REBORN_VERSION:-latest}
+    build:
+      <<: *go-build
+      args:
+        <<: *go-build-args
+        MODULE: provision
+        ENTRY: cmd/provision
+        PORT: "8100"
+    restart: unless-stopped
+    environment:
+      <<: *go-env
+      SERVER_ROLES: engine
+      REBORN_SERVER_RUNNER_ADDR: 0.0.0.0:8101
+      # TLS 证书与私钥（可选，写成「只有键名」：.env 里有才传进容器）。
+      REBORN_SERVER_RUNNER_CERT_FILE:
+      REBORN_SERVER_RUNNER_KEY_FILE:
+    ports:
+      - "${REBORN_PROVISION_RUNNER_BIND:-127.0.0.1}:${REBORN_PROVISION_RUNNER_PORT:-8101}:8101"
+    volumes:
+      - ./provision:/etc/reborn/provision:ro
+    depends_on: *plane-depends
     stop_grace_period: 40s
     logging: *logging
     networks: [reborn]

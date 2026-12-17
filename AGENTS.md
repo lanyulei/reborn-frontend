@@ -79,7 +79,7 @@ Every new page follows the house style of the existing monitor / ticket / workfl
 
 **Table helpers**: `toTableResult` (`@/utils/table`) adapts a paged response for ProTable `request`; row actions use the links in `@/components/TableActions`.
 
-**K8s resource detail**: the full-page detail (`src/pages/k8s/detail/resource`) and the drawer (`src/pages/k8s/components/ResourceDetail.tsx`) coexist by design — don't report it as duplication or merge them.
+**K8s resource detail**: the full-page detail (`src/pages/k8s/detail/resource`) and the drawer (`src/pages/k8s/components/ResourceDetail.tsx`) coexist by design — don't report it as duplication or merge them. The k8s module is also exempt from two list-page defaults on purpose: its tables page server-side with `showSizeChanger` + `pageSizeOptions` (10–100), and its detail pages use fixed `Descriptions` columns (2–3) instead of the responsive config — both are the module's own consistent system, not drift; don't "fix" them piecemeal.
 
 ## What enforces the rules
 

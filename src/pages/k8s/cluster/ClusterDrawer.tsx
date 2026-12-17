@@ -232,9 +232,9 @@ export const TestResult: React.FC<{ result: TestClusterResult }> = ({
                 <span style={{ minWidth: 0, wordBreak: 'break-word' }}>
                   {check.name}
                   {check.message && (
-                    <span style={{ color: token.colorTextSecondary }}>
+                    <Typography.Text type="secondary">
                       ：{check.message}
-                    </span>
+                    </Typography.Text>
                   )}
                 </span>
               </div>

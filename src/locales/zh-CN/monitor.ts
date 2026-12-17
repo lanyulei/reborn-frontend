@@ -861,4 +861,7 @@ export default {
   ...monitorRuleExt,
   ...monitorRuleTools,
   ...monitorOps,
+  'pages.monitor.rule.empty.noDatasource':
+    '还没有数据源，先添加数据源才能创建规则',
+  'pages.monitor.datasource.empty.new': '还没有数据源',
 };

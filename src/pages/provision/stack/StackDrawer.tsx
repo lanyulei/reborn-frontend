@@ -1,5 +1,5 @@
 /**
- * 编辑栈的属性：说明、负责人、环境标识、档位、「禁止销毁」开关。名称、模板、云账号、地域、是否生产不可修改。
+ * 编辑栈的属性：说明、负责人、环境标识、档位、归属的交付项目、「禁止销毁」开关。名称、模板、云账号、地域、是否生产不可修改。
  * 关闭「禁止销毁」会记下操作人：此人之后不能批准本栈的销毁许可。生产环境的栈不能关闭。
  */
 import {
@@ -19,7 +19,11 @@ import {
   type ProvisionTier,
 } from '@/services/provision/typings';
 import { useFormRules, useOptions, useSubmitter, useT } from '@/utils/i18n';
-import { fetchProvisionUsers, useUserText } from '../components/hooks';
+import {
+  fetchProvisionUsers,
+  useProjectSelectOptions,
+  useUserText,
+} from '../components/hooks';
 import { PROVISION_LIMITS, TIER_META } from '../components/meta';
 
 interface StackFormValues {
@@ -28,6 +32,8 @@ interface StackFormValues {
   env?: string;
   tier: ProvisionTier;
   destroyProtect?: boolean;
+  /** 归属的交付项目；清空 = 没有归属项目 */
+  projectId?: string;
 }
 
 export const StackDrawer: React.FC<{
@@ -41,6 +47,7 @@ export const StackDrawer: React.FC<{
   const submitter = useSubmitter();
   const userText = useUserText();
   const tierOptions = useOptions(TIER_META, PROVISION_TIERS);
+  const projectOptions = useProjectSelectOptions(stack);
 
   const save = async (values: StackFormValues) => {
     await updateProvisionStack(stack.id, {
@@ -49,6 +56,7 @@ export const StackDrawer: React.FC<{
       env: values.env?.trim() ?? '',
       tier: values.tier,
       destroyProtect: values.destroyProtect ?? false,
+      projectId: values.projectId ?? '',
       version: stack.version,
     });
     message.success(t('common.msg.saved'));
@@ -58,7 +66,7 @@ export const StackDrawer: React.FC<{
   return (
     <DrawerForm<StackFormValues>
       title={t('pages.provision.stack.edit.title', { name: stack.name })}
-      width={760}
+      width={720}
       grid
       rowProps={{ gutter: 16 }}
       colProps={{ span: 12 }}
@@ -73,6 +81,7 @@ export const StackDrawer: React.FC<{
         env: stack.env,
         tier: stack.tier,
         destroyProtect: stack.destroyProtect ?? false,
+        projectId: stack.projectId,
       }}
       submitter={submitter.save}
       onFinish={async (values) => {
@@ -131,6 +140,13 @@ export const StackDrawer: React.FC<{
         tooltip={t('pages.provision.stack.tier.tooltip')}
         allowClear={false}
         options={tierOptions}
+      />
+      <ProFormSelect
+        name="projectId"
+        label={t('pages.provision.stack.column.project')}
+        tooltip={t('pages.provision.stack.project.tooltip')}
+        options={projectOptions}
+        showSearch
       />
       <ProFormSwitch
         name="destroyProtect"

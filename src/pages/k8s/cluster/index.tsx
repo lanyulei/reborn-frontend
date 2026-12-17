@@ -20,6 +20,7 @@ import {
   Popover,
   Progress,
   Space,
+  Spin,
   Tag,
   Tooltip,
   Typography,
@@ -27,11 +28,13 @@ import {
 } from 'antd';
 import { createStyles } from 'antd-style';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { EmptyGuide } from '@/components/EmptyGuide';
 import SectionTitle from '@/components/SectionTitle';
 import { CreateButton } from '@/components/TableActions';
 import { AgeText, formatTime } from '@/features/k8s/cells';
 import { GVRS, isProdEnv, NAME_REGEX } from '@/features/k8s/meta';
 import {
+  checkCluster,
   deleteCluster,
   installAgent,
   listClusters,
@@ -42,7 +45,11 @@ import {
   type NamespaceQuota,
   type QuotaUsage,
 } from '@/services/k8s/helm';
-import type { AgentInstall, Cluster } from '@/services/k8s/typings';
+import type {
+  AgentInstall,
+  Cluster,
+  TestClusterResult,
+} from '@/services/k8s/typings';
 import { CLUSTER_OPTIONS_KEY } from '@/services/k8s/useClusterOptions';
 import { usePermissions } from '@/services/system/permissions';
 import { inputPlaceholder, useT } from '@/utils/i18n';
@@ -59,7 +66,7 @@ import { K8sPage, useK8sScope } from '../components/scope';
 import { useK8sStyles } from '../components/styles';
 import { useTerminal } from '../components/Terminal';
 import { parseQuantity } from '../forms/workload/quantity';
-import { ClusterDrawer } from './ClusterDrawer';
+import { ClusterDrawer, TestResult } from './ClusterDrawer';
 
 const STATUS_BADGE = ['default', 'success', 'error'] as const;
 
@@ -122,8 +129,16 @@ const ClusterList: React.FC = () => {
   const pageVisible = usePageVisible(() => actionRef.current?.reload());
   // undefined = 抽屉关闭；null = 接入；对象 = 编辑
   const [formRow, setFormRow] = useState<Cluster | null | undefined>(undefined);
+  // 空表引导：区分「加载完成且没有集群」与「还有数据/还没加载完」
+  const [rowsEmpty, setRowsEmpty] = useState(false);
   const [agent, setAgent] = useState<{ name: string; info: AgentInstall }>();
   const [envs, setEnvs] = useState<string[]>([]);
+  // 操作列「测试连接」的校验弹窗：running = 走实际接入路径校验中；result = 校验结果
+  const [check, setCheck] = useState<{
+    name: string;
+    running: boolean;
+    result?: TestClusterResult;
+  }>();
 
   // 表格刷新 + 共享集群选项缓存失效：接入 / 删除 / Agent 变更后，scope 栏与
   // 其他页面的集群下拉（useClusterOptions 共享缓存）同步看到最新列表
@@ -142,6 +157,18 @@ const ClusterList: React.FC = () => {
       reload();
     } catch {
       // 已由请求层提示
+    }
+  };
+
+  // 操作列「测试连接」：按已保存配置走实际接入路径（直连或 Agent 隧道）校验连通性
+  const runCheck = async (cluster: Cluster) => {
+    setCheck({ name: cluster.spec.name, running: true });
+    try {
+      const result = await checkCluster(cluster.id);
+      setCheck({ name: cluster.spec.name, running: false, result });
+    } catch {
+      // 请求本身失败（权限 / 数据面不可达）已由请求层提示，关闭弹窗
+      setCheck(undefined);
     }
   };
 
@@ -295,9 +322,16 @@ const ClusterList: React.FC = () => {
       title: t('common.column.action'),
       valueType: 'option',
       fixed: 'right',
-      width: 170,
+      width: 230,
       render: (_, row) => {
         const actions: React.ReactNode[] = [];
+        if (has('k8s.cluster.create') || has('k8s.cluster.edit')) {
+          actions.push(
+            <a key="check" onClick={() => void runCheck(row)}>
+              {t('pages.k8s.cluster.test')}
+            </a>,
+          );
+        }
         if (has('k8s.cluster.terminal')) {
           // 不可用时说明原因，而不是把入口藏起来
           const blocked = !row.spec.enabled
@@ -422,6 +456,28 @@ const ClusterList: React.FC = () => {
       <ProTable<Cluster>
         columnEmptyText={t('common.empty')}
         cardBordered
+        onLoad={(rows) => setRowsEmpty(rows.length === 0)}
+        locale={
+          rowsEmpty
+            ? {
+                emptyText: (
+                  <EmptyGuide
+                    description={t('pages.k8s.cluster.empty.new')}
+                    actions={
+                      has('k8s.cluster.create')
+                        ? [
+                            {
+                              text: t('pages.k8s.cluster.create.title'),
+                              onClick: () => setFormRow(null),
+                            },
+                          ]
+                        : undefined
+                    }
+                  />
+                ),
+              }
+            : undefined
+        }
         rowKey="id"
         actionRef={actionRef}
         search={{ labelWidth: 'auto' }}
@@ -489,6 +545,25 @@ const ClusterList: React.FC = () => {
           info={agent.info}
           onClose={() => setAgent(undefined)}
         />
+      )}
+      {check && (
+        <Modal
+          open
+          width={720}
+          title={t('pages.k8s.cluster.check.title', { name: check.name })}
+          okText={t('pages.k8s.change.close')}
+          cancelButtonProps={{ style: { display: 'none' } }}
+          onOk={() => setCheck(undefined)}
+          onCancel={() => setCheck(undefined)}
+        >
+          {check.running ? (
+            <div style={{ padding: '32px 0', textAlign: 'center' }}>
+              <Spin />
+            </div>
+          ) : (
+            check.result && <TestResult result={check.result} />
+          )}
+        </Modal>
       )}
     </>
   );

@@ -8,10 +8,9 @@ import {
   ProFormCheckbox,
   ProFormDependency,
   ProFormDigit,
-  ProFormRadio,
   ProFormText,
 } from '@ant-design/pro-components';
-import { Alert, Card, Col, Space } from 'antd';
+import { Alert, Card, Col, Form, Radio, Space } from 'antd';
 import type React from 'react';
 import { useState } from 'react';
 import { HintIcon } from '@/components/HintIcon';
@@ -156,19 +155,24 @@ const CollectPage: React.FC = () => {
             }
           }}
         >
-          <ProFormRadio.Group
-            name="mode"
-            label={t('pages.telemetry.collect.form.mode')}
-            colProps={FULL}
-            options={COLLECT_MODE_ORDER.map((mode) => ({
-              value: mode,
-              label: t(COLLECT_MODE_META[mode].textId),
-            }))}
-            rules={[rules.select(t('pages.telemetry.collect.form.mode'))]}
-          />
           <ProFormDependency name={['mode']}>
             {({ mode }: { mode?: CollectMode }) => (
               <Col span={24}>
+                {/* 原生 Form.Item：表单项底边距收小（Pro 字段不把 style 透传给 Form.Item），
+                    让接入方式的说明紧跟选项，而不是隔着默认 24px 像独立一行 */}
+                <Form.Item
+                  name="mode"
+                  label={t('pages.telemetry.collect.form.mode')}
+                  style={{ marginBottom: 8 }}
+                  rules={[rules.select(t('pages.telemetry.collect.form.mode'))]}
+                >
+                  <Radio.Group
+                    options={COLLECT_MODE_ORDER.map((m) => ({
+                      value: m,
+                      label: t(COLLECT_MODE_META[m].textId),
+                    }))}
+                  />
+                </Form.Item>
                 <div className={styles.hint} style={{ marginBottom: 16 }}>
                   {t(
                     `pages.telemetry.collect.mode.${mode ?? 'otel_operator'}.desc`,

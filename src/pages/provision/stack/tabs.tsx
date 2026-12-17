@@ -1,24 +1,33 @@
-/** 资源栈详情的只读页签：资源、当前配置、输出、修订、状态版本。 */
+/** 资源栈详情的只读页签：资源、当前配置、引用关系、输出、修订（状态版本在 StateTab.tsx）。 */
 import { ProTable } from '@ant-design/pro-components';
 import { Link, useQuery } from '@umijs/max';
-import { Descriptions, Empty, Spin, Table, Tag } from 'antd';
+import {
+  Col,
+  Descriptions,
+  Empty,
+  Row,
+  Space,
+  Spin,
+  Table,
+  Tag,
+  Tooltip,
+} from 'antd';
 import type React from 'react';
 import { SectionTitle } from '@/components/SectionTitle';
 import {
   getProvisionStackOutputs,
   listProvisionRevisions,
   listProvisionStackResources,
-  listProvisionStateVersions,
 } from '@/services/provision/stack';
 import type {
   ProvisionOutput,
+  ProvisionReference,
+  ProvisionReferenceTo,
   ProvisionRevision,
   ProvisionStackDetail,
   ProvisionStackResource,
-  ProvisionStateVersion,
   ProvisionTemplateVersion,
 } from '@/services/provision/typings';
-import { formatBytes } from '@/utils/format';
 import { useT } from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { toTableResult, updateTimeColumn } from '@/utils/table';
@@ -119,7 +128,7 @@ export const ConfigTab: React.FC<{
     <div>
       <Descriptions
         size="small"
-        column={3}
+        column={{ xs: 1, md: 2, xl: 4 }}
         items={[
           {
             key: 'seq',
@@ -313,66 +322,143 @@ export const RevisionsTab: React.FC<{
   );
 };
 
-/** 状态版本：每次写状态留一份，只展示元数据（状态内容不出平台） */
-export const StateVersionsTab: React.FC<{ stackId: string }> = ({
-  stackId,
+type RefRow = {
+  key: string;
+  stackId: string;
+  stackName: string;
+  /** 上层栈里取值的变量名 */
+  upperVariable: string;
+  /** 下层栈被引用的输出名 */
+  output: string;
+  /** 取值与下层栈当前的输出不一致（输入已过期）；只有本栈是上层时有 */
+  stale?: boolean;
+  /** 不符合引用方向：规则强制之前登记的，可以原样保留，改动后须符合 */
+  misplaced?: boolean;
+};
+
+/**
+ * 引用关系：上层栈（引用了本栈的输出）| 本栈 | 下层栈（本栈引用了它们的输出）。
+ * 引用登记在平台，输出值由平台从下层栈的状态里取出注入上层栈；下层输出变了，上层标为「输入已过期」。
+ */
+export const ReferencesTab: React.FC<{
+  stackName: string;
+  references: ProvisionReference[];
+  referencedBy: ProvisionReferenceTo[];
+  /** 已变化的变量名（取值与下层栈当前的输出不一致） */
+  staleReferences?: string[];
+  /** 不符合引用方向的变量名 */
+  misplaced?: string[];
+  stackNames: Record<string, string>;
+}> = ({
+  stackName,
+  references,
+  referencedBy,
+  staleReferences,
+  misplaced,
+  stackNames,
 }) => {
   const t = useT();
-  return (
-    <ProTable<ProvisionStateVersion>
-      ghost
-      rowKey="id"
-      options={false}
-      search={false}
-      columnEmptyText={t('common.empty')}
-      columns={[
-        {
-          title: t('pages.provision.state.serial'),
-          dataIndex: 'serial',
-          width: 100,
-        },
-        {
-          title: t('pages.provision.state.resourceCount'),
-          dataIndex: 'resourceCount',
-          align: 'right',
-          width: 90,
-        },
-        {
-          title: t('pages.provision.state.size'),
-          align: 'right',
-          width: 100,
-          renderText: (_, row) => formatBytes(row.size ?? 0),
-        },
-        {
-          title: t('pages.provision.state.sha256'),
-          render: (_, row) => <Code>{row.sha256?.slice(0, 16)}</Code>,
-        },
-        {
-          title: t('pages.provision.state.source'),
-          render: (_, row) =>
-            row.runId ? (
-              <Link to={`/provision/run/${row.runId}`}>
-                {row.runId.slice(0, 8)}
-              </Link>
-            ) : (
-              t('pages.provision.state.adopted')
+  const { styles } = useProvisionStyles();
+  const stale = new Set(staleReferences ?? []);
+  const misplacedSet = new Set(misplaced ?? []);
+  const upperRows: RefRow[] = referencedBy.map((r, i) => ({
+    key: `${r.stackId}:${r.variable}:${r.output}:${i}`,
+    stackId: r.stackId,
+    stackName: r.stackName ?? stackNames[r.stackId] ?? r.stackId.slice(0, 8),
+    upperVariable: r.variable,
+    output: r.output,
+  }));
+  const lowerRows: RefRow[] = references.map((r, i) => ({
+    key: `${r.sourceStackId}:${r.variable}:${r.output}:${i}`,
+    stackId: r.sourceStackId,
+    stackName: stackNames[r.sourceStackId] ?? r.sourceStackId.slice(0, 8),
+    upperVariable: r.variable,
+    output: r.output,
+    stale: stale.has(r.variable),
+    misplaced: misplacedSet.has(r.variable),
+  }));
+  /** upper 为真：第一列是上层栈（引用了本栈的输出）；为假：第一列是下层栈，并标出取值已变化的引用 */
+  const side = (upper: boolean, rows: RefRow[]) => (
+    <div>
+      <div className={styles.hint} style={{ marginBottom: 8 }}>
+        {t(
+          upper
+            ? 'pages.provision.reference.upperTitle'
+            : 'pages.provision.reference.lowerTitle',
+        )}
+      </div>
+      <Table<RefRow>
+        size="small"
+        rowKey="key"
+        pagination={false}
+        dataSource={rows}
+        locale={{
+          emptyText: t(
+            upper
+              ? 'pages.provision.reference.upperEmpty'
+              : 'pages.provision.reference.lowerEmpty',
+          ),
+        }}
+        columns={[
+          {
+            title: t(
+              upper
+                ? 'pages.provision.reference.upper'
+                : 'pages.provision.reference.lower',
             ),
-        },
-        {
-          title: t('common.column.createTime'),
-          dataIndex: 'createTime',
-          valueType: 'dateTime',
-          width: 170,
-        },
-      ]}
-      request={async (params) =>
-        toTableResult(
-          await listProvisionStateVersions(stackId, {
-            page: params.current,
-            pageSize: params.pageSize,
-          }),
-        )
-      }
-    />
+            render: (_, row) => (
+              <Link to={`/provision/stack/${row.stackId}`}>
+                {row.stackName}
+              </Link>
+            ),
+          },
+          {
+            title: t('pages.provision.reference.variable'),
+            render: (_, row) => (
+              <Space size={4}>
+                <Code>{row.upperVariable}</Code>
+                {row.stale && (
+                  <Tag color="warning">
+                    {t('pages.provision.reference.stale')}
+                  </Tag>
+                )}
+                {row.misplaced && (
+                  <Tooltip title={t('pages.provision.reference.misplaced.tip')}>
+                    <Tag color="warning">
+                      {t('pages.provision.reference.misplaced')}
+                    </Tag>
+                  </Tooltip>
+                )}
+              </Space>
+            ),
+          },
+          {
+            title: t('pages.provision.reference.output'),
+            render: (_, row) => <Code>{row.output}</Code>,
+          },
+        ]}
+      />
+    </div>
+  );
+  return (
+    <Row gutter={[16, 16]}>
+      <Col xs={24} xl={9}>
+        {side(true, upperRows)}
+      </Col>
+      <Col xs={24} xl={6}>
+        <div className={styles.refSelf}>
+          <div>{stackName}</div>
+          <span className={styles.hint}>
+            {t('pages.provision.reference.upperCount', { n: upperRows.length })}
+          </span>
+          <span className={styles.hint}>
+            {t('pages.provision.reference.lowerCount', { n: lowerRows.length })}
+          </span>
+        </div>
+      </Col>
+      <Col xs={24} xl={9}>
+        {side(false, lowerRows)}
+      </Col>
+    </Row>
   );
 };

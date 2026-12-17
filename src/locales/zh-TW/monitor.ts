@@ -863,4 +863,7 @@ export default {
   ...monitorRuleExt,
   ...monitorRuleTools,
   ...monitorOps,
+  'pages.monitor.rule.empty.noDatasource':
+    '還沒有資料來源，先新增資料來源才能建立規則',
+  'pages.monitor.datasource.empty.new': '還沒有資料來源',
 };

@@ -47,6 +47,7 @@ BUILD_SERVICES="core notify cmdb monitor job k8s ai frontend"
 # 可选 profile 带的服务（.env 里 COMPOSE_PROFILES 打开后才会启动）。
 PROFILE_SERVICES_cicd="cicd"
 PROFILE_SERVICES_telemetry="telemetry"
+PROFILE_SERVICES_provision="provision"
 PROFILE_SERVICES_observability="prometheus"
 
 # 全部 Go 服务：<服务名>:<模块目录>:<入口>:<健康检查端口>[:<额外入口>]。compose、镜像构建、二进制打包共用这一份。
@@ -60,6 +61,7 @@ k8s:k8s:cmd/k8s:8060
 ai:ai:cmd/ai:8070
 cicd:cicd:cmd/cicd:8080
 telemetry:telemetry:cmd/telemetry:8090
+provision:provision:cmd/provision:8100
 "
 
 info() { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
@@ -359,14 +361,33 @@ app_services() {
   printf '%s' "$out"
 }
 
-# build_services：需要本机构建镜像的服务（cicd / telemetry 只在打开 profile 时构建）。
+# build_services：需要本机构建镜像的服务（cicd / telemetry / provision 只在打开 profile 时构建）。
 build_services() {
   local out=$BUILD_SERVICES p
   for p in $(profiles); do
     [[ "$p" == "cicd" ]] && out="$out cicd"
     [[ "$p" == "telemetry" ]] && out="$out telemetry"
+    [[ "$p" == "provision" ]] && out="$out provision"
   done
   printf '%s' "$out"
+}
+
+# profile_services：某个 profile 带的服务（空格分隔；不认识的 profile 输出空）。升级脚本按它逐个更新。
+profile_services() {
+  local var="PROFILE_SERVICES_$1"
+  printf '%s' "${!var:-}"
+}
+
+# executor_image REF：把「名字[:标签]」换成按摘要固定的写法「名字@sha256:…」，执行节点只接受这种写法。先拉到本机
+# （执行节点起容器时也要它在本机；拉取失败但本机已有时照常），再取它的摘要——多平台镜像取到的是清单列表的摘要，
+# 两种架构的节点写同一个值。已经是「名字@sha256:…」的原样返回。取不到摘要时输出空。
+executor_image() {
+  local ref=$1
+  case "$ref" in
+    *@sha256:*) printf '%s' "$ref"; return 0 ;;
+  esac
+  docker pull --quiet "$ref" >/dev/null 2>&1 || warn "拉取执行镜像 ${ref} 失败（本机没有它时执行节点起不了容器）"
+  docker image inspect --format '{{if .RepoDigests}}{{index .RepoDigests 0}}{{end}}' "$ref" 2>/dev/null
 }
 
 # ensure_telemetry_env：打开了 telemetry profile 时，补上 core 找到日志链路数据面要用的两项（已有值的不动）。
@@ -447,14 +468,15 @@ service_state() {
   docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' "$cid" 2>/dev/null || echo missing
 }
 
-# wait_healthy SVC...：等到列出的服务全部 healthy；超时则打印各自的状态与最近日志并失败。
+# wait_healthy SVC...：等到列出的服务全部就绪；超时则打印各自的状态与最近日志并失败。
+# 带健康检查的服务以 healthy 为准；没定义健康检查的（prometheus）容器在运行就算就绪——它们没有别的要求。
 wait_healthy() {
   local deadline=$(( $(date +%s) + WAIT_SECONDS )) svc st pending
   while :; do
     pending=""
     for svc in "$@"; do
       st=$(service_state "$svc")
-      [[ "$st" == "healthy" ]] || pending="$pending $svc($st)"
+      [[ "$st" == "healthy" || "$st" == "running" ]] || pending="$pending $svc($st)"
     done
     [[ -z "$pending" ]] && return 0
     if (( $(date +%s) >= deadline )); then

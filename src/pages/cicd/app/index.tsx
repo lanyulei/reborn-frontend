@@ -8,6 +8,7 @@ import { history, Link, useSearchParams } from '@umijs/max';
 import { Space, Tag, Tooltip } from 'antd';
 import type React from 'react';
 import { useRef, useState } from 'react';
+import { EmptyGuide } from '@/components/EmptyGuide';
 import { CreateButton } from '@/components/TableActions';
 import { formatAgo, formatTime } from '@/features/cicd/format';
 import {
@@ -44,6 +45,8 @@ const AppList: React.FC = () => {
   const kindText = useEnumText(APP_KIND_META);
   const [params, setParams] = useSearchParams();
   const [creating, setCreating] = useState(params.get('create') === '1');
+  // 空表引导：区分「加载完成且没有应用」与「还有数据/还没加载完」
+  const [rowsEmpty, setRowsEmpty] = useState(false);
 
   const closeCreate = () => {
     setCreating(false);
@@ -197,6 +200,28 @@ const AppList: React.FC = () => {
     <PageContainer title={false}>
       <ProTable<CicdApplication>
         cardBordered
+        onLoad={(rows) => setRowsEmpty(rows.length === 0)}
+        locale={
+          rowsEmpty
+            ? {
+                emptyText: (
+                  <EmptyGuide
+                    description={t('pages.cicd.app.empty.new')}
+                    actions={
+                      has('cicd.app.create')
+                        ? [
+                            {
+                              text: t('pages.cicd.app.create'),
+                              onClick: () => setCreating(true),
+                            },
+                          ]
+                        : undefined
+                    }
+                  />
+                ),
+              }
+            : undefined
+        }
         headerTitle={
           has('cicd.app.create') && (
             <CreateButton onClick={() => setCreating(true)}>

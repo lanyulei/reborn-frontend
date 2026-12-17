@@ -64,22 +64,25 @@ When the verdict is not "Up to date", the card adds a hint about what to do. The
 
 ### Dependencies and planes {#components}
 
-A table lists the 12 components the system depends on, one row with five columns: "Component", "State", "Version", "Live instances" and "Details". "Version" and "Live instances" come from each service instance's registration; components without registration leave the two columns empty, and when instances of one component differ in version, "Version" lists several.
+A table lists the 15 components the system depends on, one row with five columns: "Component", "State", "Version", "Live instances" and "Details". "Version" and "Live instances" come from each service instance's registration; components without registration leave the two columns empty, and when instances of one component differ in version, "Version" lists several.
 
-| Component               | What it is                             | What breaks when it is not healthy                                         |
-| ----------------------- | -------------------------------------- | -------------------------------------------------------------------------- |
-| Platform service (core) | The main service behind pages and API  | Without an instance on background tasks, schedules and notifications stall |
-| Database                | Storage of all data                    | Everything                                                                 |
-| Event bus               | Carries events between services        | Cross-service links such as notifications, alerts                          |
-| Notification pipeline   | The service that sends notifications   | Notifications and every module's notifications                             |
-| Resource sync plane     | The service that runs resource sync    | Resource sync of the CMDB                                                  |
-| Alert evaluation engine | The service that evaluates alert rules | Monitoring                                                                 |
-| Job engine              | The service that schedules jobs        | Job Center                                                                 |
-| Job runners             | The nodes that actually run jobs       | Jobs keep queuing                                                          |
-| Kubernetes plane        | The service that connects to clusters  | Kubernetes                                                                 |
-| CI/CD engine            | The service that schedules pipelines   | CI/CD                                                                      |
-| CI/CD runners           | The nodes that actually run pipelines  | Pipeline runs keep queuing                                                 |
-| AI plane                | The service that provides model calls  | Assistant, agents, AI summaries                                            |
+| Component               | What it is                                   | What breaks when it is not healthy                                         |
+| ----------------------- | -------------------------------------------- | -------------------------------------------------------------------------- |
+| Platform service (core) | The main service behind pages and API        | Without an instance on background tasks, schedules and notifications stall |
+| Database                | Storage of all data                          | Everything                                                                 |
+| Event bus               | Carries events between services              | Cross-service links such as notifications, alerts                          |
+| Notification pipeline   | The service that sends notifications         | Notifications and every module's notifications                             |
+| Resource sync plane     | The service that runs resource sync          | Resource sync of the CMDB                                                  |
+| Alert evaluation engine | The service that evaluates alert rules       | Monitoring                                                                 |
+| Job engine              | The service that schedules jobs              | Job Center                                                                 |
+| Job runners             | The nodes that actually run jobs             | Jobs keep queuing                                                          |
+| Kubernetes plane        | The service that connects to clusters        | Kubernetes                                                                 |
+| CI/CD engine            | The service that schedules pipelines         | CI/CD                                                                      |
+| CI/CD runners           | The nodes that actually run pipelines        | Pipeline runs keep queuing                                                 |
+| Provisioning engine     | The service that schedules provisioning runs | Provisioning                                                               |
+| Provisioning runners    | The nodes that actually run OpenTofu         | Plans and runs keep queuing                                                |
+| AI plane                | The service that provides model calls        | Assistant, agents, AI summaries                                            |
+| Telemetry plane         | The service that runs log and trace queries  | Log search, trace search                                                   |
 
 | State          | Meaning                                                                                                             |
 | -------------- | ------------------------------------------------------------------------------------------------------------------- |
@@ -92,22 +95,22 @@ A table lists the 12 components the system depends on, one row with five columns
 
 When a state is not "Available" or "Enabled", the "Details" column gives the reason. These are the ones that need action:
 
-| Details                                                                                       | Where it appears                                          | What to do                                                                                                            |
-| --------------------------------------------------------------------------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Unreachable                                                                                   | Database, AI plane                                        | Check that the service is running and reachable over the network                                                      |
-| Disconnected                                                                                  | Event bus                                                 | Check that the event bus service is running                                                                           |
-| Connection URL is not configured                                                              | Event bus                                                 | The event bus address was not configured at deployment; add it in the deployment configuration                        |
-| No live instance                                                                              | Notification pipeline, resource sync plane, job engine, … | The service is not started or has exited; start it                                                                    |
-| No instance runs background tasks (worker role); schedules and notifications will not advance | Platform service (core)                                   | Run at least one platform service instance with the worker role                                                       |
-| No runner registered yet                                                                      | Job runners, CI/CD runners                                | State is "Not configured". To use Job Center or CI/CD, register in [Runners](/job/runner) or [Runners](/cicd/runner)  |
-| Internal key is not configured                                                                | Kubernetes plane                                          | State is "Not configured". To use Kubernetes, add the internal key in the deployment configuration                    |
-| Service address or key is not configured                                                      | AI plane                                                  | State is "Not configured". To use the AI features, add the AI plane's address and key in the deployment configuration |
-| Probe failed or timed out                                                                     | Any component                                             | State is "Unknown". Refresh later; when it persists, check the database and the service                               |
-| AI plane is not configured, AI plane is unreachable                                           | Optional features                                         | First bring the "AI plane" row above to "Available"                                                                   |
-| Model is not configured                                                                       | Chat model of Optional features                           | Configure the assistant model                                                                                         |
-| Model API key is not configured                                                               | Vector search of Optional features                        | Add the vector model's API key in the deployment configuration                                                        |
-| The pgvector extension is not installed in the database                                       | Vector search of Optional features                        | Install the pgvector extension in the database                                                                        |
-| Not configured                                                                                | Reranking of Optional features                            | No rerank model configured. Can be ignored when reranking is not needed                                               |
+| Details                                                                                       | Where it appears                                          | What to do                                                                                                                                                       |
+| --------------------------------------------------------------------------------------------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unreachable                                                                                   | Database, AI plane, Telemetry plane                       | Check that the service is running and reachable over the network                                                                                                 |
+| Disconnected                                                                                  | Event bus                                                 | Check that the event bus service is running                                                                                                                      |
+| Connection URL is not configured                                                              | Event bus                                                 | The event bus address was not configured at deployment; add it in the deployment configuration                                                                   |
+| No live instance                                                                              | Notification pipeline, resource sync plane, job engine, … | The service is not started or has exited; start it                                                                                                               |
+| No instance runs background tasks (worker role); schedules and notifications will not advance | Platform service (core)                                   | Run at least one platform service instance with the worker role                                                                                                  |
+| No runner registered yet                                                                      | Job runners, CI/CD runners, provisioning runners          | State is "Not configured". To use Job Center, CI/CD or provisioning, register in [Runners](/job/runner), [Runners](/cicd/runner) or [Runners](/provision/runner) |
+| Internal key is not configured                                                                | Kubernetes plane                                          | State is "Not configured". To use Kubernetes, add the internal key in the deployment configuration                                                               |
+| Service address or key is not configured                                                      | AI plane, Telemetry plane                                 | State is "Not configured". To use the AI features or log/trace search, add the plane's address and key in the deployment configuration                           |
+| Probe failed or timed out                                                                     | Any component                                             | State is "Unknown". Refresh later; when it persists, check the database and the service                                                                          |
+| AI plane is not configured, AI plane is unreachable                                           | Optional features                                         | First bring the "AI plane" row above to "Available"                                                                                                              |
+| Model is not configured                                                                       | Chat model of Optional features                           | Configure the assistant model                                                                                                                                    |
+| Model API key is not configured                                                               | Vector search of Optional features                        | Add the vector model's API key in the deployment configuration                                                                                                   |
+| The pgvector extension is not installed in the database                                       | Vector search of Optional features                        | Install the pgvector extension in the database                                                                                                                   |
+| Not configured                                                                                | Reranking of Optional features                            | No rerank model configured. Can be ignored when reranking is not needed                                                                                          |
 
 The deployment configuration keys are in the "Configuration reference" page under Operations (visible to administrators only). This page only shows the state; none of it can be changed here.
 

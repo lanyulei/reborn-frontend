@@ -98,7 +98,8 @@ export const PermitForm: React.FC<{
         label={t('pages.provision.common.stack')}
         disabled={Boolean(stack)}
         showSearch
-        request={fetchStackOptions}
+        // 从栈详情发起时栈已定：不再去搜，否则搜索结果会盖掉这一项、只显示 ID
+        request={stack ? undefined : fetchStackOptions}
         options={stack ? [{ value: stack.id, label: stack.name }] : undefined}
         rules={[rules.select(t('pages.provision.common.stack'))]}
       />

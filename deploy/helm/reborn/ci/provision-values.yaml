@@ -1,0 +1,7 @@
+# 校验用：启用资源编排执行引擎（两副本），执行节点协议端口经 NodePort 发布。
+provision:
+  enabled: true
+  replicaCount: 2
+  runnerProtocol:
+    type: NodePort
+    nodePort: 30101

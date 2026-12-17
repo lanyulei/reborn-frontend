@@ -10,6 +10,7 @@ import {
 } from '@ant-design/icons';
 import {
   DrawerForm,
+  ProFormDigit,
   ProFormSelect,
   ProFormText,
 } from '@ant-design/pro-components';
@@ -19,14 +20,16 @@ import {
   Button,
   Checkbox,
   Col,
+  Flex,
   Form,
   Input,
   Row,
   Select,
   Spin,
+  Tabs,
 } from 'antd';
 import type React from 'react';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { SectionTitle } from '@/components/SectionTitle';
 import {
   createProvisionTemplateVersion,
@@ -49,7 +52,9 @@ import {
   VERSION_LABEL_REGEX,
 } from '../components/meta';
 import { useProvisionStyles } from '../components/styles';
+import { TemplateWarningList } from '../components/TemplateWarnings';
 import { literalText } from '../components/variables';
+import { HclEditor } from './HclEditor';
 
 interface FileRow {
   path: string;
@@ -75,11 +80,21 @@ interface VersionFormValues {
   variables?: VariableRow[];
   providers: string[];
   protectedTypes?: string[];
+  /** 运行时限（分钟）；留空 = 平台缺省 */
+  runTimeoutMinutes?: number;
 }
 
 const PROVIDER_REGEX = /^[a-z0-9.-]+\/[a-z0-9-]+\/[a-z0-9-]+$/;
 const TYPE_REGEX = /^[a-z][a-z0-9_]{1,127}$/;
 const FILE_MAX = 200;
+/** 模板文件合计的字节上限（与后端一致） */
+const FILES_MAX_BYTES = 1 << 20;
+const encoder = new TextEncoder();
+const filesBytes = (files: FileRow[]): number =>
+  files.reduce(
+    (sum, file) => sum + encoder.encode(file?.content ?? '').length,
+    0,
+  );
 const INITIAL_MAIN = `variable "platform_tags" {
   type = map(string)
 }
@@ -88,6 +103,76 @@ variable "platform_region" {
   type = string
 }
 `;
+
+/** 起始样例：新版本从空白开始时可整体填入，把「从空白写」变成「改样例」 */
+const STARTERS: {
+  labelId: string;
+  files: FileRow[];
+  providers?: string[];
+}[] = [
+  {
+    labelId: 'pages.provision.template.version.starter.minimal',
+    files: [{ path: 'main.tf', content: INITIAL_MAIN }],
+  },
+  {
+    labelId: 'pages.provision.template.version.starter.ecs',
+    files: [
+      {
+        path: 'main.tf',
+        content: `# Starter: Alibaba Cloud - an instance with a VPC and a security group (edit as needed)
+terraform {
+  required_providers {
+    alicloud = {
+      source = "registry.opentofu.org/aliyun/alicloud"
+    }
+  }
+}
+
+variable "platform_tags" {
+  type        = map(string)
+  description = "Tags injected by the platform (reborn_stack is the stack ID); put them on every taggable resource"
+}
+
+variable "platform_region" {
+  type        = string
+  description = "Region of the stack"
+}
+
+variable "instance_type" {
+  type        = string
+  description = "Instance type"
+  default     = "ecs.e-c1m1.large"
+}
+
+provider "alicloud" {
+  region = var.platform_region
+}
+
+resource "alicloud_vpc" "this" {
+  vpc_name   = "reborn-vpc"
+  cidr_block = "10.0.0.0/16"
+  tags       = var.platform_tags
+}
+
+resource "alicloud_security_group" "this" {
+  name   = "reborn-sg"
+  vpc_id = alicloud_vpc.this.id
+  tags   = var.platform_tags
+}
+
+resource "alicloud_instance" "this" {
+  security_groups = [alicloud_security_group.this.id]
+  instance_type   = var.instance_type
+  image_id        = "debian_12_x64_20G_alibase_20240819.vhd"
+  instance_name   = "reborn-vm"
+  tags            = var.platform_tags
+}
+`,
+      },
+    ],
+    providers: ['registry.opentofu.org/aliyun/alicloud'],
+  },
+];
 
 /** 表单里写的文本 → JSON 字面量 */
 const toLiteral = (type: ProvisionVariableType, text: string): string =>
@@ -121,6 +206,9 @@ const toRows = (version?: ProvisionTemplateVersion): VersionFormValues => ({
   })),
   providers: version?.providers ?? [],
   protectedTypes: version?.protectedTypes ?? [],
+  runTimeoutMinutes: version?.runTimeoutS
+    ? Math.round(version.runTimeoutS / 60)
+    : undefined,
 });
 
 const toVariables = (rows?: VariableRow[]): ProvisionVariable[] =>
@@ -155,13 +243,17 @@ export const VersionForm: React.FC<{
   onSaved: () => void;
 }> = ({ template, baseId, onClose, onSaved }) => {
   const t = useT();
-  const { message } = App.useApp();
+  const { message, modal, notification } = App.useApp();
   const rules = useFormRules();
   const submitter = useSubmitter();
   const { styles } = useProvisionStyles();
   const typeOptions = useOptions(VARIABLE_TYPE_META, PROVISION_VARIABLE_TYPES);
   const fileInput = useRef<HTMLInputElement>(null);
   const [form] = Form.useForm<VersionFormValues>();
+  /** 页签式文件编辑：当前激活的文件下标 */
+  const [activeFile, setActiveFile] = useState(0);
+  const [starter, setStarter] = useState<number>();
+  const filesValue = Form.useWatch('files', form) ?? [];
 
   const { data: base, isLoading } = useQuery({
     ...PAGE_QUERY_OPTIONS,
@@ -184,13 +276,52 @@ export const VersionForm: React.FC<{
     const current =
       (form.getFieldValue('files') as FileRow[] | undefined) ?? [];
     const names = new Set(added.map((file) => file.path));
-    form.setFieldValue(
-      'files',
-      [...current.filter((file) => !names.has(file.path)), ...added].slice(
-        0,
-        FILE_MAX,
-      ),
-    );
+    const next = [...current.filter((file) => !names.has(file.path)), ...added];
+    // 超过上限就整批不加，并说明原因：悄悄丢掉后面的文件，发布出去的模板会缺东西
+    if (next.length > FILE_MAX) {
+      message.error(
+        t('pages.provision.template.version.files.tooMany', { max: FILE_MAX }),
+      );
+      return;
+    }
+    if (filesBytes(next) > FILES_MAX_BYTES) {
+      message.error(t('pages.provision.template.version.files.tooLarge'));
+      return;
+    }
+    form.setFieldValue('files', next);
+  };
+
+  /** 把选中的起始样例整体填入（覆盖现有文件；与初始默认一致时不确认） */
+  const applyStarter = () => {
+    const item = starter !== undefined ? STARTERS[starter] : undefined;
+    if (!item) return;
+    const current = form.getFieldValue('files') as FileRow[] | undefined;
+    const run = () => {
+      form.setFieldsValue({
+        files: item.files,
+        providers: [
+          ...new Set([
+            ...(form.getFieldValue('providers') ?? []),
+            ...(item.providers ?? []),
+          ]),
+        ],
+      });
+      setActiveFile(0);
+      message.info(t('pages.provision.template.version.starter.applied'));
+    };
+    if (
+      current?.length === 1 &&
+      current[0]?.path === 'main.tf' &&
+      current[0]?.content === INITIAL_MAIN
+    ) {
+      run();
+      return;
+    }
+    modal.confirm({
+      title: t('pages.provision.template.version.starter.overwrite'),
+      okButtonProps: { danger: true },
+      onOk: run,
+    });
   };
 
   const tagRule = (pattern: RegExp, messageId: string) => ({
@@ -225,22 +356,42 @@ export const VersionForm: React.FC<{
         },
       }}
       onFinish={async (values) => {
+        if (filesBytes(values.files) > FILES_MAX_BYTES) {
+          message.error(t('pages.provision.template.version.files.tooLarge'));
+          return false;
+        }
         try {
-          await createProvisionTemplateVersion(template.id, {
-            label: values.label.trim(),
-            note: values.note?.trim() ?? '',
-            files: Object.fromEntries(
-              values.files.map((file) => [
-                file.path.trim(),
-                file.content ?? '',
-              ]),
-            ),
-            variables: toVariables(values.variables),
-            providers: values.providers,
-            protectedTypes: values.protectedTypes ?? [],
-          });
+          const { warnings } = await createProvisionTemplateVersion(
+            template.id,
+            {
+              label: values.label.trim(),
+              note: values.note?.trim() ?? '',
+              files: Object.fromEntries(
+                values.files.map((file) => [
+                  file.path.trim(),
+                  file.content ?? '',
+                ]),
+              ),
+              variables: toVariables(values.variables),
+              providers: values.providers,
+              protectedTypes: values.protectedTypes ?? [],
+              runTimeoutS: values.runTimeoutMinutes
+                ? Math.round(values.runTimeoutMinutes * 60)
+                : 0,
+            },
+          );
           message.success(t('pages.provision.template.version.published'));
           onSaved();
+          // 提醒不阻断发布：发布后留在通知里，之后在版本列表里也看得到
+          if (warnings?.length) {
+            notification.warning({
+              message: t('pages.provision.template.warning.published', {
+                n: warnings.length,
+              }),
+              description: <TemplateWarningList warnings={warnings} />,
+              duration: 15,
+            });
+          }
           return true;
         } catch {
           return false;
@@ -307,6 +458,19 @@ export const VersionForm: React.FC<{
         ]}
       />
 
+      <ProFormDigit
+        name="runTimeoutMinutes"
+        label={t('pages.provision.template.version.runTimeout')}
+        tooltip={t('pages.provision.template.version.runTimeout.tooltip')}
+        placeholder={t('pages.provision.template.version.runTimeout.default')}
+        min={1}
+        max={1440}
+        fieldProps={{
+          precision: 0,
+          suffix: t('pages.provision.template.version.runTimeout.unit'),
+        }}
+      />
+
       <Col span={24}>
         <SectionTitle style={{ marginTop: 4 }}>
           {t('pages.provision.template.version.files')}
@@ -325,6 +489,14 @@ export const VersionForm: React.FC<{
                     t('pages.provision.template.version.files.required'),
                   );
                 }
+                // 页签式编辑只挂载当前页签的字段：空路径在列表级一并拦下，提示走底部错误列表
+                if (paths.some((path) => !path)) {
+                  throw new Error(
+                    t('common.validation.required', {
+                      label: t('pages.provision.template.version.files.path'),
+                    }),
+                  );
+                }
                 if (new Set(paths).size !== paths.length) {
                   throw new Error(
                     t('pages.provision.template.version.files.duplicate'),
@@ -336,49 +508,66 @@ export const VersionForm: React.FC<{
         >
           {(fields, { add, remove }, { errors }) => (
             <>
-              {fields.map((field) => (
-                <div key={field.key} className={styles.itemCard}>
-                  <div className={styles.row}>
-                    <Form.Item
-                      name={[field.name, 'path']}
-                      style={{ flex: 1, marginBottom: 0 }}
-                      rules={[
-                        rules.required(
-                          t('pages.provision.template.version.files.path'),
-                        ),
-                        rules.max(255),
-                      ]}
-                    >
-                      <Input
-                        className={styles.codeInput}
-                        placeholder={t(
-                          'pages.provision.template.version.files.path',
-                        )}
-                      />
-                    </Form.Item>
-                    <Button
-                      type="text"
-                      icon={<DeleteOutlined />}
-                      aria-label={t('common.action.remove')}
-                      onClick={() => remove(field.name)}
-                    />
-                  </div>
-                  <Form.Item name={[field.name, 'content']}>
-                    <Input.TextArea
-                      className={styles.codeInput}
-                      autoSize={{ minRows: 4, maxRows: 24 }}
-                      spellCheck={false}
-                    />
-                  </Form.Item>
-                </div>
-              ))}
+              <Tabs
+                type="card"
+                activeKey={String(
+                  Math.min(activeFile, Math.max(fields.length - 1, 0)),
+                )}
+                onChange={(key) => setActiveFile(Number(key))}
+                items={fields.map((field) => ({
+                  key: String(field.name),
+                  label: (
+                    <span className={styles.code}>
+                      {filesValue[field.name]?.path?.trim() ||
+                        t('pages.provision.template.version.files.untitled')}
+                    </span>
+                  ),
+                  children: (
+                    <>
+                      <div className={styles.row}>
+                        <Form.Item
+                          name={[field.name, 'path']}
+                          style={{ flex: 1, marginBottom: 0 }}
+                          rules={[
+                            rules.required(
+                              t('pages.provision.template.version.files.path'),
+                            ),
+                            rules.max(255),
+                          ]}
+                        >
+                          <Input
+                            className={styles.codeInput}
+                            placeholder={t(
+                              'pages.provision.template.version.files.path',
+                            )}
+                          />
+                        </Form.Item>
+                        <Button
+                          type="text"
+                          danger
+                          icon={<DeleteOutlined />}
+                          aria-label={t('common.action.remove')}
+                          disabled={fields.length <= 1}
+                          onClick={() => remove(field.name)}
+                        />
+                      </div>
+                      <Form.Item name={[field.name, 'content']}>
+                        <HclEditor />
+                      </Form.Item>
+                    </>
+                  ),
+                }))}
+              />
               <Form.ErrorList errors={errors} />
               <Row gutter={8} style={{ marginBottom: 16 }}>
                 <Col>
                   <Button
                     icon={<PlusOutlined />}
                     disabled={fields.length >= FILE_MAX}
-                    onClick={() => add({ path: '', content: '' })}
+                    onClick={() => {
+                      add({ path: '', content: '' });
+                      setActiveFile(fields.length);
+                    }}
                   >
                     {t('pages.provision.template.version.files.add')}
                   </Button>
@@ -402,6 +591,30 @@ export const VersionForm: React.FC<{
                     }}
                   />
                 </Col>
+                {!base && (
+                  <Col flex="auto">
+                    <Flex gap={8} justify="end" align="center">
+                      <Select
+                        style={{ width: 260 }}
+                        placeholder={t(
+                          'pages.provision.template.version.starter',
+                        )}
+                        value={starter}
+                        onChange={setStarter}
+                        options={STARTERS.map((item, i) => ({
+                          value: i,
+                          label: t(item.labelId),
+                        }))}
+                      />
+                      <Button
+                        disabled={starter === undefined}
+                        onClick={() => void applyStarter()}
+                      >
+                        {t('pages.provision.template.version.starter.apply')}
+                      </Button>
+                    </Flex>
+                  </Col>
+                )}
               </Row>
             </>
           )}

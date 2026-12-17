@@ -759,4 +759,7 @@ export default {
   'pages.cmdb.sync.form.pluginCredential.tooltip':
     '그대로 플러그인에 전달됩니다(형식은 플러그인 설명 참고). 암호화해 저장되며 어떤 API에서도 반환되지 않습니다.',
   'pages.cmdb.sync.provider.pluginDisabled': '(비활성화)',
+  'pages.cmdb.detail.managed': '관리 스택',
+  'pages.cmdb.detail.managed.tooltip':
+    '이 리소스는 리소스 오케스트레이션의 스택이 관리합니다. 변경과 삭제는 스택에서 하세요. 여기서는 삭제할 수 없습니다.',
 };

@@ -553,4 +553,7 @@ export default {
     '프로필의 전화번호로 발송되며 입력할 대상이 없습니다. 프로필에 전화번호가 없으면 받을 수 없습니다',
   'pages.notify.template.form.channelType.telecom':
     'SMS/음성의 본문은 공급자에 신고된 템플릿에 있습니다. 여기서 렌더링된 제목과 본문은 일반 텍스트로, 채널의 템플릿 변수에서 ‘렌더링된 제목 / 본문’을 선택했을 때만 채워지며 한 줄로 압축됩니다',
+  'pages.notify.route.empty.noChannel':
+    '알림 채널이 없습니다. 라우팅을 설정하려면 먼저 채널을 만드세요',
+  'pages.notify.channel.empty.new': '아직 알림 채널이 없습니다',
 };

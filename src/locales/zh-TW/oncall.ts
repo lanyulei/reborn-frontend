@@ -340,4 +340,6 @@ export default {
     '該公開網址不存在、已過期或已被作廢，請聯絡分享人取得新網址。',
   'pages.oncall.public.error.title': '載入失敗，請稍後重試',
   'pages.oncall.public.error.retry': '重新載入',
+  'pages.oncall.calendar.empty.noGroup': '還沒有值班分組，先建立分組和值班表',
+  'pages.oncall.group.empty.new': '還沒有值班分組',
 };

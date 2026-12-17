@@ -4,3 +4,7 @@ dist/
 .src/
 # 只在发布的部署包 / 安装包里存在，源码检出不带（有它脚本会按这个版本装）
 VERSION
+# 资源编排执行引擎的 TLS 证书与私钥（compose/provision/，只在本机）
+compose/provision/*.pem
+compose/provision/*.key
+compose/provision/*.crt

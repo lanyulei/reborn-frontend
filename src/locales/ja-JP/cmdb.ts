@@ -763,4 +763,7 @@ export default {
   'pages.cmdb.sync.form.pluginCredential.tooltip':
     'そのままプラグインに渡されます（形式はプラグインの説明を参照）。暗号化して保存され、どの API でも返されません。',
   'pages.cmdb.sync.provider.pluginDisabled': '（無効）',
+  'pages.cmdb.detail.managed': '管理元スタック',
+  'pages.cmdb.detail.managed.tooltip':
+    'このリソースはリソースオーケストレーションのスタックが管理しています。変更や削除はスタックで行ってください。ここでは削除できません。',
 };

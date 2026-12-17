@@ -58,7 +58,7 @@ export default {
   'pages.provision.error.PROVISION_VARIABLES_INVALID': '变量取值不合法',
   'pages.provision.error.PROVISION_REFERENCE_INVALID': '跨栈引用不合法',
   'pages.provision.error.PROVISION_STACK_BUSY':
-    '栈上有未结束的运行或计划，请等它结束',
+    '栈上有未结束的运行或计划，或正在恢复状态版本，请等它结束',
   'pages.provision.error.PROVISION_STACK_STATE': '栈当前的状态不允许这个操作',
   'pages.provision.error.PROVISION_FENCED':
     '上一次失联的执行可能还在改动云上资源，等待期内不能执行',
@@ -70,6 +70,8 @@ export default {
     '销毁许可当前的状态不允许这个操作',
   'pages.provision.error.PROVISION_PENDING_STATE_STATE': '这份状态已经处理过',
   'pages.provision.error.PROVISION_CONFIRM_MISMATCH': '确认文字不符',
+  'pages.provision.error.PROVISION_FORBIDDEN':
+    '没有权限做这个操作：不在资源栈归属项目的成员里，或档位不够',
   'pages.provision.enum.stackStatus.empty': '空',
   'pages.provision.enum.stackStatus.synced': '已同步',
   'pages.provision.enum.stackStatus.partial': '部分完成',
@@ -130,6 +132,44 @@ export default {
   'pages.provision.enum.guardRule.upgrade_changes':
     '只升级模板版本却产生了资源变化',
   'pages.provision.enum.guardRule.stale_reference': '引用的下层栈输出已经变化',
+  'pages.provision.enum.guardRule.cascade_delete':
+    '销毁会连带删除其它资源或数据',
+  'pages.provision.enum.cascadeKind.attached_disks': '随实例释放的磁盘',
+  'pages.provision.enum.cascadeKind.public_ip': '随资源释放的公网 IP',
+  'pages.provision.enum.cascadeKind.backups': '自动备份',
+  'pages.provision.enum.cascadeKind.data': '资源里的数据',
+  'pages.provision.enum.cascadeKind.objects': '对象存储里的文件',
+  'pages.provision.enum.cascadeKind.encrypted_data':
+    '加密的数据（密钥销毁后无法解密）',
+  'pages.provision.enum.cascadeKind.listeners': '负载均衡上的监听',
+  'pages.provision.enum.templateWarning.count_indexed_stateful':
+    '有状态资源按序号展开（count）：删掉中间一项，后面的会全部错位重建。建议改用 for_each 按名称展开。',
+  'pages.provision.enum.templateWarning.deletion_guard_off':
+    '有状态资源的删除保护没有开启，建议打开；内置模板应全部开启。',
+  'pages.provision.enum.errorCategory.permission_denied': '凭据权限不足',
+  'pages.provision.enum.errorCategory.permission_denied.hint':
+    '执行凭据缺少这次改动需要的权限，或临时凭据要扮演的角色没有授予权限。请管理员核对云账号的写凭据或角色权限后重试。',
+  'pages.provision.enum.errorCategory.quota': '配额不足',
+  'pages.provision.enum.errorCategory.quota.hint':
+    '云账号在这个地域的这类资源配额已用完。到云控制台申请提升配额，或换地域、规格，批下来后重新生成变更计划。',
+  'pages.provision.enum.errorCategory.out_of_stock': '库存不足',
+  'pages.provision.enum.errorCategory.out_of_stock.hint':
+    '所选规格在当前可用区暂时没有库存。换可用区或规格，或稍后重新生成变更计划。',
+  'pages.provision.enum.errorCategory.invalid_parameter': '参数不合法',
+  'pages.provision.enum.errorCategory.invalid_parameter.hint':
+    '云接口不接受提交的取值（如名称、规格、网段、端口范围）。按报错原文修改变量或模板后重新生成变更计划。',
+  'pages.provision.enum.errorCategory.not_found': '对象不存在',
+  'pages.provision.enum.errorCategory.not_found.hint':
+    '要操作的资源在云上已经不存在，可能有人在平台之外删除了。先做一次只读核对，让记录跟随实际，再重新生成变更计划。',
+  'pages.provision.enum.errorCategory.conflict': '操作冲突',
+  'pages.provision.enum.errorCategory.conflict.hint':
+    '同一个资源上有未完成的操作，或取值与现有资源冲突（如同名、同网段）。等上一次操作结束后重试，或修改取值。',
+  'pages.provision.enum.errorCategory.throttling': '被限流',
+  'pages.provision.enum.errorCategory.throttling.hint':
+    '云接口的调用频率超出了限制，provider 会自行退避重试，偶发一次可以直接重试。频繁出现时请管理员调低这个云账号的并发上限，或调低引擎配置的 engine.parallelism。',
+  'pages.provision.enum.errorCategory.timeout': '接口超时',
+  'pages.provision.enum.errorCategory.timeout.hint':
+    '调用云接口超时，通常是云侧或网络抖动。稍后重试；重试前先做一次只读核对，确认没有改动到一半的资源。',
   'pages.provision.enum.outcome.ok': '正常结束',
   'pages.provision.enum.outcome.no_changes': '没有变化',
   'pages.provision.enum.outcome.drifted': '发现漂移',
@@ -150,6 +190,11 @@ export default {
   'pages.provision.common.yes': '是',
   'pages.provision.common.no': '否',
   'pages.provision.common.sensitive': '敏感',
+  'pages.provision.common.confirmName': '请输入资源栈名称 {name} 确认',
+  'pages.provision.common.confirmName.tip':
+    '放行销毁前的一道确认：原样输入资源栈名称，避免顺手批准了销毁。',
+  'pages.provision.common.confirmName.mismatch': '与资源栈名称不一致',
+  'pages.provision.common.listSeparator': '、',
   'pages.provision.action.enable': '启用',
   'pages.provision.action.disable': '停用',
   'pages.provision.duration.hour': '{n} 小时',
@@ -176,22 +221,44 @@ export default {
   'pages.provision.account.form.writeEnv': '读写凭据',
   'pages.provision.account.form.writeEnv.tooltip':
     '执行已批准的计划时注入执行节点的环境变量，只在执行阶段下发。',
-  'pages.provision.account.form.env.key': '变量名',
+  'pages.provision.account.form.env.key': 'ALICLOUD_ACCESS_KEY',
   'pages.provision.account.form.env.value': '取值',
   'pages.provision.account.form.env.add': '添加变量',
   'pages.provision.account.form.env.keep':
     '已保存的凭据不回显。留空表示保持不变，填写则整组替换。',
   'pages.provision.account.form.env.rule':
-    '变量名只能用字母、数字和下划线，不能以数字开头，且不能重复',
+    '变量名只能用大写字母、数字和下划线，以大写字母或下划线开头，不能重复，最长 64 个字符',
   'pages.provision.account.form.maxConcurrency': '并发上限',
   'pages.provision.account.form.maxConcurrency.tooltip':
     '这个账号下同时执行的运行数上限，避免触发云厂商接口限流。',
   'pages.provision.account.form.allowProduction': '允许生产环境',
   'pages.provision.account.form.allowProduction.tooltip':
-    '读写凭据是长期密钥时，只有打开这一项，账号才能用于生产环境的资源栈；读写凭据可撤销的账号不受限制。',
-  'pages.provision.account.form.writeFenceable': '读写凭据可撤销',
-  'pages.provision.account.form.writeFenceable.tooltip':
-    '读写凭据是可以随时作废的短期凭据时打开。长期密钥请保持关闭：执行节点失联后无法收回它，所以这类账号要另外打开「允许生产环境」才能用于生产环境的栈。',
+    '读写凭据是长期密钥（没有启用临时凭据）时，只有打开这一项，账号才能用于生产环境的资源栈；用临时凭据执行的账号不受限制。',
+  'pages.provision.account.form.sts': '用临时凭据执行',
+  'pages.provision.account.form.sts.tooltip':
+    '打开后，读写凭据里的长期密钥只由执行引擎保管，用来向云厂商换取临时凭据；每次执行拿到一份只在这一次运行期间有效的临时凭据，长期密钥不再下发给执行节点。执行节点失联后，它手里的临时凭据到期即失效。生产环境的栈建议使用。',
+  'pages.provision.account.form.sts.kind': '签发方式',
+  'pages.provision.account.form.sts.kind.aliyun': '阿里云',
+  'pages.provision.account.form.sts.kind.tencent': '腾讯云',
+  'pages.provision.account.form.sts.roleArn': '角色的 ARN',
+  'pages.provision.account.form.sts.roleArn.tooltip':
+    '执行时扮演这个角色，资源的读写权限授在角色上；读写凭据里的长期密钥须有扮演它的权限。',
+  'pages.provision.account.form.sts.roleArn.rule': '格式不对，应形如 {example}',
+  'pages.provision.account.form.sts.maxDuration': '角色最大会话时长（秒）',
+  'pages.provision.account.form.sts.maxDuration.tooltip':
+    '须与云上角色的设置一致，900 到 43200，留空取 3600。一次运行需要的有效期（运行时限加收尾宽限）超过它时，运行不会被派发。',
+  'pages.provision.account.form.sts.region': '接入地域',
+  'pages.provision.account.form.sts.region.rule':
+    '地域标识格式不对，如 ap-guangzhou',
+  'pages.provision.account.form.sts.writeEnvHint':
+    '启用后，读写凭据里只需填写签发要用的那一对访问密钥：{keys}。',
+  'pages.provision.account.form.sts.needWriteEnv':
+    '首次启用临时凭据或更换签发方式时，须在读写凭据里一并填写 {keys}。',
+  'pages.provision.account.column.credential': '写凭据',
+  'pages.provision.account.column.credential.tooltip':
+    '执行类运行拿到的写凭据：临时凭据 = 引擎用长期密钥换取、只在一次运行期间有效；长期密钥 = 原样下发给执行节点。',
+  'pages.provision.account.credential.temporary': '临时凭据',
+  'pages.provision.account.credential.longTerm': '长期密钥',
   'pages.provision.account.form.paused': '暂停使用',
   'pages.provision.account.form.paused.tooltip':
     '暂停后，这个账号下排队中的运行不再派发，已在执行的不受影响。',
@@ -210,6 +277,8 @@ export default {
   'pages.provision.apply.production.tooltip':
     '生产环境的资源栈创建时自动打开「禁止销毁」；销毁或替换其中任何资源都需要销毁许可，许可要两个人批准。',
   'pages.provision.apply.noVersion': '这个模板还没有发布版本',
+  'pages.provision.apply.project.placeholder': '不选则不归属任何项目',
+  'pages.provision.apply.project.none': '没有可选的交付项目',
   'pages.provision.apply.planNow': '创建后立即生成变更计划',
   'pages.provision.apply.submit': '提交申请',
   'pages.provision.apply.created': '资源栈已创建',
@@ -244,9 +313,14 @@ export default {
   'pages.provision.control.epoch': '数据恢复',
   'pages.provision.control.epoch.none': '未宣布过',
   'pages.provision.control.epoch.value': '第 {n} 次，{user} 于 {time} 宣布',
+  'pages.provision.control.runners': '执行节点',
+  'pages.provision.control.runners.value': '{registered} 个，{online} 个在线',
+  'pages.provision.control.runners.none':
+    '还没有启用的执行节点，提交的变更会一直排队',
   'pages.provision.control.action.pause': '暂停派发',
   'pages.provision.control.action.resume': '恢复派发',
   'pages.provision.control.action.recover': '宣布数据恢复',
+  'pages.provision.control.action.recoveryChecks': '发起一致性检查',
   'pages.provision.control.pause.title': '暂停派发',
   'pages.provision.control.pause.description':
     '暂停后所有排队中的运行都不再下发到执行节点，直到恢复派发。',
@@ -259,8 +333,15 @@ export default {
   'pages.provision.control.recover.confirmLabel': '确认文字',
   'pages.provision.control.recover.confirm': '请输入 {text} 确认',
   'pages.provision.control.recover.mismatch': '确认文字不符',
+  'pages.provision.control.recoveryChecks.title':
+    '给待核对的资源栈各提交一次只读核对？',
+  'pages.provision.control.recoveryChecks.description':
+    '数据库恢复之后用：给恢复后还没有核对过、或处在「需要核对」的资源栈各提交一次只读核对，用云上的实际情况校正平台记录。只读取云上资源，不做任何改动；有在途的运行或未结束的计划、已销毁的资源栈会跳过，一次至多提交 200 个。',
+  'pages.provision.control.recoveryChecks.done':
+    '已提交 {submitted} 次只读核对，跳过 {skipped} 个资源栈',
   'pages.provision.control.recover.done': '已宣布数据恢复',
   'pages.provision.guard.none': '没有命中任何规则',
+  'pages.provision.guard.cascadeOf': '销毁这 {count} 个资源会连带删除：',
   'pages.provision.log.loading': '正在加载日志',
   'pages.provision.log.following': '实时跟随中',
   'pages.provision.log.done': '已结束',
@@ -321,8 +402,12 @@ export default {
   'pages.provision.plan.digest': '计划摘要',
   'pages.provision.plan.planRun': '计划运行',
   'pages.provision.plan.applyRun': '执行运行',
+  'pages.provision.plan.permit': '销毁许可',
   'pages.provision.plan.section.changeset': '资源变化',
   'pages.provision.plan.section.guard': '规则检查',
+  'pages.provision.plan.section.dependents': '受影响的上层栈',
+  'pages.provision.plan.dependents.hint':
+    '这份计划会改变或删除下面的输出，引用它们的上层栈不会自动执行：执行之后要重新保存配置、重新生成变更计划。',
   'pages.provision.plan.section.approvals': '审批记录',
   'pages.provision.plan.notice.blocked':
     '这份计划被规则拦截，不能执行。请按下面的规则检查结果调整后重新提交变更。',
@@ -343,6 +428,27 @@ export default {
   'pages.provision.reference.stack': '来源资源栈',
   'pages.provision.reference.output': '输出名',
   'pages.provision.reference.from': '取自',
+  'pages.provision.reference.rule':
+    '只能上层引用下层：网络层 < 数据层 < 计算层，同层与反向不能引用；「其它」层不限制。',
+  'pages.provision.reference.upper': '上层栈',
+  'pages.provision.reference.lower': '下层栈',
+  'pages.provision.reference.upperTitle': '上层栈：引用了本栈输出的资源栈',
+  'pages.provision.reference.upperEmpty': '没有资源栈引用本栈的输出',
+  'pages.provision.reference.upperCount': '本栈的输出被引用 {n} 处',
+  'pages.provision.reference.lowerTitle': '下层栈：本栈引用了它们的输出',
+  'pages.provision.reference.lowerEmpty': '本栈没有引用其它资源栈的输出',
+  'pages.provision.reference.lowerCount': '本栈引用了 {n} 处输出',
+  'pages.provision.reference.stale': '已变化',
+  'pages.provision.reference.stackNotAllowed':
+    '{name}（按分层不能引用它的输出）',
+  'pages.provision.reference.sensitiveOutput': '{name}（敏感，不能引用）',
+  'pages.provision.reference.stackMisplaced':
+    '{name}（不符合引用方向；规则强制前登记的可以保留）',
+  'pages.provision.reference.misplaced': '方向不符',
+  'pages.provision.reference.misplaced.tip':
+    '这条引用不符合「上层引用下层」，是规则强制之前登记的，可以原样保留；改动之后须符合方向。',
+  'pages.provision.reference.output.tip':
+    '只能选这个资源栈当前的输出；敏感的输出不能引用。',
   'pages.provision.resource.address': '资源地址',
   'pages.provision.resource.type': '资源类型',
   'pages.provision.resource.externalId': '云上 ID',
@@ -359,13 +465,14 @@ export default {
   'pages.provision.revision.notApplied':
     '这份配置还没有执行到云上，下面是最新保存的内容。',
   'pages.provision.revision.secretsIncomplete':
-    '换模板版本后，这些敏感变量需要重新填写：{names}',
+    '只要填了一个敏感变量，已保存过的敏感变量都要重新填写（平台解不开已保存的取值）。还缺：{names}',
   'pages.provision.run.column.kind': '类型',
   'pages.provision.run.column.duration': '耗时',
   'pages.provision.run.bySystem': '系统',
   'pages.provision.run.backToList': '返回执行记录',
   'pages.provision.run.outcome': '结果',
   'pages.provision.run.plan': '变更计划',
+  'pages.provision.run.executorImage': '执行镜像',
   'pages.provision.run.applied': '是否改动了云上资源',
   'pages.provision.run.tab.log': '日志',
   'pages.provision.run.tab.events': '资源进度',
@@ -385,6 +492,7 @@ export default {
     '{user} 已请求中止，正在等待执行节点停下来。',
   'pages.provision.run.notice.violations': '静态检查不通过',
   'pages.provision.run.notice.failures': '以下资源执行失败',
+  'pages.provision.run.failure.category': '原因归类：{name}',
   'pages.provision.run.action.cancel': '取消',
   'pages.provision.run.action.stop': '中止',
   'pages.provision.run.cancel.title': '取消这次运行？',
@@ -398,6 +506,8 @@ export default {
   'pages.provision.runner.online': '在线',
   'pages.provision.runner.offline': '离线',
   'pages.provision.runner.draining': '排空中',
+  'pages.provision.runner.notDeployedHint':
+    '还没有启用的执行节点，提交的变更会一直排队。请先部署执行引擎与节点，或启用节点。',
   'pages.provision.runner.column.online': '连接',
   'pages.provision.runner.column.hostname': '主机名',
   'pages.provision.runner.column.version': '版本',
@@ -446,6 +556,10 @@ export default {
   'pages.provision.stack.column.template': '模板',
   'pages.provision.stack.column.account': '云账号',
   'pages.provision.stack.column.region': '地域',
+  'pages.provision.stack.column.project': '归属项目',
+  'pages.provision.stack.filter.noProject': '未归属项目',
+  'pages.provision.stack.project.tooltip':
+    '资源栈归属的交付项目：谁能查看、变更沿用你在该项目里的档位（查看可看，开发可变更；生产环境的栈要发布档）。不选则不属于任何项目，有操作权限的人都能查看和变更。',
   'pages.provision.stack.column.env': '环境',
   'pages.provision.stack.column.owner': '负责人',
   'pages.provision.stack.column.resources': '资源数',
@@ -453,13 +567,13 @@ export default {
   'pages.provision.stack.backToList': '返回资源栈',
   'pages.provision.stack.tab.resources': '资源',
   'pages.provision.stack.tab.config': '配置',
+  'pages.provision.stack.tab.references': '引用关系',
   'pages.provision.stack.tab.outputs': '输出值',
   'pages.provision.stack.tab.revisions': '配置历史',
   'pages.provision.stack.tab.states': '状态版本',
   'pages.provision.stack.action.plan': '生成变更计划',
   'pages.provision.stack.action.revise': '修改配置',
   'pages.provision.stack.action.check': '只读核对',
-  'pages.provision.stack.action.sync': '状态跟随实际',
   'pages.provision.stack.action.edit': '编辑',
   'pages.provision.stack.action.destroy': '销毁',
   'pages.provision.stack.action.delete': '删除',
@@ -470,9 +584,6 @@ export default {
   'pages.provision.stack.check.title': '做一次只读核对？',
   'pages.provision.stack.check.description':
     '对比云上的实际情况与平台记录的状态：一致时栈恢复为已同步，不一致时标为漂移。不做任何改动。',
-  'pages.provision.stack.sync.title': '让状态跟随实际？',
-  'pages.provision.stack.sync.description':
-    '把平台记录的状态更新为云上的实际情况，不改动云上资源。只有漂移中的栈可以使用。完成后栈变为「部分完成」，需要重新生成变更计划：配置与实际仍不一致时，计划会把资源改回配置的样子。',
   'pages.provision.stack.destroy.title': '销毁资源栈「{name}」',
   'pages.provision.stack.destroy.description':
     '这会生成一份销毁计划，批准并执行后栈内的 {n} 个云上资源将被删除，数据不可恢复。',
@@ -490,8 +601,6 @@ export default {
   'pages.provision.stack.notice.viewRun': '查看运行',
   'pages.provision.stack.notice.activePlan': '有一份变更计划还没有结束。',
   'pages.provision.stack.notice.viewPlan': '查看计划',
-  'pages.provision.stack.notice.drifted':
-    '云上的实际情况与记录的状态不一致，处理之前不能生成变更计划。先用「状态跟随实际」把记录更新为云上的样子，再生成变更计划：计划会把资源改回配置的样子，想保留云上的改动就先修改配置。',
   'pages.provision.stack.notice.needsCheck':
     '上一次执行的结果不确定，需要先做一次只读核对才能继续变更。',
   'pages.provision.stack.notice.partial':
@@ -500,12 +609,51 @@ export default {
     '上一次失联的执行可能还在改动云上资源，{time} 之前不能执行新的变更。',
   'pages.provision.stack.notice.recovery':
     '平台宣布过数据恢复，这个栈需要先做一次只读核对才能继续变更。',
+  'pages.provision.stack.notice.staleReferences':
+    '输入已过期：引用的下层资源栈输出在配置保存后发生了变化。重新生成变更计划前请先修改配置，取到最新的取值。',
   'pages.provision.state.serial': '状态版本',
   'pages.provision.state.resourceCount': '资源数',
   'pages.provision.state.size': '大小',
   'pages.provision.state.sha256': '摘要',
   'pages.provision.state.source': '来源',
   'pages.provision.state.adopted': '人工采纳',
+  'permission.provision.stack.restore_state': '申请恢复状态版本',
+  'permission.provision.stack.review_state_restore': '审批状态版本恢复',
+  'pages.provision.error.PROVISION_STATE_RESTORE_STATE':
+    '这份恢复申请已经处理过，或这个栈已有一份未了结的恢复申请',
+  'pages.provision.enum.action.move': '改名',
+  'pages.provision.enum.restoreStatus.pending': '待审批',
+  'pages.provision.enum.restoreStatus.approved': '已批准，等待恢复',
+  'pages.provision.enum.restoreStatus.restored': '已恢复',
+  'pages.provision.enum.restoreStatus.rejected': '已驳回',
+  'pages.provision.enum.restoreStatus.failed': '恢复失败',
+  'pages.provision.changeset.moveOnly':
+    '只改资源在平台里的地址，云上的资源不动。',
+  'pages.provision.restore.open.pending':
+    '{user} 申请把状态恢复到第 {serial} 版，等待另一人审批',
+  'pages.provision.restore.open.approved':
+    '恢复到第 {serial} 版的申请已批准，等待执行引擎恢复；完成之前不能提交新的运行',
+  'pages.provision.restore.request': '恢复到此版本',
+  'pages.provision.restore.approve': '批准',
+  'pages.provision.restore.reject': '驳回',
+  'pages.provision.restore.cancel': '取消恢复',
+  'pages.provision.restore.history': '恢复申请',
+  'pages.provision.restore.target': '恢复到',
+  'pages.provision.restore.result': '新版本',
+  'pages.provision.restore.reason': '申请理由',
+  'pages.provision.restore.requestUser': '申请人',
+  'pages.provision.restore.review': '审批',
+  'pages.provision.restore.note': '审批说明',
+  'pages.provision.restore.request.title': '申请恢复到第 {serial} 版状态',
+  'pages.provision.restore.request.description':
+    '恢复会让平台记录的资源清单回到这个版本，与云上的实际情况可能对不上。申请要由另一人批准；批准后当前的变更计划作废，恢复完成后要先做一次只读核对才能继续变更。',
+  'pages.provision.restore.approve.title': '批准恢复到第 {serial} 版状态',
+  'pages.provision.restore.approve.description':
+    '批准后这个栈当前的变更计划作废，栈进入「需要核对」；执行引擎恢复完成之前不能提交新的运行。请确认已与申请人核实过原因。',
+  'pages.provision.restore.reject.title': '驳回恢复申请',
+  'pages.provision.restore.cancel.title': '取消已批准的恢复',
+  'pages.provision.restore.reject.description':
+    '驳回或取消后可以重新申请。已批准的申请取消后，栈仍需先做一次只读核对。',
   'pages.provision.template.keyword': '名称',
   'pages.provision.template.column.layer': '层级',
   'pages.provision.template.create.title': '新建资源模板',
@@ -527,6 +675,8 @@ export default {
   'pages.provision.template.version.create.title': '发布新版本：{name}',
   'pages.provision.template.version.publish': '发布',
   'pages.provision.template.version.published': '版本已发布',
+  'pages.provision.template.warning.published': '版本已发布，有 {n} 条提醒',
+  'pages.provision.template.warning.title': '提醒（{n}）',
   'pages.provision.template.version.none': '还没有发布版本',
   'pages.provision.template.version.label': '版本号',
   'pages.provision.template.version.label.tooltip':
@@ -547,10 +697,20 @@ export default {
     '资源类型只能用小写字母、数字和下划线',
   'pages.provision.template.version.files': '模板文件',
   'pages.provision.template.version.files.hint':
-    'OpenTofu 配置文件（.tf）。不要在文件里写访问密钥，凭据由云账号提供。',
+    'OpenTofu 配置文件（.tf）；可以附上依赖锁文件 .terraform.lock.hcl，钉住 provider 的版本与校验和。不要在文件里写访问密钥，凭据由云账号提供。',
   'pages.provision.template.version.files.path': '文件路径',
   'pages.provision.template.version.files.add': '添加文件',
   'pages.provision.template.version.files.upload': '从本地选择文件',
+  'pages.provision.template.version.files.untitled': '未命名',
+  'pages.provision.template.version.starter': '从样例开始（新版本可选）',
+  'pages.provision.template.version.starter.minimal': '最小骨架 · 仅平台变量',
+  'pages.provision.template.version.starter.ecs':
+    '阿里云 · 云主机 + 专有网络 + 安全组',
+  'pages.provision.template.version.starter.apply': '填入',
+  'pages.provision.template.version.starter.applied':
+    '已填入样例，按需修改后发布',
+  'pages.provision.template.version.starter.overwrite':
+    '样例会替换当前全部文件内容，继续吗？',
   'pages.provision.template.version.files.required': '至少需要一个模板文件',
   'pages.provision.template.version.files.duplicate': '文件路径不能重复',
   'pages.provision.template.version.variables': '变量定义',
@@ -581,4 +741,147 @@ export default {
   'pages.provision.variable.value': '取值',
   'pages.provision.variable.rule.list': '请填写 JSON 数组，例如 ["a", "b"]',
   'pages.provision.variable.rule.map': '请填写 JSON 对象（键值对）',
+  'pages.provision.variable.secretHint':
+    '敏感变量留空表示沿用已保存的取值；只要改其中一个，已保存过的敏感变量都要一起重新填写。',
+  'pages.provision.template.version.files.tooMany':
+    '模板文件至多 {max} 个，这次添加后会超出，没有添加',
+  'pages.provision.template.version.files.tooLarge':
+    '模板文件合计不能超过 1 MiB',
+  'pages.provision.template.version.runTimeout': '运行时限',
+  'pages.provision.template.version.runTimeout.tooltip':
+    '用这一版模板的运行最长能跑多久。到时执行节点先向执行器发中断、等它收尾，不直接终止；临时凭据的有效期也按它申请。留空沿用平台配置（缺省 2 小时）。',
+  'pages.provision.template.version.runTimeout.default': '平台缺省',
+  'pages.provision.template.version.runTimeout.unit': '分钟',
+  'pages.provision.template.version.runTimeout.value': '{n} 分钟',
+  'pages.provision.stack.empty.new': '还没有资源栈',
+  'permission.provision.stack.resolve_drift': '申请处理带外变更',
+  'permission.provision.stack.review_drift': '审批带外变更处理',
+  'permission.provision.stack.remove_waiver': '撤销漂移豁免',
+  'pages.provision.error.PROVISION_DRIFT_STATE':
+    '这项带外变更或处理申请的状态已经变了，或这个栈已有一份未了结的处理申请',
+  'pages.provision.enum.driftKind.attribute': '属性差异',
+  'pages.provision.enum.driftKind.external_write': '外部写操作',
+  'pages.provision.enum.driftKind.orphan': '孤儿资源',
+  'pages.provision.enum.driftStatus.open': '待处理',
+  'pages.provision.enum.driftStatus.resolved': '已处理',
+  'pages.provision.enum.driftStatus.waived': '已豁免',
+  'pages.provision.enum.driftStatus.closed': '已关闭',
+  'pages.provision.enum.driftStatus.cleared': '已消失',
+  'pages.provision.enum.resolutionKind.adopt': '采纳实际',
+  'pages.provision.enum.resolutionKind.revert': '回滚',
+  'pages.provision.enum.resolutionKind.waive': '豁免',
+  'pages.provision.enum.resolutionKind.close': '关闭',
+  'pages.provision.enum.resolutionStatus.pending': '待审批',
+  'pages.provision.enum.resolutionStatus.running': '进行中',
+  'pages.provision.enum.resolutionStatus.done': '已完成',
+  'pages.provision.enum.resolutionStatus.failed': '失败',
+  'pages.provision.enum.resolutionStatus.rejected': '已驳回',
+  'pages.provision.enum.trigger.manual': '人工提交',
+  'pages.provision.enum.trigger.schedule': '定时核对',
+  'pages.provision.enum.trigger.event': '事件触发',
+  'pages.provision.enum.trigger.resolution': '带外变更处理',
+  'pages.provision.stack.action.drift': '处理带外变更',
+  'pages.provision.stack.tab.drift': '带外变更',
+  'pages.provision.stack.notice.drifted':
+    '云上的实际情况与记录的状态不一致，处理之前不能生成变更计划。可以采纳实际、回滚、豁免或关闭，采纳、豁免、关闭要另一人批准。',
+  'pages.provision.stack.notice.viewDrift': '查看带外变更',
+  'pages.provision.stack.notice.openDrifts': '有 {count} 项带外变更待处理。',
+  'pages.provision.stack.notice.checkRequested':
+    '{time} 发现这个栈的资源有变化，稍后会自动做一次只读核对。',
+  'pages.provision.drift.attributes': '被改动的属性',
+  'pages.provision.drift.attribute': '属性',
+  'pages.provision.drift.externalId': '云上标识',
+  'pages.provision.drift.lastRun': '最近读到它的运行',
+  'pages.provision.drift.column.kind': '种类',
+  'pages.provision.drift.column.target': '资源',
+  'pages.provision.drift.column.source': '发现来源',
+  'pages.provision.drift.column.seen': '次数',
+  'pages.provision.drift.column.lastTime': '最近发现',
+  'pages.provision.drift.column.resolution': '处理方式',
+  'pages.provision.drift.column.scope': '范围',
+  'pages.provision.drift.column.link': '相关',
+  'pages.provision.drift.suspected': '疑似',
+  'pages.provision.drift.action.delete': '资源被带外删除',
+  'pages.provision.drift.source.check': '只读核对',
+  'pages.provision.drift.source.audit': '云审计日志',
+  'pages.provision.drift.source.cmdb': '资源管理',
+  'pages.provision.drift.open.pending':
+    '{user} 申请「{kind}」，等待另一人批准。',
+  'pages.provision.drift.open.running': '{user} 发起的「{kind}」正在进行。',
+  'pages.provision.drift.approve': '批准',
+  'pages.provision.drift.reject': '驳回',
+  'pages.provision.drift.cancel': '取消申请',
+  'pages.provision.drift.cancel.title': '取消这份申请？',
+  'pages.provision.drift.request.adopt': '申请采纳实际',
+  'pages.provision.drift.request.revert': '回滚带外变更',
+  'pages.provision.drift.request.waive': '申请豁免',
+  'pages.provision.drift.request.close': '关闭所选',
+  'pages.provision.drift.request.adopt.title': '申请采纳云上的实际情况？',
+  'pages.provision.drift.request.adopt.description':
+    '另一人批准后，平台把记录的状态更新为云上的样子，不改动云上资源。之后配置与实际不一致的地方，下一份变更计划会把资源改回配置的样子；想保留云上的改动，要同时修改配置。',
+  'pages.provision.drift.request.revert.title': '回滚带外变更？',
+  'pages.provision.drift.request.revert.description':
+    '平台立即生成一份回滚计划，把云上的资源改回配置的样子。计划照常要审批，批准并执行成功后这次处理才算完成。',
+  'pages.provision.drift.request.waive.title': '申请豁免所选的 {count} 项？',
+  'pages.provision.drift.request.waive.description':
+    '另一人批准后，这些资源上被改动的属性以后与配置不一致时不再算漂移，变更计划也不会把它们改回去。适合由其它系统接管的属性（如弹性伸缩调整的实例数）。',
+  'pages.provision.drift.request.close.title': '关闭所选的 {count} 项？',
+  'pages.provision.drift.request.close.description':
+    '表示已经人工确认过这些外部写操作或孤儿资源，不需要再处理。含确认项时要另一人批准；只有疑似项时直接关闭。关闭后平台会再做一次只读核对。',
+  'pages.provision.drift.waivers': '生效中的豁免',
+  'pages.provision.drift.removeWaiver.title': '撤销这条豁免？',
+  'pages.provision.drift.removeWaiver.description':
+    '撤销后这个属性与配置不一致时重新算漂移，平台会再做一次只读核对。',
+  'pages.provision.drift.resolutions': '处理申请',
+  'pages.provision.drift.scope.all': '全部差异',
+  'pages.provision.drift.scope.items': '{count} 项',
+  'pages.provision.drift.reason': '理由',
+  'pages.provision.drift.review': '审批',
+  'pages.provision.drift.note': '说明',
+  'pages.provision.drift.approve.title': '批准「{kind}」？',
+  'pages.provision.drift.approve.adopt.description':
+    '批准后平台提交一次「状态跟随实际」，把记录的状态更新为云上的样子，不改动云上资源。',
+  'pages.provision.drift.approve.waive.description':
+    '批准后这些属性的差异不再算漂移，平台会再做一次只读核对。',
+  'pages.provision.drift.approve.close.description':
+    '批准后所选的项关闭，平台会再做一次只读核对。',
+  'pages.provision.drift.approve.revert.description':
+    '回滚随回滚计划的审批进行。',
+  'pages.provision.drift.reject.title': '驳回这份申请？',
+  'pages.provision.drift.reject.description':
+    '驳回后带外变更保持待处理，可以重新申请。',
+  'pages.provision.plan.kind.revert': '回滚',
+  'pages.provision.plan.section.drift': '要覆盖的带外改动',
+  'pages.provision.run.notice.waiversDropped':
+    '这次运行没有用上豁免：豁免加入后配置无法加载，执行节点去掉全部豁免后重新运行。',
+  'pages.provision.account.form.section.drift': '带外变更',
+  'pages.provision.account.form.audit': '接入审计日志',
+  'pages.provision.account.form.audit.tooltip':
+    '打开后执行引擎用只读凭据定期拉取这个云账号的操作审计日志，据此发现受管资源上的带外写操作与孤儿资源。只读凭据须有查询审计事件的权限。严格档的资源栈要求打开；仍有严格档的栈在用时不能关闭。',
+  'pages.provision.account.form.cmdbSource': '关联采集源',
+  'pages.provision.account.form.cmdbSource.tooltip':
+    '这个云账号对应的资源管理云采集源。执行成功后触发它同步一次，资源管理里也据此显示资源属于哪个资源栈。留空不触发。',
+  'pages.provision.account.form.identities': '自动化身份',
+  'pages.provision.account.form.identities.tooltip':
+    '备份、弹性伸缩、运维平台这类自动化用的身份。它们对受管资源的写操作只触发一次只读核对，不直接算带外变更。至多 50 个。',
+  'pages.provision.account.form.identities.add': '添加身份',
+  'pages.provision.account.form.identities.match': '匹配方式',
+  'pages.provision.account.form.identities.match.principal': '身份标识',
+  'pages.provision.account.form.identities.match.access_key': '访问密钥 ID',
+  'pages.provision.account.form.identities.match.name': '用户名或角色名',
+  'pages.provision.account.form.identities.value': '取值',
+  'pages.provision.account.form.identities.note': '用途（可选）',
+  'pages.provision.account.column.audit': '审计日志',
+  'pages.provision.account.column.audit.tooltip':
+    '是否接入了这个云账号的操作审计日志；点「已接入」查看各地域的拉取进度',
+  'pages.provision.account.audit.on': '已接入',
+  'pages.provision.account.audit.off': '未接入',
+  'pages.provision.account.audit.progress': '审计日志拉取进度',
+  'pages.provision.account.audit.none':
+    '还没有拉取记录。执行引擎没有部署，或这个账号下还没有资源栈时不会拉取。',
+  'pages.provision.account.audit.cursor': '已读到',
+  'pages.provision.account.audit.lastPull': '最近拉取',
+  'pages.provision.account.audit.events': '入库事件',
+  'pages.provision.account.audit.ok': '正常',
+  'pages.provision.account.audit.failed': '连续失败 {count} 次',
 };

@@ -815,4 +815,5 @@ export default {
   'pages.job.execution.hostCol.skipped': '已跳過',
   'pages.job.error.scheduleInvalid': '定時作業設定無效',
   'pages.job.error.triggerInvalid': '觸發器設定無效',
+  'pages.job.runner.empty.new': '還沒有登記執行節點',
 };

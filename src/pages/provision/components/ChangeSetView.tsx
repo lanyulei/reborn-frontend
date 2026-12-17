@@ -79,6 +79,13 @@ const AttrTable: React.FC<{ change: ProvisionResourceChange }> = ({
   const t = useT();
   const { styles, cx } = useProvisionStyles();
   const rows = useMemo(() => diffAttrs(change), [change]);
+  if (change.action === 'move') {
+    return (
+      <span className={styles.hint}>
+        {t('pages.provision.changeset.moveOnly')}
+      </span>
+    );
+  }
   if (rows.length === 0) {
     return (
       <span className={styles.hint}>
@@ -214,7 +221,16 @@ export const ChangeSetView: React.FC<{
             {
               title: t('pages.provision.resource.address'),
               dataIndex: 'address',
-              render: (_, row) => <Code>{row.address}</Code>,
+              render: (_, row) =>
+                row.previousAddress ? (
+                  <>
+                    <Code>{row.previousAddress}</Code>
+                    {' → '}
+                    <Code>{row.address}</Code>
+                  </>
+                ) : (
+                  <Code>{row.address}</Code>
+                ),
             },
             {
               title: t('pages.provision.resource.type'),

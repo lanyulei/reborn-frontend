@@ -24,6 +24,7 @@ import {
 } from 'antd';
 import type React from 'react';
 import { useRef, useState } from 'react';
+import { EmptyGuide } from '@/components/EmptyGuide';
 import { RouteTabsPage } from '@/components/RouteTabs';
 import {
   ConfirmLink,
@@ -238,6 +239,8 @@ const RunnerList: React.FC = () => {
   const polled = usePolledRequest();
   const projects = useProjectOptions();
   const executorText = useEnumText(EXECUTOR_META);
+  // 空表引导：区分「加载完成且没有执行节点」与「还有数据/还没加载完」
+  const [rowsEmpty, setRowsEmpty] = useState(false);
   const [formRow, setFormRow] = useState<CicdRunner | null | undefined>(
     undefined,
   );
@@ -508,6 +511,28 @@ const RunnerList: React.FC = () => {
     <RouteTabsPage tabs={ADMIN_TABS}>
       <ProTable<CicdRunner>
         cardBordered
+        onLoad={(rows) => setRowsEmpty(rows.length === 0)}
+        locale={
+          rowsEmpty
+            ? {
+                emptyText: (
+                  <EmptyGuide
+                    description={t('pages.cicd.runner.empty.new')}
+                    actions={
+                      has('cicd.runner.create')
+                        ? [
+                            {
+                              text: t('pages.cicd.runner.create'),
+                              onClick: () => setFormRow(null),
+                            },
+                          ]
+                        : undefined
+                    }
+                  />
+                ),
+              }
+            : undefined
+        }
         headerTitle={
           has('cicd.runner.create') && (
             <CreateButton onClick={() => setFormRow(null)}>

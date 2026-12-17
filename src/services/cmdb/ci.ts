@@ -59,9 +59,19 @@ export async function listCIs(
   });
 }
 
+/** 资源由哪个资源栈管理（资源编排）；不受管时不返回 */
+export interface CIManaged {
+  stackId: string;
+  stackName?: string;
+  /** 栈内的资源地址 */
+  address?: string;
+}
+
 export interface CIDetail {
   ci: CmdbCI;
   relations: CmdbRelationSummary[];
+  /** 受管于资源编排的栈时非空；受管资源不能在这里删除 */
+  managed?: CIManaged;
 }
 
 export async function getCI(id: string): Promise<CIDetail> {

@@ -8,7 +8,7 @@ import type {
 import { formatTime } from '@/utils/format';
 import { useT } from '@/utils/i18n';
 import { useUserText } from './hooks';
-import { GUARD_LEVEL_META, GUARD_RULE_META } from './meta';
+import { CASCADE_KIND_META, GUARD_LEVEL_META, GUARD_RULE_META } from './meta';
 import { useProvisionStyles } from './styles';
 import { Code } from './tags';
 
@@ -29,12 +29,13 @@ export const GuardList: React.FC<{ findings?: ProvisionGuardFinding[] }> = ({
   }
   return (
     <div>
-      {sorted.map((finding) => {
+      {sorted.map((finding, index) => {
         const level = GUARD_LEVEL_META[finding.level];
         const rule = GUARD_RULE_META[finding.rule];
         return (
           <div
-            key={`${finding.rule}:${finding.address ?? ''}:${finding.detail ?? ''}`}
+            // biome-ignore lint/suspicious/noArrayIndexKey: 同一规则可以有多条内容相同的发现，列表只读不重排
+            key={`${index}:${finding.rule}:${finding.address ?? ''}`}
             className={styles.entry}
           >
             <div>
@@ -49,6 +50,21 @@ export const GuardList: React.FC<{ findings?: ProvisionGuardFinding[] }> = ({
               )}
               {finding.detail && (
                 <div className={styles.hint}>{finding.detail}</div>
+              )}
+              {(finding.cascade?.length ?? 0) > 0 && (
+                // 连带删除：这类资源被销毁时，云上会跟着一起没了的东西
+                <div>
+                  {t('pages.provision.guard.cascadeOf', {
+                    count: finding.count ?? 1,
+                  })}
+                  {finding.cascade
+                    ?.map((kind) =>
+                      CASCADE_KIND_META[kind]
+                        ? t(CASCADE_KIND_META[kind].textId)
+                        : kind,
+                    )
+                    .join(t('pages.provision.common.listSeparator'))}
+                </div>
               )}
             </div>
           </div>

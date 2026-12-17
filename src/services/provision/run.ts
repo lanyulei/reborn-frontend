@@ -48,14 +48,6 @@ export async function submitProvisionCheck(stackId: string): Promise<RunResult> 
   });
 }
 
-/** SubmitProvisionSync 状态跟随实际：把云上的实际情况写回状态，不改云上资源 */
-export async function submitProvisionSync(stackId: string): Promise<RunResult> {
-  return provisionRequest(`${STACK}/${stackId}:sync`, {
-    method: 'POST',
-    data: {},
-  });
-}
-
 /** CancelProvisionRun 撤销排队中的运行；已被领取 409 PROVISION_RUN_STATE */
 export async function cancelProvisionRun(id: string): Promise<void> {
   await provisionRequest(`${BASE}/${id}:cancel`, { method: 'POST', data: {} });

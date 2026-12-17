@@ -1,0 +1,37 @@
+{{- /*
+资源编排执行节点协议端口（8101）对集群外的发布（provision.runnerProtocol.type 为 NodePort / LoadBalancer 时才建）。
+ClusterIP 时不建：go-services.yaml 里 <release>-provision 的 Service 已经带着这个端口。
+执行节点用 --engine-url https://<这里的地址>/ 接入；这个端口上传输节点令牌、云凭据明文与状态文件，
+发布到不可信网络之前先配 TLS（provision.tlsSecret 或入口处终结）。
+*/ -}}
+{{- if and .Values.provision.enabled (ne .Values.provision.runnerProtocol.type "ClusterIP") -}}
+{{- $fullname := include "reborn.fullname" . -}}
+{{- $opts := .Values.provision.runnerProtocol -}}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $fullname }}-provision-runner
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "reborn.labels" (dict "ctx" . "component" "provision") | nindent 4 }}
+  {{- with $opts.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  type: {{ $opts.type }}
+  ports:
+    - name: runner
+      port: 8101
+      targetPort: runner
+      protocol: TCP
+      {{- if eq $opts.type "NodePort" }}
+      nodePort: {{ $opts.nodePort }}
+      {{- end }}
+  selector:
+    {{- include "reborn.selectorLabels" (dict "ctx" . "component" "provision") | nindent 4 }}
+  {{- if and (eq $opts.type "LoadBalancer") $opts.loadBalancerSourceRanges }}
+  loadBalancerSourceRanges:
+    {{- toYaml $opts.loadBalancerSourceRanges | nindent 4 }}
+  {{- end }}
+{{- end }}

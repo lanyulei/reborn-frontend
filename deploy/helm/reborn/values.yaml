@@ -2,7 +2,8 @@
 #
 # 部署形态与 deploy/compose/docker-compose.yml 一致：七个 Go 服务（core / notify / cmdb / monitor / job / k8s / ai）、
 # 前端（nginx：静态资源 + /api 反向代理到 core）、一次性的数据库迁移，外加评估用的 PostgreSQL（pgvector）与
-# NATS JetStream；持续交付引擎 cicd 可选（cicd.enabled），日志链路数据面 telemetry 可选（telemetry.enabled）。
+# NATS JetStream；持续交付引擎 cicd 可选（cicd.enabled），日志链路数据面 telemetry 可选（telemetry.enabled），
+# 资源编排执行引擎 provision 可选（provision.enabled）。
 #
 # 各服务的配置 = 镜像里的 <模块>/configs/config.yaml + 这里注入的 REBORN_* 环境变量；环境变量名、密钥的键名
 # 都与 deploy/compose/.env.example 相同，那份文件里的说明在这里同样适用。
@@ -403,6 +404,40 @@ telemetry:
   # 镜像自带的开发配置里，出站地址策略 outbound 放行了私网与回环（日志 / 链路后端通常在内网）。生产环境把完整配置
   # 贴在这里，用 outbound.allow_cidrs 收窄到后端所在的网段；被拒绝的查询返回 400 TELEMETRY_DATASOURCE_ADDRESS_BLOCKED。
   configOverride: ""
+
+# 资源编排执行引擎（可选，缺省关闭）。只跑 engine 角色：执行节点协议（8101）、租约清扫、未采纳状态的采纳、保留期清理。
+# 它与 core 只通过数据库协作并共用主密钥（公共项，见 templates/go-services.yaml），不接事件总线，core 不需要知道它的地址。
+# 没有启用时资源编排的页面照常可用（模板、资源栈都能建），只是提交的运行一直停在「排队中」。
+# 执行节点（runner）不在本 Chart 里：它要用宿主机的容器运行时起一次性容器跑 OpenTofu，部署在集群外能连到 8101 的
+# Linux 机器上（deploy/scripts/agent-install.sh provision-runner）。
+provision:
+  enabled: false
+  # 租约清扫每个实例都跑，保留期清理与状态采纳自己选主（会话级 advisory lock），可以多副本。
+  replicaCount: 1
+  image: ""
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: "1"
+      memory: 512Mi
+  # 生产环境建议在这里给 REBORN_DATA_DATABASE_SOURCE 换成 provision_engine_role 的成员账号。
+  extraEnv: []
+  configOverride: ""
+  # 执行节点协议端口（8101）怎么给集群外的执行节点用。这个端口上传输节点令牌、云凭据明文与状态文件：
+  #   ClusterIP（缺省）  只在集群内的 Service <release>-provision 上；集群内的其它工作负载经它接入
+  #   NodePort / LoadBalancer   另建一个 Service <release>-provision-runner 把 8101 发布出去
+  # 发布到不可信网络之前必须配 TLS（下面的 tlsSecret，或在入口处终结）；明文端口不要直接暴露到公网。
+  runnerProtocol:
+    type: ClusterIP
+    nodePort: ""
+    annotations: {}
+    loadBalancerSourceRanges: []
+  # TLS：一个 TLS 类型 Secret 的名字（键 tls.crt / tls.key；证书里的名称对上执行节点 --engine-url 里的主机名）。
+  # 给出后 8101 以 TLS 监听（证书只读挂进 Pod）。留空 = 明文（镜像自带配置里的 allow_plaintext: true），只适合
+  # Service 只在集群内、或前面有终结 TLS 的入口时。
+  tlsSecret: ""
 
 frontend:
   # nginx 无状态，可以多副本。

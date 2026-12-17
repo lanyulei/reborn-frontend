@@ -455,6 +455,7 @@ export default {
     '내용은 폼에 반영하기 위한 해석에만 사용되며 저장되지 않습니다. exec 플러그인으로 자격 증명을 가져오는 kubeconfig는 지원하지 않으므로 에이전트 방식을 사용하세요',
   'pages.k8s.cluster.kubeconfig.context': '사용할 context',
   'pages.k8s.cluster.test': '연결 테스트',
+  'pages.k8s.cluster.check.title': '연결 테스트: {name}',
   'pages.k8s.cluster.test.needServer': '먼저 API Server 주소를 입력하세요',
   'pages.k8s.cluster.test.ok': '연결 성공: {version}, 소요 {ms} ms',
   'pages.k8s.cluster.test.failed': '연결 또는 연결 자가 진단 미통과',
@@ -773,4 +774,5 @@ export default {
   'pages.k8s.serverText.enabled': '활성화됨',
   'pages.k8s.serverText.yes': '예',
   'pages.k8s.serverText.no': '아니요',
+  'pages.k8s.cluster.empty.new': '아직 연결된 클러스터가 없습니다',
 };

@@ -20,8 +20,8 @@
 
 - [全域搜尋](/cmdb/search)：跨所有模型按關鍵字找資源。
 - [資源實例](/cmdb/ci)：按模型查看、錄入、匯入匯出和批次維護資源，見 [資源實例](cmdb-ci.md)。
-- [模型管理](/cmdb/model)：維護模型、欄位、關係類型和資料範圍，見 [模型與關係](cmdb-model.md)。
 - [模型關聯](/cmdb/topology)：用一張圖查看模型之間的關聯，見 [模型關聯圖](cmdb-model.md#model-graph)。
+- [模型管理](/cmdb/model)：維護模型、欄位、關係類型和資料範圍，見 [模型與關係](cmdb-model.md)。
 - [資源同步](/cmdb/sync)：維護採集來源、觸發同步、處理同步衝突，見 [資源同步](cmdb-sync.md)。
 - [營運統計](/cmdb/stats)：資源的分佈、變更趨勢和資料品質。
 

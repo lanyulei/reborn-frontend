@@ -3,11 +3,19 @@
  */
 import type { DomainRequestOptions } from '@/services/system/domainRequest';
 import { provisionRequest } from './request';
-import type { ProvisionControl } from './typings';
+import type {
+  ProvisionControl,
+  ProvisionRecoveryChecks,
+  ProvisionRunnerSummary,
+} from './typings';
 
 const BASE = '/api/v1/provision/control';
 
-type ControlResult = { control: ProvisionControl };
+type ControlResult = {
+  control: ProvisionControl;
+  /** 执行节点概况：没有任何启用的节点 = 还没部署执行引擎与节点，运行会一直排队 */
+  runners?: ProvisionRunnerSummary;
+};
 
 /** GetProvisionControl 当前的全局开关 */
 export async function getProvisionControl(
@@ -47,4 +55,12 @@ export async function declareProvisionRecovery(
     method: 'POST',
     data: { confirm, expectEpoch },
   });
+}
+
+/** SubmitProvisionRecoveryChecks 恢复后的一致性检查：给全部待核对的栈各提交一次只读核对 */
+export async function submitProvisionRecoveryChecks(): Promise<ProvisionRecoveryChecks> {
+  return provisionRequest<ProvisionRecoveryChecks>(
+    `${BASE}:recovery-checks`,
+    { method: 'POST', data: {} },
+  );
 }

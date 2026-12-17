@@ -455,6 +455,7 @@ export default {
     'Only parsed to fill the form, never stored. Exec-plugin kubeconfigs are unsupported; use Agent mode',
   'pages.k8s.cluster.kubeconfig.context': 'Context',
   'pages.k8s.cluster.test': 'Test connection',
+  'pages.k8s.cluster.check.title': 'Test connection: {name}',
   'pages.k8s.cluster.test.needServer': 'Enter the API server URL first',
   'pages.k8s.cluster.test.ok': 'Connected: {version}, {ms} ms',
   'pages.k8s.cluster.test.failed': 'Connection or self-check failed',
@@ -772,4 +773,5 @@ export default {
   'pages.k8s.serverText.enabled': 'Enabled',
   'pages.k8s.serverText.yes': 'Yes',
   'pages.k8s.serverText.no': 'No',
+  'pages.k8s.cluster.empty.new': 'No clusters connected yet',
 };

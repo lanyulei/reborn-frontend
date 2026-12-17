@@ -191,7 +191,7 @@ export default {
   'pages.cicd.error.projectExists':
     '同名のプロジェクト名または識別子が既に存在します',
   'pages.cicd.error.projectInUse':
-    'プロジェクトにアプリケーションまたはパイプラインが残っているため削除できません',
+    'プロジェクトにアプリケーション、パイプライン、スタックが残っているため削除できません',
   'pages.cicd.error.envExists': '同名の環境が既に存在します',
   'pages.cicd.error.envInUse':
     'この環境にバインドされたアプリケーションが残っているため削除できません',
@@ -903,7 +903,7 @@ export default {
     'ビルドキャッシュの使用上限。空欄 = サーバーのデフォルト（10240 MiB）',
   'pages.cicd.project.delete.title': 'プロジェクト「{name}」を削除しますか？',
   'pages.cicd.project.delete.description':
-    'アプリケーションまたはパイプラインが残っている場合は削除できません。',
+    'アプリケーション、パイプライン、スタックが残っている場合は削除できません。',
   'pages.cicd.project.tab.envs': '環境',
   'pages.cicd.project.tab.credentials': 'プロジェクトクレデンシャル',
   'pages.cicd.project.tab.scope': 'データスコープ',
@@ -1298,4 +1298,6 @@ export default {
     'フォークリポジトリのマージリクエストは /deploy できません。/retest は現在の HEAD コミットで承認済みの実行のみ再実行します。',
   'pages.cicd.mrCommand.rule.webhook':
     '早期に作成または手動設定した webhook にはコメントイベントのチェックが入っていないことがあります：コードプラットフォームのリポジトリ webhook 設定で手動でチェックしてください（GitLab「Comments」、GitHub「Issue comments」、Gitea「Issue Comment」と「Pull Request Comment」、Gitee「评论」）。プラットフォームが自動で追加することはありません。',
+  'pages.cicd.runner.empty.new': '登録済みの実行ノードがまだありません',
+  'pages.cicd.app.empty.new': 'オンボード済みアプリがまだありません',
 };

@@ -62,7 +62,7 @@ export default {
   'pages.provision.error.PROVISION_REFERENCE_INVALID':
     'スタック間参照が不正です',
   'pages.provision.error.PROVISION_STACK_BUSY':
-    'スタックに未完了の実行または計画があります。完了をお待ちください',
+    'スタックに未完了の実行または計画があるか、状態バージョンを復元中です。完了をお待ちください',
   'pages.provision.error.PROVISION_STACK_STATE':
     'スタックの現在の状態ではこの操作を実行できません',
   'pages.provision.error.PROVISION_FENCED':
@@ -80,6 +80,8 @@ export default {
     'このステートは既に処理済みです',
   'pages.provision.error.PROVISION_CONFIRM_MISMATCH':
     '確認テキストが一致しません',
+  'pages.provision.error.PROVISION_FORBIDDEN':
+    'この操作はできません。スタックが所属するプロジェクトのメンバーでないか、レベルが足りません',
   'pages.provision.enum.stackStatus.empty': '空',
   'pages.provision.enum.stackStatus.synced': '同期済み',
   'pages.provision.enum.stackStatus.partial': '一部完了',
@@ -146,6 +148,47 @@ export default {
     'テンプレートのみのアップグレードでリソース変更が発生します',
   'pages.provision.enum.guardRule.stale_reference':
     '参照している下位スタックの出力が変更されています',
+  'pages.provision.enum.guardRule.cascade_delete':
+    '破棄すると関連するリソースやデータも削除される',
+  'pages.provision.enum.cascadeKind.attached_disks':
+    'インスタンスと一緒に解放されるディスク',
+  'pages.provision.enum.cascadeKind.public_ip':
+    'リソースと一緒に解放されるパブリック IP',
+  'pages.provision.enum.cascadeKind.backups': '自動バックアップ',
+  'pages.provision.enum.cascadeKind.data': 'リソース内のデータ',
+  'pages.provision.enum.cascadeKind.objects':
+    'オブジェクトストレージ内のファイル',
+  'pages.provision.enum.cascadeKind.encrypted_data':
+    '暗号化されたデータ（鍵を破棄すると復号できません）',
+  'pages.provision.enum.cascadeKind.listeners': 'ロードバランサーのリスナー',
+  'pages.provision.enum.templateWarning.count_indexed_stateful':
+    'ステートフルなリソースを番号で展開（count）しています。途中の項目を削除すると、後ろの項目がすべて作り直されます。名前をキーにした for_each を推奨します。',
+  'pages.provision.enum.templateWarning.deletion_guard_off':
+    'ステートフルなリソースの削除保護がオフになっています。オンにしてください。組み込みテンプレートではすべてオンにします。',
+  'pages.provision.enum.errorCategory.permission_denied': '認証情報の権限不足',
+  'pages.provision.enum.errorCategory.permission_denied.hint':
+    '実行に使う認証情報にこの変更に必要な権限がないか、一時認証情報が引き受けるロールに権限が付与されていません。管理者にクラウドアカウントの書き込み用認証情報またはロールの権限を確認してもらい、再試行してください。',
+  'pages.provision.enum.errorCategory.quota': 'クォータ不足',
+  'pages.provision.enum.errorCategory.quota.hint':
+    'クラウドアカウントのこのリージョンのこのリソース種別のクォータを使い切りました。クラウドコンソールでクォータの増加を申請するか、リージョンやサイズを変更し、承認された後に新しい変更計画を生成してください。',
+  'pages.provision.enum.errorCategory.out_of_stock': '在庫不足',
+  'pages.provision.enum.errorCategory.out_of_stock.hint':
+    '選択したサイズはこのゾーンで一時的に在庫がありません。ゾーンまたはサイズを変更するか、しばらくしてから新しい変更計画を生成してください。',
+  'pages.provision.enum.errorCategory.invalid_parameter': 'パラメーター不正',
+  'pages.provision.enum.errorCategory.invalid_parameter.hint':
+    'クラウド API が指定された値（名前、サイズ、CIDR、ポート範囲など）を受け付けませんでした。エラーの内容に従って変数またはテンプレートを修正し、新しい変更計画を生成してください。',
+  'pages.provision.enum.errorCategory.not_found': '見つかりません',
+  'pages.provision.enum.errorCategory.not_found.hint':
+    '対象のリソースはクラウド上に存在しません。プラットフォームの外で削除された可能性があります。まず読み取り専用の照合を行い、記録を実際の状態に合わせてから、新しい変更計画を生成してください。',
+  'pages.provision.enum.errorCategory.conflict': '操作の競合',
+  'pages.provision.enum.errorCategory.conflict.hint':
+    '同じリソースで未完了の操作があるか、指定した値が既存のリソースと競合しています（同名、同一 CIDR など）。前の操作が完了してから再試行するか、値を変更してください。',
+  'pages.provision.enum.errorCategory.throttling': 'スロットリング',
+  'pages.provision.enum.errorCategory.throttling.hint':
+    'クラウド API の呼び出し頻度が制限を超えました。プロバイダーは自動的に待機して再試行するため、たまに発生するだけならそのまま再試行できます。頻繁に発生する場合は、管理者にこのクラウドアカウントの同時実行上限、またはエンジンの設定 engine.parallelism を下げてもらってください。',
+  'pages.provision.enum.errorCategory.timeout': 'タイムアウト',
+  'pages.provision.enum.errorCategory.timeout.hint':
+    'クラウド API の呼び出しがタイムアウトしました。多くはクラウド側やネットワークの一時的な障害です。しばらくしてから再試行してください。再試行の前に読み取り専用の照合を行い、変更途中のリソースがないことを確認してください。',
   'pages.provision.enum.outcome.ok': '正常終了',
   'pages.provision.enum.outcome.no_changes': '変更なし',
   'pages.provision.enum.outcome.drifted': 'ドリフトを検出',
@@ -166,6 +209,12 @@ export default {
   'pages.provision.common.yes': 'はい',
   'pages.provision.common.no': 'いいえ',
   'pages.provision.common.sensitive': '機密',
+  'pages.provision.common.confirmName':
+    '確認のためスタック名 {name} を入力してください',
+  'pages.provision.common.confirmName.tip':
+    '破棄を承認する前の最終確認です。うっかり承認しないよう、スタック名をそのまま入力します。',
+  'pages.provision.common.confirmName.mismatch': 'スタック名と一致しません',
+  'pages.provision.common.listSeparator': '、',
   'pages.provision.action.enable': '有効化',
   'pages.provision.action.disable': '無効化',
   'pages.provision.duration.hour': '{n} 時間',
@@ -193,22 +242,46 @@ export default {
   'pages.provision.account.form.writeEnv': '読み書き用の資格情報',
   'pages.provision.account.form.writeEnv.tooltip':
     '承認済みの計画を適用する際に実行ノードへ注入する環境変数です。適用段階でのみ配布されます。',
-  'pages.provision.account.form.env.key': '変数名',
+  'pages.provision.account.form.env.key': 'ALICLOUD_ACCESS_KEY',
   'pages.provision.account.form.env.value': '値',
   'pages.provision.account.form.env.add': '変数を追加',
   'pages.provision.account.form.env.keep':
     '保存済みの資格情報は表示されません。空欄なら変更せず、入力するとセット全体を置き換えます。',
   'pages.provision.account.form.env.rule':
-    '変数名には英字・数字・アンダースコアのみ使用でき、数字で始めることはできず、重複もできません',
+    '変数名に使えるのは大文字・数字・アンダースコアのみです。先頭は大文字またはアンダースコア、重複不可、最大 64 文字です',
   'pages.provision.account.form.maxConcurrency': '同時実行数の上限',
   'pages.provision.account.form.maxConcurrency.tooltip':
     'このアカウントで同時に実行できる実行数の上限です。プロバイダー API のスロットリングを避けます。',
   'pages.provision.account.form.allowProduction': '本番環境を許可',
   'pages.provision.account.form.allowProduction.tooltip':
-    '読み書き用の資格情報が長期キーの場合、これをオンにしたときだけ本番環境のスタックで使用できます。失効可能な資格情報のアカウントには制限がありません。',
-  'pages.provision.account.form.writeFenceable': '読み書き用資格情報を失効可能',
-  'pages.provision.account.form.writeFenceable.tooltip':
-    '読み書き用の資格情報がいつでも失効できる短期のものである場合にオンにします。長期キーの場合はオフのままにしてください。失われた実行ノードから回収できないため、そのようなアカウントを本番環境のスタックで使うには「本番環境を許可」が必要です。',
+    '読み書き用の資格情報が長期キー（一時的な資格情報を有効にしていない場合）のとき、これをオンにしたときだけ本番環境のスタックで使用できます。一時的な資格情報で実行するアカウントには制限がありません。',
+  'pages.provision.account.form.sts': '一時的な資格情報で実行',
+  'pages.provision.account.form.sts.tooltip':
+    'オンにすると、読み書き用の資格情報の長期キーは実行エンジンだけが保持し、クラウドプロバイダーから一時的な資格情報を取得するために使います。実行のたびにその実行の間だけ有効な一時的な資格情報が渡され、長期キーは実行ノードに渡されなくなります。実行ノードと連絡が取れなくなっても、ノードが保持している一時的な資格情報は期限が来れば失効します。本番環境のスタックには推奨です。',
+  'pages.provision.account.form.sts.kind': '発行方法',
+  'pages.provision.account.form.sts.kind.aliyun': 'Alibaba Cloud',
+  'pages.provision.account.form.sts.kind.tencent': 'Tencent Cloud',
+  'pages.provision.account.form.sts.roleArn': 'ロールの ARN',
+  'pages.provision.account.form.sts.roleArn.tooltip':
+    '実行時に引き受けるロールです。リソースの読み書き権限はこのロールに付与します。読み書き用の資格情報の長期キーには、このロールを引き受ける権限が必要です。',
+  'pages.provision.account.form.sts.roleArn.rule':
+    '形式が正しくありません。{example} の形式で入力してください',
+  'pages.provision.account.form.sts.maxDuration':
+    'ロールの最大セッション時間（秒）',
+  'pages.provision.account.form.sts.maxDuration.tooltip':
+    'クラウド上のロール設定と一致させてください（900〜43200、空欄なら 3600）。実行に必要な有効期間（実行の制限時間と停止の猶予を加えたもの）がこれを超えると、実行はディスパッチされません。',
+  'pages.provision.account.form.sts.region': '接続リージョン',
+  'pages.provision.account.form.sts.region.rule':
+    'リージョン ID の形式が正しくありません（例: ap-guangzhou）',
+  'pages.provision.account.form.sts.writeEnvHint':
+    'オンにした場合、読み書き用の資格情報には発行に使うアクセスキーのペアだけで足ります: {keys}。',
+  'pages.provision.account.form.sts.needWriteEnv':
+    '一時的な資格情報を初めて有効にするとき、または発行方法を変更するときは、読み書き用の資格情報に {keys} を合わせて入力してください。',
+  'pages.provision.account.column.credential': '書き込み用資格情報',
+  'pages.provision.account.column.credential.tooltip':
+    '実行系の実行に渡される書き込み用の資格情報: 一時的 = エンジンが長期キーから発行し、1 回の実行の間だけ有効。長期キー = 実行ノードにそのまま渡されます。',
+  'pages.provision.account.credential.temporary': '一時的',
+  'pages.provision.account.credential.longTerm': '長期キー',
   'pages.provision.account.form.paused': '一時停止',
   'pages.provision.account.form.paused.tooltip':
     '一時停止中は、このアカウントの待機中の実行はディスパッチされません。実行中のものには影響しません。',
@@ -229,6 +302,9 @@ export default {
     '本番環境のスタックは作成時に「破棄禁止」が自動的にオンになります。リソースの破棄または置換には、2 人が承認した破棄許可が必要です。',
   'pages.provision.apply.noVersion':
     'このテンプレートには公開済みのバージョンがありません',
+  'pages.provision.apply.project.placeholder':
+    '選択しなければどのプロジェクトにも所属しません',
+  'pages.provision.apply.project.none': '選択できるプロジェクトがありません',
   'pages.provision.apply.planNow': '作成後すぐに変更計画を生成',
   'pages.provision.apply.submit': '申請を提出',
   'pages.provision.apply.created': 'スタックを作成しました',
@@ -264,9 +340,15 @@ export default {
   'pages.provision.control.epoch': 'データ復旧',
   'pages.provision.control.epoch.none': '宣言なし',
   'pages.provision.control.epoch.value': '{n} 回目、{user} が {time} に宣言',
+  'pages.provision.control.runners': '実行ノード',
+  'pages.provision.control.runners.value':
+    '{registered} 台（オンライン {online} 台）',
+  'pages.provision.control.runners.none':
+    '有効な実行ノードがありません。提出した変更は待機のままになります',
   'pages.provision.control.action.pause': 'ディスパッチを一時停止',
   'pages.provision.control.action.resume': 'ディスパッチを再開',
   'pages.provision.control.action.recover': 'データ復旧を宣言',
+  'pages.provision.control.action.recoveryChecks': '整合性チェックを実行',
   'pages.provision.control.pause.title': 'ディスパッチを一時停止',
   'pages.provision.control.pause.description':
     '再開するまで、待機中の実行は実行ノードへ配布されません。',
@@ -280,8 +362,16 @@ export default {
   'pages.provision.control.recover.confirm':
     '確認のため {text} と入力してください',
   'pages.provision.control.recover.mismatch': '確認テキストが一致しません',
+  'pages.provision.control.recoveryChecks.title':
+    '照合が必要なすべてのスタックに読み取り専用の照合を提出しますか？',
+  'pages.provision.control.recoveryChecks.description':
+    'データベースの復旧後に使います。復旧の宣言以降まだ照合していないスタックと「照合が必要」状態のスタックそれぞれに、読み取り専用の照合を1回ずつ提出し、クラウドの実際の状態に合わせて記録を修正します。クラウドリソースの読み取りのみで、変更はしません。実行中または未完了の計画があるスタック、破棄済みのスタックはスキップされ、1回に最大200件まで提出します。',
+  'pages.provision.control.recoveryChecks.done':
+    '読み取り専用の照合を {submitted} 件提出しました。{skipped} 件のスタックをスキップしました',
   'pages.provision.control.recover.done': 'データ復旧を宣言しました',
   'pages.provision.guard.none': '該当するルールはありません',
+  'pages.provision.guard.cascadeOf':
+    'この {count} 個のリソースを破棄すると、次も一緒に削除されます：',
   'pages.provision.log.loading': 'ログを読み込み中',
   'pages.provision.log.following': 'リアルタイム追従中',
   'pages.provision.log.done': '終了',
@@ -342,8 +432,12 @@ export default {
   'pages.provision.plan.digest': '計画ダイジェスト',
   'pages.provision.plan.planRun': '計画の実行',
   'pages.provision.plan.applyRun': '適用の実行',
+  'pages.provision.plan.permit': '破棄許可',
   'pages.provision.plan.section.changeset': 'リソースの変更',
   'pages.provision.plan.section.guard': 'ルールチェック',
+  'pages.provision.plan.section.dependents': '影響を受ける上位スタック',
+  'pages.provision.plan.dependents.hint':
+    'この計画は以下の出力を変更または削除します。これらを参照している上位スタックは自動では実行されません。実行後に構成を保存し直し、新しい変更計画を生成してください。',
   'pages.provision.plan.section.approvals': '承認履歴',
   'pages.provision.plan.notice.blocked':
     'この計画はルールによりブロックされ、適用できません。下のルールチェック結果に従って調整し、変更を再提出してください。',
@@ -365,6 +459,34 @@ export default {
   'pages.provision.reference.stack': '参照元スタック',
   'pages.provision.reference.output': '出力名',
   'pages.provision.reference.from': '取得元',
+  'pages.provision.reference.rule':
+    '上位の階層から下位の階層のみ参照できます：ネットワーク < データ < コンピュート。同じ階層や逆方向は参照できません。「その他」の階層は制限ありません。',
+  'pages.provision.reference.upper': '参照するスタック',
+  'pages.provision.reference.lower': '参照されるスタック',
+  'pages.provision.reference.upperTitle':
+    '上位スタック：このスタックの出力を参照しているスタック',
+  'pages.provision.reference.upperEmpty':
+    'このスタックの出力を参照しているスタックはありません',
+  'pages.provision.reference.upperCount':
+    'このスタックの出力は {n} か所から参照されています',
+  'pages.provision.reference.lowerTitle':
+    '下位スタック：このスタックが参照しているスタック',
+  'pages.provision.reference.lowerEmpty':
+    'このスタックは他のスタックの出力を参照していません',
+  'pages.provision.reference.lowerCount':
+    '他のスタックの出力を {n} か所参照しています',
+  'pages.provision.reference.stale': '変更あり',
+  'pages.provision.reference.stackNotAllowed':
+    '{name}（この階層からは参照できません）',
+  'pages.provision.reference.sensitiveOutput':
+    '{name}（機密のため参照できません）',
+  'pages.provision.reference.stackMisplaced':
+    '{name}（参照の方向ルールに反しています。ルール強制前に登録されたものは保持できます）',
+  'pages.provision.reference.misplaced': '方向が不正',
+  'pages.provision.reference.misplaced.tip':
+    'この参照は「上位の階層から下位の階層のみ参照できる」というルールに反しています。ルールの強制前に登録されたため、そのまま保持できます。変更後はルールに従う必要があります。',
+  'pages.provision.reference.output.tip':
+    'このスタックの現在の出力からのみ選べます。機密の出力は参照できません。',
   'pages.provision.resource.address': 'リソースアドレス',
   'pages.provision.resource.type': 'リソースタイプ',
   'pages.provision.resource.externalId': 'クラウド ID',
@@ -381,13 +503,14 @@ export default {
   'pages.provision.revision.notApplied':
     'この構成はまだクラウドに適用されていません。以下は最新の保存内容です。',
   'pages.provision.revision.secretsIncomplete':
-    'テンプレートバージョンの切り替え後、次の機密変数を再入力する必要があります：{names}',
+    '機密変数を 1 つでも入力した場合、保存済みの機密変数はすべて再入力が必要です（保存済みの値はプラットフォームでは復号できません）。未入力：{names}',
   'pages.provision.run.column.kind': '種類',
   'pages.provision.run.column.duration': '所要時間',
   'pages.provision.run.bySystem': 'システム',
   'pages.provision.run.backToList': '実行履歴に戻る',
   'pages.provision.run.outcome': '結果',
   'pages.provision.run.plan': '変更計画',
+  'pages.provision.run.executorImage': '実行イメージ',
   'pages.provision.run.applied': 'クラウドリソースを変更したか',
   'pages.provision.run.tab.log': 'ログ',
   'pages.provision.run.tab.events': 'リソースの進捗',
@@ -407,6 +530,7 @@ export default {
     '{user} が中止を要求しました。実行ノードの停止を待っています。',
   'pages.provision.run.notice.violations': '静的チェックに失敗しました',
   'pages.provision.run.notice.failures': '次のリソースで失敗しました',
+  'pages.provision.run.failure.category': '分類：{name}',
   'pages.provision.run.action.cancel': '取り消し',
   'pages.provision.run.action.stop': '中止',
   'pages.provision.run.cancel.title': 'この実行を取り消しますか？',
@@ -421,6 +545,8 @@ export default {
   'pages.provision.runner.online': 'オンライン',
   'pages.provision.runner.offline': 'オフライン',
   'pages.provision.runner.draining': 'ドレイン中',
+  'pages.provision.runner.notDeployedHint':
+    '有効な実行ノードがないため、提出した変更はキューで待機したままになります。実行エンジンとノードをデプロイするか、ノードを有効にしてください。',
   'pages.provision.runner.column.online': '接続',
   'pages.provision.runner.column.hostname': 'ホスト名',
   'pages.provision.runner.column.version': 'バージョン',
@@ -471,6 +597,10 @@ export default {
   'pages.provision.stack.column.template': 'テンプレート',
   'pages.provision.stack.column.account': 'クラウドアカウント',
   'pages.provision.stack.column.region': 'リージョン',
+  'pages.provision.stack.column.project': '所属プロジェクト',
+  'pages.provision.stack.filter.noProject': 'プロジェクト未所属',
+  'pages.provision.stack.project.tooltip':
+    'スタックが所属するプロジェクトです。閲覧・変更できる人は、そのプロジェクトでのあなたのレベルに従います（ビューアは閲覧、開発は変更。本番環境のスタックはリリース以上が必要）。選択しない場合はどのプロジェクトにも所属せず、操作権限を持つ全員が閲覧・変更できます。',
   'pages.provision.stack.column.env': '環境',
   'pages.provision.stack.column.owner': '担当者',
   'pages.provision.stack.column.resources': 'リソース数',
@@ -478,13 +608,13 @@ export default {
   'pages.provision.stack.backToList': 'スタックに戻る',
   'pages.provision.stack.tab.resources': 'リソース',
   'pages.provision.stack.tab.config': '構成',
+  'pages.provision.stack.tab.references': '参照関係',
   'pages.provision.stack.tab.outputs': '出力値',
   'pages.provision.stack.tab.revisions': '構成履歴',
   'pages.provision.stack.tab.states': 'ステートバージョン',
   'pages.provision.stack.action.plan': '変更計画を生成',
   'pages.provision.stack.action.revise': '構成を変更',
   'pages.provision.stack.action.check': '読み取り専用の照合',
-  'pages.provision.stack.action.sync': 'ステートを同期',
   'pages.provision.stack.action.edit': '編集',
   'pages.provision.stack.action.destroy': '破棄',
   'pages.provision.stack.action.delete': '削除',
@@ -495,9 +625,6 @@ export default {
   'pages.provision.stack.check.title': '読み取り専用の照合を実行しますか？',
   'pages.provision.stack.check.description':
     'クラウド上の実際の状況と記録されたステートを比較します。一致すればスタックは同期済みに戻り、異なればドリフトとして記録されます。何も変更しません。',
-  'pages.provision.stack.sync.title': 'ステートを実際に合わせますか？',
-  'pages.provision.stack.sync.description':
-    '記録されたステートをクラウドの実際の状況に更新します。クラウドリソースは変更しません。ドリフト中のスタックでのみ使用できます。完了後、スタックは「一部完了」になり、変更計画の再生成が必要です。構成と実際がまだ異なる場合、計画はリソースを構成どおりに戻します。',
   'pages.provision.stack.destroy.title': 'スタック「{name}」を破棄',
   'pages.provision.stack.destroy.description':
     '破棄計画を生成します。承認・適用されると、スタック内の {n} 個のクラウドリソースが削除され、データは復元できません。',
@@ -516,8 +643,6 @@ export default {
   'pages.provision.stack.notice.viewRun': '実行を表示',
   'pages.provision.stack.notice.activePlan': '未完了の変更計画があります。',
   'pages.provision.stack.notice.viewPlan': '計画を表示',
-  'pages.provision.stack.notice.drifted':
-    'クラウドの実際の状況が記録されたステートと異なるため、解決するまで変更計画を生成できません。まず「ステートを同期」で記録をクラウドの状態に更新し、その後に変更計画を生成してください。計画はリソースを構成どおりに戻すため、クラウド側の変更を残したい場合は先に構成を変更してください。',
   'pages.provision.stack.notice.needsCheck':
     '前回の実行結果が不確かです。変更を続ける前に読み取り専用の照合を実行してください。',
   'pages.provision.stack.notice.partial':
@@ -526,12 +651,53 @@ export default {
     '失われた実行がまだクラウドリソースを変更している可能性があります。{time} までは新しい変更を適用できません。',
   'pages.provision.stack.notice.recovery':
     'データ復旧が宣言されました。このスタックは変更を続ける前に読み取り専用の照合が必要です。',
+  'pages.provision.stack.notice.staleReferences':
+    '入力が期限切れです。参照している下位スタックの出力が、構成の保存後に変わりました。新しい変更計画を生成する前に、構成を変更して最新の値を取得してください。',
   'pages.provision.state.serial': 'シリアル',
   'pages.provision.state.resourceCount': 'リソース数',
   'pages.provision.state.size': 'サイズ',
   'pages.provision.state.sha256': 'ダイジェスト',
   'pages.provision.state.source': 'ソース',
   'pages.provision.state.adopted': '手動で採用',
+  'permission.provision.stack.restore_state': '状態バージョンの復元を申請',
+  'permission.provision.stack.review_state_restore': '状態バージョン復元の承認',
+  'pages.provision.error.PROVISION_STATE_RESTORE_STATE':
+    'この復元申請はすでに処理済みか、このスタックには未完了の復元申請があります',
+  'pages.provision.enum.action.move': '名前変更',
+  'pages.provision.enum.restoreStatus.pending': '承認待ち',
+  'pages.provision.enum.restoreStatus.approved': '承認済み、復元待ち',
+  'pages.provision.enum.restoreStatus.restored': '復元済み',
+  'pages.provision.enum.restoreStatus.rejected': '却下',
+  'pages.provision.enum.restoreStatus.failed': '復元失敗',
+  'pages.provision.changeset.moveOnly':
+    'プラットフォーム上のリソースアドレスだけが変わります。クラウド上のリソースは変更されません。',
+  'pages.provision.restore.open.pending':
+    '{user} が状態をバージョン {serial} に復元する申請を出しました。別の担当者の承認待ちです',
+  'pages.provision.restore.open.approved':
+    'バージョン {serial} への復元は承認済みで、実行エンジンの復元待ちです。完了するまで新しい実行は送信できません',
+  'pages.provision.restore.request': 'このバージョンに復元',
+  'pages.provision.restore.approve': '承認',
+  'pages.provision.restore.reject': '却下',
+  'pages.provision.restore.cancel': '復元を取り消す',
+  'pages.provision.restore.history': '復元申請',
+  'pages.provision.restore.target': '復元先',
+  'pages.provision.restore.result': '新しいバージョン',
+  'pages.provision.restore.reason': '申請理由',
+  'pages.provision.restore.requestUser': '申請者',
+  'pages.provision.restore.review': '承認',
+  'pages.provision.restore.note': '承認メモ',
+  'pages.provision.restore.request.title':
+    '状態バージョン {serial} への復元を申請',
+  'pages.provision.restore.request.description':
+    '復元すると、プラットフォームが記録しているリソース一覧がこのバージョンに戻り、クラウド上の実態と一致しなくなる可能性があります。申請は別の担当者の承認が必要です。承認されると現在の変更計画は無効になり、復元後は読み取り専用の照合を一度行うまで変更を続けられません。',
+  'pages.provision.restore.approve.title':
+    '状態バージョン {serial} への復元を承認',
+  'pages.provision.restore.approve.description':
+    '承認するとこのスタックの現在の変更計画は無効になり、スタックは「照合が必要」になります。実行エンジンの復元が完了するまで新しい実行は送信できません。申請者に理由を確認済みであることを確かめてください。',
+  'pages.provision.restore.reject.title': '復元申請を却下',
+  'pages.provision.restore.cancel.title': '承認済みの復元を取り消す',
+  'pages.provision.restore.reject.description':
+    '却下または取り消しの後は再度申請できます。承認済みの申請を取り消しても、スタックは読み取り専用の照合が一度必要です。',
   'pages.provision.template.keyword': '名前',
   'pages.provision.template.column.layer': 'レイヤー',
   'pages.provision.template.create.title': 'テンプレートを作成',
@@ -557,6 +723,9 @@ export default {
     '新しいバージョンを公開：{name}',
   'pages.provision.template.version.publish': '公開',
   'pages.provision.template.version.published': 'バージョンを公開しました',
+  'pages.provision.template.warning.published':
+    'バージョンを公開しました。{n} 件の注意事項があります',
+  'pages.provision.template.warning.title': '注意事項（{n}）',
   'pages.provision.template.version.none':
     '公開済みのバージョンはまだありません',
   'pages.provision.template.version.label': 'バージョン番号',
@@ -578,10 +747,22 @@ export default {
     'リソースタイプには小文字の英字・数字・アンダースコアのみ使用できます',
   'pages.provision.template.version.files': 'テンプレートファイル',
   'pages.provision.template.version.files.hint':
-    'OpenTofu の構成ファイル（.tf）です。ファイルにアクセスキーを記述しないでください。資格情報はクラウドアカウントから提供されます。',
+    'OpenTofu の構成ファイル（.tf）。依存関係のロックファイル .terraform.lock.hcl を含めて、プロバイダーのバージョンとチェックサムを固定できます。ファイルにアクセスキーを書かないでください。認証情報はクラウドアカウントから提供されます。',
   'pages.provision.template.version.files.path': 'ファイルパス',
   'pages.provision.template.version.files.add': 'ファイルを追加',
   'pages.provision.template.version.files.upload': 'ローカルファイルを選択',
+  'pages.provision.template.version.files.untitled': '無題',
+  'pages.provision.template.version.starter':
+    'サンプルから始める（新規バージョンのみ）',
+  'pages.provision.template.version.starter.minimal':
+    '最小構成・プラットフォーム変数のみ',
+  'pages.provision.template.version.starter.ecs':
+    'Alibaba Cloud・ECS + VPC + セキュリティグループ',
+  'pages.provision.template.version.starter.apply': '入力する',
+  'pages.provision.template.version.starter.applied':
+    'サンプルを入力しました。必要に応じて編集して公開してください',
+  'pages.provision.template.version.starter.overwrite':
+    'サンプルは現在のすべてのファイルを置き換えます。続行しますか？',
   'pages.provision.template.version.files.required':
     'テンプレートファイルが少なくとも 1 つ必要です',
   'pages.provision.template.version.files.duplicate':
@@ -619,4 +800,155 @@ export default {
     'JSON 配列を入力してください（例：["a", "b"]）',
   'pages.provision.variable.rule.map':
     'JSON オブジェクト（キーと値のペア）を入力してください',
+  'pages.provision.variable.secretHint':
+    '機密変数は空欄のままなら保存済みの値を引き継ぎます。1 つでも変更する場合は、保存済みの機密変数をすべて再入力してください。',
+  'pages.provision.template.version.files.tooMany':
+    'テンプレートファイルは最大 {max} 個です。追加すると上限を超えるため、追加しませんでした',
+  'pages.provision.template.version.files.tooLarge':
+    'テンプレートファイルの合計は 1 MiB 以下にしてください',
+  'pages.provision.template.version.runTimeout': '実行の制限時間',
+  'pages.provision.template.version.runTimeout.tooltip':
+    'このテンプレートバージョンを使う実行の最長時間です。到達すると実行ノードはエグゼキューターに割り込みを送り、後始末を待ちます（強制終了はしません）。一時認証情報の有効期間もこの時間で申請します。空欄ならプラットフォームの設定（既定 2 時間）を使います。',
+  'pages.provision.template.version.runTimeout.default':
+    'プラットフォームの既定',
+  'pages.provision.template.version.runTimeout.unit': '分',
+  'pages.provision.template.version.runTimeout.value': '{n} 分',
+  'pages.provision.stack.empty.new': 'スタックがまだありません',
+  'permission.provision.stack.resolve_drift': '帯域外変更の対応を申請',
+  'permission.provision.stack.review_drift': '帯域外変更の対応を承認',
+  'permission.provision.stack.remove_waiver': 'ドリフト免除を取り消す',
+  'pages.provision.error.PROVISION_DRIFT_STATE':
+    'この帯域外変更または申請の状態が変わったか、このスタックには未完了の申請があります',
+  'pages.provision.enum.driftKind.attribute': '属性の差異',
+  'pages.provision.enum.driftKind.external_write': '外部からの書き込み',
+  'pages.provision.enum.driftKind.orphan': '孤立リソース',
+  'pages.provision.enum.driftStatus.open': '未対応',
+  'pages.provision.enum.driftStatus.resolved': '対応済み',
+  'pages.provision.enum.driftStatus.waived': '免除済み',
+  'pages.provision.enum.driftStatus.closed': 'クローズ済み',
+  'pages.provision.enum.driftStatus.cleared': '解消',
+  'pages.provision.enum.resolutionKind.adopt': '実際の状態を採用',
+  'pages.provision.enum.resolutionKind.revert': 'ロールバック',
+  'pages.provision.enum.resolutionKind.waive': '免除',
+  'pages.provision.enum.resolutionKind.close': 'クローズ',
+  'pages.provision.enum.resolutionStatus.pending': '承認待ち',
+  'pages.provision.enum.resolutionStatus.running': '進行中',
+  'pages.provision.enum.resolutionStatus.done': '完了',
+  'pages.provision.enum.resolutionStatus.failed': '失敗',
+  'pages.provision.enum.resolutionStatus.rejected': '却下',
+  'pages.provision.enum.trigger.manual': '手動',
+  'pages.provision.enum.trigger.schedule': '定期チェック',
+  'pages.provision.enum.trigger.event': 'イベント起動',
+  'pages.provision.enum.trigger.resolution': '帯域外変更の対応',
+  'pages.provision.stack.action.drift': '帯域外変更に対応',
+  'pages.provision.stack.tab.drift': '帯域外変更',
+  'pages.provision.stack.notice.drifted':
+    'クラウド上の実際の状態が記録された状態と一致しません。対応するまで変更計画は生成できません。実際の状態の採用、ロールバック、免除、クローズが選べ、採用・免除・クローズには別の人の承認が必要です。',
+  'pages.provision.stack.notice.viewDrift': '帯域外変更を見る',
+  'pages.provision.stack.notice.openDrifts':
+    '未対応の帯域外変更が {count} 件あります。',
+  'pages.provision.stack.notice.checkRequested':
+    '{time} にこのスタックのリソースの変化を検知しました。まもなく読み取り専用チェックが自動で実行されます。',
+  'pages.provision.drift.attributes': '変更された属性',
+  'pages.provision.drift.attribute': '属性',
+  'pages.provision.drift.externalId': 'クラウド上の ID',
+  'pages.provision.drift.lastRun': '最後に検出した実行',
+  'pages.provision.drift.column.kind': '種類',
+  'pages.provision.drift.column.target': 'リソース',
+  'pages.provision.drift.column.source': '検出元',
+  'pages.provision.drift.column.seen': '回数',
+  'pages.provision.drift.column.lastTime': '最終検出',
+  'pages.provision.drift.column.resolution': '対応方法',
+  'pages.provision.drift.column.scope': '範囲',
+  'pages.provision.drift.column.link': '関連',
+  'pages.provision.drift.suspected': '疑い',
+  'pages.provision.drift.action.delete': 'リソースが帯域外で削除された',
+  'pages.provision.drift.source.check': '読み取り専用チェック',
+  'pages.provision.drift.source.audit': 'クラウド監査ログ',
+  'pages.provision.drift.source.cmdb': 'リソース管理',
+  'pages.provision.drift.open.pending':
+    '{user} が「{kind}」を申請しました。別の人の承認待ちです。',
+  'pages.provision.drift.open.running':
+    '{user} が開始した「{kind}」が進行中です。',
+  'pages.provision.drift.approve': '承認',
+  'pages.provision.drift.reject': '却下',
+  'pages.provision.drift.cancel': '申請を取り消す',
+  'pages.provision.drift.cancel.title': 'この申請を取り消しますか？',
+  'pages.provision.drift.request.adopt': '採用を申請',
+  'pages.provision.drift.request.revert': '帯域外変更をロールバック',
+  'pages.provision.drift.request.waive': '免除を申請',
+  'pages.provision.drift.request.close': '選択項目をクローズ',
+  'pages.provision.drift.request.adopt.title':
+    'クラウド上の実際の状態の採用を申請しますか？',
+  'pages.provision.drift.request.adopt.description':
+    '別の人が承認すると、記録された状態がクラウドの実際の状態に更新されます。クラウド上のリソースは変更されません。設定と実際が異なる部分は、次の変更計画で設定どおりに戻されます。クラウド側の変更を残したい場合は設定も修正してください。',
+  'pages.provision.drift.request.revert.title':
+    '帯域外変更をロールバックしますか？',
+  'pages.provision.drift.request.revert.description':
+    'クラウド上のリソースを設定どおりに戻すロールバック計画がすぐに生成されます。計画は通常どおり承認が必要で、承認されて実行が成功すると対応完了になります。',
+  'pages.provision.drift.request.waive.title':
+    '選択した {count} 件の免除を申請しますか？',
+  'pages.provision.drift.request.waive.description':
+    '別の人が承認すると、これらのリソースの変更された属性は、設定と異なっていてもドリフトとして扱われなくなり、変更計画でも元に戻されません。オートスケーリングが調整する台数など、他のシステムが管理する属性に向いています。',
+  'pages.provision.drift.request.close.title':
+    '選択した {count} 件をクローズしますか？',
+  'pages.provision.drift.request.close.description':
+    'これらの外部書き込みや孤立リソースを人が確認済みで、これ以上の対応が不要であることを示します。確定項目を含む場合は別の人の承認が必要で、疑いの項目だけならすぐにクローズされます。クローズ後に読み取り専用チェックが実行されます。',
+  'pages.provision.drift.waivers': '有効な免除',
+  'pages.provision.drift.removeWaiver.title': 'この免除を取り消しますか？',
+  'pages.provision.drift.removeWaiver.description':
+    '取り消すと、この属性が設定と異なる場合は再びドリフトとして扱われ、読み取り専用チェックが実行されます。',
+  'pages.provision.drift.resolutions': '対応申請',
+  'pages.provision.drift.scope.all': 'すべての差異',
+  'pages.provision.drift.scope.items': '{count} 件',
+  'pages.provision.drift.reason': '理由',
+  'pages.provision.drift.review': '承認',
+  'pages.provision.drift.note': 'コメント',
+  'pages.provision.drift.approve.title': '「{kind}」を承認しますか？',
+  'pages.provision.drift.approve.adopt.description':
+    '承認すると、記録された状態をクラウドの実際の状態に更新する実行が投入されます。クラウド上のリソースは変更されません。',
+  'pages.provision.drift.approve.waive.description':
+    '承認すると、これらの属性の差異はドリフトとして扱われなくなり、読み取り専用チェックが実行されます。',
+  'pages.provision.drift.approve.close.description':
+    '承認すると選択された項目がクローズされ、読み取り専用チェックが実行されます。',
+  'pages.provision.drift.approve.revert.description':
+    'ロールバックはロールバック計画の承認で進みます。',
+  'pages.provision.drift.reject.title': 'この申請を却下しますか？',
+  'pages.provision.drift.reject.description':
+    '却下すると帯域外変更は未対応のまま残り、再度申請できます。',
+  'pages.provision.plan.kind.revert': 'ロールバック',
+  'pages.provision.plan.section.drift': '上書きされる帯域外変更',
+  'pages.provision.run.notice.waiversDropped':
+    'この実行では免除が適用されませんでした。免除を加えると設定を読み込めなかったため、実行ノードはすべての免除を外して再実行しました。',
+  'pages.provision.account.form.section.drift': '帯域外変更',
+  'pages.provision.account.form.audit': '監査ログを取り込む',
+  'pages.provision.account.form.audit.tooltip':
+    '有効にすると、実行エンジンが読み取り専用の認証情報でこのアカウントの操作監査ログを定期的に取得し、管理対象リソースへの帯域外の書き込みや孤立リソースを検出します。読み取り専用の認証情報には監査イベントの照会権限が必要です。厳格ティアのスタックには必須で、厳格ティアのスタックが使用中は無効にできません。',
+  'pages.provision.account.form.cmdbSource': '連携する収集ソース',
+  'pages.provision.account.form.cmdbSource.tooltip':
+    'このクラウドアカウントに対応するリソース管理のクラウド収集ソースです。実行が成功すると一度同期が起動され、リソース管理でリソースがどのスタックに属するかの表示にも使われます。空欄の場合は起動しません。',
+  'pages.provision.account.form.identities': '自動化 ID',
+  'pages.provision.account.form.identities.tooltip':
+    'バックアップ、オートスケーリング、運用プラットフォームなどの自動化が使う ID です。管理対象リソースへの書き込みは読み取り専用チェックを一度起動するだけで、直接は帯域外変更として扱われません。最大 50 件。',
+  'pages.provision.account.form.identities.add': 'ID を追加',
+  'pages.provision.account.form.identities.match': '照合方法',
+  'pages.provision.account.form.identities.match.principal': 'プリンシパル ID',
+  'pages.provision.account.form.identities.match.access_key': 'アクセスキー ID',
+  'pages.provision.account.form.identities.match.name':
+    'ユーザー名またはロール名',
+  'pages.provision.account.form.identities.value': '値',
+  'pages.provision.account.form.identities.note': '用途（任意）',
+  'pages.provision.account.column.audit': '監査ログ',
+  'pages.provision.account.column.audit.tooltip':
+    'このアカウントの操作監査ログを取り込んでいるか。「有効」をクリックするとリージョンごとの取得状況を確認できます',
+  'pages.provision.account.audit.on': '有効',
+  'pages.provision.account.audit.off': '無効',
+  'pages.provision.account.audit.progress': '監査ログの取得状況',
+  'pages.provision.account.audit.none':
+    '取得記録はまだありません。実行エンジンが未デプロイ、またはこのアカウントにスタックがない場合は取得されません。',
+  'pages.provision.account.audit.cursor': '取得済みの時刻',
+  'pages.provision.account.audit.lastPull': '最終取得',
+  'pages.provision.account.audit.events': '保存イベント数',
+  'pages.provision.account.audit.ok': '正常',
+  'pages.provision.account.audit.failed': '{count} 回連続で失敗',
 };

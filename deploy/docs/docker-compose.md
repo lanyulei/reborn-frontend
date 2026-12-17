@@ -7,7 +7,7 @@
 - 一台 Linux 主机，Docker Engine ≥ 23.0，compose 插件 ≥ 2.20（脚本会检查版本；旧的 `docker-compose` v1 不支持）。
 - bash、curl。有 `openssl` 时用它生成随机密钥，没有则读 `/dev/urandom`。
 - 缺省从 `ghcr.io/lanyulei/reborn` 拉取发布好的镜像，不需要源码。要从源码构建时需要两个仓库的源码（见下）与访问基础镜像、Go / npm 依赖的网络。
-- 资源：PostgreSQL 的参数按 2~4 GB 内存的小主机取值；从源码构建九个镜像可能要十几分钟。
+- 资源：PostgreSQL 的参数按 2~4 GB 内存的小主机取值；从源码构建十个镜像可能要十几分钟。
 
 ## 安装
 
@@ -44,9 +44,10 @@ REBORN_HTTP_PORT=8080 COMPOSE_PROFILES=cicd,observability ./install.sh compose
 |---|---|---|
 | `cicd` | 持续交付引擎（engine 角色） | 还需要 `REBORN_MONITOR_SITE_URL`（代码平台回调的地址）。执行节点另行部署，见 [components.md](components.md) |
 | `telemetry` | 日志链路数据面 | 日志与链路的检索。脚本会在 `.env` 里补上 `REBORN_TELEMETRY_ADDR` 与 `REBORN_TELEMETRY_INTERNAL_KEY`；不经脚本手工起服务时要自己写上这两项。说明见 [components.md](components.md) 第 8 节 |
+| `provision` | 资源编排执行引擎（engine 角色） | 用 OpenTofu 模板管理云上资源。节点协议端口 8101 缺省只发布在宿主机回环地址上，给装在本机的执行节点用；远端节点要接入时配 TLS，见 `compose/provision/README.md` 与 [components.md](components.md) 第 9 节 |
 | `observability` | Prometheus + 告警规则 | 界面只绑定宿主机回环地址的 9090；配置在 `compose/observability/` |
 
-没有包含：作业执行节点（job 的 runner 角色）、持续交付执行节点、容器平台 Agent。它们接入的端口（job 8051、cicd 8081、k8s 8061）没有对宿主机发布。
+没有包含：作业执行节点（job 的 runner 角色）、持续交付执行节点、资源编排执行节点、容器平台 Agent。它们接入的端口（job 8051、cicd 8081、k8s 8061）没有对宿主机发布；资源编排的 8101 只发布在回环地址上。
 
 ## 常用命令
 
@@ -76,7 +77,7 @@ docker compose -p reborn --env-file compose/.env -f compose/docker-compose.yml r
 
 ## 服务配置文件
 
-各容器读的是镜像里的 `<模块>/configs/config.yaml`，也就是仓库里的开发配置（出站地址策略放行私网与回环；job 的 8051、cicd 的 8081、k8s 的 8061 允许明文）。要改它们，有两种办法：
+各容器读的是镜像里的 `<模块>/configs/config.yaml`，也就是仓库里的开发配置（出站地址策略放行私网与回环；job 的 8051、cicd 的 8081、k8s 的 8061、provision 的 8101 允许明文）。要改它们，有两种办法：
 
 - 改源码里的配置后从源码重新构建镜像（`REBORN_BUILD=1 scripts/compose-upgrade.sh`）。
 - 加一个 compose 覆盖文件把改好的配置挂进容器的 `/app/configs/config.yaml`，运行时在 `-f` 后再加 `-f 覆盖文件`。

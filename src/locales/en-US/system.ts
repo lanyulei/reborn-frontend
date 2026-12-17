@@ -237,8 +237,9 @@ export default {
   // Sign-in methods (external identity providers)
   'pages.system.identity.action.create': 'New sign-in method',
   'pages.system.identity.create.title': 'New sign-in method',
-  'pages.system.identity.create.success':
-    'Created. Check the configuration, then enable it',
+  'pages.system.identity.create.success': 'Created',
+  'pages.system.identity.form.enabled.tooltip':
+    'Off saves it disabled: it stays off the login page until enabled in the list',
   'pages.system.identity.edit.title': 'Edit sign-in method: {name}',
   'pages.system.identity.type.oidc': 'OIDC',
   'pages.system.identity.type.ldap': 'LDAP',

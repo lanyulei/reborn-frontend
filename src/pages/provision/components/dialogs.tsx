@@ -1,5 +1,9 @@
-/** 资源编排页面共用的弹窗：带意见的审批 / 驳回，一次性令牌。 */
-import { ModalForm, ProFormTextArea } from '@ant-design/pro-components';
+/** 资源编排页面共用的弹窗：带意见的审批 / 驳回（放行销毁时加一道栈名确认），一次性令牌。 */
+import {
+  ModalForm,
+  ProFormText,
+  ProFormTextArea,
+} from '@ant-design/pro-components';
 import { Alert, Modal, Typography } from 'antd';
 import type React from 'react';
 import { useFormRules, useT } from '@/utils/i18n';
@@ -15,9 +19,11 @@ export const CommentModal: React.FC<{
   required?: boolean;
   danger?: boolean;
   max?: number;
+  /** 放行销毁的闸门：给了栈名称就要求原样输入一遍才能提交（含销毁或替换的计划、销毁许可的批准） */
+  confirmName?: string;
   onClose: () => void;
   /** 抛错 = 失败（请求层已提示），弹窗保留 */
-  onSubmit: (comment: string) => Promise<unknown>;
+  onSubmit: (comment: string, confirmName: string) => Promise<unknown>;
 }> = ({
   title,
   description,
@@ -25,12 +31,17 @@ export const CommentModal: React.FC<{
   required,
   danger,
   max = PROVISION_LIMITS.commentMax,
+  confirmName,
   onClose,
   onSubmit,
 }) => {
   const rules = useFormRules();
+  const t = useT();
+  const confirmLabel = t('pages.provision.common.confirmName', {
+    name: confirmName ?? '',
+  });
   return (
-    <ModalForm<{ comment?: string }>
+    <ModalForm<{ comment?: string; confirmName?: string }>
       title={title}
       width={520}
       open
@@ -41,7 +52,10 @@ export const CommentModal: React.FC<{
       submitter={{ submitButtonProps: { danger } }}
       onFinish={async (values) => {
         try {
-          await onSubmit(values.comment?.trim() ?? '');
+          await onSubmit(
+            values.comment?.trim() ?? '',
+            values.confirmName?.trim() ?? '',
+          );
           return true;
         } catch {
           return false;
@@ -59,6 +73,25 @@ export const CommentModal: React.FC<{
         fieldProps={{ autoSize: { minRows: 3, maxRows: 6 }, maxLength: max }}
         rules={[...(required ? [rules.required(label)] : []), rules.max(max)]}
       />
+      {confirmName && (
+        <ProFormText
+          name="confirmName"
+          label={confirmLabel}
+          tooltip={t('pages.provision.common.confirmName.tip')}
+          fieldProps={{ autoComplete: 'off' }}
+          rules={[
+            rules.required(confirmLabel),
+            {
+              validator: async (_, value?: string) => {
+                if (!value || value === confirmName) return;
+                throw new Error(
+                  t('pages.provision.common.confirmName.mismatch'),
+                );
+              },
+            },
+          ]}
+        />
+      )}
     </ModalForm>
   );
 };

@@ -191,7 +191,7 @@ export default {
   'pages.cicd.error.projectExists':
     'A project with this name or code already exists',
   'pages.cicd.error.projectInUse':
-    'The project still has applications or pipelines and cannot be deleted',
+    'The project still has applications, pipelines or stacks and cannot be deleted',
   'pages.cicd.error.envExists': 'An environment with this name already exists',
   'pages.cicd.error.envInUse':
     'Applications are still bound to this environment',
@@ -901,7 +901,7 @@ export default {
     'Upper bound of build cache usage; empty = server default (10240 MiB)',
   'pages.cicd.project.delete.title': 'Delete project "{name}"?',
   'pages.cicd.project.delete.description':
-    'Projects with applications or pipelines cannot be deleted.',
+    'Projects with applications, pipelines or stacks cannot be deleted.',
   'pages.cicd.project.tab.envs': 'Environments',
   'pages.cicd.project.tab.credentials': 'Project credentials',
   'pages.cicd.project.tab.scope': 'Data scope',
@@ -1290,4 +1290,6 @@ export default {
     'Merge requests from forks cannot /deploy; /retest only reruns runs already approved for the head commit.',
   'pages.cicd.mrCommand.rule.webhook':
     'Webhooks created earlier or configured by hand may lack the comment event: enable it by hand in the webhook settings of the repository on the code platform (GitLab Comments, GitHub Issue comments, Gitea Issue Comment and Pull Request Comment, Gitee Note Hook); the platform does not add it for you.',
+  'pages.cicd.runner.empty.new': 'No runners registered yet',
+  'pages.cicd.app.empty.new': 'No applications onboarded yet',
 };

@@ -4,11 +4,11 @@ This page is for first-time users: how the interface is organised, what each mod
 
 ## Interface layout {#layout}
 
-| Where                | What                                                                                                                                   |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Left of the top bar  | [Home](/home) and five groups: "Infrastructure", "Operations", "Services", "AI", "Platform"                                            |
-| Sidebar              | The modules and pages of the current group                                                                                             |
-| Right of the top bar | Assistant (robot icon), help (question mark icon), language switch (globe icon) and the avatar menu, see [Other entry points](#others) |
+| Where                | What                                                                                                                                                                                                           |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Left of the top bar  | [Home](/home) and five groups: "Infrastructure", "Operations", "Services", "AI", "Platform"                                                                                                                    |
+| Sidebar              | The modules and pages of the current group                                                                                                                                                                     |
+| Right of the top bar | Global search (magnifier icon, Ctrl/⌘ K; find pages by name or pinyin), assistant (robot icon), help (question mark icon), language switch (globe icon) and the avatar menu, see [Other entry points](#others) |
 
 - Selecting a group opens the first module in it that you can see: the module's entry page when it has one, otherwise its first page.
 - Menus follow your permissions. A module with no page you may open is hidden, and a group with no visible module is hidden.

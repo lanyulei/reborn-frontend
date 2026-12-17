@@ -56,18 +56,19 @@ Requires the "Sign-in Methods" page permission and the "Create Sign-in Method" p
 1. Click "New sign-in method" in [Sign-in Methods](/system/identity).
 2. Fill in the basic information (see the table).
 3. Choosing a "Type" reveals the "Connection" section; its fields per type are in the sections below.
-4. Submit; the message reads "Created. Check the configuration, then enable it".
+4. Submit; the message reads "Created".
 
-| Field        | Required | Description                                                                                                                                                                           |
-| ------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Type         | Yes      | OIDC, LDAP, Feishu, DingTalk, WeCom. Cannot be changed after creation                                                                                                                 |
-| Code         | Yes      | 2-32 characters, starting with a lowercase letter; lowercase letters, digits, underscores and hyphens only. Must be unique among sign-in methods and cannot be changed after creation |
-| Name         | Yes      | At most 64 characters; shown as the tab or button on the sign-in page                                                                                                                 |
-| Sort         | No       | Integer 0-9999, default 0. Decides the order on the sign-in page, smaller first                                                                                                       |
-| Auto create  | No       | Off by default; the meaning is in [How external accounts map to users](#mapping)                                                                                                      |
-| Match e-mail | No       | Off by default; the meaning is in [How external accounts map to users](#mapping)                                                                                                      |
+| Field        | Required | Description                                                                                                                                                                                           |
+| ------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Type         | Yes      | OIDC, LDAP, Feishu, DingTalk, WeCom. Cannot be changed after creation                                                                                                                                 |
+| Code         | Yes      | 2-32 characters, starting with a lowercase letter; lowercase letters, digits, underscores and hyphens only. Must be unique among sign-in methods and cannot be changed after creation                 |
+| Name         | Yes      | At most 64 characters; shown as the tab or button on the sign-in page                                                                                                                                 |
+| Sort         | No       | Integer 0-9999, default 0. Decides the order on the sign-in page, smaller first                                                                                                                       |
+| Auto create  | No       | Off by default; the meaning is in [How external accounts map to users](#mapping)                                                                                                                      |
+| Match e-mail | No       | Off by default; the meaning is in [How external accounts map to users](#mapping)                                                                                                                      |
+| Enabled      | No       | On by default: the method is enabled on creation and appears on the sign-in page immediately. Turn it off to create it disabled and [enable](#enable) it in the list after checking the configuration |
 
-A newly created sign-in method is disabled; check the configuration, then [enable](#enable) it, and afterwards walk through [Verify after enabling](#verify).
+A newly created sign-in method is enabled by default; walk through [Verify after enabling](#verify) afterwards. One created disabled stays off the sign-in page until [enabled](#enable) after checking the configuration.
 
 The secrets of each type (Client Secret, App Secret, Secret, bind password) are required at creation, at most 1024 characters, and are not echoed after saving.
 

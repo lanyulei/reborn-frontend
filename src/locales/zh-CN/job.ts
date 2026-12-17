@@ -837,4 +837,5 @@ export default {
   'pages.job.execution.hostCol.skipped': '已跳过',
   'pages.job.error.scheduleInvalid': '定时作业配置无效',
   'pages.job.error.triggerInvalid': '触发器配置无效',
+  'pages.job.runner.empty.new': '还没有登记执行节点',
 };

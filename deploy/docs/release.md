@@ -20,7 +20,7 @@ cd reborn-frontend && git tag v1.2.0 && git push origin v1.2.0
 
 推送前端标签后流水线自动跑，大约 20 到 30 分钟：
 
-1. `images`（十二个并行任务）：`build-images.sh -p ghcr.io/<owner>/reborn -t 1.2.0 --only <镜像> --platform linux/amd64,linux/arm64 --push --also-tag latest`。
+1. `images`（十四个并行任务；其中 `provision-executor` 是资源编排的执行镜像，构建时要访问 GitHub 与 registry.opentofu.org 下载 OpenTofu 与 provider，按锁文件核对校验和）：`build-images.sh -p ghcr.io/<owner>/reborn -t 1.2.0 --only <镜像> --platform linux/amd64,linux/arm64 --push --also-tag latest`。
 2. `artifacts`：`build-release.sh -t 1.2.0` 打出两种架构的安装包、部署包、Chart 与 `SHA256SUMS`，`helm push` 到 `oci://ghcr.io/<owner>/charts`。
 3. `release`：`gh release create v1.2.0 dist/*`，说明里带安装命令与文件清单。
 
@@ -29,7 +29,7 @@ cd reborn-frontend && git tag v1.2.0 && git push origin v1.2.0
 ## 首次发布前要做的
 
 - 两个仓库的 Actions 设置里允许工作流写 packages（缺省的 `GITHUB_TOKEN` 权限是读写时无需额外配置；若组织策略是只读，在 Settings → Actions → Workflow permissions 改为 Read and write）。
-- 第一次推送后，ghcr.io 上的包缺省是私有的：到每个包（`reborn/core`、…、`charts/reborn`）的 Package settings 里改成 Public，否则用户拉不到。共 11 个包，只需做一次。
+- 第一次推送后，ghcr.io 上的包缺省是私有的：到每个包（`reborn/core`、…、`charts/reborn`）的 Package settings 里改成 Public，否则用户拉不到。共 15 个包（十四个镜像加 Chart），只需做一次。
 - 把包与仓库关联（Package settings → Manage Actions access / Connect repository），这样包页面能显示 README 并随仓库权限管理。
 
 ## 本机复现与自查

@@ -10,6 +10,7 @@
 #   --nats URL         NATS 地址（可选，如 nats://127.0.0.1:4222；不填 = 不接事件总线）
 #   --with-cicd        同时安装持续交付引擎（engine 角色）
 #   --with-telemetry   同时安装日志链路数据面（日志 / 链路的检索；在 reborn.env 里补上它的地址与内部密钥）
+#   --with-provision   同时安装资源编排执行引擎（engine 角色；执行节点用 scripts/agent-install.sh provision-runner 另装）
 #   --http-port N      宿主机 nginx 的监听端口，缺省 80；--no-nginx 不配置 nginx
 #   --prefix DIR       安装目录，缺省 /opt/reborn（或环境变量 REBORN_PREFIX）
 #   --site-url URL     站点对外地址（通知里的链接、持续交付 webhook 回调）
@@ -22,7 +23,7 @@ set -euo pipefail
 # shellcheck source=binary-lib.sh
 . "$(dirname "$0")/binary-lib.sh"
 
-package="" version="" dsn="" nats_url="" with_cicd=0 with_telemetry=0 http_port=80 nginx=1 site_url_opt=""
+package="" version="" dsn="" nats_url="" with_cicd=0 with_telemetry=0 with_provision=0 http_port=80 nginx=1 site_url_opt=""
 while (( $# )); do
   case "$1" in
     --package) package=$2; shift 2 ;;
@@ -31,11 +32,12 @@ while (( $# )); do
     --nats) nats_url=$2; shift 2 ;;
     --with-cicd) with_cicd=1; shift ;;
     --with-telemetry) with_telemetry=1; shift ;;
+    --with-provision) with_provision=1; shift ;;
     --http-port) http_port=$2; shift 2 ;;
     --no-nginx) nginx=0; shift ;;
     --prefix) PREFIX=$2; shift 2 ;;
     --site-url) site_url_opt=$2; shift 2 ;;
-    -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,21p' "$0"; exit 0 ;;
     *) die "未知参数 $1（--help 看用法）" ;;
   esac
 done
@@ -47,6 +49,7 @@ package=$(resolve_binary_package "$package" "$version")
 services="$PLATFORM_SERVICES"
 (( with_cicd )) && services="$services cicd"
 (( with_telemetry )) && services="$services telemetry"
+(( with_provision )) && services="$services provision"
 
 ver=$(unpack_package "$package")
 info "安装包版本 $ver → $PREFIX/releases/$ver"
@@ -124,6 +127,6 @@ cat <<EOF
  常用：systemctl status reborn.target     journalctl -u reborn@core -f     systemctl restart reborn@core
  升级：scripts/binary-upgrade.sh --version <新版本>    备份：scripts/binary-backup.sh    恢复：scripts/binary-restore.sh <备份目录>
  服务：$services
- 没有随本机部署的：作业执行节点、持续交付执行节点、容器平台 Agent（scripts/agent-install.sh，见 docs/components.md）。
+ 没有随本机部署的：作业执行节点、持续交付执行节点、资源编排执行节点、容器平台 Agent（scripts/agent-install.sh，见 docs/components.md）。
 ────────────────────────────────────────────────────────────────────────
 EOF

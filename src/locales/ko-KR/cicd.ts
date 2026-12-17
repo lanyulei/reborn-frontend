@@ -190,7 +190,7 @@ export default {
   'pages.cicd.error.projectExists':
     '같은 프로젝트 이름 또는 식별자가 이미 존재합니다',
   'pages.cicd.error.projectInUse':
-    '프로젝트에 애플리케이션이나 파이프라인이 남아 있어 삭제할 수 없습니다',
+    '프로젝트에 애플리케이션이나 파이프라인, 스택이 남아 있어 삭제할 수 없습니다',
   'pages.cicd.error.envExists': '같은 이름의 환경이 이미 존재합니다',
   'pages.cicd.error.envInUse':
     '이 환경에 바인딩된 애플리케이션이 남아 있어 삭제할 수 없습니다',
@@ -900,7 +900,7 @@ export default {
     '빌드 캐시 사용 상한. 비워 두면 서버 기본값(10240 MiB)',
   'pages.cicd.project.delete.title': "'{name}' 프로젝트를 삭제할까요?",
   'pages.cicd.project.delete.description':
-    '애플리케이션이나 파이프라인이 남아 있으면 삭제할 수 없습니다.',
+    '애플리케이션이나 파이프라인, 스택이 남아 있으면 삭제할 수 없습니다.',
   'pages.cicd.project.tab.envs': '환경',
   'pages.cicd.project.tab.credentials': '프로젝트 자격 증명',
   'pages.cicd.project.tab.scope': '데이터 범위',
@@ -1288,4 +1288,6 @@ export default {
     '포크 리포지토리의 머지 리퀘스트는 /deploy할 수 없으며 /retest는 현재 HEAD 커밋에서 승인된 이력이 있는 실행만 재실행합니다.',
   'pages.cicd.mrCommand.rule.webhook':
     "이전에 생성했거나 수동 구성한 webhook에는 댓글 이벤트가 선택되어 있지 않을 수 있습니다: 코드 플랫폼 리포지토리의 webhook 설정에서 직접 선택하세요(GitLab 'Comments', GitHub 'Issue comments', Gitea 'Issue Comment'와 'Pull Request Comment', Gitee '评论'). 플랫폼이 자동으로 추가하지는 않습니다.",
+  'pages.cicd.runner.empty.new': '아직 등록된 실행 노드가 없습니다',
+  'pages.cicd.app.empty.new': '아직 등록된 애플리케이션이 없습니다',
 };

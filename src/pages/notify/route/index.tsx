@@ -10,8 +10,10 @@ import {
   ProFormText,
   ProTable,
 } from '@ant-design/pro-components';
+import { useAccess } from '@umijs/max';
 import { App, Tag } from 'antd';
 import React, { useRef, useState } from 'react';
+import { EmptyGuide } from '@/components/EmptyGuide';
 import { CreateButton, DeleteConfirmLink } from '@/components/TableActions';
 import {
   ENABLED_META,
@@ -128,6 +130,7 @@ const RouteList: React.FC = () => {
   const actionRef = useRef<ActionType>(null);
   const { message } = App.useApp();
   const has = usePermissions();
+  const access = useAccess() as Record<string, boolean>;
   const scope = useBizScope();
   const t = useT();
   const rules = useFormRules();
@@ -139,6 +142,7 @@ const RouteList: React.FC = () => {
   const bizIdColumn = useBizIdColumn<NotifyRoute>(scope);
   const {
     channels,
+    loaded: channelsLoaded,
     optionsOf: channelOptionsOf,
     nameOf: channelNameOf,
   } = useChannelOptions();
@@ -504,6 +508,30 @@ const RouteList: React.FC = () => {
       <ProTable<NotifyRoute>
         columnEmptyText={t('common.empty')}
         cardBordered
+        // 渠道一个都没有时：路由无从配起，空态改为「先去建渠道」的引导
+        locale={
+          channelsLoaded && channels.length === 0
+            ? {
+                emptyText: (
+                  <EmptyGuide
+                    description={t('pages.notify.route.empty.noChannel')}
+                    actions={
+                      access.canNotifyChannel
+                        ? [
+                            {
+                              to: '/notify/channel',
+                              text: t('component.emptyGuide.go', {
+                                dep: t('menu.notify.channel'),
+                              }),
+                            },
+                          ]
+                        : undefined
+                    }
+                  />
+                ),
+              }
+            : undefined
+        }
         headerTitle={
           has('notify.route.create') && (
             <CreateButton

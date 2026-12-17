@@ -234,8 +234,9 @@ export default {
   // 로그인 방식(외부 로그인 신원 소스)
   'pages.system.identity.action.create': '로그인 방식 생성',
   'pages.system.identity.create.title': '로그인 방식 생성',
-  'pages.system.identity.create.success':
-    '생성되었습니다. 설정을 확인한 뒤 활성화해 주세요',
+  'pages.system.identity.create.success': '생성되었습니다',
+  'pages.system.identity.form.enabled.tooltip':
+    '끄면 비활성 상태로 저장되어 로그인 페이지에 표시되지 않습니다. 나중에 목록에서 활성화하세요',
   'pages.system.identity.edit.title': '로그인 방식 편집: {name}',
   'pages.system.identity.type.oidc': 'OIDC',
   'pages.system.identity.type.ldap': 'LDAP',

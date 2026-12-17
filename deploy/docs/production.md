@@ -61,7 +61,7 @@ NATS 不是必需的：没有它相关链路退回表轮询，延迟高一些。
 
 ## 4. 多实例与分机
 
-哪些服务能跑多个实例：core、notify、cmdb、monitor、job（engine）、k8s、cicd（engine）、telemetry 都可以，后台循环靠选主互斥；ai 保持单实例。
+哪些服务能跑多个实例：core、notify、cmdb、monitor、job（engine）、k8s、cicd（engine）、telemetry、provision（engine）都可以，后台循环靠选主互斥；ai 保持单实例。
 
 - core 多实例：上传目录要共享（RWX 卷或 S3）。登录会话无状态（JWT），不需要会话亲和。
 - k8s 多实例：每个实例的 `REBORN_SERVER_HTTP_ADVERTISE_ADDR` 填自己可达的地址（core 要按实例回连）。
@@ -80,6 +80,7 @@ NATS 不是必需的：没有它相关链路退回表轮询，延迟高一些。
 | telemetry | `outbound.allow_private` / `allow_loopback` | 允许访问私网与回环 | 日志 / 链路后端通常在内网，不能简单关掉：关闭 `allow_private` 后用 `allow_cidrs` 只放行后端所在的网段（数据源地址由管理员填写，这同样是 SSRF 的边界）。被拒绝的查询返回 400 `TELEMETRY_DATASOURCE_ADDRESS_BLOCKED` |
 | job | `server.runner.allow_plaintext` | `true` | 配证书后 `false`；节点侧 `runner.ca_file` |
 | cicd | `server.runner.allow_plaintext` | `true` | 同上 |
+| provision | `server.runner.allow_plaintext` | `true` | 同上。三种部署的安装脚本 / Chart 缺省都只把明文的 8101 开放在本机或集群内；远端节点要接入时配证书（compose 的 `compose/provision/`、二进制的 `/etc/reborn/provision/`、Helm 的 `provision.tlsSecret`） |
 | k8s | `server.tunnel.allow_plaintext` | `true` | 配证书后 `false`；Agent 侧 `--ca-file` |
 | core | `data.upload.driver` | `local` | 多实例用 `s3` |
 | core | `data.audit_retention` | 180 / 180 / 365 天 | 按合规要求 |

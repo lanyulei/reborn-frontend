@@ -1,0 +1,103 @@
+# 资源编排的执行镜像：OpenTofu 加上白名单 provider 的文件系统镜像目录（/opt/reborn/provider-mirror）。
+# 执行节点每次运行都起一个全新的容器，用它跑 tofu：用完即删、以节点进程自己的 uid:gid 运行、丢弃全部能力、禁止提权、
+# 限制内存与进程数，工作目录由节点挂到 /workspace。节点只接受按摘要固定的镜像（runner.container_image 写成
+# 「名字@sha256:…」，deploy/scripts/agent-install.sh provision-runner 会自动解析并写好）。
+# 构建：deploy/scripts/build-images.sh --only provision-executor，或
+#   docker build -f deploy/docker/Dockerfile.provision-executor deploy/docker/provision-executor
+# 构建参数：
+#   TOFU_VERSION                      OpenTofu 的版本
+#   TOFU_SHA256_AMD64 / _ARM64        官方发布包 tofu_<版本>_linux_<架构>.tar.gz 的 SHA256（发布页的 SHA256SUMS）。
+#                                     升级 OpenTofu 时版本号与两个校验和一起改
+#   TOFU_RELEASE_BASE                 OpenTofu 发布包的下载地址前缀；GitHub 访问不畅时换成镜像站
+#   PROVIDER_REGISTRY                 provider 注册中心（查询下载地址用）；缺省 registry.opentofu.org
+#   RUNTIME_IMAGE                     运行时基础镜像。OpenTofu 是静态链接的纯 Go 程序，alpine 即可
+#   ALPINE_MIRROR                     apk 镜像站主机名；空 = 官方源
+# provider 带哪些、是哪个版本由 provision-executor/providers.tf 与 .terraform.lock.hcl 决定（锁文件由 tofu init 按
+# 注册中心的签名核对后生成，是这里唯一的信任来源）：每个 provider 包都按「注册中心给出的校验和 + 锁文件里的 zh: 校验和」
+# 双重核对后才放进镜像目录，所以每次构建拿到的都是同一份 provider。下载断点续传，到 GitHub 的连接时断时续也能构建完。
+# 构建机上不需要事先装 OpenTofu，多平台镜像也不需要在模拟器里跑任何东西。
+# syntax=docker/dockerfile:1
+ARG RUNTIME_IMAGE=alpine:3.21
+
+FROM --platform=$BUILDPLATFORM ${RUNTIME_IMAGE} AS build
+ARG TARGETARCH
+ARG TOFU_VERSION=1.13.11
+ARG TOFU_SHA256_AMD64=a1a6709a90d0e83a8ad8108df9a1aeec7e9d33127670e5a4ccbe244125a79e44
+ARG TOFU_SHA256_ARM64=f161e2190a1b1c743748bc73acb2a0d9f139e01334d10fbf5213ced0cf7484aa
+ARG TOFU_RELEASE_BASE=https://github.com/opentofu/opentofu/releases/download
+ARG PROVIDER_REGISTRY=https://registry.opentofu.org
+ARG ALPINE_MIRROR=""
+RUN set -eu; \
+    if [ -n "${ALPINE_MIRROR}" ]; then sed -i "s#dl-cdn.alpinelinux.org#${ALPINE_MIRROR}#g" /etc/apk/repositories; fi; \
+    apk add --no-cache ca-certificates curl
+COPY providers.tf .terraform.lock.hcl /providers/
+# /dl：下载缓存（构建之间保留）。已经下完整（校验和相符）的文件不再下载，下了一半的断点续传。
+RUN --mount=type=cache,target=/dl <<'EOF'
+set -eu
+mkdir -p /dl /out/providers
+
+# fetch URL DEST SHA256：下载到 DEST 并核对 SHA256。缓存里已经有校验和相符的一份就不下载；下了一半的续传。
+# 重试后仍下载失败则中止（下次构建从断点继续）；下载完整但校验和不符则删掉并中止，不留下坏的包。
+fetch() {
+  url=$1; dest=$2; want=$3; have=""
+  [ -f "${dest}" ] && have=$(sha256sum "${dest}" | cut -d' ' -f1)
+  [ "${have}" = "${want}" ] && return 0
+  curl -fLsS --retry 10 --retry-delay 3 --retry-all-errors --connect-timeout 20 -C - -o "${dest}" "${url}"
+  have=$(sha256sum "${dest}" | cut -d' ' -f1)
+  [ "${have}" = "${want}" ] || { echo "checksum mismatch for ${dest}: expected ${want}, got ${have}" >&2; rm -f "${dest}"; return 1; }
+}
+
+# 1) OpenTofu（目标架构）：静态链接的纯 Go 程序，alpine 上直接能跑。
+case "${TARGETARCH}" in
+  amd64) tofu_sha=${TOFU_SHA256_AMD64} ;;
+  arm64) tofu_sha=${TOFU_SHA256_ARM64} ;;
+  *) echo "unsupported architecture: ${TARGETARCH} (only linux/amd64 and linux/arm64 are published)" >&2; exit 1 ;;
+esac
+fetch "${TOFU_RELEASE_BASE}/v${TOFU_VERSION}/tofu_${TOFU_VERSION}_linux_${TARGETARCH}.tar.gz" \
+  "/dl/tofu_${TOFU_VERSION}_linux_${TARGETARCH}.tar.gz" "${tofu_sha}"
+tar -xzf "/dl/tofu_${TOFU_VERSION}_linux_${TARGETARCH}.tar.gz" -C /out tofu
+
+# 2) provider：锁文件里的每一个，各取 linux/amd64 与 linux/arm64 两个平台的包，放进文件系统镜像目录
+#    <注册中心主机名>/<命名空间>/<类型>/<包文件名>（tofu 的 packed 布局）。
+awk -F'"' '/^provider "/ { p = $2; next } p != "" && /version *= "/ { print p, $2; p = "" }' \
+  /providers/.terraform.lock.hcl > /dl/providers.txt
+while read -r addr version; do
+  host=${addr%%/*}; rest=${addr#*/}; ns=${rest%%/*}; type=${rest##*/}
+  for platform in linux/amd64 linux/arm64; do
+    os=${platform%/*}; arch=${platform#*/}
+    meta=$(curl -fsSL --retry 10 --retry-delay 3 --retry-all-errors --connect-timeout 20 \
+      "${PROVIDER_REGISTRY}/v1/providers/${ns}/${type}/${version}/download/${os}/${arch}")
+    file=$(printf '%s\n' "${meta}" | sed -nE 's/.*"filename"[[:space:]]*:[[:space:]]*"([^"]+)".*/\1/p')
+    url=$(printf '%s\n' "${meta}" | sed -nE 's/.*"download_url"[[:space:]]*:[[:space:]]*"([^"]+)".*/\1/p')
+    want=$(printf '%s\n' "${meta}" | sed -nE 's/.*"shasum"[[:space:]]*:[[:space:]]*"([^"]+)".*/\1/p')
+    [ -n "${file}" ] && [ -n "${url}" ] && [ -n "${want}" ] || { echo "registry gave no download for ${addr} ${version} ${platform}" >&2; exit 1; }
+    fetch "${url}" "/dl/${file}" "${want}"
+    # 注册中心给的校验和相符还不够：包必须也在锁文件里（zh: 校验和），这才是 tofu init 核对过的那一份。
+    grep -q "\"zh:${want}\"" /providers/.terraform.lock.hcl || { echo "${file} is not in .terraform.lock.hcl: regenerate the lock file (tofu init) and review it" >&2; exit 1; }
+    mkdir -p "/out/providers/${host}/${ns}/${type}"
+    cp "/dl/${file}" "/out/providers/${host}/${ns}/${type}/${file}"
+  done
+  printf '%s %s\n' "${addr}" "${version}" >> /out/providers/PROVIDERS.txt
+done < /dl/providers.txt
+rm -f /dl/providers.txt
+cat /out/providers/PROVIDERS.txt
+EOF
+
+FROM ${RUNTIME_IMAGE}
+ARG TOFU_VERSION
+ARG ALPINE_MIRROR=""
+RUN set -eu; \
+    if [ -n "${ALPINE_MIRROR}" ]; then sed -i "s#dl-cdn.alpinelinux.org#${ALPINE_MIRROR}#g" /etc/apk/repositories; fi; \
+    apk add --no-cache ca-certificates tzdata; \
+    mkdir -p /opt/reborn/provider-mirror
+COPY --from=build /out/tofu /usr/local/bin/tofu
+COPY --from=build /out/providers/ /opt/reborn/provider-mirror/
+# 不建运行用户：容器以执行节点进程的 uid:gid 运行（节点的 --user），HOME 与工作目录都由节点挂进来。
+# 镜像目录里的文件对所有用户可读；执行节点配置 runner.provider_mirror 指向它之后，tofu 只从它安装 provider。
+# 看镜像里带了什么：docker run --rm --entrypoint cat <镜像> /opt/reborn/provider-mirror/PROVIDERS.txt
+ENV PROVIDER_MIRROR=/opt/reborn/provider-mirror
+LABEL org.opencontainers.image.title="reborn-provision-executor" \
+      org.opencontainers.image.description="OpenTofu and the provider mirror used by Reborn provisioning runners" \
+      org.opencontainers.image.version="${TOFU_VERSION}" \
+      org.opencontainers.image.source="https://github.com/lanyulei/reborn-frontend"
+ENTRYPOINT ["/usr/local/bin/tofu"]

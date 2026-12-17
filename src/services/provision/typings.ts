@@ -107,8 +107,62 @@ export type ProvisionPendingStateStatus =
 export const PROVISION_PENDING_STATE_STATUSES: readonly ProvisionPendingStateStatus[] =
   ['pending', 'approved', 'adopted', 'discarded', 'failed'];
 
-/** 资源变化的动作 */
-export type ProvisionChangeAction = 'create' | 'update' | 'replace' | 'delete';
+/** 资源变化的动作；move = 只改资源地址（模板里的 moved 声明），云上资源不动 */
+export type ProvisionChangeAction =
+  | 'create'
+  | 'update'
+  | 'replace'
+  | 'delete'
+  | 'move';
+
+/** 状态版本恢复申请的状态 */
+export type ProvisionStateRestoreStatus =
+  | 'pending'
+  | 'approved'
+  | 'restored'
+  | 'rejected'
+  | 'failed';
+
+/** 漂移项的种类：attribute 核对读到的差异 / external_write 受管资源上的非平台写操作 / orphan 孤儿资源 */
+export type ProvisionDriftKind = 'attribute' | 'external_write' | 'orphan';
+export const PROVISION_DRIFT_KINDS: readonly ProvisionDriftKind[] = [
+  'attribute',
+  'external_write',
+  'orphan',
+];
+
+/** 漂移项的状态：open 待处理 / resolved 已处理 / waived 已豁免 / closed 已关闭 / cleared 已消失 */
+export type ProvisionDriftStatus =
+  | 'open'
+  | 'resolved'
+  | 'waived'
+  | 'closed'
+  | 'cleared';
+export const PROVISION_DRIFT_STATUSES: readonly ProvisionDriftStatus[] = [
+  'open',
+  'resolved',
+  'waived',
+  'closed',
+  'cleared',
+];
+
+/** 漂移处理方式：adopt 采纳实际 / revert 回滚 / waive 豁免 / close 关闭 */
+export type ProvisionDriftResolutionKind =
+  | 'adopt'
+  | 'revert'
+  | 'waive'
+  | 'close';
+
+/** 漂移处理申请的状态 */
+export type ProvisionDriftResolutionStatus =
+  | 'pending'
+  | 'running'
+  | 'done'
+  | 'failed'
+  | 'rejected';
+
+/** 运行的触发来源：manual 人提交 / schedule 定时核对 / event 事件触发的核对 / resolution 漂移处理引出 */
+export type ProvisionRunTrigger = 'manual' | 'schedule' | 'event' | 'resolution';
 
 /** 守卫发现的级别：block 拦截 / elevated 升级审批 / warn 提示 */
 export type ProvisionGuardLevel = 'block' | 'elevated' | 'warn';
@@ -127,6 +181,16 @@ export const PROVISION_VARIABLE_TYPES: readonly ProvisionVariableType[] = [
 export interface ProvisionReference {
   variable: string;
   sourceStackId: string;
+  output: string;
+}
+
+/** 引用了某个栈输出的上层栈：栈详情的引用关系、计划页「受影响的上层栈」共用 */
+export interface ProvisionReferenceTo {
+  stackId: string;
+  stackName?: string;
+  /** 注入到上层栈的变量名 */
+  variable: string;
+  /** 被引用的输出名 */
   output: string;
 }
 
@@ -188,11 +252,18 @@ export interface ProvisionStack {
   lastCheckTime?: string;
   /** 声明过恢复之后尚未核对通过：只允许只读核对 */
   recoveryPending?: boolean;
+  /** 有事件请求了只读核对而尚未提交时的请求时间 */
+  checkRequestTime?: string;
+  /** 待处理的漂移项数（含疑似项）；仅详情返回 */
+  openDrifts?: number;
   version: number;
   createTime?: string;
   updateTime?: string;
   templateName?: string;
   accountName?: string;
+  /** 归属的交付项目；没有归属项目为空（有菜单权限的人都能看到） */
+  projectId?: string;
+  projectName?: string;
 }
 
 export interface ProvisionStackDetail {
@@ -200,6 +271,16 @@ export interface ProvisionStackDetail {
   /** 最新的修订（下一次计划缺省用它） */
   latestRevision?: ProvisionRevision;
   references?: ProvisionReference[];
+  /** 引用了本栈输出的上层栈 */
+  referencedBy?: ProvisionReferenceTo[];
+  /** 引用的下层栈输出在修订固化之后变了的变量名（「输入已过期」）：要重新保存配置取到新值，再重新生成计划 */
+  staleReferences?: string[];
+}
+
+/** 一个可归属的交付项目 */
+export interface ProvisionProject {
+  id: string;
+  name: string;
 }
 
 /** 新建栈的入参 */
@@ -220,6 +301,8 @@ export interface CreateProvisionStackBody {
   variablesSecret?: Record<string, string>;
   references?: ProvisionReference[];
   note?: string;
+  /** 归属的交付项目，可选：不填 = 没有归属项目 */
+  projectId?: string;
 }
 
 /** 编辑栈的入参（名称、模板、云账号、地域、是否生产不可修改） */
@@ -230,6 +313,8 @@ export interface UpdateProvisionStackBody {
   tier: ProvisionTier;
   destroyProtect?: boolean;
   version: number;
+  /** 变更归属的交付项目：不传 = 不改；传空串 = 改为没有归属项目 */
+  projectId?: string;
 }
 
 /** 保存修订的入参 */
@@ -267,6 +352,111 @@ export interface ProvisionStateVersion {
   createTime?: string;
 }
 
+/** 状态版本恢复申请：把栈的状态恢复到某个旧版本，须另一人批准，由执行引擎写成新的状态版本 */
+export interface ProvisionStateRestore {
+  id: string;
+  stackId: string;
+  /** 要恢复到的状态版本 */
+  serial: string;
+  sha256?: string;
+  status: ProvisionStateRestoreStatus;
+  reason?: string;
+  /** 恢复失败的原因 */
+  failReason?: string;
+  requestUser?: string;
+  reviewUser?: string;
+  reviewNote?: string;
+  reviewTime?: string;
+  /** 恢复后新写入的状态版本；未恢复为 0 */
+  resultSerial?: string;
+  createTime?: string;
+  doneTime?: string;
+}
+
+/** 一条漂移项：云上实际与记录的状态不一致、受管资源上的带外写操作，或不在状态里的孤儿资源 */
+export interface ProvisionDrift {
+  id: string;
+  stackId: string;
+  stackName?: string;
+  kind: ProvisionDriftKind;
+  /** 发现来源：check 只读核对 / audit 云操作审计日志 / cmdb 资源管理的云采集 */
+  source?: string;
+  /** confirmed 确认（未处理时栈保持漂移待处理）/ suspected 疑似（只提示） */
+  certainty?: 'confirmed' | 'suspected';
+  status: ProvisionDriftStatus;
+  /** 资源实例地址；孤儿资源与外部写操作为空 */
+  address?: string;
+  resourceType?: string;
+  externalId?: string;
+  /** 属性差异的动作：update 属性被改 / delete 资源被带外删除 */
+  action?: string;
+  /** 被改动的顶层属性名 */
+  attributes?: string[];
+  /** 补充信息（JSON 对象文本）：审计事件的摘要，敏感值已打码 */
+  detail?: string;
+  /** 最近一次读到它的运行 */
+  runId?: string;
+  seenCount?: number;
+  firstTime?: string;
+  lastTime?: string;
+  /** 处理方式：adopt / revert / waive / close；未处理或自行消失为空 */
+  resolution?: ProvisionDriftResolutionKind | '';
+  resolutionId?: string;
+  resolveUser?: string;
+  resolveNote?: string;
+  resolveTime?: string;
+}
+
+/** 一组豁免：同一资源地址上被豁免的属性 */
+export interface ProvisionWaiverGroup {
+  address: string;
+  attributes?: string[];
+}
+
+/** 生效中的一条豁免：这个资源的这个属性与配置不一致时不再算漂移 */
+export interface ProvisionWaiver {
+  address: string;
+  attribute: string;
+  resolutionId?: string;
+  createUser?: string;
+  createTime?: string;
+}
+
+/** 带外变更的处理申请：采纳 / 豁免 / 关闭须另一人批准；回滚直接生成回滚计划，随计划审批执行 */
+export interface ProvisionDriftResolution {
+  id: string;
+  stackId: string;
+  stackName?: string;
+  kind: ProvisionDriftResolutionKind;
+  status: ProvisionDriftResolutionStatus;
+  driftIds?: string[];
+  waivers?: ProvisionWaiverGroup[];
+  reason?: string;
+  failReason?: string;
+  requestUser?: string;
+  reviewUser?: string;
+  reviewNote?: string;
+  reviewTime?: string;
+  /** 采纳 / 回滚引出的运行 */
+  runId?: string;
+  /** 回滚计划 */
+  planId?: string;
+  createTime?: string;
+  doneTime?: string;
+}
+
+/** 云账号某个地域的审计日志接入进度 */
+export interface ProvisionAuditCursor {
+  region: string;
+  /** 已读到的审计事件时间；空 = 还没拉取过 */
+  cursorTime?: string;
+  lastPullTime?: string;
+  lastError?: string;
+  failCount?: number;
+  /** 累计入库的事件数 */
+  events?: string;
+}
+
 /** 栈的一个输出值；敏感输出不返回取值 */
 export interface ProvisionOutput {
   name: string;
@@ -296,6 +486,8 @@ export interface ProvisionResourceChange {
   after?: string;
   /** 执行后才知道的属性路径 */
   unknown?: string[];
+  /** 资源经模板里的 moved 声明改了地址时的原地址 */
+  previousAddress?: string;
 }
 
 export interface ProvisionOutputChange {
@@ -317,9 +509,22 @@ export interface ProvisionCounts {
   delete?: number;
 }
 
+/** 失败原因的归类：页面据此给出常见原因的说明，原文留在 message 里 */
+export type ProvisionErrorCategory =
+  | 'quota'
+  | 'out_of_stock'
+  | 'throttling'
+  | 'invalid_parameter'
+  | 'permission_denied'
+  | 'not_found'
+  | 'conflict'
+  | 'timeout';
+
 export interface ProvisionResourceFailure {
   address: string;
   message?: string;
+  /** 失败原因的归类；归不进去为空 */
+  category?: ProvisionErrorCategory;
 }
 
 /** 一次运行 */
@@ -361,6 +566,16 @@ export interface ProvisionRun {
   finishTime?: string;
   /** 控制面是否已把结果反映到栈状态与计划 */
   settled?: boolean;
+  /** 执行这次运行用的执行镜像（按摘要固定）；不用容器或还没结束时为空 */
+  executorImage?: string;
+  /** 整体失败原因的归类；归不进去为空 */
+  errorCategory?: ProvisionErrorCategory;
+  /** 计划类：是否回滚带外变更（实际与状态有差异时照常生成计划） */
+  revert?: boolean;
+  /** 触发来源；空按人提交处理 */
+  trigger?: ProvisionRunTrigger | '';
+  /** 豁免没有生效的原因：豁免加入后配置无法加载，节点丢弃全部豁免后重新运行 */
+  waiversDropped?: string;
 }
 
 export interface ProvisionRunLog {
@@ -388,12 +603,26 @@ export interface ProvisionRunEvent {
 }
 
 /** 守卫的一条发现 */
+/** 连带删除的类别：这类资源被销毁时，云上会跟着一起没了的东西 */
+export type ProvisionCascadeKind =
+  | 'attached_disks'
+  | 'public_ip'
+  | 'backups'
+  | 'data'
+  | 'objects'
+  | 'encrypted_data'
+  | 'listeners';
+
 export interface ProvisionGuardFinding {
   level: ProvisionGuardLevel;
   rule: string;
-  /** 涉及的资源地址；针对整个计划的发现为空 */
+  /** 涉及的资源地址；针对整个计划的发现为空；cascade_delete 时是资源类型（同类资源合并成一条） */
   address?: string;
   detail?: string;
+  /** 该发现涉及的资源数（cascade_delete：同类资源合并成一条时的资源个数） */
+  count?: number;
+  /** 连带删除的类别；只有 cascade_delete 有 */
+  cascade?: ProvisionCascadeKind[];
 }
 
 /** 一次审批表态 */
@@ -437,6 +666,12 @@ export interface ProvisionPlan {
   createTime?: string;
   updateTime?: string;
   approvals?: ProvisionApproval[];
+  /** 本计划会改变或删除的输出被哪些上层栈引用（执行之后它们要重新保存配置、重新计划）；仅详情返回 */
+  dependents?: ProvisionReferenceTo[];
+  /** 回滚计划：由「回滚带外变更」引出，栈处于漂移待处理时也可以执行 */
+  revert?: boolean;
+  /** 回滚计划要覆盖的带外改动（敏感值已打码）；仅详情返回 */
+  drift?: ProvisionChangeSet;
 }
 
 export interface ProvisionPermitTarget {
@@ -487,6 +722,22 @@ export interface ProvisionControl {
   recoveryTime?: string;
 }
 
+/** 执行节点概况：没有任何启用的节点 = 还没部署执行引擎与节点，或节点都被停用，运行会一直排队 */
+export interface ProvisionRunnerSummary {
+  /** 启用且未删除的节点数 */
+  registered?: number;
+  /** 其中在线的节点数 */
+  online?: number;
+}
+
+/** 发起恢复后一致性检查的结果 */
+export interface ProvisionRecoveryChecks {
+  /** 已提交只读核对的栈数 */
+  submitted?: number;
+  /** 跳过的栈数（有在途的运行或未结束的计划） */
+  skipped?: number;
+}
+
 /** 未采纳的状态：节点上传了但平台没有直接采纳的状态文件 */
 export interface ProvisionPendingState {
   id: string;
@@ -506,6 +757,21 @@ export interface ProvisionPendingState {
   createTime?: string;
 }
 
+/**
+ * 写凭据的临时凭据签发配置。配置之后，读写凭据里的长期密钥只由执行引擎用来向云厂商换取临时凭据，
+ * 每次执行拿到一份只在这一次运行期间有效的临时凭据。
+ */
+export interface ProvisionWriteSts {
+  /** 签发方式：aliyun（阿里云）| tencent（腾讯云） */
+  kind: string;
+  /** 要扮演的角色；资源的读写权限授在这个角色上 */
+  roleArn: string;
+  /** 角色的最大会话时长（秒），900 到 43200；0 取缺省 3600 */
+  maxDurationSeconds?: number;
+  /** 接入地域（如 ap-guangzhou）；只有腾讯云用 */
+  region?: string;
+}
+
 /** 云账号的可编辑部分；凭据只写不读，响应里恒为空 */
 export interface ProvisionAccountSpec {
   name: string;
@@ -516,14 +782,32 @@ export interface ProvisionAccountSpec {
   readEnvSecret?: Record<string, string>;
   /** 写凭据：只下发给执行类运行；编辑时不传表示保留原值 */
   writeEnvSecret?: Record<string, string>;
-  /** 写凭据是否是可按租约续取的短时临时凭据 */
+  /** 派生值：配置了临时凭据签发（writeSts）为真。请求里传了也会被忽略 */
   writeFenceable?: boolean;
+  /** 临时凭据签发配置；不传 = 不签发，执行类运行直接拿到长期密钥。配置不含密钥，原样回显 */
+  writeSts?: ProvisionWriteSts;
   /** 是否允许生产环境的栈用本账号执行 */
   allowProduction?: boolean;
   /** 同时进行的运行数上限，1-20；0 取缺省 3 */
   maxConcurrency?: number;
   paused?: boolean;
   pauseReason?: string;
+  /** 是否接入这个云账号的操作审计日志（只读凭据须有查询审计事件的权限）；仍有严格档的栈在用时不能关 */
+  auditEnabled?: boolean;
+  /** 登记的自动化身份：它们对受管资源的写操作只触发一次只读核对，不直接算带外变更；至多 50 个 */
+  auditIdentities?: ProvisionAuditIdentity[];
+  /** 对应的资源管理云采集源；执行成功后触发它同步一次。空 = 不触发 */
+  cmdbSourceId?: string;
+}
+
+/** 自动化身份的匹配方式：principal 身份标识 / access_key 访问密钥 ID / name 用户名或角色名 */
+export type ProvisionAuditIdentityMatch = 'principal' | 'access_key' | 'name';
+
+/** 云账号登记的一个自动化身份（备份、弹性伸缩、运维平台） */
+export interface ProvisionAuditIdentity {
+  match: ProvisionAuditIdentityMatch;
+  value: string;
+  note?: string;
 }
 
 export interface ProvisionAccount {
@@ -584,8 +868,28 @@ export interface ProvisionTemplateVersion {
   providers?: string[];
   /** 本模板额外登记的有状态资源类型 */
   protectedTypes?: string[];
+  /** 运行最长时限（秒）；0 / 不填 = 沿用平台配置 */
+  runTimeoutS?: number;
   createTime?: string;
   createUser?: string;
+}
+
+/** 模板版本的提醒种类 */
+export type ProvisionTemplateWarningCode =
+  /** 有状态资源用了按序号展开（count）的写法：删掉中间一项，后面的全部错位重建 */
+  | 'count_indexed_stateful'
+  /** 有状态资源的删除保护属性写成了关闭 */
+  | 'deletion_guard_off';
+
+/** 模板版本登记时的提醒（不阻断登记） */
+export interface ProvisionTemplateWarning {
+  code: ProvisionTemplateWarningCode;
+  /** 涉及的资源地址 */
+  address?: string;
+  /** 补充说明：删除保护的提醒写属性名 */
+  detail?: string;
+  /** 资源所在的模板文件（在子模块里时才有） */
+  file?: string;
 }
 
 export interface CreateProvisionTemplateVersionBody {
@@ -595,6 +899,8 @@ export interface CreateProvisionTemplateVersionBody {
   variables?: ProvisionVariable[];
   providers: string[];
   protectedTypes?: string[];
+  /** 运行最长时限（秒）：0 = 沿用平台配置，否则 60 到 86400 */
+  runTimeoutS?: number;
 }
 
 export interface ProvisionRunnerSpec {

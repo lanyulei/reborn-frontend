@@ -415,7 +415,7 @@ const SyncSourcePage: React.FC = () => {
           }
         }}
         title={t('pages.cmdb.sync.create.title')}
-        width={760}
+        width={720}
         grid
         rowProps={{ gutter: 16 }}
         colProps={{ span: 12 }}
@@ -471,7 +471,7 @@ const SyncSourcePage: React.FC = () => {
         <DrawerForm<SourceFormValues>
           key={`edit-source-${editRow.id}`}
           title={t('pages.cmdb.sync.edit.title', { name: editRow.name })}
-          width={760}
+          width={720}
           grid
           rowProps={{ gutter: 16 }}
           colProps={{ span: 12 }}

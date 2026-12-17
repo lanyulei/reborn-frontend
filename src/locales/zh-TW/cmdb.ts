@@ -729,4 +729,7 @@ export default {
   'pages.cmdb.sync.form.pluginCredential.tooltip':
     '原樣交給插件（格式見插件的說明）。加密儲存，任何介面都不回傳。',
   'pages.cmdb.sync.provider.pluginDisabled': '（已停用）',
+  'pages.cmdb.detail.managed': '所屬資源堆疊',
+  'pages.cmdb.detail.managed.tooltip':
+    '這個資源由資源編排的資源堆疊管理：變更與刪除請在資源堆疊裡進行，這裡不能刪除。',
 };

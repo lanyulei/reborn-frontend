@@ -61,7 +61,15 @@
 | 节点日志 `x509: certificate signed by unknown authority` | 私有 CA：k8s Agent 用 `--ca-file`，执行节点改配置文件 `runner.ca_file` |
 | 节点日志 401 / `token rejected` | 令牌不对或节点被吊销；在平台重新签发并重跑 `agent-install.sh` |
 | 节点连不上 8051 / 8081 / 8061 | compose 与 Helm 缺省没有对外发布这几个端口，要自行发布，见 [components.md](components.md) |
+| 节点连不上资源编排引擎的 8101 | compose 只把它发布在宿主机回环地址上、二进制只监听回环地址、Helm 只有集群内的 Service：节点在本机时 `--engine-url` 用 `http://127.0.0.1:8101`（Helm 写 Service 名）；在别的机器上要按 [components.md](components.md) 第 9 节开放端口并配 TLS |
 | cicd 执行节点 docker 执行器 `permission denied` | `reborn` 用户不在 `docker` 组（装 docker 之后再重跑 `agent-install.sh`），或 `/var/run/docker.sock` 权限 |
+| 资源编排节点起不来，日志 `runner: container image must be pinned by digest` | 执行镜像要写成 `名字@sha256:…`：重跑 `agent-install.sh provision-runner`（它会解析并写好），或 `--executor-image` 给出完整的摘要写法 |
+| 资源编排节点起不来，日志 `runner: proxy listen must be an IP address` | 脚本没取到容器网桥的网关地址（不是缺省网络、rootless 运行时）：用 `--proxy-listen` 给出一个容器能访问到的本机 IP |
+| 资源编排节点在线，但运行失败，日志里有 `permission denied`（docker.sock）或 `executable file not found` | `reborn` 用户用不了容器运行时：docker 要在 `docker` 组（装好 docker 后重跑 `agent-install.sh`），podman / nerdctl 按其 rootless 说明配置 |
+| 运行失败，日志里 `Failed to install provider` 或找不到 provider 的版本 | 模板用到的 provider（或版本）不在执行镜像里：按 [configuration.md](configuration.md) 资源编排一节的办法加进 `providers.tf`、重建镜像、重装各节点 |
+| 批准含销毁的计划或销毁许可时提示「确认文字不符」 | 这类审批要原样输入资源栈名称 |
+| 保存配置时提示「跨栈引用不合法」 | 只能上层引用下层（计算层 → 数据层 / 网络层，数据层 → 网络层），同层与反向不能引用；被引用的栈已经销毁、或输出名不在它当前的输出里也会这样 |
+| 计划被拦截，提示资源没有设置标签 | 属于支持打标签的资源类型却没有 `tags`：模板里把 `var.platform_tags` 合并进它的 `tags`；类型清单见 `provision.taggable_types` |
 | 作业执行报找不到 `ansible-playbook` | 节点机器装 `ansible-core`、`git`、`openssh-client` |
 
 ## 升级与备份

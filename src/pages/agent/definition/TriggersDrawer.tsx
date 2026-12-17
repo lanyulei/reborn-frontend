@@ -422,7 +422,7 @@ export const TriggersDrawer: React.FC<{
       {id && (
         <ModalForm<TriggerFormValues>
           title={t('pages.agent.trigger.action.create')}
-          width={720}
+          width={640}
           grid
           rowProps={{ gutter: 16 }}
           open={createOpen}
@@ -462,7 +462,7 @@ export const TriggersDrawer: React.FC<{
         <ModalForm<TriggerFormValues>
           key={`edit-trigger-${editRow.id}`}
           title={t('pages.agent.trigger.edit.title', { name: editRow.name })}
-          width={720}
+          width={640}
           grid
           rowProps={{ gutter: 16 }}
           open={!!editRow}

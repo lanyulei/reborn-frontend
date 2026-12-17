@@ -7,7 +7,7 @@
  */
 import { QuestionCircleOutlined } from '@ant-design/icons';
 import { PageContainer } from '@ant-design/pro-components';
-import { history, useParams, useQuery, useQueryClient } from '@umijs/max';
+import { history, Link, useParams, useQuery, useQueryClient } from '@umijs/max';
 import {
   App,
   Badge,
@@ -40,7 +40,12 @@ import { useCiIncidentsTab } from '@/features/incident/CiIncidentsTab';
 import { HostLocationSection } from '@/features/k8s/HostLocation';
 import { useCiAlertsTab } from '@/features/monitor/CiAlertsTab';
 import { TelemetryLink } from '@/features/telemetry/TelemetryLink';
-import { getCI, transitionCI, unclaimCI } from '@/services/cmdb/ci';
+import {
+  type CIManaged,
+  getCI,
+  transitionCI,
+  unclaimCI,
+} from '@/services/cmdb/ci';
 import {
   getModel,
   getModelView,
@@ -88,6 +93,8 @@ const NO_SECTIONS: ViewSection[] = [];
 interface CIDetailData {
   ci: CmdbCI;
   summaries: CmdbRelationSummary[];
+  /** 受管于资源编排的栈时非空 */
+  managed?: CIManaged;
   model: CmdbModel;
   fields: CmdbField[];
   relTypes: CmdbRelationType[];
@@ -128,6 +135,7 @@ const CIDetailBody: React.FC<{ id: string }> = ({ id }) => {
       return {
         ci: res.ci,
         summaries: res.relations,
+        managed: res.managed,
         model: md.model,
         fields: md.fields,
         relTypes: md.relationTypes,
@@ -164,7 +172,13 @@ const CIDetailBody: React.FC<{ id: string }> = ({ id }) => {
       if (seq !== loadSeq.current) return;
       queryClient.setQueryData<CIDetailData>(
         queryKey,
-        (prev) => prev && { ...prev, ci: res.ci, summaries: res.relations },
+        (prev) =>
+          prev && {
+            ...prev,
+            ci: res.ci,
+            summaries: res.relations,
+            managed: res.managed,
+          },
       );
     } catch {
       // authRequest 已提示；保留当前展示
@@ -438,6 +452,19 @@ const CIDetailBody: React.FC<{ id: string }> = ({ id }) => {
                 value: fmtTime(ci.updateTime),
               })}
             </span>
+            {detail?.managed?.stackId && (
+              // 受管于资源编排：增删改走资源栈，这里不能删除
+              <Tooltip title={t('pages.cmdb.detail.managed.tooltip')}>
+                <span>
+                  {t('pages.cmdb.detail.managed')}{' '}
+                  <Link to={`/provision/stack/${detail.managed.stackId}`}>
+                    {detail.managed.stackName ||
+                      detail.managed.stackId.slice(0, 8)}
+                  </Link>
+                  {detail.managed.address && ` · ${detail.managed.address}`}
+                </span>
+              </Tooltip>
+            )}
             {logHost && <TelemetryLink signal="log" ctx={{ host: logHost }} />}
           </div>
         </div>

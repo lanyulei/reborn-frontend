@@ -81,8 +81,7 @@ export const EnvFormItem: React.FC<{
         <Select
           options={options}
           allowClear={allowClear ?? true}
-          showSearch
-          optionFilterProp="label"
+          showSearch={{ optionFilterProp: 'label' }}
           placeholder={placeholder ?? t('pages.cmdb.env.input.placeholder')}
         />
       ) : (
@@ -90,14 +89,15 @@ export const EnvFormItem: React.FC<{
           options={options}
           allowClear={allowClear ?? true}
           placeholder={placeholder ?? t('pages.cmdb.env.input.placeholder')}
-          filterOption={(input, option) =>
-            String(option?.value ?? '')
-              .toLowerCase()
-              .includes(input.toLowerCase()) ||
-            String(option?.label ?? '')
-              .toLowerCase()
-              .includes(input.toLowerCase())
-          }
+          showSearch={{
+            filterOption: (input, option) =>
+              String(option?.value ?? '')
+                .toLowerCase()
+                .includes(input.toLowerCase()) ||
+              String(option?.label ?? '')
+                .toLowerCase()
+                .includes(input.toLowerCase()),
+          }}
         />
       )}
     </ProForm.Item>

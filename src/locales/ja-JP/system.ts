@@ -240,8 +240,9 @@ export default {
   // ログイン方法（外部ログインのアイデンティティソース）
   'pages.system.identity.action.create': 'ログイン方法の新規作成',
   'pages.system.identity.create.title': 'ログイン方法の新規作成',
-  'pages.system.identity.create.success':
-    '作成しました。設定を確認してから有効化してください',
+  'pages.system.identity.create.success': '作成しました',
+  'pages.system.identity.form.enabled.tooltip':
+    'オフにすると無効状態で保存され、ログインページに表示されません。後で一覧から有効にできます',
   'pages.system.identity.edit.title': 'ログイン方法の編集：{name}',
   'pages.system.identity.type.oidc': 'OIDC',
   'pages.system.identity.type.ldap': 'LDAP',

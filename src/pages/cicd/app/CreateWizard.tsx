@@ -589,7 +589,9 @@ export const CreateWizard: React.FC<{
             </Col>
           </Row>
         </Form>
-        <Alert type="info" showIcon title={t('pages.cicd.wizard.repo.hint')} />
+        <div className={styles.hint} style={{ marginTop: 4 }}>
+          {t('pages.cicd.wizard.repo.hint')}
+        </div>
       </div>
 
       <div style={{ display: step === 1 ? 'block' : 'none' }}>
@@ -719,11 +721,9 @@ export const CreateWizard: React.FC<{
                 maxLength={255}
               />
             </Form.Item>
-            <Alert
-              type="info"
-              showIcon
-              title={t('pages.cicd.wizard.repoPath.hint')}
-            />
+            <div className={styles.hint} style={{ marginTop: 4 }}>
+              {t('pages.cicd.wizard.repoPath.hint')}
+            </div>
           </Form>
         )}
       </div>

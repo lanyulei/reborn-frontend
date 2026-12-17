@@ -24,6 +24,7 @@ import type {
   ProvisionTemplateVersion,
 } from '@/services/provision/typings';
 import { useFormRules, useT } from '@/utils/i18n';
+import { useProvisionTemplates } from '../components/hooks';
 import { PROVISION_LIMITS } from '../components/meta';
 import { ReferencesField } from '../components/ReferencesField';
 import { VariableFields } from '../components/VariableFields';
@@ -55,13 +56,27 @@ export const RevisionDrawer: React.FC<{
   versions: ProvisionTemplateVersion[];
   /** 已登记引用的栈名（回显用） */
   knownStacks?: { value: string; label: string }[];
+  /** 栈现在能不能生成计划（状态允许且没有在途的运行 / 计划）：决定「保存后生成变更计划」的缺省值 */
+  canPlanNow?: boolean;
   onClose: () => void;
   onSaved: () => void;
-}> = ({ detail, versions, knownStacks, onClose, onSaved }) => {
+}> = ({
+  detail,
+  versions,
+  knownStacks,
+  canPlanNow = true,
+  onClose,
+  onSaved,
+}) => {
   const t = useT();
   const { message } = App.useApp();
   const rules = useFormRules();
   const [form] = Form.useForm<RevisionFormValues>();
+  // 跨栈引用只能上层引用下层：按本栈模板的分层限制可引用的栈
+  const templates = useProvisionTemplates();
+  const fromLayer =
+    templates.find((tpl) => tpl.id === detail.stack.templateId)?.spec.layer ??
+    '';
   const { stack, latestRevision } = detail;
   const currentRefs = detail.references ?? [];
   const versionId = Form.useWatch('templateVersionId', form);
@@ -82,7 +97,7 @@ export const RevisionDrawer: React.FC<{
     <DrawerForm<RevisionFormValues>
       form={form}
       title={t('pages.provision.revision.edit.title', { name: stack.name })}
-      width={760}
+      width={720}
       grid
       rowProps={{ gutter: 16 }}
       colProps={{ span: 12 }}
@@ -98,7 +113,7 @@ export const RevisionDrawer: React.FC<{
           latestRevision,
         ),
         references: currentRefs,
-        planNow: true,
+        planNow: canPlanNow,
       }}
       submitter={{
         searchConfig: { submitText: t('common.action.save') },
@@ -187,6 +202,7 @@ export const RevisionDrawer: React.FC<{
           <ReferencesField
             variables={version?.variables}
             knownStacks={knownStacks}
+            fromLayer={fromLayer}
           />
         </div>
       </Col>

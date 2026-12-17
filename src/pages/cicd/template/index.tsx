@@ -226,7 +226,7 @@ const TemplateVersionList: React.FC = () => {
             <Table<CicdTemplateVersion>
               size="small"
               rowKey={(r) => r.id || `${r.key}@${r.version ?? 0}`}
-              pagination={false}
+              pagination={{ pageSize: 20, hideOnSinglePage: true }}
               columns={columns}
               dataSource={group.versions}
             />

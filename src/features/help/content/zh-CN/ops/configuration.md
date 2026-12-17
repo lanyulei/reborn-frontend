@@ -293,20 +293,42 @@ compose 在 `compose/.env`、二进制在 `reborn.env` 里设置即可生效；�
 
 | 变量 | 缺省 | 必填 | 作用 |
 |---|---|---|---|
-| `REBORN_DATA_DATABASE_SOURCE` | 空 | 是 | 见第 2 节。生产环境可以单独给它换成 `provision_engine_role` 的成员账号。必须直连 PostgreSQL |
+| `REBORN_DATA_DATABASE_SOURCE` | 空 | 是 | 见第 2 节。生产环境可以单独给它换成 `provision_engine_role` 的成员账号。必须直连 PostgreSQL；数据库要先迁移到最新（这一版的引擎要求至少 0194） |
 | `REBORN_NOTIFY_MASTER_KEY` | 空 | 是 | 见第 2 节。云账号凭据、敏感变量、状态文件都用它加密；没有它引擎不启动 |
 
-执行节点（`runner` 角色，单独部署）：
+执行节点协议端口（8101，上面传输节点令牌、云凭据明文与状态文件）怎么监听，三个可选项：
 
 | 变量 | 缺省 | 必填 | 作用 |
 |---|---|---|---|
-| `REBORN_PROVISION_RUNNER_ENGINE_URL` | 空 | 是 | 执行引擎的节点协议地址，如 `https://provision-engine.example.com:8101` |
+| `REBORN_SERVER_RUNNER_ADDR` | `0.0.0.0:8101` | 否 | 监听地址。二进制部署的安装脚本写成 `127.0.0.1:8101`（只给本机的节点用）；compose 容器里保持缺省，由 `ports` 决定发布到宿主机的哪里 |
+| `REBORN_SERVER_RUNNER_CERT_FILE` | 空 | 否 | TLS 证书（PEM）的路径，与下一项成对。配了就以 TLS 监听 |
+| `REBORN_SERVER_RUNNER_KEY_FILE` | 空 | 否 | TLS 私钥（PEM）的路径。没有证书时是明文监听（镜像 / 安装包里的配置写了 `allow_plaintext: true`），所以只应开放在本机或可信网络内 |
+
+执行节点（`runner` 角色，单独部署；`scripts/agent-install.sh provision-runner` 会把下面这些写进 `/etc/reborn/provision-runner.env`）：
+
+| 变量 | 缺省 | 必填 | 作用 |
+|---|---|---|---|
+| `REBORN_PROVISION_RUNNER_ENGINE_URL` | 空 | 是 | 执行引擎的节点协议地址，如 `https://provision-engine.example.com:8101`。用 `http://` 连非本机地址时节点照常启动，但会在日志里告警：接入令牌、云凭据与状态文件都走这条连接 |
 | `REBORN_PROVISION_RUNNER_TOKEN` | 空 | 是 | 接入令牌（`<节点 ID>.<密钥>`），在界面的「资源编排 → 执行节点」登记或重置节点时得到 |
 | `REBORN_PROVISION_RUNNER_WORKDIR` | 空 | 是 | 工作目录。执行期间里面有云凭据与状态文件，建议 tmpfs；一个目录只给一个节点进程用 |
+| `REBORN_PROVISION_RUNNER_CONTAINER_IMAGE` | 空 | 容器方式必填 | 执行镜像，必须按摘要固定：`名字@sha256:…`。官方镜像是 `ghcr.io/lanyulei/reborn/provision-executor:<版本>`（内含 OpenTofu 与 provider），安装脚本会把它拉到本机并解析出摘要 |
+| `REBORN_PROVISION_RUNNER_PROXY_LISTEN` | 空 | 容器方式必填 | 状态转发口监听的本机 IP，执行容器要能访问到它。通常是容器网桥的网关地址（docker 的 docker0 是 `172.17.0.1`），安装脚本自动取 |
+| `REBORN_PROVISION_RUNNER_PROXY_ADVERTISE` | 同上一项 | 否 | 执行容器里访问转发口用的主机名或 IP。上一项是 `0.0.0.0` 一类的未指定地址时必填 |
+| `REBORN_PROVISION_RUNNER_PROVIDER_MIRROR` | 空 | 否 | 执行器眼里的 provider 文件系统镜像目录。官方执行镜像里是 `/opt/reborn/provider-mirror`：设置后只从它安装 provider，不访问外网 |
+| `REBORN_PROVISION_RUNNER_CONTAINER_RUNTIME` | `docker` | 否 | 容器运行时的命令（`docker` / `podman` / `nerdctl`），要在节点的 `PATH` 里 |
+| `REBORN_PROVISION_RUNNER_CONTAINER_NETWORK` | `bridge` | 否 | 执行容器的网络，要能访问云接口与上面的转发口地址 |
+| `REBORN_PROVISION_RUNNER_CONTAINER_MEMORY` | `2g` | 否 | 执行容器的内存上限 |
+| `REBORN_PROVISION_RUNNER_CA_FILE` | 系统根证书 | 否 | 校验引擎 TLS 证书的 CA 文件（PEM）。引擎用私有 CA 签发证书时填 |
+| `REBORN_SERVER_HTTP_ADDR` | `0.0.0.0:8100` | 否 | 节点自己也有一个只有 `/healthz`、`/livez`、`/metrics` 的监听。节点与引擎装在同一台机器时两种角色都会监听 8100，安装脚本给节点写的是 `127.0.0.1:8102` |
 
-监听地址、证书、容器运行时与执行镜像等只能在配置文件里改，见第 10 节。
+执行镜像与 provider（离线环境）：
 
-两类执行节点的 env 文件里还有一行 `SERVER_ROLES=runner`（`agent-install.sh` 写入）。并发数、标签、镜像拉取策略等其余选项没有环境变量，在节点上的配置文件 `runner` 段里改（`/opt/reborn/agents/<类型>/configs/config.yaml`）。
+- 节点不在运行时下载 OpenTofu 与 provider，两者都在执行镜像里。镜像由 `scripts/build-images.sh --only provision-executor` 构建（发布流水线也调它）：OpenTofu 按版本号与 SHA256 下载（`Dockerfile.provision-executor` 顶部的构建参数），provider 按 `docker/provision-executor/.terraform.lock.hcl` 下载并核对校验和，放进镜像的 `/opt/reborn/provider-mirror`。构建机要能访问 GitHub 与 `registry.opentofu.org`（后者只用来查询 provider 的下载地址与校验和）；下载支持断点续传。
+- 缺省带的是阿里云（`registry.opentofu.org/aliyun/alicloud`）与腾讯云（`registry.opentofu.org/tencentcloudstack/tencentcloud`）两个 provider 的当前版本。看一个镜像里带了什么：`docker run --rm --entrypoint cat <镜像> /opt/reborn/provider-mirror/PROVIDERS.txt`。模板的「允许的 provider」只能填镜像里有的，否则执行时 `tofu init` 失败。
+- 要加别的 provider 或换版本：改 `docker/provision-executor/providers.tf`，在同目录用 OpenTofu 重新生成锁文件（`rm .terraform.lock.hcl && tofu init`，它会经注册中心的签名核对 provider）并把两份文件一起提交；重建镜像，然后在各节点机器上重跑 `agent-install.sh provision-runner` 换成新的摘要。升级 OpenTofu：改 `TOFU_VERSION` 与两个 `TOFU_SHA256_*`（取自 OpenTofu 发布页的 `SHA256SUMS`）。
+- 内网环境：把发布的执行镜像同步到私有仓库（`docker pull` + `docker tag` + `docker push`），装节点时 `--executor-image <私有仓库>/provision-executor:<版本>`。节点机器不能访问任何镜像仓库时，在能访问的机器上 `docker save`，拷到节点机器 `docker load`，再 `--executor-image '名字@sha256:…'`。
+
+并发数、收尾宽限、单次运行内对云接口的并发度等其余选项没有环境变量，在配置文件里改，见第 10 节。
 
 ## 8. 容器平台 Agent {#k8s-agent}
 
@@ -426,6 +448,7 @@ compose 在 `compose/.env`、二进制在 `reborn.env` 里设置即可生效；�
 | k8s | `plane.audit_retention` | 180 天 | 容器操作审计与终端会话记录 | `0s` |
 | job | `engine.log_retention` | 90 天 | 已结束执行的日志 | `0s` |
 | provision | `engine.log_retention` | 90 天 | 资源编排已结束运行的日志与资源进度（状态版本不随它清理，永久保留） | `0s` |
+| provision | `engine.audit_retention` | 90 天 | 资源编排从云厂商拉取、已有结论的操作审计事件 | — |
 | monitor | `engine.maintenance.alert_retention` | 180 天 | 非活跃告警及其通知记录 | `0s` |
 | monitor | `engine.maintenance.eval_record_retention` | 7 天 | 规则的判定记录 | — |
 | notify | `pipeline.maintenance.retention.event` / `dispatch` / `dlq` | 各 180 天 | 通知事件、发送任务、死信 | — |
@@ -456,18 +479,27 @@ compose 在 `compose/.env`、二进制在 `reborn.env` 里设置即可生效；�
 | core | `provision.plan_ttl` | `86400s` | 资源编排：变更计划的有效期，生成后超过它没有执行即过期（10 分钟到 7 天） |
 | core | `provision.permit_ttl` | `86400s` | 资源编排：销毁许可的缺省有效期（申请时可另行指定，至多 7 天） |
 | core | `provision.cooling` | `1800s` | 资源编排：生产环境整栈销毁批准后的冷静期，须小于 `plan_ttl` |
-| core | `provision.run_timeout` | `7200s` | 资源编排：一次运行的最长时限（1 分钟到 24 小时） |
+| core | `provision.run_timeout` | `7200s` | 资源编排：一次运行的最长时限（1 分钟到 24 小时）。模板版本发布时可以自定时限，自定的优先于这一项 |
 | core | `provision.blast_count` / `blast_percent` | `5` / `30` | 资源编排：一次销毁或替换的资源超过这么多个，或栈内不少于 10 个资源时超过这个百分比，计划要升级审批 |
 | core | `provision.warn_resources` / `max_resources` | `200` / `500` | 资源编排：执行后栈内资源数超过前者给出提示；会新增资源且超过后者则拦截 |
 | core | `provision.protected_types` | 内置清单 | 资源编排：任何环境里都受保护的有状态资源类型（销毁或替换需要销毁许可）。内置清单未逐个对照 provider 核实，上线前请校对后覆盖 |
 | core | `provision.deletion_guard_attrs` | `deletion_protection`、`delete_protection` | 资源编排：云上删除保护属性的名字。新建有状态资源时这些属性为 false，生产环境拦截，其它环境提示 |
+| core | `provision.check_interval` | `3600s` | 资源编排：定时只读核对的间隔（5 分钟到 30 天），每个有资源、没有在途运行的栈距上次核对超过它即由平台提交一次核对；`0s` = 关闭定时核对（审计日志等事件触发的核对不受影响） |
+| core | `provision.check_max_queued` | `20` | 资源编排：平台自己发起、仍在排队的核对运行达到这么多时暂不再提交（1 到 1000），免得灌满执行节点的队列 |
+| core | `provision.orphan_grace` | `1800s` | 资源编排：审计日志里平台身份创建的资源，在所属运行结束后过了这么久仍不在状态里才记为孤儿资源（1 分钟到 24 小时） |
+| provision | `engine.audit_interval` | `60s` | 资源编排：执行引擎拉取云操作审计日志的周期，只拉开了「接入审计日志」的云账号 |
+| core | `provision.taggable_types` | 内置清单 | 资源编排：支持打标签的资源类型。计划里这些类型的资源被新建、修改、替换却没有设置标签即拦截；清单外的类型只在「设了标签却没带栈标签」时拦截。内置清单覆盖阿里云、腾讯云的常见类型，未逐个对照 provider 核实，上线前校对后覆盖 |
 | provision | `server.runner.addr` | `0.0.0.0:8101` | 执行引擎面向执行节点的协议监听 |
-| provision | `server.runner.cert_file` / `key_file` / `allow_plaintext` | 空 / 空 / `false` | 协议监听的 TLS 证书；没有证书又没有显式允许明文时启动失败 |
+| provision | `server.runner.cert_file` / `key_file` / `allow_plaintext` | 空 / 空 / `true` | 协议监听的 TLS 证书与私钥。没有证书时 `allow_plaintext` 为真就明文监听（镜像 / 安装包带的是开发配置），为假则启动失败；证书、私钥与监听地址可用环境变量覆盖，见第 7 节 |
 | provision | `engine.lease` | `60s` | 运行的租约。执行节点超过它没有上报即判为失联，运行记为结果未知，不会重新派发（下限 10 秒） |
 | provision | `engine.stop_grace` | `300s` | 节点收尾宽限。节点失联后，栈在「运行开始时间 + 运行时限 + 它」之前不允许新的变更；不得小于节点的 `runner.stop_grace` |
 | provision | `runner.capacity` | `2` | 一个执行节点同时执行的运行数（在节点上的配置文件里改，下同） |
-| provision | `runner.executor_path` | 空 = 在 `PATH` 里找 `tofu` | OpenTofu 可执行文件的路径 |
-| provision | `runner.container_runtime` / `container_image` | 自动查找 / 空 | 容器运行时与执行镜像（内含 OpenTofu 与所需 provider，建议按摘要固定） |
+| provision | `engine.parallelism` | `10` | 单次运行内执行器对云接口的并发度（1 到 64），由平台下发给执行节点。10 是执行器的缺省值（不下发）。同一云账号被限流时调低云账号的并发上限，不要调高它 |
+| provision | `runner.executor_path` | 空 = 在 `PATH` 里找 `tofu` | OpenTofu 可执行文件：容器方式下是执行镜像里的路径 |
+| provision | `runner.container_runtime` / `container_image` | `docker` / 空 | 容器运行时与执行镜像（内含 OpenTofu 与所需 provider）。镜像必须按摘要固定（`名字@sha256:…`），容器方式必填；两者可用环境变量 `REBORN_PROVISION_RUNNER_CONTAINER_RUNTIME` / `_CONTAINER_IMAGE` 覆盖 |
+| provision | `runner.provider_mirror` | 空 | 执行器眼里的 provider 文件系统镜像目录（官方执行镜像里是 `/opt/reborn/provider-mirror`）。设置后只从它安装 provider，不访问外网；环境变量 `REBORN_PROVISION_RUNNER_PROVIDER_MIRROR` |
+| provision | `runner.container_network` / `container_memory` / `container_pids_limit` | `bridge` / `2g` / `512` | 执行容器的网络、内存上限、进程数上限。网络要能访问云接口与 `proxy_advertise` |
+| provision | `runner.proxy_listen` / `proxy_advertise` | 空 / 同前者 | 状态转发口监听的本机 IP（容器方式必填，通常是容器网桥的网关地址）与容器里访问它用的主机名或 IP。环境变量 `REBORN_PROVISION_RUNNER_PROXY_LISTEN` / `_PROXY_ADVERTISE` |
 | provision | `runner.allow_no_container` | `false` | `true` = 不用容器，直接以子进程运行 OpenTofu。仅限开发 |
 | provision | `runner.ca_file` | 空 = 系统根证书 | 校验执行引擎 TLS 证书的 CA 文件 |
 | provision | `runner.stop_grace` / `drain_timeout` | `300s` / `7200s` | 中止一次运行后等 OpenTofu 收尾的时长；进程停止时等在途运行结束的时长 |

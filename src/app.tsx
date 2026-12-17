@@ -27,6 +27,7 @@ import {
   OfflineBanner,
 } from '@/components';
 import { HelpButton } from '@/features/help/HelpButton';
+import { GlobalSearch } from '@/features/layout/GlobalSearch';
 import { groupMenuData, menuGroupTarget } from '@/features/layout/menuGroups';
 import { siderMenuContentRender } from '@/features/layout/siderMenu';
 import type { LoginProfile } from '@/services/system/auth';
@@ -218,6 +219,7 @@ export const layout: RunTimeLayoutConfig = ({
       const localeEnabled =
         (initialState?.settings as { locale?: boolean })?.locale !== false;
       return [
+        <GlobalSearch key="search" />,
         <GlobalChat key="chat" />,
         <HelpButton key="help" />,
         localeEnabled && <LangDropdown key="lang" />,

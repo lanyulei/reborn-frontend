@@ -23,7 +23,7 @@ import { useEnumText, useOptions, useT } from '@/utils/i18n';
 import { toTableResult } from '@/utils/table';
 import { formatDuration, secondsBetween } from './format';
 import { fetchStackOptions, useUserText } from './hooks';
-import { RUN_KIND_META, RUN_STATUS_META } from './meta';
+import { RUN_KIND_META, RUN_STATUS_META, TRIGGER_META } from './meta';
 import { Counts, EnumBadge } from './tags';
 
 export const RunTable: React.FC<{
@@ -67,6 +67,9 @@ export const RunTable: React.FC<{
           {record.destroy && (
             <Tag color="error">{t('pages.provision.plan.kind.destroy')}</Tag>
           )}
+          {record.revert && (
+            <Tag color="warning">{t('pages.provision.plan.kind.revert')}</Tag>
+          )}
         </>
       ),
     },
@@ -93,7 +96,10 @@ export const RunTable: React.FC<{
       search: false,
       width: 140,
       renderText: (_, record) =>
-        userText(record.creator) || t('pages.provision.run.bySystem'),
+        userText(record.creator) ||
+        (record.trigger && record.trigger !== 'manual'
+          ? t(TRIGGER_META[record.trigger].textId)
+          : t('pages.provision.run.bySystem')),
     },
     {
       title: t('common.column.createTime'),

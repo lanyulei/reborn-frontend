@@ -32,6 +32,8 @@ export interface CreateIdentityProviderParams
   code: string;
   /** 建后不可改 */
   type: IdentityProviderType;
+  /** 是否启用；启用要求配置与密钥齐全 */
+  enabled: boolean;
 }
 
 /** 跳转授权的地址与一次性 state（十分钟有效） */

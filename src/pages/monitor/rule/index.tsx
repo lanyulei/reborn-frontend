@@ -12,10 +12,11 @@ import {
 } from '@ant-design/icons';
 import type { ActionType, ProFormInstance } from '@ant-design/pro-components';
 import { PageContainer, ProTable } from '@ant-design/pro-components';
-import { useQuery, useSearchParams } from '@umijs/max';
-import { App, Button, Dropdown, type MenuProps, Space } from 'antd';
+import { useAccess, useQuery, useSearchParams } from '@umijs/max';
+import { App, Button, Card, Dropdown, type MenuProps, Space } from 'antd';
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
+import { EmptyGuide } from '@/components/EmptyGuide';
 import { CreateButton } from '@/components/TableActions';
 import { parseLabelFilters } from '@/features/monitor/format';
 import { useDatasourceOptions, useRuleGroups } from '@/features/monitor/hooks';
@@ -76,6 +77,7 @@ const RuleList: React.FC = () => {
   const formRef = useRef<ProFormInstance | undefined>(undefined);
   const { message, modal } = App.useApp();
   const has = usePermissions();
+  const access = useAccess() as Record<string, boolean>;
   const t = useT();
   const { styles } = useMonitorStyles();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -272,140 +274,161 @@ const RuleList: React.FC = () => {
 
   return (
     <PageContainer title={false}>
-      <div className={styles.split}>
-        <GroupPanel
-          groups={groups}
-          isAdmin={groupState.isAdmin}
-          loading={groupState.loading}
-          selectedId={groupId}
-          onSelect={selectGroup}
-          onChanged={onGroupsChanged}
-        />
-        <div className={styles.splitMain}>
-          <ProTable<MonitorRule>
-            cardBordered
-            rowKey="id"
-            actionRef={actionRef}
-            formRef={formRef}
-            search={{ labelWidth: 'auto' }}
-            // 标签筛选项带校验：不合法时在表单项内提示并阻止查询
-            form={{ ignoreRules: false }}
-            columns={columns}
-            columnEmptyText={t('common.empty')}
-            scroll={{ x: 'max-content' }}
-            // 用户的列显示选择记在本地（刷新不丢），同容器平台资源列表
-            columnsState={{
-              persistenceKey: 'monitor-rule-columns',
-              persistenceType: 'localStorage',
-            }}
-            params={{ groupId }}
-            headerTitle={
-              <Space size={8}>
-                {canCreate && (
-                  <CreateButton onClick={() => setFormRow(null)}>
-                    {t('pages.monitor.rule.create.title')}
-                  </CreateButton>
-                )}
-                {canImport && (
-                  <Button
-                    icon={<UploadOutlined />}
-                    onClick={() => setImportOpen(true)}
-                  >
-                    {t('pages.monitor.rule.import.action')}
-                  </Button>
-                )}
-                {/* 从模板创建最终走导入接口：与「导入」同一权限 */}
-                {canImport && (
-                  <Button
-                    icon={<FileTextOutlined />}
-                    onClick={() => setTemplateOpen(true)}
-                  >
-                    {t('pages.monitor.rule.template.action')}
-                  </Button>
-                )}
-                {has('monitor.rule.export') && (
-                  <Dropdown
-                    menu={{
-                      items: [
-                        {
-                          key: 'yaml',
-                          label: t('pages.monitor.rule.export.yaml'),
-                        },
-                        {
-                          key: 'json',
-                          label: t('pages.monitor.rule.export.json'),
-                        },
-                      ],
-                      onClick: ({ key }) =>
-                        void onExport(key as ExportRulesFormat),
-                    }}
-                  >
-                    <Button icon={<DownloadOutlined />} loading={exporting}>
-                      {t('pages.monitor.rule.export.action')}
-                    </Button>
-                  </Dropdown>
-                )}
-              </Space>
+      {/* 数据源一个都没有时：分组与规则都无从建起，整页换成「先去添加数据源」的引导 */}
+      {datasources.loaded && datasources.items.length === 0 ? (
+        <Card variant="outlined">
+          <EmptyGuide
+            description={t('pages.monitor.rule.empty.noDatasource')}
+            actions={
+              access.canMonitorDatasource
+                ? [
+                    {
+                      to: '/monitor/datasource',
+                      text: t('component.emptyGuide.go', {
+                        dep: t('menu.monitor.datasource'),
+                      }),
+                    },
+                  ]
+                : undefined
             }
-            rowSelection={{
-              selectedRowKeys: selectedIds,
-              // 跨页保留勾选
-              preserveSelectedRowKeys: true,
-              onChange: (_, rows) => {
-                const picked = rows.filter(Boolean);
-                // 批量操作一次至多 200 条：超出的不保留勾选，并说明（而不是悄悄丢掉）
-                if (picked.length > MONITOR_LIMITS.batchMax) {
-                  message.warning(
-                    t('pages.monitor.rule.batch.limit', {
-                      max: MONITOR_LIMITS.batchMax,
-                    }),
-                  );
-                }
-                setSelectedRows(picked.slice(0, MONITOR_LIMITS.batchMax));
-              },
-            }}
-            tableAlertOptionRender={() => (
-              <Space size={8}>
-                {batchItems.length > 0 && (
-                  <Dropdown menu={{ items: batchItems }}>
-                    <Button type="link" size="small">
-                      {t('pages.monitor.rule.batch.action')} <DownOutlined />
-                    </Button>
-                  </Dropdown>
-                )}
-                <Button
-                  type="link"
-                  size="small"
-                  onClick={() => setSelectedRows([])}
-                >
-                  {t('pages.monitor.rule.batch.clear')}
-                </Button>
-              </Space>
-            )}
-            request={async (params) => {
-              const labels = parseLabelFilters(params.labels as string[]);
-              const result = await listRules({
-                page: params.current,
-                pageSize: params.pageSize,
-                groupId: params.groupId || undefined,
-                keyword: params.keyword || undefined,
-                severity: params.severity
-                  ? (Number(params.severity) as MonitorSeverity)
-                  : undefined,
-                datasourceId: params.datasourceId || undefined,
-                enabled: parseBoolParam(params.enabled),
-                firing: parseBoolParam(params.firing),
-                lastStatus:
-                  params.lastStatus === undefined || params.lastStatus === ''
-                    ? undefined
-                    : (Number(params.lastStatus) as MonitorEvalStatus),
-                labels: labels.length ? labels : undefined,
-              });
-              return toTableResult(result);
-            }}
           />
+        </Card>
+      ) : (
+        <div className={styles.split}>
+          <GroupPanel
+            groups={groups}
+            isAdmin={groupState.isAdmin}
+            loading={groupState.loading}
+            selectedId={groupId}
+            onSelect={selectGroup}
+            onChanged={onGroupsChanged}
+          />
+          <div className={styles.splitMain}>
+            <ProTable<MonitorRule>
+              cardBordered
+              rowKey="id"
+              actionRef={actionRef}
+              formRef={formRef}
+              search={{ labelWidth: 'auto' }}
+              // 标签筛选项带校验：不合法时在表单项内提示并阻止查询
+              form={{ ignoreRules: false }}
+              columns={columns}
+              columnEmptyText={t('common.empty')}
+              scroll={{ x: 'max-content' }}
+              // 用户的列显示选择记在本地（刷新不丢），同容器平台资源列表
+              columnsState={{
+                persistenceKey: 'monitor-rule-columns',
+                persistenceType: 'localStorage',
+              }}
+              params={{ groupId }}
+              headerTitle={
+                <Space size={8}>
+                  {canCreate && (
+                    <CreateButton onClick={() => setFormRow(null)}>
+                      {t('pages.monitor.rule.create.title')}
+                    </CreateButton>
+                  )}
+                  {canImport && (
+                    <Button
+                      icon={<UploadOutlined />}
+                      onClick={() => setImportOpen(true)}
+                    >
+                      {t('pages.monitor.rule.import.action')}
+                    </Button>
+                  )}
+                  {has('monitor.rule.export') && (
+                    <Dropdown
+                      menu={{
+                        items: [
+                          {
+                            key: 'yaml',
+                            label: t('pages.monitor.rule.export.yaml'),
+                          },
+                          {
+                            key: 'json',
+                            label: t('pages.monitor.rule.export.json'),
+                          },
+                        ],
+                        onClick: ({ key }) =>
+                          void onExport(key as ExportRulesFormat),
+                      }}
+                    >
+                      <Button icon={<DownloadOutlined />} loading={exporting}>
+                        {t('pages.monitor.rule.export.action')}
+                      </Button>
+                    </Dropdown>
+                  )}
+                  {/* 从模板创建最终走导入接口：与「导入」同一权限 */}
+                  {canImport && (
+                    <Button
+                      icon={<FileTextOutlined />}
+                      onClick={() => setTemplateOpen(true)}
+                    >
+                      {t('pages.monitor.rule.template.action')}
+                    </Button>
+                  )}
+                </Space>
+              }
+              rowSelection={{
+                selectedRowKeys: selectedIds,
+                // 跨页保留勾选
+                preserveSelectedRowKeys: true,
+                onChange: (_, rows) => {
+                  const picked = rows.filter(Boolean);
+                  // 批量操作一次至多 200 条：超出的不保留勾选，并说明（而不是悄悄丢掉）
+                  if (picked.length > MONITOR_LIMITS.batchMax) {
+                    message.warning(
+                      t('pages.monitor.rule.batch.limit', {
+                        max: MONITOR_LIMITS.batchMax,
+                      }),
+                    );
+                  }
+                  setSelectedRows(picked.slice(0, MONITOR_LIMITS.batchMax));
+                },
+              }}
+              tableAlertOptionRender={() => (
+                <Space size={8}>
+                  {batchItems.length > 0 && (
+                    <Dropdown menu={{ items: batchItems }}>
+                      <Button type="link" size="small">
+                        {t('pages.monitor.rule.batch.action')} <DownOutlined />
+                      </Button>
+                    </Dropdown>
+                  )}
+                  <Button
+                    type="link"
+                    size="small"
+                    onClick={() => setSelectedRows([])}
+                  >
+                    {t('pages.monitor.rule.batch.clear')}
+                  </Button>
+                </Space>
+              )}
+              request={async (params) => {
+                const labels = parseLabelFilters(params.labels as string[]);
+                const result = await listRules({
+                  page: params.current,
+                  pageSize: params.pageSize,
+                  groupId: params.groupId || undefined,
+                  keyword: params.keyword || undefined,
+                  severity: params.severity
+                    ? (Number(params.severity) as MonitorSeverity)
+                    : undefined,
+                  datasourceId: params.datasourceId || undefined,
+                  enabled: parseBoolParam(params.enabled),
+                  firing: parseBoolParam(params.firing),
+                  lastStatus:
+                    params.lastStatus === undefined || params.lastStatus === ''
+                      ? undefined
+                      : (Number(params.lastStatus) as MonitorEvalStatus),
+                  labels: labels.length ? labels : undefined,
+                });
+                return toTableResult(result);
+              }}
+            />
+          </div>
         </div>
-      </div>
+      )}
 
       {formRow !== undefined && (
         <RuleDrawer

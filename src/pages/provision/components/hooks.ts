@@ -1,23 +1,30 @@
 /** 资源编排页面共用的参考数据与小工具。参考数据失败按空处理（请求层不提示）。 */
 import { useQuery } from '@umijs/max';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { type UserOption, userLabel } from '@/components/UserSelect';
 import { useUserNames } from '@/features/system/useUserNames';
 import { listProvisionAccounts } from '@/services/provision/account';
 import { getProvisionControl } from '@/services/provision/control';
-import { listProvisionStacks } from '@/services/provision/stack';
+import {
+  listProvisionProjects,
+  listProvisionStacks,
+} from '@/services/provision/stack';
 import { listProvisionTemplates } from '@/services/provision/template';
 import type {
   ProvisionAccount,
   ProvisionControl,
+  ProvisionProject,
+  ProvisionRunnerSummary,
   ProvisionTemplate,
 } from '@/services/provision/typings';
 import { listDeptUserCandidates } from '@/services/system/dept';
 import { fetchAllPages } from '@/utils/paging';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
+import { NO_PROJECT_FILTER } from './meta';
 
 const NO_ACCOUNTS: ProvisionAccount[] = [];
 const NO_TEMPLATES: ProvisionTemplate[] = [];
+const NO_PROJECTS: ProvisionProject[] = [];
 
 /** 全部云账号（筛选、申请表单用） */
 export const useProvisionAccounts = (): ProvisionAccount[] => {
@@ -33,10 +40,11 @@ export const useProvisionAccounts = (): ProvisionAccount[] => {
 };
 
 /** 全部资源模板（筛选、申请表单用） */
-export const useProvisionTemplates = (): ProvisionTemplate[] => {
+export const useProvisionTemplates = (enabled = true): ProvisionTemplate[] => {
   const { data } = useQuery({
     ...PAGE_QUERY_OPTIONS,
     queryKey: ['provision', 'templates'],
+    enabled,
     queryFn: () =>
       fetchAllPages((page, pageSize) =>
         listProvisionTemplates({ page, pageSize }, { silent: true }),
@@ -45,9 +53,28 @@ export const useProvisionTemplates = (): ProvisionTemplate[] => {
   return data ?? NO_TEMPLATES;
 };
 
-/** 全局开关（是否暂停派发、恢复纪元）；读不到时按未暂停处理 */
+/** 可归属的交付项目（申请、编辑资源栈时选归属；列表按项目筛选）；没有数据范围里任何项目的用户得到空表 */
+export const useProvisionProjects = (): ProvisionProject[] => {
+  const { data } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['provision', 'projects'],
+    queryFn: () =>
+      listProvisionProjects(undefined, { silent: true })
+        .then((result) => result.items ?? NO_PROJECTS)
+        .catch(() => NO_PROJECTS),
+  });
+  return data ?? NO_PROJECTS;
+};
+
+/**
+ * 全局开关（是否暂停派发、恢复纪元）与执行节点概况；读不到时按未暂停、概况未知处理。
+ * 没有任何启用的节点 = 还没部署执行引擎与节点（或都被停用）：提交的运行会一直排队。
+ */
 export const useProvisionControl = (): {
   control?: ProvisionControl;
+  runners?: ProvisionRunnerSummary;
+  /** 执行引擎与节点尚未就绪：一个启用的节点都没有 */
+  notDeployed: boolean;
   refetch: () => void;
 } => {
   const { data, refetch } = useQuery({
@@ -55,27 +82,75 @@ export const useProvisionControl = (): {
     queryKey: ['provision', 'control'],
     queryFn: () =>
       getProvisionControl({ silent: true })
-        .then((result) => result.control ?? {})
+        .then((result) => ({
+          control: result.control ?? {},
+          runners: result.runners,
+        }))
         .catch(() => undefined),
   });
-  return { control: data, refetch: () => void refetch() };
+  return {
+    control: data?.control,
+    runners: data?.runners,
+    notDeployed: data?.runners !== undefined && !data.runners.registered,
+    refetch: () => void refetch(),
+  };
 };
 
-/** 栈的下拉候选（按名称搜索，稳定引用，可直接作 ProTable 列的 request） */
+/**
+ * 归属项目下拉的选项（申请、编辑资源栈）：当前用户可用的交付项目。current 指向的项目不在可用清单里时
+ * （项目已被删除，或自己在其下没有档位）补一项保证能回显——保存时后端仍会判定够不够档位。
+ */
+export const useProjectSelectOptions = (current?: {
+  projectId?: string;
+  projectName?: string;
+}): { label: string; value: string }[] => {
+  const projects = useProvisionProjects();
+  return useMemo(() => {
+    const options = projects.map((project) => ({
+      label: project.name,
+      value: project.id,
+    }));
+    if (
+      current?.projectId &&
+      !projects.some((project) => project.id === current.projectId)
+    ) {
+      options.push({
+        label: current.projectName || current.projectId.slice(0, 8),
+        value: current.projectId,
+      });
+    }
+    return options;
+  }, [projects, current?.projectId, current?.projectName]);
+};
+
+/** 按归属项目筛选的选项（列表页的筛选项）：没有归属项目的栈归「未归属」一项 */
+export const projectFilterOptions = (
+  projects: ProvisionProject[],
+  noneLabel: string,
+): { label: string; value: string }[] => [
+  { label: noneLabel, value: NO_PROJECT_FILTER },
+  ...projects.map((project) => ({ label: project.name, value: project.id })),
+];
+
+/** 栈的下拉候选（按名称搜索，稳定引用，可直接作 ProTable 列的 request）；exclude 排除的栈（如自己） */
 export const fetchStackOptions = async ({
   keyWords,
+  exclude,
 }: {
   keyWords?: string;
+  exclude?: string;
 }): Promise<{ label: string; value: string }[]> => {
   try {
     const { items } = await listProvisionStacks(
       { page: 1, pageSize: 50, keyword: keyWords?.trim() || undefined },
       { silent: true },
     );
-    return (items ?? []).map((stack) => ({
-      value: stack.id,
-      label: stack.name,
-    }));
+    return (items ?? [])
+      .filter((stack) => stack.id !== exclude && stack.status !== 'destroyed')
+      .map((stack) => ({
+        value: stack.id,
+        label: stack.name,
+      }));
   } catch {
     return [];
   }

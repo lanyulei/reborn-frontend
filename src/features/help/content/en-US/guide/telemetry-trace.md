@@ -38,7 +38,7 @@ When you know a trace ID, paste it into "Open by trace ID" and press Enter to op
 | "Errors"                   | Failed spans; shown in the error color when above 0                          |
 | "Services"                 | Each service and its span count; over 3 collapse into "+N", hover to see all |
 
-Click the "Start time" or "Duration" header to sort. Sorting applies to the current batch only and does not re-query. Click a row to open the trace detail; the "Root service · operation" column is itself a link — Tab to it and press Enter to open, or open it in a new tab.
+Click the "Start time" or "Duration" header to sort. Sorting applies to the current batch only and does not re-query. Click a row to open the trace detail; the "Root service · operation" column is itself a link — Tab to it and press Enter to open, or open it in a new tab. With more than 50 results the list paginates at the bottom; sorting always applies to the whole batch, not just the visible page.
 
 When the result reaches the limit, a note above the list says there may be more; narrow the time range or add conditions. When a Jaeger search result exceeds the server's per-response limit (64 MiB), the server retries with fewer traces (down to at least 5); if it still exceeds, the message says the query is invalid due to the oversized response — narrow the time range or add conditions.
 

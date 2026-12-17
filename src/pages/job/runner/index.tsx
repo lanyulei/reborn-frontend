@@ -25,6 +25,7 @@ import {
 } from 'antd';
 import type React from 'react';
 import { useRef, useState } from 'react';
+import { EmptyGuide } from '@/components/EmptyGuide';
 import { RouteTabsPage } from '@/components/RouteTabs';
 import {
   ConfirmLink,
@@ -245,6 +246,8 @@ const RunnerList: React.FC = () => {
   const [formRow, setFormRow] = useState<JobRunner | null | undefined>(
     undefined,
   );
+  // 空表引导：区分「加载完成且没有执行节点」与「还有数据/还没加载完」
+  const [rowsEmpty, setRowsEmpty] = useState(false);
   const [tokenInfo, setTokenInfo] = useState<TokenInfo>();
   const [togglingId, setTogglingId] = useState<string>();
 
@@ -472,6 +475,28 @@ const RunnerList: React.FC = () => {
     <RouteTabsPage tabs={RESOURCE_TABS}>
       <ProTable<JobRunner>
         cardBordered
+        onLoad={(rows) => setRowsEmpty(rows.length === 0)}
+        locale={
+          rowsEmpty
+            ? {
+                emptyText: (
+                  <EmptyGuide
+                    description={t('pages.job.runner.empty.new')}
+                    actions={
+                      has('job.runner.create')
+                        ? [
+                            {
+                              text: t('pages.job.runner.create.title'),
+                              onClick: () => setFormRow(null),
+                            },
+                          ]
+                        : undefined
+                    }
+                  />
+                ),
+              }
+            : undefined
+        }
         headerTitle={
           has('job.runner.create') && (
             <CreateButton onClick={() => setFormRow(null)}>

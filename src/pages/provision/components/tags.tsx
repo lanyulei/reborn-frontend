@@ -52,7 +52,8 @@ export const ActionTag: React.FC<{ action: ProvisionChangeAction }> = ({
 export const Counts: React.FC<{ counts?: ProvisionCounts }> = ({ counts }) => {
   const t = useT();
   const { styles, cx } = useProvisionStyles();
-  const items: [ProvisionChangeAction, string, number][] = [
+  // 只改地址（move）不改云上资源，不在计数里
+  const items: [Exclude<ProvisionChangeAction, 'move'>, string, number][] = [
     ['create', '+', counts?.create ?? 0],
     ['update', '~', counts?.update ?? 0],
     ['replace', '±', counts?.replace ?? 0],

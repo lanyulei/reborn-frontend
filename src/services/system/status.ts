@@ -8,7 +8,7 @@ import { authRequest } from './request';
 
 /** 一个依赖或数据面的状态 */
 export interface SystemComponent {
-  /** core / database / event_bus / notify / cmdb / monitor / job / job_runner / k8s / cicd / cicd_runner / ai */
+  /** core / database / event_bus / notify / cmdb / monitor / job / job_runner / k8s / cicd / cicd_runner / provision / provision_runner / ai / telemetry */
   name: string;
   /** ok / down / not_configured / unknown */
   state: string;

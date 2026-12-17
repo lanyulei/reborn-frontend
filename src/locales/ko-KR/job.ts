@@ -908,4 +908,5 @@ export default {
   'pages.job.execution.hostCol.skipped': '건너뜀',
   'pages.job.error.scheduleInvalid': '정기 작업 설정이 유효하지 않습니다',
   'pages.job.error.triggerInvalid': '트리거 설정이 유효하지 않습니다',
+  'pages.job.runner.empty.new': '아직 등록된 실행 노드가 없습니다',
 };

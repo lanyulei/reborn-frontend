@@ -65,6 +65,8 @@ The table below lists what each level unlocks inside a project; a higher level i
 | Release | Release and roll back to production environments, and cancel, continue, promote and abort releases to production environments; create and operate release trains targeting production environments                                                                                                                                                                                                                                                                  |
 | Admin   | Edit and delete projects; create, edit and delete environments; maintain project credentials; set the data scope; lock and unlock production environments and unlock environments locked by others; maintain policies scoped to this project, and grant and revoke exemptions for it                                                                                                                                                                                |
 
+Stacks attached to the project follow this table for their data scope too: View can see them, Develop can create stacks and change non-production stacks, Release can change production stacks. A project cannot be deleted while stacks belong to it. The provisioning button permissions are granted separately, see [Provisioning Overview](provision-overview.md#permission).
+
 Only super administrators can:
 
 - Create, edit and delete global credentials (a non-super-administrator with the "Manage global credentials" permission is told they lack permission when saving).

@@ -31,7 +31,7 @@ scripts/build-binaries.sh --os linux --arch amd64 -t 1.0.0       # 缺源码会�
 
 ```
 reborn-1.0.0-linux-amd64/
-  bin/        core migrate notify cmdb monitor job k8s ai cicd telemetry k8s-agent（纯 Go，静态链接）
+  bin/        core migrate notify cmdb monitor job k8s ai cicd telemetry provision k8s-agent（纯 Go，静态链接）
   configs/    <服务>/config.yaml（仓库里的配置，密钥都从环境变量注入）
   frontend/   前端静态文件
   deploy/     本目录（安装脚本、systemd 模板、文档）
@@ -51,7 +51,7 @@ curl -fsSL https://raw.githubusercontent.com/lanyulei/reborn-frontend/main/deplo
 tar -xzf reborn-1.0.0-linux-amd64.tar.gz && cd reborn-1.0.0-linux-amd64/deploy
 sudo ./install.sh binary \
   --db 'host=127.0.0.1 user=postgres password=<口令> dbname=reborn port=5432 sslmode=disable' \
-  [--nats nats://127.0.0.1:4222] [--with-cicd] [--with-telemetry] [--http-port 80] [--site-url https://ops.example.com]
+  [--nats nats://127.0.0.1:4222] [--with-cicd] [--with-telemetry] [--with-provision] [--http-port 80] [--site-url https://ops.example.com]
 ```
 
 | 选项 | 说明 |
@@ -62,6 +62,7 @@ sudo ./install.sh binary \
 | `--nats URL` | 接入事件总线。会生成各服务的 NATS 账号口令写进 env 文件；nats-server 的配置见下文 |
 | `--with-cicd` | 一并安装持续交付引擎（engine 角色）。执行节点另行部署 |
 | `--with-telemetry` | 一并安装日志链路数据面（日志与链路的检索），并在 `reborn.env` 里补上它的地址与内部密钥。见 [components.md](components.md) 第 8 节 |
+| `--with-provision` | 一并安装资源编排执行引擎（engine 角色）。执行节点用 `scripts/agent-install.sh provision-runner` 另装。见 [components.md](components.md) 第 9 节 |
 | `--http-port N` / `--no-nginx` | nginx 监听端口（缺省 80）/ 不配置 nginx |
 | `--prefix DIR` | 安装目录，缺省 `/opt/reborn` |
 | `--site-url URL` | 站点对外地址（通知里的链接、持续交付 webhook 回调） |
@@ -76,7 +77,7 @@ sudo ./install.sh binary \
 |---|---|
 | `/opt/reborn/releases/<版本>/` | 安装包原样展开；`/opt/reborn/current` 是指向当前版本的符号链接 |
 | `/etc/reborn/reborn.env` | 共享环境变量：数据库连接串、全部密钥、总线、可选功能。模板 `systemd/reborn.env.example` |
-| `/etc/reborn/<服务>.env` | 服务自己的变量：`job.env` / `cicd.env` 里 `SERVER_ROLES=engine`，`k8s.env` 里回连地址，`cicd.env` 里引擎密钥与缓存目录 |
+| `/etc/reborn/<服务>.env` | 服务自己的变量：`job.env` / `cicd.env` / `provision.env` 里 `SERVER_ROLES=engine`，`k8s.env` 里回连地址，`cicd.env` 里引擎密钥与缓存目录，`provision.env` 里节点协议端口的监听地址与 TLS 证书 |
 | `/var/lib/reborn/<服务>/` | 工作目录。core 的上传文件在 `/var/lib/reborn/core/uploads`，cicd 的依赖缓存在 `/var/lib/reborn/cicd/cache` |
 | `/etc/systemd/system/reborn@.service` | 模板单元；`reborn@<服务>.service.d/10-after-core.conf` 让数据面在 core 之后启动 |
 | `/etc/nginx/conf.d/reborn.conf` | 站点配置（静态文件 + `/api/` → 8010、`/ingress/` 与 `/callback/v1/voice/` → 8020、`/webhook/v1/cmdb/` → 8030） |
@@ -99,6 +100,7 @@ curl -s http://127.0.0.1:8010/healthz          # 各服务的就绪探针：8010
 | 备份 / 恢复 | `sudo scripts/binary-backup.sh [目录]`（需要 postgresql-client）、`sudo scripts/binary-restore.sh <备份目录>`，见 [backup-restore.md](backup-restore.md) |
 | 加装 cicd | `sudo ./install.sh binary --with-cicd`（沿用已有 env，只多起一个服务） |
 | 加装日志链路数据面 | `sudo ./install.sh binary --with-telemetry`（沿用已有 env，补上 `REBORN_TELEMETRY_ADDR` 与 `REBORN_TELEMETRY_INTERNAL_KEY`，重启各服务并多起一个 `reborn@telemetry`） |
+| 加装资源编排执行引擎 | `sudo ./install.sh binary --with-provision`（沿用已有 env，多起一个 `reborn@provision`）。执行节点另装：`sudo scripts/agent-install.sh provision-runner --engine-url http://127.0.0.1:8101 --token '<节点 ID>.<密钥>'` |
 
 升级会保留最近 3 个版本（`--keep N` 可调）。
 
@@ -117,11 +119,11 @@ sudo systemctl restart reborn.target
 ## 分机部署与多实例
 
 - 分机：每台机器都跑安装脚本（同一份 `reborn.env`：主密钥、内部密钥、数据库连接串必须一致），然后在不需要的机器上 `systemctl disable --now reborn@<服务>`。服务之间的地址（`REBORN_AI_ADDR`、`REBORN_AI_CORE_ADDR`、`REBORN_CICD_ENGINE_ADDR`、`REBORN_TELEMETRY_ADDR`、k8s 的 `REBORN_SERVER_HTTP_ADVERTISE_ADDR`）改成对方可达的地址。core 到日志链路数据面的调用有签名、没有加密，跨主机时走内网或加一层 TLS。
-- 多实例：core、notify、cmdb、monitor、job（engine）、k8s、cicd（engine）、telemetry 都可以跑多个实例；ai 目前保持单实例。core 多实例时 `/var/lib/reborn/core/uploads` 必须是共享存储，或改用 S3；cicd 多实例时依赖缓存改用 S3。
+- 多实例：core、notify、cmdb、monitor、job（engine）、k8s、cicd（engine）、telemetry、provision（engine）都可以跑多个实例；ai 目前保持单实例。core 多实例时 `/var/lib/reborn/core/uploads` 必须是共享存储，或改用 S3；cicd 多实例时依赖缓存改用 S3。
 - 数据库连接数按实例数预留，每个实例约 17 条（notify 33 条），详见 [production.md](production.md)。
 - 服务必须直连 PostgreSQL（选主用会话级 advisory lock，不能经事务级连接池）。
 
 ## 服务配置文件
 
-`/opt/reborn/current/configs/<服务>/config.yaml` 是仓库里的开发配置。上生产要收紧的几项（出站地址策略 `outbound`、job / cicd / k8s 的 `allow_plaintext`、上传驱动等）见 [production.md](production.md)。
+`/opt/reborn/current/configs/<服务>/config.yaml` 是仓库里的开发配置。上生产要收紧的几项（出站地址策略 `outbound`、job / cicd / k8s / provision 的 `allow_plaintext`、上传驱动等）见 [production.md](production.md)。
 直接改 `current/configs` 下的文件升级时会被新版本覆盖；改完请记下，升级后比对。更稳的办法是改源码里的 `configs/config.yaml` 再打包。

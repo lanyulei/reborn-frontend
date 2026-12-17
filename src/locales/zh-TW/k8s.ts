@@ -426,6 +426,7 @@ export default {
     '內容僅用於解析並回填表單，不會保存；不支持 exec 插件取憑據的 kubeconfig，請改用 Agent 方式',
   'pages.k8s.cluster.kubeconfig.context': '使用的 context',
   'pages.k8s.cluster.test': '測試連接',
+  'pages.k8s.cluster.check.title': '測試連接：{name}',
   'pages.k8s.cluster.test.needServer': '請先填寫 API Server 地址',
   'pages.k8s.cluster.test.ok': '連接成功：{version}，耗時 {ms} ms',
   'pages.k8s.cluster.test.failed': '連接或接入自檢未通過',
@@ -731,4 +732,5 @@ export default {
   'pages.k8s.serverText.enabled': '已啟用',
   'pages.k8s.serverText.yes': '是',
   'pages.k8s.serverText.no': '否',
+  'pages.k8s.cluster.empty.new': '還沒有接入叢集',
 };

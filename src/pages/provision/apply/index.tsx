@@ -35,6 +35,7 @@ import { fetchAllPages } from '@/utils/paging';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import {
   fetchProvisionUsers,
+  useProjectSelectOptions,
   useProvisionAccounts,
   useProvisionTemplates,
 } from '../components/hooks';
@@ -59,6 +60,8 @@ interface ApplyFormValues {
   tier: ProvisionTier;
   ownerUser: string;
   destroyProtect?: boolean;
+  /** 归属的交付项目，可选 */
+  projectId?: string;
   vars?: VarValues;
   references?: ProvisionReference[];
   note?: string;
@@ -77,11 +80,15 @@ const ProvisionApplyPage: React.FC = () => {
   const templates = useProvisionTemplates();
   const accounts = useProvisionAccounts();
   const tierOptions = useOptions(TIER_META, PROVISION_TIERS);
+  const projectOptions = useProjectSelectOptions();
   const [submitting, setSubmitting] = useState(false);
 
   const templateId = Form.useWatch('templateId', form);
   const versionId = Form.useWatch('templateVersionId', form);
   const production = Form.useWatch('production', form);
+  // 所选模板的分层：跨栈引用只能上层引用下层，据此限制能引用哪些栈
+  const templateLayer =
+    templates.find((tpl) => tpl.id === templateId)?.spec.layer ?? '';
 
   const { data: versions = NO_VERSIONS } = useQuery({
     ...PAGE_QUERY_OPTIONS,
@@ -137,13 +144,26 @@ const ProvisionApplyPage: React.FC = () => {
     () =>
       accounts.map((a) => ({
         value: a.id,
-        label: `${a.spec.name}（${a.spec.provider}）`,
+        label: `${a.spec.name} (${a.spec.provider})`,
         // 与派发前的复核一致：生产环境的栈要求账号允许生产，或写凭据可撤销
         disabled:
           production && !a.spec.allowProduction && !a.spec.writeFenceable,
       })),
     [accounts, production],
   );
+
+  // 勾上「生产环境」后，已选的云账号如果不能用于生产就清掉，免得带着一个提交必被拒绝的选择
+  useEffect(() => {
+    const selected = form.getFieldValue('accountId');
+    if (
+      selected &&
+      accountOptions.some(
+        (option) => option.value === selected && option.disabled,
+      )
+    ) {
+      form.setFieldValue('accountId', undefined);
+    }
+  }, [accountOptions, form]);
 
   const submit = async (values: ApplyFormValues) => {
     const variables = version?.variables ?? [];
@@ -170,6 +190,7 @@ const ProvisionApplyPage: React.FC = () => {
         destroyProtect: values.production
           ? true
           : (values.destroyProtect ?? false),
+        projectId: values.projectId,
         variables: plain,
         variablesSecret: secret,
         references: values.references ?? [],
@@ -244,7 +265,9 @@ const ProvisionApplyPage: React.FC = () => {
             </Col>
           </Row>
 
-          <SectionTitle>{label('apply.section.basic')}</SectionTitle>
+          <SectionTitle style={{ marginTop: 4 }}>
+            {label('apply.section.basic')}
+          </SectionTitle>
           <Row gutter={16}>
             <Col span={12}>
               <Form.Item
@@ -273,7 +296,7 @@ const ProvisionApplyPage: React.FC = () => {
                 />
               </Form.Item>
             </Col>
-            <Col span={6}>
+            <Col span={12}>
               <Form.Item
                 name="production"
                 label={label('stack.production')}
@@ -283,7 +306,7 @@ const ProvisionApplyPage: React.FC = () => {
                 <Switch />
               </Form.Item>
             </Col>
-            <Col span={6}>
+            <Col span={12}>
               <Form.Item
                 name="destroyProtect"
                 label={label('stack.column.destroyProtect')}
@@ -315,7 +338,7 @@ const ProvisionApplyPage: React.FC = () => {
                 />
               </Form.Item>
             </Col>
-            <Col span={6}>
+            <Col span={12}>
               <Form.Item
                 name="region"
                 label={label('stack.column.region')}
@@ -331,13 +354,28 @@ const ProvisionApplyPage: React.FC = () => {
                 <Input placeholder="cn-hangzhou" />
               </Form.Item>
             </Col>
-            <Col span={6}>
+            <Col span={12}>
               <Form.Item
                 name="env"
                 label={label('stack.column.env')}
                 rules={[rules.max(PROVISION_LIMITS.envMax)]}
               >
                 <Input placeholder="prod / staging / dev" />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item
+                name="projectId"
+                label={label('stack.column.project')}
+                tooltip={label('stack.project.tooltip')}
+              >
+                <Select
+                  allowClear
+                  showSearch={{ optionFilterProp: 'label' }}
+                  options={projectOptions}
+                  placeholder={label('apply.project.placeholder')}
+                  notFoundContent={label('apply.project.none')}
+                />
               </Form.Item>
             </Col>
             <Col span={24}>
@@ -353,24 +391,35 @@ const ProvisionApplyPage: React.FC = () => {
 
           {version && (
             <>
-              <SectionTitle>{label('apply.section.variables')}</SectionTitle>
+              <SectionTitle style={{ marginTop: 4 }}>
+                {label('apply.section.variables')}
+              </SectionTitle>
               <Row gutter={16}>
                 <VariableFields variables={version.variables} />
               </Row>
-              <SectionTitle>{label('apply.section.references')}</SectionTitle>
+              <SectionTitle style={{ marginTop: 4 }}>
+                {label('apply.section.references')}
+              </SectionTitle>
               <div style={{ marginBottom: 16 }}>
-                <ReferencesField variables={version.variables} />
+                <ReferencesField
+                  variables={version.variables}
+                  fromLayer={templateLayer}
+                />
               </div>
             </>
           )}
 
-          <Form.Item
-            name="note"
-            label={label('revision.note')}
-            rules={[rules.max(PROVISION_LIMITS.noteMax)]}
-          >
-            <Input />
-          </Form.Item>
+          <Row gutter={16}>
+            <Col span={12}>
+              <Form.Item
+                name="note"
+                label={label('revision.note')}
+                rules={[rules.max(PROVISION_LIMITS.noteMax)]}
+              >
+                <Input />
+              </Form.Item>
+            </Col>
+          </Row>
           <Form.Item name="planNow" valuePropName="checked">
             <Checkbox>{label('apply.planNow')}</Checkbox>
           </Form.Item>

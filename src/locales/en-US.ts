@@ -32,6 +32,7 @@ import operations from './en-US/operations';
 import pages from './en-US/pages';
 import plugin from './en-US/plugin';
 import provision from './en-US/provision';
+import search from './en-US/search';
 import status from './en-US/status';
 import system from './en-US/system';
 import telemetry from './en-US/telemetry';
@@ -42,6 +43,7 @@ export default {
   ...pages,
   ...menu,
   ...network,
+  ...search,
   ...component,
   ...common,
   ...enumMessages,

@@ -362,4 +362,7 @@ export default {
   'pages.oncall.public.error.title':
     '불러오지 못했습니다. 잠시 후 다시 시도하세요',
   'pages.oncall.public.error.retry': '다시 불러오기',
+  'pages.oncall.calendar.empty.noGroup':
+    '온콜 그룹이 없습니다. 먼저 그룹과 당직표를 만드세요',
+  'pages.oncall.group.empty.new': '아직 그룹이 없습니다',
 };

@@ -195,7 +195,7 @@ export default function access(
       has('cost.allocation') ||
       has('cost.account'),
     canProvisionStack: has('provision.stack'),
-    // 申请资源是「资源栈」页上的一个按钮权限：有它才显示这个菜单
+    // 申请资源是「资源栈」页上的「新建」按钮权限：控制按钮与 /provision/apply 页面本身（不进菜单）
     canProvisionApply:
       isAdmin || (elements ?? []).includes('provision.stack.create'),
     canProvisionPlan: has('provision.plan'),

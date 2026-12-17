@@ -110,7 +110,7 @@ The project detail header shows your level ("My level: …"), application count,
 Common errors:
 
 - "The project name or code already exists": pick another name or code.
-- "The project still has applications or pipelines and cannot be deleted": delete the applications and pipelines under it first.
+- "The project still has applications, pipelines or stacks and cannot be deleted": delete the applications and pipelines under it first, or edit the stacks so that they belong to another project or to none.
 
 ### Environments {#env}
 

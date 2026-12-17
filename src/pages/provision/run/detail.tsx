@@ -1,10 +1,12 @@
 /**
- * 运行详情（/provision/run/:id）：状态、结果、日志（实时）、资源级进度、变更集或差异。
+ * 运行详情（/provision/run/:id）：状态、结果、日志（实时）、资源级进度、变更集或差异；
+ * 失败的运行把云接口的报错归类成常见原因，原文保留在提示与日志里。
  * 运行未结束时每 3 秒刷新（页面可见时）。排队中的可以撤销；执行中的可以紧急停止。
  */
 import { Link, useParams, useQuery } from '@umijs/max';
 import { Alert, App, Button, Descriptions, Flex, Table, Tabs, Tag } from 'antd';
 import type React from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getProvisionErrorMessage } from '@/services/provision/request';
 import {
   cancelProvisionRun,
@@ -13,6 +15,7 @@ import {
   stopProvisionRun,
 } from '@/services/provision/run';
 import type {
+  ProvisionErrorCategory,
   ProvisionRun,
   ProvisionRunEvent,
 } from '@/services/provision/typings';
@@ -26,45 +29,86 @@ import { DetailShell } from '../components/DetailShell';
 import { formatDuration, secondsBetween } from '../components/format';
 import { useNow, useUserText } from '../components/hooks';
 import {
+  ERROR_CATEGORY_META,
   isActiveRun,
   OUTCOME_META,
   RUN_KIND_META,
   RUN_STATUS_META,
+  TRIGGER_META,
 } from '../components/meta';
 import { RunLog } from '../components/RunLog';
 import { useProvisionStyles } from '../components/styles';
 import { Code, Counts, EnumBadge } from '../components/tags';
 
-/** 资源级进度：一次取完（至多翻 20 批），运行未结束时随详情一起刷新 */
-const loadEvents = async (runId: string): Promise<ProvisionRunEvent[]> => {
-  const all: ProvisionRunEvent[] = [];
-  let after = '0';
-  for (let i = 0; i < 20; i += 1) {
-    const { items } = await listProvisionRunEvents(runId, after, {
-      silent: true,
-    });
-    if (!items?.length) break;
-    all.push(...items);
-    after = items[items.length - 1].seq;
-    if (items.length < 500) break;
-  }
-  return all;
+/** 进度事件的阶段：表里没有的（后端以后新增的）原样显示阶段码 */
+const PHASE_META: Record<string, { color: string; textId: string }> = {
+  start: {
+    color: 'processing',
+    textId: 'pages.provision.run.events.phase.start',
+  },
+  complete: {
+    color: 'success',
+    textId: 'pages.provision.run.events.phase.complete',
+  },
+  errored: {
+    color: 'error',
+    textId: 'pages.provision.run.events.phase.errored',
+  },
+};
+
+/**
+ * 资源级进度：增量拉取。记住已取到的序号，每 3 秒只取它之后的追加（一轮至多翻 20 批）；
+ * 运行结束后再取最后一轮就停，不再反复下载整份事件。
+ */
+const useRunEvents = (
+  runId: string,
+  active: boolean,
+): { events: ProvisionRunEvent[]; loading: boolean } => {
+  const [events, setEvents] = useState<ProvisionRunEvent[]>([]);
+  const [loading, setLoading] = useState(true);
+  const activeRef = useRef(active);
+  activeRef.current = active;
+  useEffect(() => {
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let after = '0';
+    setEvents([]);
+    setLoading(true);
+    const tick = async () => {
+      try {
+        for (let i = 0; i < 20; i += 1) {
+          const { items } = await listProvisionRunEvents(runId, after, {
+            silent: true,
+          });
+          if (stopped) return;
+          if (!items?.length) break;
+          after = items[items.length - 1].seq;
+          setEvents((prev) => [...prev, ...items]);
+          if (items.length < 500) break;
+        }
+      } catch {
+        // 这一轮没取到：下一轮从同一个序号接着取
+      }
+      if (stopped) return;
+      setLoading(false);
+      // 排到下一轮时运行还在进行才继续；结束后的那一轮已经把尾巴取完
+      if (activeRef.current) timer = setTimeout(() => void tick(), 3000);
+    };
+    void tick();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [runId]);
+  return { events, loading };
 };
 
 const EventsTab: React.FC<{ run: ProvisionRun }> = ({ run }) => {
   const t = useT();
-  const active = isActiveRun(run);
-  const { data, isLoading } = useQuery({
-    ...PAGE_QUERY_OPTIONS,
-    queryKey: ['provision', 'run-events', run.id],
-    queryFn: () => loadEvents(run.id).catch(() => [] as ProvisionRunEvent[]),
-    refetchInterval: active ? 3000 : false,
-  });
-  const phaseColor: Record<string, string> = {
-    start: 'processing',
-    complete: 'success',
-    errored: 'error',
-  };
+  const { events: data, loading: isLoading } = useRunEvents(
+    run.id,
+    isActiveRun(run),
+  );
   return (
     <Table<ProvisionRunEvent>
       size="small"
@@ -96,11 +140,14 @@ const EventsTab: React.FC<{ run: ProvisionRun }> = ({ run }) => {
         {
           title: t('pages.provision.run.events.phase'),
           width: 110,
-          render: (_, row) => (
-            <Tag color={phaseColor[row.phase ?? '']}>
-              {t(`pages.provision.run.events.phase.${row.phase ?? 'start'}`)}
-            </Tag>
-          ),
+          render: (_, row) => {
+            const meta = PHASE_META[row.phase ?? 'start'];
+            return meta ? (
+              <Tag color={meta.color}>{t(meta.textId)}</Tag>
+            ) : (
+              <Tag>{row.phase}</Tag>
+            );
+          },
         },
         {
           title: t('pages.provision.run.events.message'),
@@ -125,6 +172,17 @@ const RunView: React.FC<{ run: ProvisionRun; onChanged: () => void }> = ({
   const active = isActiveRun(run);
   const now = useNow(active);
   const seconds = secondsBetween(run.startTime, run.finishTime, now);
+  // 报错的归类：优先用运行上的，没有就取第一个归了类的失败资源；归不进去就不给说明
+  const categorised = (run.failures ?? []).find((f) => f.category);
+  const category = run.errorCategory
+    ? ERROR_CATEGORY_META[run.errorCategory]
+    : categorised?.category
+      ? ERROR_CATEGORY_META[categorised.category]
+      : undefined;
+  const categoryName = (value?: string) =>
+    value && value in ERROR_CATEGORY_META
+      ? t(ERROR_CATEGORY_META[value as ProvisionErrorCategory].textId)
+      : undefined;
 
   const confirm = (
     kind: 'cancel' | 'stop',
@@ -156,6 +214,12 @@ const RunView: React.FC<{ run: ProvisionRun; onChanged: () => void }> = ({
           <Tag>{kindText(run.kind)}</Tag>
           {run.destroy && (
             <Tag color="error">{t('pages.provision.plan.kind.destroy')}</Tag>
+          )}
+          {run.revert && (
+            <Tag color="warning">{t('pages.provision.plan.kind.revert')}</Tag>
+          )}
+          {run.trigger && run.trigger !== 'manual' && (
+            <Tag>{t(TRIGGER_META[run.trigger].textId)}</Tag>
           )}
           <EnumBadge meta={RUN_STATUS_META} value={run.status} />
           <Counts counts={run.counts} />
@@ -194,6 +258,15 @@ const RunView: React.FC<{ run: ProvisionRun; onChanged: () => void }> = ({
       </Flex>
 
       <div style={{ marginTop: 12 }}>
+        {run.waiversDropped && (
+          <Alert
+            className={styles.notice}
+            type="warning"
+            showIcon
+            title={t('pages.provision.run.notice.waiversDropped')}
+            description={run.waiversDropped}
+          />
+        )}
         {run.status === 'unknown' && (
           <Alert
             className={styles.notice}
@@ -212,12 +285,20 @@ const RunView: React.FC<{ run: ProvisionRun; onChanged: () => void }> = ({
             })}
           />
         )}
-        {run.error && (
+        {(run.error || category) && (
           <Alert
             className={styles.notice}
             type="error"
             showIcon
-            title={run.error}
+            title={run.error || t('pages.provision.run.notice.failures')}
+            description={
+              category && (
+                <div>
+                  <div>{t(category.textId)}</div>
+                  <div className={styles.hint}>{t(category.hintId)}</div>
+                </div>
+              )
+            }
           />
         )}
         {(run.violations?.length ?? 0) > 0 && (
@@ -246,6 +327,14 @@ const RunView: React.FC<{ run: ProvisionRun; onChanged: () => void }> = ({
                 {run.failures?.map((f) => (
                   <li key={f.address}>
                     <Code>{f.address}</Code> {f.message}
+                    {categoryName(f.category) && (
+                      <span className={styles.hint}>
+                        {' '}
+                        {t('pages.provision.run.failure.category', {
+                          name: categoryName(f.category),
+                        })}
+                      </span>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -256,7 +345,7 @@ const RunView: React.FC<{ run: ProvisionRun; onChanged: () => void }> = ({
 
       <Descriptions
         size="small"
-        column={3}
+        column={{ xs: 1, md: 2, xl: 4 }}
         items={[
           {
             key: 'creator',
@@ -307,6 +396,16 @@ const RunView: React.FC<{ run: ProvisionRun; onChanged: () => void }> = ({
               t('common.empty')
             ),
           },
+          ...(run.executorImage
+            ? [
+                {
+                  key: 'executorImage',
+                  label: t('pages.provision.run.executorImage'),
+                  span: 3,
+                  children: <Code copyable>{run.executorImage}</Code>,
+                },
+              ]
+            : []),
         ]}
       />
 

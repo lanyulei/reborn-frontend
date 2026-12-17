@@ -1,10 +1,10 @@
 /**
- * 云账号：执行器访问云用的凭据（只读凭据 + 写凭据）、是否允许生产环境的栈使用、同时进行的运行数上限。
- * 页面顶部是全局开关：暂停派发与声明数据恢复。凭据只写不读。
+ * 云账号：执行器访问云用的凭据（只读凭据 + 写凭据，写凭据可改用临时凭据）、是否允许生产环境的栈使用、
+ * 同时进行的运行数上限。页面顶部是全局开关：暂停派发与声明数据恢复。凭据只写不读。
  */
 import type { ActionType, ProColumns } from '@ant-design/pro-components';
 import { PageContainer, ProTable } from '@ant-design/pro-components';
-import { App, Tag, Tooltip } from 'antd';
+import { App, Popover, Tag, Tooltip } from 'antd';
 import type React from 'react';
 import { useRef, useState } from 'react';
 import { CreateButton, DeleteConfirmLink } from '@/components/TableActions';
@@ -19,6 +19,7 @@ import { toTableResult, updateTimeColumn } from '@/utils/table';
 import { useProvisionControl } from '../components/hooks';
 import { useProvisionStyles } from '../components/styles';
 import { AccountDrawer } from './AccountDrawer';
+import { AuditProgress } from './AuditProgress';
 import { ControlCard } from './ControlCard';
 
 const ProvisionAccountPage: React.FC = () => {
@@ -27,7 +28,7 @@ const ProvisionAccountPage: React.FC = () => {
   const { styles } = useProvisionStyles();
   const has = usePermissions();
   const t = useT();
-  const { control, refetch } = useProvisionControl();
+  const { control, runners, refetch } = useProvisionControl();
   // undefined = 抽屉关闭；null = 新建；对象 = 编辑
   const [formRow, setFormRow] = useState<ProvisionAccount | null | undefined>(
     undefined,
@@ -80,12 +81,41 @@ const ProvisionAccountPage: React.FC = () => {
       renderText: (_, record) => yesNo(record.spec.allowProduction),
     },
     {
-      title: t('pages.provision.account.form.writeFenceable'),
-      dataIndex: 'writeFenceable',
+      title: t('pages.provision.account.column.credential'),
+      dataIndex: 'credential',
       search: false,
-      width: 150,
-      tooltip: t('pages.provision.account.form.writeFenceable.tooltip'),
-      renderText: (_, record) => yesNo(record.spec.writeFenceable),
+      width: 110,
+      tooltip: t('pages.provision.account.column.credential.tooltip'),
+      // 配置了临时凭据签发 = 引擎用长期密钥换取短期凭据，长期密钥不出引擎
+      render: (_, record) =>
+        record.spec.writeSts ? (
+          <Tag color="success">
+            {t('pages.provision.account.credential.temporary')}
+          </Tag>
+        ) : (
+          <Tag>{t('pages.provision.account.credential.longTerm')}</Tag>
+        ),
+    },
+    {
+      title: t('pages.provision.account.column.audit'),
+      dataIndex: 'audit',
+      search: false,
+      width: 110,
+      tooltip: t('pages.provision.account.column.audit.tooltip'),
+      // 点开看各地域读到了哪里、最近一次拉取有没有出错
+      render: (_, record) =>
+        record.spec.auditEnabled ? (
+          <Popover
+            trigger="click"
+            destroyOnHidden
+            title={t('pages.provision.account.audit.progress')}
+            content={<AuditProgress accountId={record.id} />}
+          >
+            <a>{t('pages.provision.account.audit.on')}</a>
+          </Popover>
+        ) : (
+          t('pages.provision.account.audit.off')
+        ),
     },
     {
       title: t('pages.provision.account.form.maxConcurrency'),
@@ -127,7 +157,7 @@ const ProvisionAccountPage: React.FC = () => {
 
   return (
     <PageContainer title={false}>
-      <ControlCard control={control} onChanged={refetch} />
+      <ControlCard control={control} runners={runners} onChanged={refetch} />
       <ProTable<ProvisionAccount>
         cardBordered
         headerTitle={

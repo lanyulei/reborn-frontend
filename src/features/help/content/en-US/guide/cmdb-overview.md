@@ -20,8 +20,8 @@ The CMDB sits in the "Infrastructure" group of the top navigation; the left side
 
 - [Global search](/cmdb/search): find resources by keyword across all models.
 - [Instances](/cmdb/ci): view, enter, import, export and batch-manage resources per model, see [Resource instances](cmdb-ci.md).
-- [Models](/cmdb/model): maintain models, fields, relation types and data scope, see [Models and relations](cmdb-model.md).
 - [Model Relations](/cmdb/topology): see the relations between models as one graph, see [Model relation graph](cmdb-model.md#model-graph).
+- [Models](/cmdb/model): maintain models, fields, relation types and data scope, see [Models and relations](cmdb-model.md).
 - [Sync](/cmdb/sync): maintain sync sources, trigger syncs and resolve sync conflicts, see [Resource sync](cmdb-sync.md).
 - [Statistics](/cmdb/stats): resource distribution, change trend and data quality.
 

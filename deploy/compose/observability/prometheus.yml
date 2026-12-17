@@ -35,3 +35,6 @@ scrape_configs:
       # 打开 telemetry profile 后同样去掉下面两行的注释。
       # - targets: ["telemetry:8090"]
       #   labels: { service: telemetry }
+      # 打开 provision profile 后同样去掉下面两行的注释。
+      # - targets: ["provision:8100"]
+      #   labels: { service: provision }

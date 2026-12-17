@@ -181,7 +181,7 @@ const RuleModal: React.FC<{
           ? t('pages.job.policy.rule.edit.title', { name: row.spec.name })
           : t('pages.job.policy.rule.create.title')
       }
-      width={720}
+      width={640}
       grid
       rowProps={{ gutter: 16 }}
       open

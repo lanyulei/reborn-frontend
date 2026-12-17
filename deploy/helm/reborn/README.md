@@ -5,6 +5,7 @@
 - 七个 Go 服务：core（8010）、notify（8020）、cmdb（8030）、monitor（8040）、job（8050，只跑 engine 角色）、k8s（8060）、ai（8070）
 - 可选的持续交付引擎 cicd（8080，只跑 engine 角色；`cicd.enabled=true`）
 - 可选的日志链路数据面 telemetry（8090，日志与链路的检索；`telemetry.enabled=true`）
+- 可选的资源编排执行引擎 provision（8100 健康检查与指标，8101 执行节点协议；只跑 engine 角色，`provision.enabled=true`）
 - 前端：nginx 提供页面，并把 `/api/` 转给 core、`/ingress/` 与 `/callback/v1/voice/`（语音通知的供应商回调）转给 notify、`/webhook/v1/cmdb/` 转给 cmdb；整个平台只有它需要对外
 - 数据库迁移：升级前的 Job，加上 core 启动前的 initContainer
 - 评估用的 PostgreSQL（pgvector）与 NATS JetStream，各一个单节点 StatefulSet，缺省开启，可以分别换成外部的
@@ -187,11 +188,11 @@ kubectl -n reborn logs job/reborn-migrate
 
 ## 多副本
 
-`values.yaml` 里每个服务的注释写了依据。概括：core、notify、cmdb、monitor、job、k8s、cicd、telemetry、frontend 可以调 `replicaCount`；ai 固定 1 个副本（没有找到它的多实例说明）；自带的 PostgreSQL 和 NATS 固定 1 个副本。core 多副本时上传目录必须是共享卷（`core.uploads.accessModes: [ReadWriteMany]`）；cicd 多副本时依赖缓存必须用 S3（`cicd.cache.driver: s3`）。渲染时会按副本数核对数据库连接数（`postgresql.maxConnections`）。
+`values.yaml` 里每个服务的注释写了依据。概括：core、notify、cmdb、monitor、job、k8s、cicd、telemetry、provision、frontend 可以调 `replicaCount`；ai 固定 1 个副本（没有找到它的多实例说明）；自带的 PostgreSQL 和 NATS 固定 1 个副本。core 多副本时上传目录必须是共享卷（`core.uploads.accessModes: [ReadWriteMany]`）；cicd 多副本时依赖缓存必须用 S3（`cicd.cache.driver: s3`）。渲染时会按副本数核对数据库连接数（`postgresql.maxConnections`）。
 
 ## 生产环境的配置
 
-各服务读的是镜像里的 `configs/config.yaml`，也就是仓库里的开发配置：出站地址策略放行了私网和回环，job 的 8051、k8s 的 8061 允许明文。要收紧这些，或者改用 S3 存储上传文件，把改好的完整配置放进对应服务的 `configOverride`，它会整份替换镜像里的那一份。密钥仍然只走 Secret。
+各服务读的是镜像里的 `configs/config.yaml`，也就是仓库里的开发配置：出站地址策略放行了私网和回环，job 的 8051、k8s 的 8061、provision 的 8101 允许明文。要收紧这些，或者改用 S3 存储上传文件，把改好的完整配置放进对应服务的 `configOverride`，它会整份替换镜像里的那一份。密钥仍然只走 Secret。
 
 ## 卸载
 
@@ -227,9 +228,23 @@ deploy/install.sh helm --prefix ... --tag ... --set telemetry.enabled=true
 
 内部密钥在首次启用时随机生成并写进 Chart 建的 Secret，之后沿用；用 `existingSecret` 时要先在自己的 Secret 里加上 `REBORN_TELEMETRY_INTERNAL_KEY`（`openssl rand -hex 32`），否则 core 与数据面的 Pod 起不来。它需要数据库和主密钥，不接 NATS；每个副本按 17 条数据库连接计入 `postgresql.maxConnections` 的核对。镜像自带的开发配置放行私网与回环出站，生产环境用 `telemetry.configOverride` 贴一份完整配置，把 `outbound` 收窄到日志 / 链路后端所在的网段。
 
+## 资源编排执行引擎
+
+```bash
+deploy/install.sh helm --prefix ... --tag ... --set provision.enabled=true
+# 给集群外的执行节点用：把节点协议端口（8101）发布出去，并配 TLS
+deploy/install.sh helm --prefix ... --tag ... --set provision.enabled=true \
+  --set provision.runnerProtocol.type=LoadBalancer --set provision.tlsSecret=reborn-provision-tls
+```
+
+缺省关闭：不启用时资源编排的页面照常可用（模板、资源栈都能建），只是提交的运行一直停在「排队中」，其余功能不受影响。启用后多一个 `<release>-provision` 的 Deployment 与 Service（8100 健康检查与指标、8101 执行节点协议，都只在集群内）。它只通过数据库与 core 协作，共用数据库连接串与主密钥（公共项），不接 NATS，不需要额外的密钥；每个副本按 17 条数据库连接计入 `postgresql.maxConnections` 的核对。
+
+执行节点不在集群里：它要用宿主机的容器运行时起一次性容器跑 OpenTofu，装在集群外能连到 8101 的 Linux 机器上（`deploy/scripts/agent-install.sh provision-runner`）。节点协议端口上传输节点令牌、云凭据明文与状态文件，所以缺省只有集群内的 Service；`provision.runnerProtocol.type` 设为 `NodePort`（要给 `nodePort`）或 `LoadBalancer` 时另建一个 `<release>-provision-runner` 的 Service 把它发布出去。发布到不可信网络之前先配 TLS：`provision.tlsSecret` 填一个 TLS 类型 Secret 的名字（键 `tls.crt` / `tls.key`，证书里的名称对上执行节点 `--engine-url` 里的主机名），证书只读挂进 Pod、8101 以 TLS 监听；或者只在入口处终结 TLS。完整的说明见 `deploy/docs/components.md` 第 9 节。
+
 ## 没有包含的部分
 
 - 作业执行节点、持续交付执行节点和容器平台 Agent：它们接入的端口（job 8051、cicd 8081、k8s 8061）只在集群内的 Service 上，对外发布与 TLS 需要自行处理；安装见 `deploy/docs/components.md`
+- 资源编排执行节点：同样装在集群外（`provision.runnerProtocol` 只负责把端口发布出去）；执行镜像 `<prefix>/provision-executor:<tag>` 由发布流水线构建
 - 自监控（compose 里可选的 Prometheus）：各服务的 `/metrics` 没有配 ServiceMonitor 或抓取注解
 - PostgreSQL / NATS 的高可用与备份（compose 的 `compose-backup.sh` / `compose-restore.sh` 没有对应物，见 `deploy/docs/backup-restore.md`）
 - NetworkPolicy、PodDisruptionBudget、HPA

@@ -30,7 +30,11 @@ const domain = createDomainRequest({
     PROVISION_ALREADY_VOTED: false,
     PROVISION_PERMIT_STATE: true,
     PROVISION_PENDING_STATE_STATE: false,
+    PROVISION_STATE_RESTORE_STATE: false,
+    PROVISION_DRIFT_STATE: true,
     PROVISION_CONFIRM_MISMATCH: false,
+    // 数据范围：能看但档位不够改（message 里有要哪一档、现在是哪一档）
+    PROVISION_FORBIDDEN: true,
   },
   retryHintOn401: true,
 });

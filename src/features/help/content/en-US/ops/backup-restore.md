@@ -146,6 +146,18 @@ Notes:
 - What restore produces is the state at the moment of the backup; data created afterwards is gone.
 - A binary restore connects with the account from `reborn.env`: recreating the database requires its `CREATEDB` privilege — otherwise `DROP DATABASE` / `CREATE DATABASE` by hand first, then run the script.
 
+### When provisioning is in use: declare data recovery after a restore {#provision-recovery}
+
+Provisioning stores the OpenTofu state files in the database. The restored state is the state at the moment of the backup; changes executed after it are not recorded in it. Continuing to make changes directly can make the platform create resources that already exist again, or treat resources it does not recognise as superfluous. So after a restore proceed in this order:
+
+1. Before the restore, stop the provisioning runners and the provisioning engine and make sure nothing is executing.
+2. Restore the database and start core and the provisioning engine. Do not start the runners yet, or pause dispatch first in "Provisioning → Cloud accounts" in the UI.
+3. On the same page, under "Global switches", click "Declare data recovery" and type `RECOVER` to confirm. Every unexecuted plan and destroy permit is voided immediately.
+4. Start the runners and resume dispatch, then click "Run consistency checks" on the same page: the platform submits one read-only check for each stack not checked since the recovery, or in the "Needs check" state, so there is no need to open every stack. At most 200 are submitted at a time; with more stacks, run it again once that batch has finished. Until the checks complete these stacks cannot generate new plans.
+5. Stacks whose check is consistent return to normal. A drift means the stack was changed after the backup: confirm the actual state in the cloud vendor console, then handle it as described under drift in the help document "Stacks and Requesting Resources".
+
+Declaring a data recovery cannot be undone; do not use it when the database has not been restored either.
+
 ## 5. Restore drill {#drill}
 
 The point is to confirm the backup can really produce a system you can sign in to with working credentials. Do it on another, isolated host if possible; the steps are exactly "Restoring onto a brand-new host" in the previous section.

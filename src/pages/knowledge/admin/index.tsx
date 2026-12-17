@@ -253,7 +253,7 @@ const AdminPage: React.FC = () => {
 
         <ProTable<KnowledgeSearchLog>
           cardBordered
-          headerTitle={t('pages.knowledge.admin.logs')}
+          cardProps={{ title: t('pages.knowledge.admin.logs') }}
           rowKey="id"
           columns={logColumns}
           columnEmptyText={t('common.empty')}

@@ -183,7 +183,7 @@ export default {
   'pages.cicd.error.forbidden': '沒有權限',
   'pages.cicd.error.maintenance': '持續交付處於維護模式，暫不接受新的觸發',
   'pages.cicd.error.projectExists': '專案名稱或識別碼已存在',
-  'pages.cicd.error.projectInUse': '專案下仍有應用或流水線，不能刪除',
+  'pages.cicd.error.projectInUse': '專案下仍有應用、流水線或資源堆疊，不能刪除',
   'pages.cicd.error.envExists': '環境名稱已存在',
   'pages.cicd.error.envInUse': '仍有應用綁定到該環境，不能刪除',
   'pages.cicd.error.envLocked': '環境已鎖定',
@@ -847,7 +847,8 @@ export default {
   'pages.cicd.project.form.cacheQuota.tooltip':
     '建置快取佔用上限；留空用伺服端預設（10240 MiB）',
   'pages.cicd.project.delete.title': '刪除專案「{name}」？',
-  'pages.cicd.project.delete.description': '仍有應用或流水線時無法刪除。',
+  'pages.cicd.project.delete.description':
+    '仍有應用、流水線或資源堆疊時無法刪除。',
   'pages.cicd.project.tab.envs': '環境',
   'pages.cicd.project.tab.credentials': '專案憑據',
   'pages.cicd.project.tab.scope': '資料範圍',
@@ -1215,4 +1216,6 @@ export default {
     '衍生倉庫的合併請求不能 /deploy，/retest 只重跑目前頭提交已放行過的執行。',
   'pages.cicd.mrCommand.rule.webhook':
     '較早建立或手動設定的 webhook 可能沒有勾選評論事件：需要到程式碼平台倉庫的 webhook 設定裡手動補勾（GitLab「Comments」、GitHub「Issue comments」、Gitea「Issue Comment」與「Pull Request Comment」、Gitee「評論」），平台不會自動補上。',
+  'pages.cicd.runner.empty.new': '還沒有登記執行節點',
+  'pages.cicd.app.empty.new': '還沒有接入應用',
 };

@@ -5,6 +5,7 @@ import type React from 'react';
 import { AccessLanding, type Landing } from '@/components/RouteTabs';
 
 const LANDINGS: Landing[] = [
+  ['canTicketCreate', '/ticket/create'],
   ['canTicketMine', '/ticket/mine'],
   ['canTicketAll', '/ticket/all'],
   ['canTicketStats', '/ticket/stats'],

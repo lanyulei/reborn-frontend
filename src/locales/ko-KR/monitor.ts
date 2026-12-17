@@ -933,4 +933,7 @@ export default {
   ...monitorRuleExt,
   ...monitorRuleTools,
   ...monitorOps,
+  'pages.monitor.rule.empty.noDatasource':
+    '데이터 소스가 없습니다. 규칙을 만들려면 먼저 데이터 소스를 추가하세요',
+  'pages.monitor.datasource.empty.new': '아직 데이터 소스가 없습니다',
 };

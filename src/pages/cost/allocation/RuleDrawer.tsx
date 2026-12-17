@@ -152,7 +152,7 @@ const SharesEditor: React.FC<{
   return (
     <Form.List name="shares">
       {(fields, { add, remove }) => (
-        <Space direction="vertical" style={{ width: '100%' }}>
+        <Space orientation="vertical" style={{ width: '100%' }}>
           {fields.map((field, index) => {
             const percent = mode === 1 ? percentOf(shares, index) : undefined;
             return (

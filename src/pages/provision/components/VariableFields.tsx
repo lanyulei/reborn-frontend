@@ -2,6 +2,7 @@
  * 模板变量的表单项（申请资源、修改配置共用），字段挂在表单的 vars.<变量名> 下。
  * 敏感变量只写不读：修改时留空 = 沿用已保存的取值；只要填了其中一个，已保存过的敏感变量都要重填
  * （平台解不开已保存的取值，没法只换一个）。
+ * 已经被跨栈引用接管的变量（同一表单的 references）不在这里出现：它的取值来自被引用栈的输出。
  */
 import { Col, Empty, Form, Input, InputNumber, Select, Switch } from 'antd';
 import type React from 'react';
@@ -20,8 +21,16 @@ export const VariableFields: React.FC<{
   const t = useT();
   const rules = useFormRules();
   const { styles } = useProvisionStyles();
-  const list = formVariables(variables);
-  if (list.length === 0) {
+  const form = Form.useFormInstance<{
+    references?: { variable?: string }[];
+  }>();
+  const references = Form.useWatch('references', form);
+  const referenced = new Set(
+    (references ?? []).map((r) => r?.variable).filter(Boolean),
+  );
+  const all = formVariables(variables);
+  const list = all.filter((variable) => !referenced.has(variable.name));
+  if (all.length === 0) {
     return (
       <Col span={24}>
         <Empty
@@ -35,6 +44,13 @@ export const VariableFields: React.FC<{
 
   return (
     <>
+      {editing && saved.size > 0 && (
+        <Col span={24}>
+          <div className={styles.hint} style={{ marginBottom: 12 }}>
+            {t('pages.provision.variable.secretHint')}
+          </div>
+        </Col>
+      )}
       {list.map((variable) => {
         const label = variable.label || variable.name;
         const kept = Boolean(

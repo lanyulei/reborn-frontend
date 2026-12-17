@@ -488,4 +488,5 @@ export default {
   'component.stats.loadFailed': '加载失败',
   'component.stats.loadFailedPartial': '部分数据加载失败',
   'component.stats.days': '近 {n} 天',
+  'component.emptyGuide.go': '前往{dep}',
 };

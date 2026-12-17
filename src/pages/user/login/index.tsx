@@ -110,11 +110,11 @@ const useStyles = createStyles(({ token, css, responsive }) => {
       bottom: -72px;
       transform: rotate(-8deg);
     `,
-    /* 右侧毛玻璃登录卡片 */
+    /* 右侧毛玻璃登录卡片：开启三方登录后内容变高，垂直留白按视口收一档，避免中段挤、上下空 */
     card: css`
       position: relative;
-      padding: clamp(40px, 10.5vh, 104px) clamp(24px, 6.3vw, 112px)
-        clamp(40px, 12vh, 124px);
+      padding: clamp(36px, 8vh, 88px) clamp(24px, 6.3vw, 112px)
+        clamp(36px, 9vh, 104px);
       border-radius: 40px;
       border: 1px solid ${token.colorWhite};
       background: linear-gradient(
@@ -151,9 +151,12 @@ const useStyles = createStyles(({ token, css, responsive }) => {
       margin: -12px 0 24px;
       color: ${token.colorTextSecondary};
     `,
+    /* 页签与下方表单的间距放在 .ant-tabs 自身上：nav 的内部 margin 会发生外边距折叠
+       （实测表单第一项与页签零间距），移到外层后间距稳定为 20px */
     tabs: css`
+      margin-bottom: 20px;
       .ant-tabs-nav {
-        margin-bottom: 20px;
+        margin-bottom: 0;
       }
     `,
     form: css`
@@ -189,7 +192,7 @@ const useStyles = createStyles(({ token, css, responsive }) => {
       box-shadow: none;
     `,
     externalTitle: css`
-      margin: 44px 0 12px;
+      margin: 28px 0 12px;
       text-align: center;
       font-size: ${token.fontSizeSM}px;
       color: ${token.colorText};

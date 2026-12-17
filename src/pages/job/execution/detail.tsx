@@ -434,7 +434,7 @@ const ExecutionDetailView: React.FC<{ id: string }> = ({ id }) => {
       <Descriptions
         bordered
         size="small"
-        column={3}
+        column={{ xs: 1, md: 2, xl: 4 }}
         style={{ marginTop: 16 }}
         styles={{ label: { width: 110, whiteSpace: 'nowrap' } }}
         items={[

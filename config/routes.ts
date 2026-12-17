@@ -69,6 +69,12 @@ export default [
         access: 'canCmdbCI',
       },
       {
+        path: '/cmdb/topology',
+        name: 'topology',
+        component: './cmdb/topology',
+        access: 'canCmdbModel',
+      },
+      {
         path: '/cmdb/model',
         name: 'model',
         component: './cmdb/model',
@@ -79,12 +85,6 @@ export default [
         name: 'model-detail',
         hideInMenu: true,
         component: './cmdb/model/detail',
-        access: 'canCmdbModel',
-      },
-      {
-        path: '/cmdb/topology',
-        name: 'topology',
-        component: './cmdb/topology',
         access: 'canCmdbModel',
       },
       {
@@ -131,9 +131,11 @@ export default [
         access: 'canProvisionStack',
       },
       {
-        // 申请资源：选模板、填变量，新建一个栈（只登记，不动云上资源）
+        // 申请资源：选模板、填变量，新建一个栈（只登记，不动云上资源）。
+        // 动作型入口不进菜单（全站约定：菜单放对象、按钮放动作）：入口是资源栈列表的「新建」按钮
         path: '/provision/apply',
         name: 'apply',
+        hideInMenu: true,
         component: './provision/apply',
         access: 'canProvisionApply',
       },

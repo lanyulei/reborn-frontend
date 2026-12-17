@@ -51,10 +51,12 @@ for svc in $PLANE_SERVICES; do
   wait_healthy "$svc" || die "$svc 没有就绪，已停止升级"
 done
 for p in $(profiles); do
-  [[ "$p" == "cicd" || "$p" == "telemetry" ]] || continue
-  info "更新 $p"
-  dc up -d --no-deps "$p"
-  wait_healthy "$p" || die "$p 没有就绪，已停止升级"
+  # 每个 profile 带的服务：cicd / telemetry / provision 引擎、observability 的 Prometheus（没有健康检查，在运行即可）。
+  svc=$(profile_services "$p")
+  [[ -n "$svc" ]] || continue
+  info "更新 $svc"
+  dc up -d --no-deps "$svc"
+  wait_healthy "$svc" || die "$svc 没有就绪，已停止升级"
 done
 
 info "更新 frontend"

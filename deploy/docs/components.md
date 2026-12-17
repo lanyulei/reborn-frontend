@@ -1,12 +1,13 @@
 # 组件：执行节点、Agent 与外部服务
 
-平台主体（core 与各数据面）装好之后，下面这些东西按需在别的机器上装，或者接外部服务。可选的日志链路数据面随平台一起装，但缺省不启用，见第 8 节；资源编排的执行引擎与执行节点目前要手工部署，见第 9 节。
+平台主体（core 与各数据面）装好之后，下面这些东西按需在别的机器上装，或者接外部服务。可选的日志链路数据面（第 8 节）与资源编排的执行引擎（第 9 节）随平台一起装，但缺省不启用；资源编排的执行节点与其它节点一样装在别的机器上。
 
 ## 1. 一条命令
 
 ```bash
 deploy/install.sh agent job-runner  --engine-url https://ops.example.com:8051 --token '<节点 ID>.<密钥>'
 deploy/install.sh agent cicd-runner --engine-url https://ops.example.com:8081 --token '<节点 ID>.<密钥>'
+deploy/install.sh agent provision-runner --engine-url https://ops.example.com:8101 --token '<节点 ID>.<密钥>'
 deploy/install.sh agent k8s-agent   --server-url https://k8s-tunnel.example.com --token '<注册令牌>' --kubeconfig /path/kubeconfig
 ```
 
@@ -17,10 +18,10 @@ deploy/install.sh agent k8s-agent   --server-url https://k8s-tunnel.example.com 
 一行命令：`curl -fsSL https://raw.githubusercontent.com/lanyulei/reborn-frontend/main/deploy/get.sh | REBORN_VERSION=<平台版本> REBORN_AGENT_TOKEN=<令牌> sudo bash -s -- agent job-runner --engine-url ...`。
 
 ```bash
-systemctl status reborn-job-runner      journalctl -u reborn-cicd-runner -f      cat /etc/reborn/k8s-agent.env
+systemctl status reborn-job-runner      journalctl -u reborn-provision-runner -f      cat /etc/reborn/k8s-agent.env
 ```
 
-目标机器不需要 Docker（cicd 执行节点的 docker 执行器除外），不需要源码。升级就是用新安装包重跑同一条命令（env 文件会被重写，请带上同样的参数）。
+目标机器不需要 Docker（cicd 与资源编排执行节点除外），不需要源码。资源编排执行节点只能装在 Linux 上，并且要能访问执行镜像所在的仓库。升级就是用新安装包重跑同一条命令（env 文件会被重写，请带上同样的参数）。
 
 ## 2. 作业执行节点（job runner）
 
@@ -101,33 +102,40 @@ Agent 侧用 `--ca-file` 指定私有 CA，`--insecure` 只用于开发。
 
 ## 9. 资源编排的执行引擎与执行节点（provision，可选）
 
-资源编排（用 OpenTofu 模板创建、变更、销毁云上资源）除了 core 之外还需要两样东西：执行引擎和执行节点，都是同一个二进制 `provision`，用 `SERVER_ROLES` 区分角色。没有部署时，资源编排的页面可以打开、可以建模板和资源栈，但运行会一直停在「排队中」。
+资源编排（用 OpenTofu 模板创建、变更、销毁云上资源）除了 core 之外还需要两样东西：执行引擎和执行节点，都是同一个二进制 `provision`，用 `SERVER_ROLES` 区分角色。
 
-这一版的部署包（compose、二进制安装脚本、Helm、`agent-install.sh`）还没有包含它，需要自己从源码构建并用 systemd 或容器托管：
+什么时候启用：要在平台里申请、变更云上资源时。不启用时资源编排的页面可以打开、可以建模板和资源栈，其余功能不受影响，已有的部署升级后不用做任何改动；这时提交的运行会一直停在「排队中」，资源栈列表顶部会提示还没有启用的执行节点。
 
-```bash
-# 在后端仓库的 provision 目录构建
-go build -o provision ./cmd/provision
-```
+| 部署方式 | 启用办法 |
+|---|---|
+| compose | `.env` 的 `COMPOSE_PROFILES` 加上 `provision`，重跑 `install.sh compose` 或 `scripts/compose-upgrade.sh`。节点协议端口（8101）缺省只发布在宿主机的回环地址上 |
+| 二进制 | `sudo ./install.sh binary --with-provision`（沿用已有 env，多起一个 `reborn@provision`；`/etc/reborn/provision.env` 里缺省让节点协议端口只监听回环地址） |
+| Helm | `--set provision.enabled=true`。要给集群外的节点用时再加上 `--set provision.runnerProtocol.type=NodePort --set provision.runnerProtocol.nodePort=30101`（或 `LoadBalancer`） |
+
+执行节点在三种部署里都不随平台安装：用第 1 节的 `agent-install.sh provision-runner` 装在能连到引擎 8101 端口的 Linux 机器上，可以就是 compose / 二进制部署的那台机器。
 
 执行引擎（`SERVER_ROLES=engine`）：
 
-- 与 core 连同一个数据库，用同一把 `REBORN_NOTIFY_MASTER_KEY`（启动时按指纹核对）。生产环境可以给它单独的数据库账号（角色 `provision_engine_role` 的成员）。
+- 与 core 连同一个数据库，用同一把 `REBORN_NOTIFY_MASTER_KEY`（启动时按指纹核对），不需要别的密钥。生产环境可以给它单独的数据库账号（角色 `provision_engine_role` 的成员）。
 - 必须直连 PostgreSQL，前面不能放事务级连接池：保留期清理的选主用会话级 advisory lock。每个实例占一个连接池（缺省上限 16）加一条选主用的专用连接。
-- 两个监听：`8100` 只有 `/healthz`、`/livez`、`/metrics`；`8101` 是面向执行节点的协议端口，上面传输节点令牌、云凭据明文与状态文件，必须配证书（`server.runner.cert_file` / `key_file`），或者在前面终结 TLS 并显式写 `server.runner.allow_plaintext: true`，两者都没有则启动失败。
+- 两个监听：`8100` 只有 `/healthz`、`/livez`、`/metrics`；`8101` 是面向执行节点的协议端口，上面传输节点令牌、云凭据明文与状态文件。没有配证书时它以明文监听，所以三种部署的缺省都是只把它开放在本机（compose 发布在宿主机回环地址、二进制只监听回环地址、Helm 只有集群内的 Service）。节点在别的机器上、中间不是可信网络时配 TLS：证书放 `compose/provision/`（compose）、`/etc/reborn/provision/`（二进制），或给 Helm 一个 TLS Secret（`provision.tlsSecret`），再把端口对节点所在的网段开放。
 - 可以多实例部署。core 不直接连它，两者只通过数据库协作，所以不需要在 core 里配置它的地址。
 - core 这边由 `worker` 角色的 `provision` 循环分组负责落账、派发与过期处理；用 `SERVER_LOOPS` 拆分 worker 时要保证有进程在跑这个分组。
 
 执行节点（`SERVER_ROLES=runner`）：
 
 - 部署在能访问云厂商接口的机器上，不连接数据库，不持有主密钥，只主动连接执行引擎的 `8101`。
-- 先在界面的「资源编排 → 执行节点」登记节点得到令牌，再配置三个环境变量后启动：`REBORN_PROVISION_RUNNER_ENGINE_URL`（引擎的协议地址）、`REBORN_PROVISION_RUNNER_TOKEN`（令牌）、`REBORN_PROVISION_RUNNER_WORKDIR`（工作目录）。说明见 [configuration.md](configuration.md) 的资源编排一节。
-- 缺省在容器里运行 OpenTofu：机器上要有容器运行时（docker、podman 或 nerdctl），并在配置文件的 `runner.container_image` 指定执行镜像。镜像里要有 `tofu` 和模板用到的 provider，建议按摘要固定（带 `@sha256:`）。没有容器运行时又没有显式写 `runner.allow_no_container: true` 时节点拒绝启动；这个开关只用于开发。
-- 工作目录里在执行期间有云凭据与状态文件，建议放在 tmpfs 上；一个目录只给一个节点进程用。每次运行结束后它的子目录会被删除。
-- 停止节点用正常的停止信号：它会先排空（不再领取新的运行，等正在执行的结束，最长等 `runner.drain_timeout`，缺省 2 小时）。systemd 单元的 `TimeoutStopSec` 要不小于这个值。强行杀掉正在执行的节点，那次运行的结果会记为未知，对应的资源栈要先做只读核对才能继续变更。
+- 先在界面的「资源编排 → 执行节点」登记节点得到令牌，然后 `scripts/agent-install.sh provision-runner --engine-url http://127.0.0.1:8101 --token '<节点 ID>.<密钥>'`。机器上要有 docker（或用 `--container-runtime` 指定 podman / nerdctl）：OpenTofu 在一次性容器里运行。脚本把 `reborn` 用户加进 docker 组，写 `/etc/reborn/provision-runner.env`，安装 `reborn-provision-runner.service`。
+- 执行镜像：`<REBORN_IMAGE_PREFIX>/provision-executor:<版本>`，内含 OpenTofu 与阿里云、腾讯云的 provider，发布流水线与 `build-images.sh` 都会构建它。脚本把镜像拉到本机，并把摘要写进配置（节点只接受 `名字@sha256:…` 的写法）；节点机器不能访问镜像仓库时先自己 `docker load`，再用 `--executor-image '名字@sha256:…'` 指定。
+- provider 只从执行镜像里的目录（`/opt/reborn/provider-mirror`）安装，不访问外网，所以模板用到的 provider 与版本必须在镜像里。要加别的 provider 或换版本，改 `docker/provision-executor/providers.tf`，重新生成锁文件并重建镜像，再在各节点上重跑 `agent-install.sh`（步骤见 [configuration.md](configuration.md) 的资源编排一节）。
+- 状态转发口：执行容器里的 OpenTofu 经节点进程监听的本机端口读写状态。`--proxy-listen` 是容器能访问到的本机 IP，缺省取容器运行时缺省网桥的网关地址（docker 是 `172.17.0.1`）；用了别的网络或 rootless 运行时取不到时显式给出。
+- 工作目录缺省 `/var/lib/reborn/provision-runner`（执行期间有云凭据与状态文件，建议 tmpfs 或加密卷）。一个目录只给一个节点进程用，每次运行结束后它的子目录会被删除。
+- 节点与引擎之间：同机时走回环地址上的明文端口；跨机器且中间不是可信网络时给引擎配 TLS 证书，节点的 `--engine-url` 写 `https://`，私有 CA 用 `--ca-file`。
+- 停止节点用正常的停止信号：它会先排空（不再领取新的运行，等正在执行的结束，最长等 `runner.drain_timeout`，缺省 2 小时）。systemd 单元的 `TimeoutStopSec` 要不小于这个值（安装脚本给资源编排节点写的是 7600 秒）。强行杀掉正在执行的节点，那次运行的结果会记为未知，对应的资源栈要先做只读核对才能继续变更。
 
 注意：
 
 - 执行引擎的 `engine.stop_grace` 不得小于执行节点的 `runner.stop_grace`（两边缺省都是 300 秒）。
 - 相关指标：引擎 `/metrics` 的 `provision_runner_api_requests_total`（节点协议请求，按操作与结果）、`provision_runs_total`（运行与状态事件）；core `/metrics` 的 `core_loop_backlog{loop="provision-settle"}`、`{loop="provision-launch"}`、`{loop="provision-expire"}`（待落账、待派发、待过期处理的积压）。
-- 受保护的资源类型（销毁时需要销毁许可的有状态资源）有一份平台内置清单，其中的类型名还没有逐个对照各 provider 的实际资源类型核实。上线前请按所用 provider 的文档校对，并在 core 配置文件的 `provision.protected_types` 里覆盖。
+- 受保护的资源类型（销毁时需要销毁许可的有状态资源）有一份平台内置清单；支持打标签的资源类型也有一份（这些类型的资源没有设置标签时计划被拦截）。两份清单里的类型名都没有逐个对照各 provider 的实际资源类型核实。上线前请按所用 provider 的文档校对，并在 core 配置文件的 `provision.protected_types`、`provision.taggable_types` 里覆盖。
+- 升级执行镜像（OpenTofu 或 provider 有安全更新时）：发布新版本后，在各节点机器上用新安装包重跑同一条 `agent-install.sh provision-runner`（带上同样的参数），脚本会换成新镜像的摘要。进行中的运行不会被中断。

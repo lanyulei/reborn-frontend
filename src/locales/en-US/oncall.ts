@@ -358,4 +358,7 @@ export default {
     'This public link does not exist, has expired or was revoked. Ask whoever shared it for a new one.',
   'pages.oncall.public.error.title': 'Failed to load. Please try again later',
   'pages.oncall.public.error.retry': 'Retry',
+  'pages.oncall.calendar.empty.noGroup':
+    'No on-call groups yet — create a group and a schedule first',
+  'pages.oncall.group.empty.new': 'No groups yet',
 };

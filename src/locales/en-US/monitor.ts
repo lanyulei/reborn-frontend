@@ -935,4 +935,7 @@ export default {
   ...monitorRuleExt,
   ...monitorRuleTools,
   ...monitorOps,
+  'pages.monitor.rule.empty.noDatasource':
+    'No datasources yet — add one before creating rules',
+  'pages.monitor.datasource.empty.new': 'No datasources yet',
 };

@@ -355,7 +355,7 @@ const SkillList: React.FC = () => {
 
       <DrawerForm<SkillFormValues>
         title={t('pages.agent.skill.create.title')}
-        width={760}
+        width={720}
         grid
         rowProps={{ gutter: 16 }}
         open={createOpen}
@@ -385,7 +385,7 @@ const SkillList: React.FC = () => {
         <DrawerForm<SkillFormValues>
           key={`edit-skill-${editRow.id}`}
           title={t('pages.agent.skill.edit.title', { name: editRow.name })}
-          width={760}
+          width={720}
           grid
           rowProps={{ gutter: 16 }}
           open={!!editRow}

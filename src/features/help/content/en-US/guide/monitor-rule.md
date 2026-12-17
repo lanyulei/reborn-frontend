@@ -370,7 +370,7 @@ groups:
 
 ### From template {#template}
 
-Click "From template": the left side lists the built-in template packs by category (Host, Containers, Middleware, Database, Platform self-monitoring, …) with each pack's rule count; the right side shows each rule's name, severity, pending duration and PromQL in the selected pack. Click "Import" to enter the same import form as above, starting from the group and datasource scope. The metric names in the templates follow common collectors; after importing, use "Preview data" to confirm your datasources carry these metrics.
+Click "From template": the left side lists the built-in template packs by category (Host, Containers, Middleware, Database, Platform self-monitoring, …) with each pack's rule count; the right side shows each rule's name, severity, pending duration and PromQL in the selected pack. Click "Import" to enter the same import form as above, starting from the group and datasource scope. The metric names in the templates follow common collectors; after importing, use "Preview data" to confirm your datasources carry these metrics. The "Host" category includes a GPU (DCGM exporter) pack covering NVIDIA GPU collection status, temperature, memory, XID errors and ECC; it requires dcgm-exporter (deployed automatically by the NVIDIA GPU Operator), and its thresholds target datacenter cards — adjust them for consumer GPUs.
 
 ### Export {#export}
 

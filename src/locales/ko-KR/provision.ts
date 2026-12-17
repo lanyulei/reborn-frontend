@@ -64,7 +64,7 @@ export default {
   'pages.provision.error.PROVISION_REFERENCE_INVALID':
     '스택 간 참조가 올바르지 않습니다',
   'pages.provision.error.PROVISION_STACK_BUSY':
-    '스택에 끝나지 않은 실행 또는 계획이 있습니다. 완료될 때까지 기다리세요',
+    '스택에 끝나지 않은 실행 또는 계획이 있거나 상태 버전을 복원하는 중입니다. 완료될 때까지 기다리세요',
   'pages.provision.error.PROVISION_STACK_STATE':
     '스택의 현재 상태에서는 이 작업을 할 수 없습니다',
   'pages.provision.error.PROVISION_FENCED':
@@ -82,6 +82,8 @@ export default {
     '이 상태는 이미 처리되었습니다',
   'pages.provision.error.PROVISION_CONFIRM_MISMATCH':
     '확인 문구가 일치하지 않습니다',
+  'pages.provision.error.PROVISION_FORBIDDEN':
+    '이 작업을 할 수 없습니다. 스택이 속한 프로젝트의 멤버가 아니거나 등급이 부족합니다',
   'pages.provision.enum.stackStatus.empty': '비어 있음',
   'pages.provision.enum.stackStatus.synced': '동기화됨',
   'pages.provision.enum.stackStatus.partial': '부분 완료',
@@ -148,6 +150,46 @@ export default {
     '템플릿만 업그레이드했는데 리소스 변경이 발생합니다',
   'pages.provision.enum.guardRule.stale_reference':
     '참조하는 하위 스택 출력이 변경되었습니다',
+  'pages.provision.enum.guardRule.cascade_delete':
+    '삭제 시 관련 리소스나 데이터도 함께 삭제됨',
+  'pages.provision.enum.cascadeKind.attached_disks':
+    '인스턴스와 함께 해제되는 디스크',
+  'pages.provision.enum.cascadeKind.public_ip':
+    '리소스와 함께 해제되는 공인 IP',
+  'pages.provision.enum.cascadeKind.backups': '자동 백업',
+  'pages.provision.enum.cascadeKind.data': '리소스 안의 데이터',
+  'pages.provision.enum.cascadeKind.objects': '오브젝트 스토리지 안의 파일',
+  'pages.provision.enum.cascadeKind.encrypted_data':
+    '암호화된 데이터(키가 삭제되면 복호화할 수 없음)',
+  'pages.provision.enum.cascadeKind.listeners': '로드 밸런서의 리스너',
+  'pages.provision.enum.templateWarning.count_indexed_stateful':
+    '상태가 있는 리소스를 번호로 전개(count)하고 있습니다. 가운데 항목을 삭제하면 뒤의 항목이 모두 다시 만들어집니다. 이름을 키로 하는 for_each를 권장합니다.',
+  'pages.provision.enum.templateWarning.deletion_guard_off':
+    '상태가 있는 리소스의 삭제 보호가 꺼져 있습니다. 켜는 것이 좋으며, 내장 템플릿에서는 모두 켜야 합니다.',
+  'pages.provision.enum.errorCategory.permission_denied': '자격 증명 권한 부족',
+  'pages.provision.enum.errorCategory.permission_denied.hint':
+    '실행 자격 증명에 이 변경에 필요한 권한이 없거나, 임시 자격 증명이 맡는 역할에 권한이 부여되지 않았습니다. 관리자에게 클라우드 계정의 쓰기 자격 증명이나 역할 권한을 확인해 달라고 요청한 뒤 다시 시도하세요.',
+  'pages.provision.enum.errorCategory.quota': '할당량 부족',
+  'pages.provision.enum.errorCategory.quota.hint':
+    '클라우드 계정이 이 리전의 이 리소스 유형 할당량을 모두 사용했습니다. 클라우드 콘솔에서 할당량 증가를 신청하거나 리전이나 사양을 변경한 뒤, 승인되면 새 변경 계획을 생성하세요.',
+  'pages.provision.enum.errorCategory.out_of_stock': '재고 부족',
+  'pages.provision.enum.errorCategory.out_of_stock.hint':
+    '선택한 사양이 현재 가용 영역에 일시적으로 재고가 없습니다. 가용 영역이나 사양을 변경하거나 잠시 후 새 변경 계획을 생성하세요.',
+  'pages.provision.enum.errorCategory.invalid_parameter': '잘못된 매개변수',
+  'pages.provision.enum.errorCategory.invalid_parameter.hint':
+    '클라우드 API가 제출한 값(이름, 사양, CIDR 대역, 포트 범위 등)을 받지 않았습니다. 오류 내용에 따라 변수나 템플릿을 수정한 뒤 새 변경 계획을 생성하세요.',
+  'pages.provision.enum.errorCategory.not_found': '찾을 수 없음',
+  'pages.provision.enum.errorCategory.not_found.hint':
+    '대상 리소스가 클라우드에 더 이상 없습니다. 플랫폼 외부에서 삭제되었을 수 있습니다. 먼저 읽기 전용 대조를 실행해 기록을 실제 상태로 맞춘 뒤 새 변경 계획을 생성하세요.',
+  'pages.provision.enum.errorCategory.conflict': '작업 충돌',
+  'pages.provision.enum.errorCategory.conflict.hint':
+    '같은 리소스에서 완료되지 않은 작업이 있거나, 값이 기존 리소스와 충돌합니다(같은 이름, 같은 CIDR 대역 등). 이전 작업이 끝난 뒤 다시 시도하거나 값을 변경하세요.',
+  'pages.provision.enum.errorCategory.throttling': '요청 제한',
+  'pages.provision.enum.errorCategory.throttling.hint':
+    '클라우드 API 호출 빈도가 제한을 초과했습니다. 프로바이더가 자동으로 대기 후 재시도하므로 가끔 발생하면 그대로 다시 시도할 수 있습니다. 자주 발생하면 관리자에게 이 클라우드 계정의 동시 실행 한도나 엔진 설정 engine.parallelism를 낮추도록 요청하세요.',
+  'pages.provision.enum.errorCategory.timeout': '시간 초과',
+  'pages.provision.enum.errorCategory.timeout.hint':
+    '클라우드 API 호출이 시간 초과되었습니다. 대개 클라우드 쪽이나 네트워크의 일시적인 문제입니다. 잠시 후 다시 시도하세요. 다시 시도하기 전에 읽기 전용 대조를 실행해 수정 중인 리소스가 없는지 확인하세요.',
   'pages.provision.enum.outcome.ok': '정상 종료',
   'pages.provision.enum.outcome.no_changes': '변경 없음',
   'pages.provision.enum.outcome.drifted': '드리프트 발견',
@@ -168,6 +210,13 @@ export default {
   'pages.provision.common.yes': '예',
   'pages.provision.common.no': '아니요',
   'pages.provision.common.sensitive': '민감',
+  'pages.provision.common.confirmName':
+    '확인하려면 스택 이름 {name}을(를) 입력하세요',
+  'pages.provision.common.confirmName.tip':
+    '삭제를 승인하기 전 마지막 확인입니다. 실수로 승인하지 않도록 스택 이름을 그대로 입력합니다.',
+  'pages.provision.common.confirmName.mismatch':
+    '스택 이름과 일치하지 않습니다',
+  'pages.provision.common.listSeparator': ', ',
   'pages.provision.action.enable': '활성화',
   'pages.provision.action.disable': '비활성화',
   'pages.provision.duration.hour': '{n}시간',
@@ -195,22 +244,45 @@ export default {
   'pages.provision.account.form.writeEnv': '읽기·쓰기 자격 증명',
   'pages.provision.account.form.writeEnv.tooltip':
     '승인된 계획을 적용할 때 실행 노드에 주입되는 환경 변수입니다. 적용 단계에서만 전달됩니다.',
-  'pages.provision.account.form.env.key': '변수 이름',
+  'pages.provision.account.form.env.key': 'ALICLOUD_ACCESS_KEY',
   'pages.provision.account.form.env.value': '값',
   'pages.provision.account.form.env.add': '변수 추가',
   'pages.provision.account.form.env.keep':
     '저장된 자격 증명은 표시되지 않습니다. 비워 두면 유지되고, 입력하면 전체가 교체됩니다.',
   'pages.provision.account.form.env.rule':
-    '변수 이름은 문자, 숫자, 밑줄만 사용할 수 있고 숫자로 시작할 수 없으며 중복될 수 없습니다',
+    '변수명은 대문자, 숫자, 밑줄만 사용할 수 있으며 대문자 또는 밑줄로 시작해야 하고 중복될 수 없으며 최대 64자입니다',
   'pages.provision.account.form.maxConcurrency': '동시 실행 상한',
   'pages.provision.account.form.maxConcurrency.tooltip':
     '이 계정에서 동시에 실행되는 실행 수의 상한입니다. 공급자 API 제한을 피하기 위한 값입니다.',
   'pages.provision.account.form.allowProduction': '운영 환경 허용',
   'pages.provision.account.form.allowProduction.tooltip':
-    '쓰기 자격 증명이 장기 키인 경우 이 항목을 켜야만 운영 환경 스택에 사용할 수 있습니다. 폐기 가능한 쓰기 자격 증명을 가진 계정은 제한이 없습니다.',
-  'pages.provision.account.form.writeFenceable': '쓰기 자격 증명 폐기 가능',
-  'pages.provision.account.form.writeFenceable.tooltip':
-    "쓰기 자격 증명이 언제든 폐기할 수 있는 단기 자격 증명일 때 켭니다. 장기 키라면 꺼 두세요. 연결이 끊긴 실행 노드에서 회수할 수 없으므로, 이런 계정을 운영 환경 스택에 쓰려면 '운영 환경 허용'을 켜야 합니다.",
+    '쓰기 자격 증명이 장기 키(임시 자격 증명을 켜지 않음)인 경우 이 항목을 켜야만 운영 환경 스택에 사용할 수 있습니다. 임시 자격 증명으로 실행하는 계정에는 제한이 없습니다.',
+  'pages.provision.account.form.sts': '임시 자격 증명으로 실행',
+  'pages.provision.account.form.sts.tooltip':
+    '켜면 쓰기 자격 증명의 장기 키는 실행 엔진만 보관하고, 클라우드 공급자에서 임시 자격 증명을 발급받는 데만 사용합니다. 실행마다 그 실행 동안에만 유효한 임시 자격 증명이 전달되며 장기 키는 실행 노드에 더 이상 전달되지 않습니다. 실행 노드와 연결이 끊겨도 노드가 가진 임시 자격 증명은 만료되면 무효가 됩니다. 운영 환경 스택에 권장합니다.',
+  'pages.provision.account.form.sts.kind': '발급 방식',
+  'pages.provision.account.form.sts.kind.aliyun': 'Alibaba Cloud',
+  'pages.provision.account.form.sts.kind.tencent': 'Tencent Cloud',
+  'pages.provision.account.form.sts.roleArn': '역할 ARN',
+  'pages.provision.account.form.sts.roleArn.tooltip':
+    '실행 시 맡는 역할입니다. 리소스의 읽기·쓰기 권한은 이 역할에 부여합니다. 쓰기 자격 증명의 장기 키에는 이 역할을 맡을 권한이 있어야 합니다.',
+  'pages.provision.account.form.sts.roleArn.rule':
+    '형식이 올바르지 않습니다. 예: {example}',
+  'pages.provision.account.form.sts.maxDuration': '역할 최대 세션 시간(초)',
+  'pages.provision.account.form.sts.maxDuration.tooltip':
+    '클라우드의 역할 설정과 같아야 합니다(900~43200, 비워 두면 3600). 실행에 필요한 유효 기간(실행 제한 시간 + 종료 유예)이 이를 넘으면 실행이 디스패치되지 않습니다.',
+  'pages.provision.account.form.sts.region': '접속 리전',
+  'pages.provision.account.form.sts.region.rule':
+    '리전 ID 형식이 올바르지 않습니다. 예: ap-guangzhou',
+  'pages.provision.account.form.sts.writeEnvHint':
+    '켜면 쓰기 자격 증명에는 발급에 사용하는 액세스 키 한 쌍만 있으면 됩니다: {keys}.',
+  'pages.provision.account.form.sts.needWriteEnv':
+    '임시 자격 증명을 처음 켜거나 발급 방식을 바꿀 때는 쓰기 자격 증명에 {keys}를 함께 입력해야 합니다.',
+  'pages.provision.account.column.credential': '쓰기 자격 증명',
+  'pages.provision.account.column.credential.tooltip':
+    '실행 계열 실행에 전달되는 쓰기 자격 증명: 임시 = 엔진이 장기 키로 발급하며 한 번의 실행 동안만 유효. 장기 키 = 실행 노드에 그대로 전달.',
+  'pages.provision.account.credential.temporary': '임시',
+  'pages.provision.account.credential.longTerm': '장기 키',
   'pages.provision.account.form.paused': '일시 중지',
   'pages.provision.account.form.paused.tooltip':
     '일시 중지하면 이 계정의 대기 중인 실행이 디스패치되지 않습니다. 이미 실행 중인 것은 영향받지 않습니다.',
@@ -230,6 +302,9 @@ export default {
   'pages.provision.apply.production.tooltip':
     "운영 환경 스택은 생성 시 '삭제 금지'가 자동으로 켜집니다. 리소스를 삭제하거나 교체하려면 두 사람이 승인한 삭제 허가가 필요합니다.",
   'pages.provision.apply.noVersion': '이 템플릿에는 게시된 버전이 없습니다',
+  'pages.provision.apply.project.placeholder':
+    '선택하지 않으면 프로젝트에 속하지 않음',
+  'pages.provision.apply.project.none': '선택 가능한 프로젝트가 없습니다',
   'pages.provision.apply.planNow': '생성 후 바로 변경 계획 생성',
   'pages.provision.apply.submit': '신청 제출',
   'pages.provision.apply.created': '스택이 생성되었습니다',
@@ -265,9 +340,14 @@ export default {
   'pages.provision.control.epoch': '데이터 복구',
   'pages.provision.control.epoch.none': '선언한 적 없음',
   'pages.provision.control.epoch.value': '{n}번째, {user}이(가) {time}에 선언',
+  'pages.provision.control.runners': '실행 노드',
+  'pages.provision.control.runners.value': '{registered}개, {online}개 온라인',
+  'pages.provision.control.runners.none':
+    '활성화된 실행 노드가 없어 제출한 변경이 계속 대기합니다',
   'pages.provision.control.action.pause': '디스패치 일시 중지',
   'pages.provision.control.action.resume': '디스패치 재개',
   'pages.provision.control.action.recover': '데이터 복구 선언',
+  'pages.provision.control.action.recoveryChecks': '일관성 확인 실행',
   'pages.provision.control.pause.title': '디스패치 일시 중지',
   'pages.provision.control.pause.description':
     '재개할 때까지 대기 중인 실행이 실행 노드로 전달되지 않습니다.',
@@ -281,8 +361,16 @@ export default {
   'pages.provision.control.recover.confirm':
     '확인하려면 {text}을(를) 입력하세요',
   'pages.provision.control.recover.mismatch': '확인 문구가 일치하지 않습니다',
+  'pages.provision.control.recoveryChecks.title':
+    '대조가 필요한 모든 스택에 읽기 전용 대조를 제출할까요?',
+  'pages.provision.control.recoveryChecks.description':
+    '데이터베이스 복구 후에 사용합니다. 복구 선언 이후 아직 대조하지 않았거나 "대조 필요" 상태인 각 스택에 읽기 전용 대조를 한 번씩 제출해, 클라우드의 실제 상태에 맞게 기록을 수정합니다. 클라우드 리소스를 읽기만 하며 변경은 하지 않습니다. 실행 중이거나 끝나지 않은 계획이 있는 스택과 삭제된 스택은 건너뛰며, 한 번에 최대 200개까지 제출합니다.',
+  'pages.provision.control.recoveryChecks.done':
+    '읽기 전용 대조 {submitted}건을 제출했고 스택 {skipped}개를 건너뛰었습니다',
   'pages.provision.control.recover.done': '데이터 복구를 선언했습니다',
   'pages.provision.guard.none': '해당하는 규칙이 없습니다',
+  'pages.provision.guard.cascadeOf':
+    '이 리소스 {count}개를 삭제하면 다음도 함께 삭제됩니다: ',
   'pages.provision.log.loading': '로그 불러오는 중',
   'pages.provision.log.following': '실시간 추적 중',
   'pages.provision.log.done': '종료됨',
@@ -343,8 +431,12 @@ export default {
   'pages.provision.plan.digest': '계획 다이제스트',
   'pages.provision.plan.planRun': '계획 실행',
   'pages.provision.plan.applyRun': '적용 실행',
+  'pages.provision.plan.permit': '삭제 허가',
   'pages.provision.plan.section.changeset': '리소스 변경',
   'pages.provision.plan.section.guard': '규칙 검사',
+  'pages.provision.plan.section.dependents': '영향을 받는 상위 스택',
+  'pages.provision.plan.dependents.hint':
+    '이 계획은 아래 출력을 변경하거나 삭제합니다. 이를 참조하는 상위 스택은 자동으로 실행되지 않습니다. 실행 후 해당 스택의 구성을 다시 저장하고 새 변경 계획을 생성하세요.',
   'pages.provision.plan.section.approvals': '승인 기록',
   'pages.provision.plan.notice.blocked':
     '이 계획은 규칙에 의해 차단되어 적용할 수 없습니다. 아래 규칙 검사 결과에 따라 조정한 뒤 변경을 다시 제출하세요.',
@@ -366,6 +458,30 @@ export default {
   'pages.provision.reference.stack': '원본 스택',
   'pages.provision.reference.output': '출력 이름',
   'pages.provision.reference.from': '출처',
+  'pages.provision.reference.rule':
+    '상위 계층에서 하위 계층만 참조할 수 있습니다: 네트워크 < 데이터 < 컴퓨팅. 같은 계층과 반대 방향은 참조할 수 없으며 기타 계층은 제한이 없습니다.',
+  'pages.provision.reference.upper': '참조하는 스택',
+  'pages.provision.reference.lower': '참조 대상 스택',
+  'pages.provision.reference.upperTitle':
+    '상위 스택: 이 스택의 출력을 참조하는 스택',
+  'pages.provision.reference.upperEmpty':
+    '이 스택의 출력을 참조하는 스택이 없습니다',
+  'pages.provision.reference.upperCount': '이 스택의 출력이 {n}곳에서 참조됨',
+  'pages.provision.reference.lowerTitle': '하위 스택: 이 스택이 참조하는 스택',
+  'pages.provision.reference.lowerEmpty':
+    '이 스택은 다른 스택의 출력을 참조하지 않습니다',
+  'pages.provision.reference.lowerCount': '다른 스택의 출력 {n}곳을 참조',
+  'pages.provision.reference.stale': '변경됨',
+  'pages.provision.reference.stackNotAllowed':
+    '{name}(이 계층에서는 참조할 수 없음)',
+  'pages.provision.reference.sensitiveOutput': '{name}(민감하여 참조 불가)',
+  'pages.provision.reference.stackMisplaced':
+    '{name}(참조 방향 규칙에 어긋남. 강제 전에 등록된 참조는 유지할 수 있음)',
+  'pages.provision.reference.misplaced': '방향 불일치',
+  'pages.provision.reference.misplaced.tip':
+    '이 참조는 "상위 계층만 하위 계층을 참조할 수 있다"는 규칙에 어긋납니다. 강제 전에 등록되어 그대로 유지할 수 있으며, 변경 후에는 규칙을 따라야 합니다.',
+  'pages.provision.reference.output.tip':
+    '이 스택의 현재 출력만 선택할 수 있으며, 민감한 출력은 참조할 수 없습니다.',
   'pages.provision.resource.address': '리소스 주소',
   'pages.provision.resource.type': '리소스 유형',
   'pages.provision.resource.externalId': '클라우드 ID',
@@ -382,13 +498,14 @@ export default {
   'pages.provision.revision.notApplied':
     '이 구성은 아직 클라우드에 적용되지 않았습니다. 아래는 최근 저장된 내용입니다.',
   'pages.provision.revision.secretsIncomplete':
-    '템플릿 버전을 바꾼 뒤 다음 민감 변수를 다시 입력해야 합니다: {names}',
+    '민감 변수를 하나라도 입력하면 저장된 민감 변수를 모두 다시 입력해야 합니다(플랫폼은 저장된 값을 복호화할 수 없습니다). 누락: {names}',
   'pages.provision.run.column.kind': '유형',
   'pages.provision.run.column.duration': '소요 시간',
   'pages.provision.run.bySystem': '시스템',
   'pages.provision.run.backToList': '실행 기록으로 돌아가기',
   'pages.provision.run.outcome': '결과',
   'pages.provision.run.plan': '변경 계획',
+  'pages.provision.run.executorImage': '실행 이미지',
   'pages.provision.run.applied': '클라우드 리소스 변경 여부',
   'pages.provision.run.tab.log': '로그',
   'pages.provision.run.tab.events': '리소스 진행 상황',
@@ -408,6 +525,7 @@ export default {
     '{user}이(가) 중지를 요청했습니다. 실행 노드가 멈추기를 기다리는 중입니다.',
   'pages.provision.run.notice.violations': '정적 검사를 통과하지 못했습니다',
   'pages.provision.run.notice.failures': '다음 리소스에서 실패했습니다',
+  'pages.provision.run.failure.category': '분류: {name}',
   'pages.provision.run.action.cancel': '취소',
   'pages.provision.run.action.stop': '중지',
   'pages.provision.run.cancel.title': '이 실행을 취소할까요?',
@@ -422,6 +540,8 @@ export default {
   'pages.provision.runner.online': '온라인',
   'pages.provision.runner.offline': '오프라인',
   'pages.provision.runner.draining': '드레인 중',
+  'pages.provision.runner.notDeployedHint':
+    '활성화된 실행 노드가 없어 제출한 변경이 계속 대기합니다. 먼저 실행 엔진과 노드를 배포하거나 노드를 활성화하세요.',
   'pages.provision.runner.column.online': '연결',
   'pages.provision.runner.column.hostname': '호스트 이름',
   'pages.provision.runner.column.version': '버전',
@@ -472,6 +592,10 @@ export default {
   'pages.provision.stack.column.template': '템플릿',
   'pages.provision.stack.column.account': '클라우드 계정',
   'pages.provision.stack.column.region': '리전',
+  'pages.provision.stack.column.project': '소속 프로젝트',
+  'pages.provision.stack.filter.noProject': '프로젝트 없음',
+  'pages.provision.stack.project.tooltip':
+    '스택이 속한 프로젝트입니다. 조회·변경 가능 여부는 해당 프로젝트에서 내 등급을 따릅니다(뷰어는 조회, 개발은 변경, 프로덕션 스택은 릴리스 이상). 선택하지 않으면 어느 프로젝트에도 속하지 않으며, 권한이 있는 누구나 조회·변경할 수 있습니다.',
   'pages.provision.stack.column.env': '환경',
   'pages.provision.stack.column.owner': '담당자',
   'pages.provision.stack.column.resources': '리소스 수',
@@ -479,13 +603,13 @@ export default {
   'pages.provision.stack.backToList': '스택으로 돌아가기',
   'pages.provision.stack.tab.resources': '리소스',
   'pages.provision.stack.tab.config': '구성',
+  'pages.provision.stack.tab.references': '참조 관계',
   'pages.provision.stack.tab.outputs': '출력값',
   'pages.provision.stack.tab.revisions': '구성 이력',
   'pages.provision.stack.tab.states': '상태 버전',
   'pages.provision.stack.action.plan': '변경 계획 생성',
   'pages.provision.stack.action.revise': '구성 수정',
   'pages.provision.stack.action.check': '읽기 전용 대조',
-  'pages.provision.stack.action.sync': '상태 동기화',
   'pages.provision.stack.action.edit': '편집',
   'pages.provision.stack.action.destroy': '리소스 삭제',
   'pages.provision.stack.action.delete': '스택 삭제',
@@ -496,9 +620,6 @@ export default {
   'pages.provision.stack.check.title': '읽기 전용 대조를 실행할까요?',
   'pages.provision.stack.check.description':
     '클라우드의 실제 상황과 기록된 상태를 비교합니다. 일치하면 스택이 동기화됨으로 돌아가고, 다르면 드리프트로 표시됩니다. 아무것도 변경하지 않습니다.',
-  'pages.provision.stack.sync.title': '상태를 실제에 맞출까요?',
-  'pages.provision.stack.sync.description':
-    "기록된 상태를 클라우드의 실제 상황에 맞게 갱신하며 클라우드 리소스는 변경하지 않습니다. 드리프트 상태의 스택에서만 사용할 수 있습니다. 완료되면 스택은 '부분 완료'가 되고 변경 계획을 다시 생성해야 합니다. 구성과 실제가 여전히 다르면 계획이 리소스를 구성대로 되돌립니다.",
   'pages.provision.stack.destroy.title': '스택 "{name}" 삭제',
   'pages.provision.stack.destroy.description':
     '삭제 계획을 생성합니다. 승인되어 적용되면 스택의 클라우드 리소스 {n}개가 삭제되며 데이터는 복구할 수 없습니다.',
@@ -518,8 +639,6 @@ export default {
   'pages.provision.stack.notice.activePlan':
     '끝나지 않은 변경 계획이 있습니다.',
   'pages.provision.stack.notice.viewPlan': '계획 보기',
-  'pages.provision.stack.notice.drifted':
-    "클라우드의 실제 상황이 기록된 상태와 달라, 해결하기 전에는 변경 계획을 생성할 수 없습니다. 먼저 '상태 동기화'로 기록을 클라우드에 맞춘 뒤 변경 계획을 생성하세요. 계획은 리소스를 구성대로 되돌리므로, 클라우드 쪽 변경을 유지하려면 먼저 구성을 수정하세요.",
   'pages.provision.stack.notice.needsCheck':
     '지난 실행의 결과가 불확실합니다. 변경을 계속하기 전에 읽기 전용 대조를 실행하세요.',
   'pages.provision.stack.notice.partial':
@@ -528,12 +647,51 @@ export default {
     '연결이 끊긴 실행이 아직 클라우드 리소스를 변경 중일 수 있습니다. {time} 전에는 새 변경을 적용할 수 없습니다.',
   'pages.provision.stack.notice.recovery':
     '데이터 복구가 선언되었습니다. 이 스택은 변경을 계속하기 전에 읽기 전용 대조가 필요합니다.',
+  'pages.provision.stack.notice.staleReferences':
+    '입력이 오래되었습니다. 이 스택이 참조하는 하위 스택의 출력이 구성 저장 후 변경되었습니다. 새 변경 계획을 생성하기 전에 구성을 수정해 최신 값을 가져오세요.',
   'pages.provision.state.serial': '시리얼',
   'pages.provision.state.resourceCount': '리소스 수',
   'pages.provision.state.size': '크기',
   'pages.provision.state.sha256': '다이제스트',
   'pages.provision.state.source': '출처',
   'pages.provision.state.adopted': '수동 채택',
+  'permission.provision.stack.restore_state': '상태 버전 복원 신청',
+  'permission.provision.stack.review_state_restore': '상태 버전 복원 승인',
+  'pages.provision.error.PROVISION_STATE_RESTORE_STATE':
+    '이 복원 신청은 이미 처리되었거나, 이 스택에 완료되지 않은 복원 신청이 있습니다',
+  'pages.provision.enum.action.move': '이름 변경',
+  'pages.provision.enum.restoreStatus.pending': '승인 대기',
+  'pages.provision.enum.restoreStatus.approved': '승인됨, 복원 대기',
+  'pages.provision.enum.restoreStatus.restored': '복원됨',
+  'pages.provision.enum.restoreStatus.rejected': '반려됨',
+  'pages.provision.enum.restoreStatus.failed': '복원 실패',
+  'pages.provision.changeset.moveOnly':
+    '플랫폼에서의 리소스 주소만 바뀝니다. 클라우드의 리소스는 변경되지 않습니다.',
+  'pages.provision.restore.open.pending':
+    '{user} 님이 상태를 버전 {serial}(으)로 복원하도록 신청했습니다. 다른 사람의 승인을 기다리는 중입니다',
+  'pages.provision.restore.open.approved':
+    '버전 {serial}(으)로의 복원이 승인되어 실행 엔진의 복원을 기다리는 중입니다. 완료되기 전에는 새 실행을 제출할 수 없습니다',
+  'pages.provision.restore.request': '이 버전으로 복원',
+  'pages.provision.restore.approve': '승인',
+  'pages.provision.restore.reject': '반려',
+  'pages.provision.restore.cancel': '복원 취소',
+  'pages.provision.restore.history': '복원 신청',
+  'pages.provision.restore.target': '복원 대상',
+  'pages.provision.restore.result': '새 버전',
+  'pages.provision.restore.reason': '신청 사유',
+  'pages.provision.restore.requestUser': '신청자',
+  'pages.provision.restore.review': '승인',
+  'pages.provision.restore.note': '승인 메모',
+  'pages.provision.restore.request.title': '상태 버전 {serial}(으)로 복원 신청',
+  'pages.provision.restore.request.description':
+    '복원하면 플랫폼이 기록한 리소스 목록이 이 버전으로 돌아가며, 클라우드의 실제 상태와 맞지 않을 수 있습니다. 신청은 다른 사람이 승인해야 합니다. 승인되면 현재 변경 계획은 무효가 되고, 복원 후에는 읽기 전용 대조를 한 번 거쳐야 변경을 계속할 수 있습니다.',
+  'pages.provision.restore.approve.title': '상태 버전 {serial}(으)로 복원 승인',
+  'pages.provision.restore.approve.description':
+    '승인하면 이 스택의 현재 변경 계획은 무효가 되고 스택은 「대조 필요」 상태가 됩니다. 실행 엔진의 복원이 끝나기 전에는 새 실행을 제출할 수 없습니다. 신청자와 사유를 확인했는지 확인하세요.',
+  'pages.provision.restore.reject.title': '복원 신청 반려',
+  'pages.provision.restore.cancel.title': '승인된 복원 취소',
+  'pages.provision.restore.reject.description':
+    '반려하거나 취소한 뒤 다시 신청할 수 있습니다. 승인된 신청을 취소해도 스택은 읽기 전용 대조를 한 번 거쳐야 합니다.',
   'pages.provision.template.keyword': '이름',
   'pages.provision.template.column.layer': '계층',
   'pages.provision.template.create.title': '템플릿 생성',
@@ -557,6 +715,9 @@ export default {
   'pages.provision.template.version.create.title': '새 버전 게시: {name}',
   'pages.provision.template.version.publish': '게시',
   'pages.provision.template.version.published': '버전이 게시되었습니다',
+  'pages.provision.template.warning.published':
+    '버전이 게시되었으며 알림이 {n}건 있습니다',
+  'pages.provision.template.warning.title': '알림 ({n})',
   'pages.provision.template.version.none': '게시된 버전이 아직 없습니다',
   'pages.provision.template.version.label': '버전 번호',
   'pages.provision.template.version.label.tooltip':
@@ -577,10 +738,21 @@ export default {
     '리소스 유형은 소문자, 숫자, 밑줄만 사용할 수 있습니다',
   'pages.provision.template.version.files': '템플릿 파일',
   'pages.provision.template.version.files.hint':
-    'OpenTofu 구성 파일(.tf)입니다. 파일에 액세스 키를 적지 마세요. 자격 증명은 클라우드 계정에서 제공됩니다.',
+    'OpenTofu 구성 파일(.tf). 의존성 잠금 파일인 .terraform.lock.hcl을 포함해 프로바이더 버전과 체크섬을 고정할 수 있습니다. 파일에 액세스 키를 쓰지 마세요. 자격 증명은 클라우드 계정에서 제공됩니다.',
   'pages.provision.template.version.files.path': '파일 경로',
   'pages.provision.template.version.files.add': '파일 추가',
   'pages.provision.template.version.files.upload': '로컬 파일 선택',
+  'pages.provision.template.version.files.untitled': '제목 없음',
+  'pages.provision.template.version.starter': '샘플로 시작(새 버전만)',
+  'pages.provision.template.version.starter.minimal':
+    '최소 구성 · 플랫폼 변수만',
+  'pages.provision.template.version.starter.ecs':
+    '알리바바 클라우드 · ECS + VPC + 보안 그룹',
+  'pages.provision.template.version.starter.apply': '채우기',
+  'pages.provision.template.version.starter.applied':
+    '샘플을 채웠습니다. 필요에 따라 수정한 뒤 게시하세요',
+  'pages.provision.template.version.starter.overwrite':
+    '샘플이 현재 모든 파일을 대체합니다. 계속할까요?',
   'pages.provision.template.version.files.required':
     '템플릿 파일이 하나 이상 필요합니다',
   'pages.provision.template.version.files.duplicate':
@@ -616,4 +788,151 @@ export default {
   'pages.provision.variable.rule.list':
     'JSON 배열을 입력하세요(예: ["a", "b"])',
   'pages.provision.variable.rule.map': 'JSON 객체(키-값 쌍)를 입력하세요',
+  'pages.provision.variable.secretHint':
+    '민감 변수를 비워 두면 저장된 값을 그대로 사용합니다. 하나라도 바꾸려면 저장된 민감 변수를 모두 다시 입력해야 합니다.',
+  'pages.provision.template.version.files.tooMany':
+    '템플릿 파일은 최대 {max}개입니다. 추가하면 한도를 넘어 추가하지 않았습니다',
+  'pages.provision.template.version.files.tooLarge':
+    '템플릿 파일의 합계는 1 MiB를 넘을 수 없습니다',
+  'pages.provision.template.version.runTimeout': '실행 제한 시간',
+  'pages.provision.template.version.runTimeout.tooltip':
+    '이 템플릿 버전을 사용하는 실행의 최대 시간입니다. 도달하면 실행 노드는 실행기에 인터럽트를 보내고 마무리를 기다리며 강제 종료하지 않습니다. 임시 자격 증명의 유효 기간도 이 시간으로 신청합니다. 비워 두면 플랫폼 설정(기본 2시간)을 사용합니다.',
+  'pages.provision.template.version.runTimeout.default': '플랫폼 기본값',
+  'pages.provision.template.version.runTimeout.unit': '분',
+  'pages.provision.template.version.runTimeout.value': '{n}분',
+  'pages.provision.stack.empty.new': '아직 스택이 없습니다',
+  'permission.provision.stack.resolve_drift': '대역 외 변경 처리 신청',
+  'permission.provision.stack.review_drift': '대역 외 변경 처리 승인',
+  'permission.provision.stack.remove_waiver': '드리프트 면제 철회',
+  'pages.provision.error.PROVISION_DRIFT_STATE':
+    '이 대역 외 변경 또는 신청의 상태가 바뀌었거나, 스택에 끝나지 않은 신청이 이미 있습니다',
+  'pages.provision.enum.driftKind.attribute': '속성 차이',
+  'pages.provision.enum.driftKind.external_write': '외부 쓰기',
+  'pages.provision.enum.driftKind.orphan': '고아 리소스',
+  'pages.provision.enum.driftStatus.open': '처리 대기',
+  'pages.provision.enum.driftStatus.resolved': '처리됨',
+  'pages.provision.enum.driftStatus.waived': '면제됨',
+  'pages.provision.enum.driftStatus.closed': '닫힘',
+  'pages.provision.enum.driftStatus.cleared': '사라짐',
+  'pages.provision.enum.resolutionKind.adopt': '실제 상태 채택',
+  'pages.provision.enum.resolutionKind.revert': '롤백',
+  'pages.provision.enum.resolutionKind.waive': '면제',
+  'pages.provision.enum.resolutionKind.close': '닫기',
+  'pages.provision.enum.resolutionStatus.pending': '승인 대기',
+  'pages.provision.enum.resolutionStatus.running': '진행 중',
+  'pages.provision.enum.resolutionStatus.done': '완료',
+  'pages.provision.enum.resolutionStatus.failed': '실패',
+  'pages.provision.enum.resolutionStatus.rejected': '반려됨',
+  'pages.provision.enum.trigger.manual': '수동',
+  'pages.provision.enum.trigger.schedule': '정기 점검',
+  'pages.provision.enum.trigger.event': '이벤트 트리거',
+  'pages.provision.enum.trigger.resolution': '대역 외 변경 처리',
+  'pages.provision.stack.action.drift': '대역 외 변경 처리',
+  'pages.provision.stack.tab.drift': '대역 외 변경',
+  'pages.provision.stack.notice.drifted':
+    '클라우드의 실제 상태가 기록된 상태와 다릅니다. 처리하기 전에는 변경 계획을 만들 수 없습니다. 실제 상태 채택, 롤백, 면제, 닫기 중에서 선택할 수 있으며 채택·면제·닫기는 다른 사람의 승인이 필요합니다.',
+  'pages.provision.stack.notice.viewDrift': '대역 외 변경 보기',
+  'pages.provision.stack.notice.openDrifts':
+    '처리 대기 중인 대역 외 변경이 {count}건 있습니다.',
+  'pages.provision.stack.notice.checkRequested':
+    '{time}에 이 스택 리소스의 변화가 감지되었습니다. 곧 읽기 전용 점검이 자동으로 실행됩니다.',
+  'pages.provision.drift.attributes': '변경된 속성',
+  'pages.provision.drift.attribute': '속성',
+  'pages.provision.drift.externalId': '클라우드 ID',
+  'pages.provision.drift.lastRun': '마지막으로 감지한 실행',
+  'pages.provision.drift.column.kind': '종류',
+  'pages.provision.drift.column.target': '리소스',
+  'pages.provision.drift.column.source': '발견 경로',
+  'pages.provision.drift.column.seen': '횟수',
+  'pages.provision.drift.column.lastTime': '최근 발견',
+  'pages.provision.drift.column.resolution': '처리 방식',
+  'pages.provision.drift.column.scope': '범위',
+  'pages.provision.drift.column.link': '관련',
+  'pages.provision.drift.suspected': '의심',
+  'pages.provision.drift.action.delete': '리소스가 대역 외에서 삭제됨',
+  'pages.provision.drift.source.check': '읽기 전용 점검',
+  'pages.provision.drift.source.audit': '클라우드 감사 로그',
+  'pages.provision.drift.source.cmdb': '리소스 관리',
+  'pages.provision.drift.open.pending':
+    '{user} 님이 "{kind}"을(를) 신청했습니다. 다른 사람의 승인을 기다리는 중입니다.',
+  'pages.provision.drift.open.running':
+    '{user} 님이 시작한 "{kind}"이(가) 진행 중입니다.',
+  'pages.provision.drift.approve': '승인',
+  'pages.provision.drift.reject': '반려',
+  'pages.provision.drift.cancel': '신청 취소',
+  'pages.provision.drift.cancel.title': '이 신청을 취소할까요?',
+  'pages.provision.drift.request.adopt': '채택 신청',
+  'pages.provision.drift.request.revert': '대역 외 변경 롤백',
+  'pages.provision.drift.request.waive': '면제 신청',
+  'pages.provision.drift.request.close': '선택 항목 닫기',
+  'pages.provision.drift.request.adopt.title':
+    '클라우드의 실제 상태 채택을 신청할까요?',
+  'pages.provision.drift.request.adopt.description':
+    '다른 사람이 승인하면 기록된 상태가 클라우드의 실제 상태로 갱신되며 클라우드 리소스는 변경되지 않습니다. 구성과 실제가 다른 부분은 다음 변경 계획에서 구성대로 되돌려집니다. 클라우드 쪽 변경을 유지하려면 구성도 함께 수정하세요.',
+  'pages.provision.drift.request.revert.title': '대역 외 변경을 롤백할까요?',
+  'pages.provision.drift.request.revert.description':
+    '클라우드 리소스를 구성대로 되돌리는 롤백 계획이 바로 생성됩니다. 계획은 평소처럼 승인이 필요하며, 승인 후 실행이 성공하면 처리가 완료됩니다.',
+  'pages.provision.drift.request.waive.title':
+    '선택한 {count}건의 면제를 신청할까요?',
+  'pages.provision.drift.request.waive.description':
+    '다른 사람이 승인하면 이 리소스들의 변경된 속성은 구성과 달라도 더 이상 드리프트로 보지 않으며, 변경 계획도 되돌리지 않습니다. 오토 스케일링이 조정하는 인스턴스 수처럼 다른 시스템이 관리하는 속성에 적합합니다.',
+  'pages.provision.drift.request.close.title': '선택한 {count}건을 닫을까요?',
+  'pages.provision.drift.request.close.description':
+    '이 외부 쓰기나 고아 리소스를 사람이 확인했고 더 처리할 필요가 없다는 뜻입니다. 확정 항목이 포함되면 다른 사람의 승인이 필요하고, 의심 항목만 있으면 바로 닫힙니다. 닫은 뒤 읽기 전용 점검이 한 번 실행됩니다.',
+  'pages.provision.drift.waivers': '적용 중인 면제',
+  'pages.provision.drift.removeWaiver.title': '이 면제를 철회할까요?',
+  'pages.provision.drift.removeWaiver.description':
+    '철회하면 이 속성이 구성과 다를 때 다시 드리프트로 보며, 읽기 전용 점검이 한 번 실행됩니다.',
+  'pages.provision.drift.resolutions': '처리 신청',
+  'pages.provision.drift.scope.all': '전체 차이',
+  'pages.provision.drift.scope.items': '{count}건',
+  'pages.provision.drift.reason': '사유',
+  'pages.provision.drift.review': '승인',
+  'pages.provision.drift.note': '설명',
+  'pages.provision.drift.approve.title': '"{kind}"을(를) 승인할까요?',
+  'pages.provision.drift.approve.adopt.description':
+    '승인하면 기록된 상태를 클라우드의 실제 상태로 갱신하는 실행이 제출되며 클라우드 리소스는 변경되지 않습니다.',
+  'pages.provision.drift.approve.waive.description':
+    '승인하면 이 속성들의 차이는 더 이상 드리프트로 보지 않으며, 읽기 전용 점검이 한 번 실행됩니다.',
+  'pages.provision.drift.approve.close.description':
+    '승인하면 선택한 항목이 닫히고 읽기 전용 점검이 한 번 실행됩니다.',
+  'pages.provision.drift.approve.revert.description':
+    '롤백은 롤백 계획의 승인으로 진행됩니다.',
+  'pages.provision.drift.reject.title': '이 신청을 반려할까요?',
+  'pages.provision.drift.reject.description':
+    '반려하면 대역 외 변경은 처리 대기 상태로 남으며 다시 신청할 수 있습니다.',
+  'pages.provision.plan.kind.revert': '롤백',
+  'pages.provision.plan.section.drift': '덮어쓸 대역 외 변경',
+  'pages.provision.run.notice.waiversDropped':
+    '이번 실행에는 면제가 적용되지 않았습니다. 면제를 넣으면 구성을 불러올 수 없어 실행 노드가 모든 면제를 빼고 다시 실행했습니다.',
+  'pages.provision.account.form.section.drift': '대역 외 변경',
+  'pages.provision.account.form.audit': '감사 로그 연동',
+  'pages.provision.account.form.audit.tooltip':
+    '켜면 실행 엔진이 읽기 전용 자격 증명으로 이 계정의 작업 감사 로그를 주기적으로 가져와 관리 대상 리소스의 대역 외 쓰기와 고아 리소스를 찾습니다. 읽기 전용 자격 증명에 감사 이벤트 조회 권한이 있어야 합니다. 엄격 등급 스택에는 필수이며, 엄격 등급 스택이 사용 중이면 끌 수 없습니다.',
+  'pages.provision.account.form.cmdbSource': '연결된 수집 소스',
+  'pages.provision.account.form.cmdbSource.tooltip':
+    '이 클라우드 계정에 해당하는 리소스 관리의 클라우드 수집 소스입니다. 실행이 성공하면 한 번 동기화되며, 리소스 관리에서 리소스가 어느 스택에 속하는지 표시하는 데도 쓰입니다. 비워 두면 동기화하지 않습니다.',
+  'pages.provision.account.form.identities': '자동화 ID',
+  'pages.provision.account.form.identities.tooltip':
+    '백업, 오토 스케일링, 운영 플랫폼 같은 자동화가 쓰는 ID입니다. 관리 대상 리소스에 대한 쓰기는 읽기 전용 점검을 한 번 실행시킬 뿐, 바로 대역 외 변경으로 보지 않습니다. 최대 50개.',
+  'pages.provision.account.form.identities.add': 'ID 추가',
+  'pages.provision.account.form.identities.match': '일치 방식',
+  'pages.provision.account.form.identities.match.principal': '주체 ID',
+  'pages.provision.account.form.identities.match.access_key': '액세스 키 ID',
+  'pages.provision.account.form.identities.match.name': '사용자 또는 역할 이름',
+  'pages.provision.account.form.identities.value': '값',
+  'pages.provision.account.form.identities.note': '용도(선택)',
+  'pages.provision.account.column.audit': '감사 로그',
+  'pages.provision.account.column.audit.tooltip':
+    '이 계정의 작업 감사 로그 연동 여부. "연동됨"을 누르면 리전별 수집 진행 상황을 볼 수 있습니다',
+  'pages.provision.account.audit.on': '연동됨',
+  'pages.provision.account.audit.off': '미연동',
+  'pages.provision.account.audit.progress': '감사 로그 수집 진행 상황',
+  'pages.provision.account.audit.none':
+    '아직 수집 기록이 없습니다. 실행 엔진이 배포되지 않았거나 이 계정에 스택이 없으면 수집하지 않습니다.',
+  'pages.provision.account.audit.cursor': '읽은 시점',
+  'pages.provision.account.audit.lastPull': '최근 수집',
+  'pages.provision.account.audit.events': '저장된 이벤트',
+  'pages.provision.account.audit.ok': '정상',
+  'pages.provision.account.audit.failed': '{count}회 연속 실패',
 };

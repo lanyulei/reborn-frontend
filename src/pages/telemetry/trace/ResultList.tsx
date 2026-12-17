@@ -79,7 +79,7 @@ export const ResultList: React.FC<{
         rowKey="traceId"
         loading={loading}
         dataSource={rows}
-        pagination={false}
+        pagination={{ pageSize: 50, hideOnSinglePage: true }}
         scroll={{ x: 'max-content' }}
         rowClassName={() => styles.clickableRow}
         onRow={(row) => ({ onClick: () => onOpen(row.traceId) })}

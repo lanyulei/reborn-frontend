@@ -352,7 +352,9 @@ export const ImportModal: React.FC<{
       }
     >
       <Space vertical size="middle" style={{ width: '100%' }}>
-        <Alert type="info" showIcon title={t('pages.cmdb.import.hint')} />
+        <Typography.Text type="secondary">
+          {t('pages.cmdb.import.hint')}
+        </Typography.Text>
         <Upload
           accept=".csv,.json,text/csv,application/json"
           maxCount={1}

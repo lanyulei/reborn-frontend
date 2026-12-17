@@ -351,6 +351,21 @@ core 回连调试终端用的地址缺省是 Pod 自己的地址（多副本时�
 {{- end -}}
 
 {{/*
+资源编排执行引擎只跑 engine 角色。数据库与主密钥是公共项（go-services.yaml），不接事件总线，core 也不需要它的地址。
+配了 TLS Secret 就以证书监听执行节点协议端口（8101）；没配时是镜像自带配置的明文监听。
+*/}}
+{{- define "reborn.env.provision" -}}
+- name: SERVER_ROLES
+  value: engine
+{{- if .Values.provision.tlsSecret }}
+- name: REBORN_SERVER_RUNNER_CERT_FILE
+  value: /etc/reborn/provision/tls/tls.crt
+- name: REBORN_SERVER_RUNNER_KEY_FILE
+  value: /etc/reborn/provision/tls/tls.key
+{{- end }}
+{{- end -}}
+
+{{/*
 日志链路数据面：与 core 读同一个 REBORN_TELEMETRY_INTERNAL_KEY。数据库与主密钥是公共项（go-services.yaml），不接事件总线。
 */}}
 {{- define "reborn.env.telemetry" -}}
@@ -415,12 +430,23 @@ core 回连调试终端用的地址缺省是 Pod 自己的地址（多副本时�
 {{- if .Values.telemetry.enabled -}}
 {{- $need = add $need (mul (.Values.telemetry.replicaCount | int) 17) -}}
 {{- end -}}
+{{- if .Values.provision.enabled -}}
+{{- $need = add $need (mul (.Values.provision.replicaCount | int) 17) -}}
+{{- end -}}
 {{- if gt ($need | int) ($pg.maxConnections | int) -}}
 {{- fail (printf "按当前副本数，各服务最多会占用约 %d 条数据库连接，超过 postgresql.maxConnections=%d：新起的实例会连不上库。请调大 postgresql.maxConnections（同时留意 sharedBuffers 与内存），或减少副本数；连接池上限是自己用 configOverride 调小过的，可设 postgresql.skipConnectionCheck=true 跳过这项检查" ($need | int) ($pg.maxConnections | int)) -}}
 {{- end -}}
 {{- end -}}
 {{- if not (has (.Values.security.schemaCheck | toString) (list "" "off" "warn" "strict")) -}}
 {{- fail "security.schemaCheck 只能是 off / warn / strict" -}}
+{{- end -}}
+{{- if .Values.provision.enabled -}}
+{{- if not (has .Values.provision.runnerProtocol.type (list "ClusterIP" "NodePort" "LoadBalancer")) -}}
+{{- fail "provision.runnerProtocol.type 只能是 ClusterIP / NodePort / LoadBalancer" -}}
+{{- end -}}
+{{- if and (eq .Values.provision.runnerProtocol.type "NodePort") (not .Values.provision.runnerProtocol.nodePort) -}}
+{{- fail "provision.runnerProtocol.type=NodePort 时必须设置 provision.runnerProtocol.nodePort（30000-32767）" -}}
+{{- end -}}
 {{- end -}}
 {{- if .Values.cicd.enabled -}}
 {{- if not (has .Values.cicd.cache.driver (list "local" "s3")) -}}

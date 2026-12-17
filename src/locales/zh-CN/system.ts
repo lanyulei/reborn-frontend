@@ -214,7 +214,9 @@ export default {
   // 登录方式（三方登录身份源）
   'pages.system.identity.action.create': '新建登录方式',
   'pages.system.identity.create.title': '新建登录方式',
-  'pages.system.identity.create.success': '创建成功，核对配置后再启用',
+  'pages.system.identity.create.success': '创建成功',
+  'pages.system.identity.form.enabled.tooltip':
+    '关闭时保存为停用状态，不出现在登录页，之后可在列表里启用',
   'pages.system.identity.edit.title': '编辑登录方式：{name}',
   'pages.system.identity.type.oidc': 'OIDC',
   'pages.system.identity.type.ldap': 'LDAP',

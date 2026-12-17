@@ -191,7 +191,7 @@ export const TemplateModal: React.FC<{
                           <Typography.Paragraph
                             className={styles.hint}
                             style={{ marginBottom: 0 }}
-                            ellipsis={{ rows: 3, tooltip: item.description }}
+                            ellipsis={{ rows: 2, tooltip: item.description }}
                           >
                             {item.description}
                           </Typography.Paragraph>

@@ -81,6 +81,17 @@ export const useProvisionStyles = createStyles(({ token, css }) => ({
     margin-bottom: 8px;
   `,
   /** 守卫发现 / 审批记录的一条：条目之间一条分隔线 */
+  // 引用关系页签中间的「本栈」
+  refSelf: css`
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    min-height: 96px;
+    padding: ${token.paddingSM}px ${token.padding}px;
+    border: 1px solid ${token.colorBorder};
+    border-radius: ${token.borderRadius}px;
+  `,
   entry: css`
     padding: 8px 0;
     &:not(:last-child) {

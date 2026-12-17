@@ -535,4 +535,7 @@ export default {
     '发到个人资料里的手机号，没有可填的目标。资料里没有手机号时收不到',
   'pages.notify.template.form.channelType.telecom':
     '短信 / 语音的正文在供应商报备的模板里。这里渲染出的标题与正文是纯文本，只在渠道的模板变量选了「渲染后的标题 / 正文」时填进去，并被压成一行',
+  'pages.notify.route.empty.noChannel':
+    '还没有通知渠道，先创建一个才能配置路由',
+  'pages.notify.channel.empty.new': '还没有通知渠道',
 };

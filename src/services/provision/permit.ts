@@ -50,17 +50,23 @@ export async function createProvisionPermit(
   return provisionRequest<PermitResult>(BASE, { method: 'POST', data: body });
 }
 
+/** 表态的入参：comment 审批意见；confirmName 放行销毁的闸门——批准时须原样输入栈名称 */
+export interface PermitReviewBody {
+  comment?: string;
+  confirmName?: string;
+}
+
 const act =
   (verb: string) =>
-  async (id: string, comment?: string): Promise<PermitResult> =>
+  async (id: string, body: PermitReviewBody = {}): Promise<PermitResult> =>
     provisionRequest<PermitResult>(`${BASE}/${id}:${verb}`, {
       method: 'POST',
-      data: comment ? { comment } : {},
+      data: body,
     });
 
-/** ApproveProvisionPermit 批准；申请人或关闭「禁止销毁」的人 403 PROVISION_APPROVAL_FORBIDDEN */
+/** ApproveProvisionPermit 批准；申请人或关闭「禁止销毁」的人 403 PROVISION_APPROVAL_FORBIDDEN，栈名不符 400 PROVISION_CONFIRM_MISMATCH */
 export const approveProvisionPermit = act('approve');
-/** ApproveProvisionPermitElevated 以高级审批权限批准 */
+/** ApproveProvisionPermitElevated 以高级审批权限批准；同样须输入栈名称 */
 export const approveProvisionPermitElevated = act('approve-elevated');
 /** RejectProvisionPermit 驳回 */
 export const rejectProvisionPermit = act('reject');

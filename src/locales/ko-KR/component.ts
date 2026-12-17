@@ -525,4 +525,5 @@ export default {
   'component.stats.loadFailed': '불러오기 실패',
   'component.stats.loadFailedPartial': '일부 데이터를 불러오지 못했습니다',
   'component.stats.days': '최근 {n}일',
+  'component.emptyGuide.go': '{dep}(으)로 이동',
 };

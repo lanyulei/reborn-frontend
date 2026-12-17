@@ -739,7 +739,7 @@ When you see "Debug terminal is unavailable: the job did not fail, the workspace
 
 The templates offered in the onboarding wizard are maintained by administrators in [Template versions](/cicd/template). It is a tab under "Administration"; viewing requires the "Template versions" menu, and creating, editing, self-testing, publishing and withdrawing require the "Manage template versions" permission.
 
-The page groups by template; each template is a card titled with the template name and key, listing its versions. "Filter by template" shows one template only.
+The page groups by template; each template is a card titled with the template name and key, listing its versions; more than 20 versions paginate within the card. "Filter by template" shows one template only.
 
 | Column            | Description                                                                      |
 | ----------------- | -------------------------------------------------------------------------------- |

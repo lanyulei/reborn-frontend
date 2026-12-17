@@ -5,7 +5,11 @@
 import type { DomainRequestOptions } from '@/services/system/domainRequest';
 import type { PagedResult, PageQuery } from '@/services/system/typings';
 import { provisionRequest } from './request';
-import type { ProvisionPlan, ProvisionPlanStatus } from './typings';
+import type {
+  ProvisionPlan,
+  ProvisionPlanStatus,
+  ProvisionReferenceTo,
+} from './typings';
 
 const BASE = '/api/v1/provision/plan';
 
@@ -28,28 +32,37 @@ export async function listProvisionPlans(
   });
 }
 
-/** GetProvisionPlan 计划详情（含变更集、守卫发现与审批记录） */
+/** GetProvisionPlan 计划详情（含变更集、守卫发现与审批记录）；受影响的上层栈在响应的顶层，这里并进 plan */
 export async function getProvisionPlan(
   id: string,
   options?: DomainRequestOptions,
 ): Promise<PlanResult> {
-  return provisionRequest<PlanResult>(`${BASE}/${id}`, {
+  const result = await provisionRequest<
+    PlanResult & { dependents?: ProvisionReferenceTo[] }
+  >(`${BASE}/${id}`, {
     method: 'GET',
     ...options,
   });
+  return { plan: { ...result.plan, dependents: result.dependents } };
+}
+
+/** 表态的入参：comment 审批意见；confirmName 放行销毁的闸门——计划含销毁或替换时须原样输入栈名称 */
+export interface PlanReviewBody {
+  comment?: string;
+  confirmName?: string;
 }
 
 const act =
   (verb: string) =>
-  async (id: string, comment?: string): Promise<PlanResult> =>
+  async (id: string, body: PlanReviewBody = {}): Promise<PlanResult> =>
     provisionRequest<PlanResult>(`${BASE}/${id}:${verb}`, {
       method: 'POST',
-      data: comment ? { comment } : {},
+      data: body,
     });
 
-/** ApproveProvisionPlan 批准；申请人本人 403 PROVISION_APPROVAL_FORBIDDEN，重复表态 409 */
+/** ApproveProvisionPlan 批准；申请人本人 403 PROVISION_APPROVAL_FORBIDDEN，重复表态 409；含销毁或替换的计划栈名不符 400 PROVISION_CONFIRM_MISMATCH */
 export const approveProvisionPlan = act('approve');
-/** ApproveProvisionPlanElevated 以高级审批权限批准（升级审批的计划至少要有一次） */
+/** ApproveProvisionPlanElevated 以高级审批权限批准（升级审批的计划至少要有一次）；含销毁或替换的计划同样须输入栈名称 */
 export const approveProvisionPlanElevated = act('approve-elevated');
 /** RejectProvisionPlan 驳回 */
 export const rejectProvisionPlan = act('reject');

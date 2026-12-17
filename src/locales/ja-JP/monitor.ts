@@ -930,4 +930,7 @@ export default {
   ...monitorRuleExt,
   ...monitorRuleTools,
   ...monitorOps,
+  'pages.monitor.rule.empty.noDatasource':
+    'データソースがありません。ルール作成には先にデータソースを追加してください',
+  'pages.monitor.datasource.empty.new': 'データソースがまだありません',
 };

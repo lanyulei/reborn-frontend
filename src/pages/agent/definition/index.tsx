@@ -287,7 +287,7 @@ const AgentList: React.FC = () => {
 
       <DrawerForm<AgentFormValues>
         title={t('pages.agent.definition.create.title')}
-        width={760}
+        width={720}
         grid
         rowProps={{ gutter: 16 }}
         open={createOpen}
@@ -318,7 +318,7 @@ const AgentList: React.FC = () => {
         <DrawerForm<AgentFormValues>
           key={`edit-agent-${editRow.id}`}
           title={t('pages.agent.definition.edit.title', { name: editRow.name })}
-          width={760}
+          width={720}
           grid
           rowProps={{ gutter: 16 }}
           open={!!editRow}

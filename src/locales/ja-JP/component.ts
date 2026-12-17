@@ -528,4 +528,5 @@ export default {
   'component.stats.loadFailed': '読み込みに失敗しました',
   'component.stats.loadFailedPartial': '一部のデータの読み込みに失敗しました',
   'component.stats.days': '過去 {n} 日',
+  'component.emptyGuide.go': '{dep}へ移動',
 };

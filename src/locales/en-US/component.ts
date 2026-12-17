@@ -525,4 +525,5 @@ export default {
   'component.stats.loadFailed': 'Failed to load',
   'component.stats.loadFailedPartial': 'Some data failed to load',
   'component.stats.days': 'Last {n} days',
+  'component.emptyGuide.go': 'Go to {dep}',
 };

@@ -8,6 +8,7 @@ import { history } from '@umijs/max';
 import { App, Tag } from 'antd';
 import type React from 'react';
 import { useRef, useState } from 'react';
+import { EmptyGuide } from '@/components/EmptyGuide';
 import { CreateButton, DeleteConfirmLink } from '@/components/TableActions';
 import { ManageLink } from '@/features/oncall/hooks';
 import {
@@ -30,6 +31,8 @@ const OncallGroupList: React.FC = () => {
   const submitter = useSubmitter();
 
   const [createOpen, setCreateOpen] = useState(false);
+  // 空表引导：区分「加载完成且没有分组」与「还有数据/还没加载完」
+  const [rowsEmpty, setRowsEmpty] = useState(false);
   const [editRow, setEditRow] = useState<OncallGroup | null>(null);
 
   const reload = () => actionRef.current?.reload();
@@ -145,6 +148,28 @@ const OncallGroupList: React.FC = () => {
         <ProTable<OncallGroup>
           columnEmptyText={t('common.empty')}
           cardBordered
+          onLoad={(rows) => setRowsEmpty(rows.length === 0)}
+          locale={
+            rowsEmpty
+              ? {
+                  emptyText: (
+                    <EmptyGuide
+                      description={t('pages.oncall.group.empty.new')}
+                      actions={
+                        has('oncall.group.create')
+                          ? [
+                              {
+                                text: t('pages.oncall.group.create.title'),
+                                onClick: () => setCreateOpen(true),
+                              },
+                            ]
+                          : undefined
+                      }
+                    />
+                  ),
+                }
+              : undefined
+          }
           headerTitle={
             has('oncall.group.create') && (
               <CreateButton onClick={() => setCreateOpen(true)}>

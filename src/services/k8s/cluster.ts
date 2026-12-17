@@ -80,6 +80,16 @@ export async function testCluster(body: {
   });
 }
 
+/** CheckCluster 立即校验一个已保存集群的连通性：走该集群实际接入路径（直连或 Agent 隧道） */
+export async function checkCluster(id: string): Promise<TestClusterResult> {
+  return k8sRequest<TestClusterResult>(`${BASE}/${id}:check`, {
+    method: 'POST',
+    data: {},
+    // 连接超时由后端控制，前端多等一会儿
+    timeout: 60_000,
+  });
+}
+
 /** InstallAgent 签发一次性注册令牌并返回安装清单 / 命令 */
 export async function installAgent(id: string): Promise<AgentInstall> {
   return k8sRequest<AgentInstall>(`${BASE}/${id}:agent-install`, {

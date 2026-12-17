@@ -314,6 +314,11 @@ export type ElementPermissionCode =
   | 'provision.stack.destroy'
   | 'provision.stack.check'
   | 'provision.stack.outputs'
+  | 'provision.stack.restore_state'
+  | 'provision.stack.review_state_restore'
+  | 'provision.stack.resolve_drift'
+  | 'provision.stack.review_drift'
+  | 'provision.stack.remove_waiver'
   | 'provision.plan.approve'
   | 'provision.plan.approve_elevated'
   | 'provision.plan.withdraw'
@@ -776,6 +781,11 @@ export const ELEMENT_PERMISSIONS: ElementPermissionDef[] = [
   { code: 'provision.stack.destroy', labelKey: 'permission.provision.stack.destroy', parentCode: 'provision.stack' },
   { code: 'provision.stack.check', labelKey: 'permission.provision.stack.check', parentCode: 'provision.stack' },
   { code: 'provision.stack.outputs', labelKey: 'permission.provision.stack.outputs', parentCode: 'provision.stack' },
+  { code: 'provision.stack.restore_state', labelKey: 'permission.provision.stack.restore_state', parentCode: 'provision.stack' },
+  { code: 'provision.stack.review_state_restore', labelKey: 'permission.provision.stack.review_state_restore', parentCode: 'provision.stack' },
+  { code: 'provision.stack.resolve_drift', labelKey: 'permission.provision.stack.resolve_drift', parentCode: 'provision.stack' },
+  { code: 'provision.stack.review_drift', labelKey: 'permission.provision.stack.review_drift', parentCode: 'provision.stack' },
+  { code: 'provision.stack.remove_waiver', labelKey: 'permission.provision.stack.remove_waiver', parentCode: 'provision.stack' },
   { code: 'provision.plan.approve', labelKey: 'permission.provision.plan.approve', parentCode: 'provision.plan' },
   { code: 'provision.plan.approve_elevated', labelKey: 'permission.provision.plan.approve_elevated', parentCode: 'provision.plan' },
   { code: 'provision.plan.withdraw', labelKey: 'permission.provision.plan.withdraw', parentCode: 'provision.plan' },

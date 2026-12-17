@@ -21,17 +21,20 @@ Above the table you can filter by keyword (name / display name), "Environment" a
 
 Actions above the table and on each row:
 
-| Action                  | Button permission      | Description                                                                                                     |
-| ----------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------- |
-| "Add cluster"           | Add cluster            | See [Connect a cluster](#connect)                                                                               |
-| "Self-service settings" | Edit cluster           | Opens the entries for namespace and permission requests, see [Self-service requests](k8s-governance.md#request) |
-| "Edit"                  | Edit cluster           | See [Edit and remove clusters](#edit)                                                                           |
-| "Terminal"              | Cluster terminal       | Opens a terminal with `kubectl` for this cluster, see [Cluster terminal](#terminal)                             |
-| "Install command"       | Install / revoke Agent | Under "More"; appears only on Agent-mode clusters, see [Agent tunnel](#connect-agent)                           |
-| "Revoke"                | Install / revoke Agent | Under "More"; appears only on clusters an Agent token has been issued for                                       |
-| "Remove"                | Remove cluster         | Under "More", see [Edit and remove clusters](#edit)                                                             |
+| Action                  | Button permission           | Description                                                                                                     |
+| ----------------------- | --------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| "Add cluster"           | Add cluster                 | See [Connect a cluster](#connect)                                                                               |
+| "Self-service settings" | Edit cluster                | Opens the entries for namespace and permission requests, see [Self-service requests](k8s-governance.md#request) |
+| "Test connection"       | Add cluster or Edit cluster | Checks the connectivity of this row's cluster immediately, see below                                            |
+| "Edit"                  | Edit cluster                | See [Edit and remove clusters](#edit)                                                                           |
+| "Terminal"              | Cluster terminal            | Opens a terminal with `kubectl` for this cluster, see [Cluster terminal](#terminal)                             |
+| "Install command"       | Install / revoke Agent      | Under "More"; appears only on Agent-mode clusters, see [Agent tunnel](#connect-agent)                           |
+| "Revoke"                | Install / revoke Agent      | Under "More"; appears only on clusters an Agent token has been issued for                                       |
+| "Remove"                | Remove cluster              | Under "More", see [Edit and remove clusters](#edit)                                                             |
 
-Each row shows "Terminal" and "Edit" directly in the action column; the rest sit under "More", which expands on hover.
+Each row shows "Test connection", "Terminal" and "Edit" directly in the action column; the rest sit under "More", which expands on hover.
+
+"Test connection" checks the saved configuration over the cluster's real access path (direct or Agent tunnel) once, immediately: the dialog shows the cluster version, the time taken and the self-check items, judged the same way as "Test connection" in [Connect a cluster](#connect) — but it opens no new connection and uses the path the platform itself uses, so it works for both access modes.
 
 ### How the cluster status changes {#status}
 

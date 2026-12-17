@@ -11,6 +11,7 @@ import type {
   ProvisionTemplate,
   ProvisionTemplateSpec,
   ProvisionTemplateVersion,
+  ProvisionTemplateWarning,
 } from './typings';
 
 const BASE = '/api/v1/provision/template';
@@ -64,7 +65,11 @@ export async function deleteProvisionTemplate(id: string): Promise<void> {
 export async function createProvisionTemplateVersion(
   templateId: string,
   body: CreateProvisionTemplateVersionBody,
-): Promise<{ version: ProvisionTemplateVersion }> {
+): Promise<{
+  version: ProvisionTemplateVersion;
+  /** 登记时的提醒（不阻断登记） */
+  warnings?: ProvisionTemplateWarning[];
+}> {
   return provisionRequest(`${BASE}/${templateId}/version`, {
     method: 'POST',
     data: body,
@@ -87,7 +92,11 @@ export async function listProvisionTemplateVersions(
 export async function getProvisionTemplateVersion(
   id: string,
   options?: DomainRequestOptions,
-): Promise<{ version: ProvisionTemplateVersion }> {
+): Promise<{
+  version: ProvisionTemplateVersion;
+  /** 登记时的提醒，与登记时给出的相同 */
+  warnings?: ProvisionTemplateWarning[];
+}> {
   return provisionRequest(`/api/v1/provision/template-version/${id}`, {
     method: 'GET',
     ...options,

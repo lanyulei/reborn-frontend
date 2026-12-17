@@ -52,6 +52,8 @@ interface ProviderFormValues {
   sort?: number;
   autoCreate?: boolean;
   matchEmail?: boolean;
+  /** 仅新建表单有此开关；编辑时启停在列表的开关上 */
+  enabled?: boolean;
   config?: IdentityProviderConfig;
   /** 只写：表单里永远从空开始，不回填已保存的密钥 */
   secret?: string;
@@ -69,7 +71,7 @@ const toParams = (values: ProviderFormValues) => ({
 
 /**
  * 登录方式：三方登录身份源（OIDC / LDAP / 飞书 / 钉钉 / 企业微信）的登记与启停。
- * 身份源缺省停用，核对配置后再启用；密钥只写不读。
+ * 新建默认启用（可先关掉，核对配置后在列表里启用）；密钥只写不读。
  */
 const IdentityProviderList: React.FC = () => {
   const actionRef = useRef<ActionType>(null);
@@ -456,6 +458,14 @@ const IdentityProviderList: React.FC = () => {
         colProps={HALF}
         tooltip={t('pages.system.identity.form.matchEmail.hint')}
       />
+      {!row && (
+        <ProFormSwitch
+          name="enabled"
+          label={t('common.column.enabled')}
+          colProps={HALF}
+          tooltip={t('pages.system.identity.form.enabled.tooltip')}
+        />
+      )}
       <ProFormDependency name={['type']}>
         {({ type }: { type?: IdentityProviderType }) =>
           type ? (
@@ -521,13 +531,19 @@ const IdentityProviderList: React.FC = () => {
         open={createOpen}
         onOpenChange={setCreateOpen}
         drawerProps={{ destroyOnHidden: true }}
-        initialValues={{ sort: 0, autoCreate: false, matchEmail: false }}
+        initialValues={{
+          sort: 0,
+          autoCreate: false,
+          matchEmail: false,
+          enabled: true,
+        }}
         submitter={submitter.create}
         onFinish={async (values) => {
           await createIdentityProvider({
             ...toParams(values),
             code: values.code,
             type: values.type,
+            enabled: values.enabled ?? false,
           });
           message.success(t('pages.system.identity.create.success'));
           reload();

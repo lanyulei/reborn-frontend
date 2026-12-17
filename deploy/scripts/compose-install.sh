@@ -67,8 +67,8 @@ cat <<EOF
         备份：scripts/compose-backup.sh    恢复：scripts/compose-restore.sh <备份目录>    升级：scripts/compose-upgrade.sh
 
  查看状态：$(compose_cmd) ps
- 没有随本机部署的：作业执行节点、持续交付执行节点、容器平台 Agent（见 docs/components.md）；
- AI 助手需要在 .env 里配置 REBORN_LLM_API_KEY；持续交付引擎、日志链路数据面在 .env 的 COMPOSE_PROFILES 里
- 加上 cicd / telemetry 后重跑本脚本。
+ 没有随本机部署的：作业执行节点、持续交付执行节点、资源编排执行节点、容器平台 Agent（见 docs/components.md）；
+ AI 助手需要在 .env 里配置 REBORN_LLM_API_KEY；持续交付引擎、日志链路数据面、资源编排执行引擎在 .env 的
+ COMPOSE_PROFILES 里加上 cicd / telemetry / provision 后重跑本脚本。
 ────────────────────────────────────────────────────────────────────────
 EOF

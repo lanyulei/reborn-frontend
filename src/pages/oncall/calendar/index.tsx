@@ -10,11 +10,12 @@
 import { LinkOutlined, SwapOutlined } from '@ant-design/icons';
 import type { ProColumns } from '@ant-design/pro-components';
 import { PageContainer, ProTable } from '@ant-design/pro-components';
-import { useQuery, useSearchParams } from '@umijs/max';
+import { useAccess, useQuery, useSearchParams } from '@umijs/max';
 import {
   Alert,
   App,
   Button,
+  Card,
   DatePicker,
   Modal,
   Segmented,
@@ -27,6 +28,7 @@ import {
 import dayjs, { type Dayjs } from 'dayjs';
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { EmptyGuide } from '@/components/EmptyGuide';
 import { ShiftAlertCounts } from '@/features/monitor/ShiftAlertCounts';
 import { ManageLink, useIssueText } from '@/features/oncall/hooks';
 import { MonthCalendar } from '@/features/oncall/MonthCalendar';
@@ -87,6 +89,7 @@ const NO_DUTIES: OncallCurrentDuty[] = [];
 const OncallCalendar: React.FC = () => {
   const t = useT();
   const has = usePermissions();
+  const access = useAccess() as Record<string, boolean>;
   const { message } = App.useApp();
   const { styles, cx } = useOncallStyles();
   const issueText = useIssueText();
@@ -453,6 +456,31 @@ const OncallCalendar: React.FC = () => {
       />
     </div>
   );
+
+  // 一个值班分组都没有时：日历无处排班，整页换成「先去建分组」的引导（加载失败不算空）
+  if (groupsQuery.isSuccess && groups !== null && groups.length === 0) {
+    return (
+      <PageContainer title={false}>
+        <Card variant="outlined">
+          <EmptyGuide
+            description={t('pages.oncall.calendar.empty.noGroup')}
+            actions={
+              access.canOncallGroup
+                ? [
+                    {
+                      to: '/oncall/group',
+                      text: t('component.emptyGuide.go', {
+                        dep: t('menu.oncall.group'),
+                      }),
+                    },
+                  ]
+                : undefined
+            }
+          />
+        </Card>
+      </PageContainer>
+    );
+  }
 
   return (
     <PageContainer title={false}>

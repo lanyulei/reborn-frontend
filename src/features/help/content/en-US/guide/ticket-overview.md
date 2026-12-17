@@ -98,7 +98,7 @@ After a ticket becomes "Completed" or "Rejected", the requester can rate it 1-5 
 | [Ticket Stats](/ticket/stats)       | Ticket volume, handling time, SLA attainment, satisfaction                  | "Ticket Stats"                      |
 | [Ticket Templates](/ticket/catalog) | Maintain categories and templates                                           | "Ticket Templates"                  |
 
-Pages you have no permission for do not appear in the menu. Clicking "Tickets" opens the first page above that you have permission for (in the order Ticket List, All Tickets, Ticket Stats, Ticket Templates).
+Pages you have no permission for do not appear in the menu. Clicking "Tickets" opens the first page above that you have permission for (in the order Submit a Ticket, Ticket List, All Tickets, Ticket Stats, Ticket Templates).
 
 The ticket detail page has no menu entry. Open it by clicking a ticket's title in any of the lists, or directly with its link; the "Ticket List" or "All Tickets" permission is required to open it.
 

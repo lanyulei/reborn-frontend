@@ -66,7 +66,7 @@ const RunnerDrawer: React.FC<{
           ? 'pages.provision.runner.edit.title'
           : 'pages.provision.runner.create.title',
       )}
-      width={760}
+      width={720}
       grid
       rowProps={{ gutter: 16 }}
       colProps={{ span: 12 }}

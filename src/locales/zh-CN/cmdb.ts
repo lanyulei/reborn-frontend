@@ -728,4 +728,7 @@ export default {
   'pages.cmdb.sync.form.pluginCredential.tooltip':
     '原样交给插件（格式见插件的说明）。加密保存，任何接口都不返回。',
   'pages.cmdb.sync.provider.pluginDisabled': '（已停用）',
+  'pages.cmdb.detail.managed': '所属资源栈',
+  'pages.cmdb.detail.managed.tooltip':
+    '这个资源由资源编排的资源栈管理：变更与删除请在资源栈里进行，这里不能删除。',
 };

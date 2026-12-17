@@ -13,7 +13,11 @@ export default {
   'enum.system.status.component.k8s': '컨테이너 플랫폼 데이터 플레인',
   'enum.system.status.component.cicd': '지속적 배포 엔진',
   'enum.system.status.component.cicd_runner': '지속적 배포 실행 노드',
+  'enum.system.status.component.provision': '리소스 오케스트레이션 엔진',
+  'enum.system.status.component.provision_runner':
+    '리소스 오케스트레이션 실행 노드',
   'enum.system.status.component.ai': 'AI 데이터 플레인',
+  'enum.system.status.component.telemetry': '텔레메트리 데이터 플레인',
   'enum.system.status.componentState.ok': '사용 가능',
   'enum.system.status.componentState.down': '사용 불가',
   'enum.system.status.componentState.not_configured': '미설정',

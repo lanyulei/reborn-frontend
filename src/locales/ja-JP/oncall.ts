@@ -371,4 +371,7 @@ export default {
   'pages.oncall.public.error.title':
     '読み込みに失敗しました。後でもう一度お試しください',
   'pages.oncall.public.error.retry': '再読み込み',
+  'pages.oncall.calendar.empty.noGroup':
+    'オンコールグループがありません。先にグループとシフト表を作成してください',
+  'pages.oncall.group.empty.new': 'グループがまだありません',
 };

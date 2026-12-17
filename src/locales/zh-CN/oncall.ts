@@ -341,4 +341,6 @@ export default {
     '该公共地址不存在、已过期或已被作废，请联系分享人获取新地址。',
   'pages.oncall.public.error.title': '加载失败，请稍后重试',
   'pages.oncall.public.error.retry': '重新加载',
+  'pages.oncall.calendar.empty.noGroup': '还没有值班分组，先创建分组和值班表',
+  'pages.oncall.group.empty.new': '还没有值班分组',
 };

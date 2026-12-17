@@ -14,6 +14,7 @@ import {
 import { Link, useAccess, useModel } from '@umijs/max';
 import { Alert, App, Col, Modal, Tag, Typography } from 'antd';
 import React, { useRef, useState } from 'react';
+import { EmptyGuide } from '@/components/EmptyGuide';
 import { CreateButton, DeleteConfirmLink } from '@/components/TableActions';
 import {
   ENABLED_META,
@@ -99,6 +100,8 @@ const ChannelList: React.FC = () => {
   const currentUser = useModel('@@initialState').initialState?.currentUser;
 
   const [createOpen, setCreateOpen] = useState(false);
+  // 空表引导：区分「加载完成且没有渠道」与「还有数据/还没加载完」
+  const [rowsEmpty, setRowsEmpty] = useState(false);
   const [editRow, setEditRow] = useState<NotifyChannel | null>(null);
   const [testRow, setTestRow] = useState<NotifyChannel | null>(null);
   // 已落库的测试事件 ID（异步投递结果经事件/任务/明细页跟踪）
@@ -276,6 +279,28 @@ const ChannelList: React.FC = () => {
         <ProTable<NotifyChannel>
           columnEmptyText={t('common.empty')}
           cardBordered
+          onLoad={(rows) => setRowsEmpty(rows.length === 0)}
+          locale={
+            rowsEmpty
+              ? {
+                  emptyText: (
+                    <EmptyGuide
+                      description={t('pages.notify.channel.empty.new')}
+                      actions={
+                        has('notify.channel.create')
+                          ? [
+                              {
+                                text: t('pages.notify.channel.create.title'),
+                                onClick: () => setCreateOpen(true),
+                              },
+                            ]
+                          : undefined
+                      }
+                    />
+                  ),
+                }
+              : undefined
+          }
           headerTitle={
             has('notify.channel.create') && (
               <CreateButton

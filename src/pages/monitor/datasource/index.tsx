@@ -9,6 +9,7 @@ import { useQueryClient } from '@umijs/max';
 import { App, Badge, Tag, Tooltip } from 'antd';
 import type React from 'react';
 import { useRef, useState } from 'react';
+import { EmptyGuide } from '@/components/EmptyGuide';
 import { CreateButton, DeleteConfirmLink } from '@/components/TableActions';
 import { ENABLED_META } from '@/constants';
 import { DATASOURCE_OPTIONS_QUERY_KEY } from '@/features/monitor/hooks';
@@ -55,6 +56,8 @@ const DatasourceList: React.FC = () => {
   const [formRow, setFormRow] = useState<MonitorDatasource | null | undefined>(
     undefined,
   );
+  // 空表引导：区分「加载完成且没有数据源」与「还有数据/还没加载完」
+  const [rowsEmpty, setRowsEmpty] = useState(false);
   const [testingId, setTestingId] = useState<string>();
 
   // 表格刷新 + 共享的数据源选项缓存失效：新建 / 编辑 / 删除后，其它页面的数据源下拉
@@ -258,6 +261,28 @@ const DatasourceList: React.FC = () => {
     <PageContainer title={false}>
       <ProTable<MonitorDatasource>
         cardBordered
+        onLoad={(rows) => setRowsEmpty(rows.length === 0)}
+        locale={
+          rowsEmpty
+            ? {
+                emptyText: (
+                  <EmptyGuide
+                    description={t('pages.monitor.datasource.empty.new')}
+                    actions={
+                      has('monitor.datasource.create')
+                        ? [
+                            {
+                              text: t('pages.monitor.datasource.create.title'),
+                              onClick: () => setFormRow(null),
+                            },
+                          ]
+                        : undefined
+                    }
+                  />
+                ),
+              }
+            : undefined
+        }
         headerTitle={
           has('monitor.datasource.create') && (
             <CreateButton onClick={() => setFormRow(null)}>

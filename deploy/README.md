@@ -50,12 +50,12 @@ deploy/
 │   ├── binary-lib.sh             二进制部署公共函数
 │   ├── binary-install.sh         二进制安装；binary-upgrade.sh（含 --rollback）；binary-backup.sh / binary-restore.sh
 │   ├── helm-install.sh           helm upgrade --install 封装
-│   ├── agent-install.sh          作业执行节点 / 交付执行节点 / 容器平台 Agent 的 systemd 安装
+│   ├── agent-install.sh          作业执行节点 / 交付执行节点 / 资源编排执行节点 / 容器平台 Agent 的 systemd 安装
 │   ├── build-images.sh           从源码构建（多平台、推送）全部镜像，发布流水线与自建仓库共用
 │   ├── build-binaries.sh         编译全部服务与前端，打成二进制安装包
 │   └── build-release.sh          打出一个版本的全部发布文件（安装包、部署包、Chart、SHA256SUMS）
-├── compose/              docker-compose.yml、.env.example（密钥模板）、nats/nats.conf、observability/（Prometheus）
-├── docker/               Dockerfile.service（九个 Go 服务共用）、Dockerfile.frontend、nginx/ 配置模板
+├── compose/              docker-compose.yml、.env.example（密钥模板）、nats/nats.conf、observability/（Prometheus）、provision/（执行引擎的 TLS 证书）
+├── docker/               Dockerfile.service（十个 Go 服务共用）、Dockerfile.frontend、Dockerfile.provision-executor（资源编排执行镜像）、nginx/ 配置模板
 ├── helm/reborn/          Helm Chart（也发布为 oci://ghcr.io/lanyulei/charts/reborn）
 └── systemd/              reborn@.service 模板单元、reborn.target、reborn.env.example、宿主机 nginx 配置、Agent 单元模板
 ```

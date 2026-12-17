@@ -758,4 +758,7 @@ export default {
   'pages.cmdb.sync.form.pluginCredential.tooltip':
     'Passed to the plugin as is (see its documentation for the format). Stored encrypted and never returned by any API.',
   'pages.cmdb.sync.provider.pluginDisabled': ' (disabled)',
+  'pages.cmdb.detail.managed': 'Managed by stack',
+  'pages.cmdb.detail.managed.tooltip':
+    'This resource is managed by a provisioning stack: change or remove it through the stack; it cannot be deleted here.',
 };

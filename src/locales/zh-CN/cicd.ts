@@ -183,7 +183,7 @@ export default {
   'pages.cicd.error.forbidden': '没有权限',
   'pages.cicd.error.maintenance': '持续交付处于维护模式，暂不接受新的触发',
   'pages.cicd.error.projectExists': '项目名称或标识已存在',
-  'pages.cicd.error.projectInUse': '项目下仍有应用或流水线，不能删除',
+  'pages.cicd.error.projectInUse': '项目下仍有应用、流水线或资源栈，不能删除',
   'pages.cicd.error.envExists': '环境名称已存在',
   'pages.cicd.error.envInUse': '仍有应用绑定到该环境，不能删除',
   'pages.cicd.error.envLocked': '环境已锁定',
@@ -847,7 +847,8 @@ export default {
   'pages.cicd.project.form.cacheQuota.tooltip':
     '构建缓存占用上限；留空用服务端缺省（10240 MiB）',
   'pages.cicd.project.delete.title': '删除项目「{name}」？',
-  'pages.cicd.project.delete.description': '仍有应用或流水线时无法删除。',
+  'pages.cicd.project.delete.description':
+    '仍有应用、流水线或资源栈时无法删除。',
   'pages.cicd.project.tab.envs': '环境',
   'pages.cicd.project.tab.credentials': '项目凭据',
   'pages.cicd.project.tab.scope': '数据范围',
@@ -1215,4 +1216,6 @@ export default {
     '派生仓库的合并请求不能 /deploy，/retest 只重跑当前头提交已放行过的运行。',
   'pages.cicd.mrCommand.rule.webhook':
     '较早创建或手动配置的 webhook 可能没有勾选评论事件：需要到代码平台仓库的 webhook 设置里手动补勾（GitLab「Comments」、GitHub「Issue comments」、Gitea「Issue Comment」与「Pull Request Comment」、Gitee「评论」），平台不会自动补上。',
+  'pages.cicd.runner.empty.new': '还没有登记执行节点',
+  'pages.cicd.app.empty.new': '还没有接入应用',
 };

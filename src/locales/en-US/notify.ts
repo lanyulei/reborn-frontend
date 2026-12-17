@@ -570,4 +570,7 @@ export default {
     'Sent to the phone number in the profile; there is no target to fill in. Nothing is received when the profile has no number',
   'pages.notify.template.form.channelType.telecom':
     'The wording of SMS and voice calls lives in the template registered with the provider. The subject and body rendered here are plain text, used only where a channel template variable is set to Rendered subject / body, and flattened to one line',
+  'pages.notify.route.empty.noChannel':
+    'No notify channels yet — create one before configuring routes',
+  'pages.notify.channel.empty.new': 'No channels yet',
 };

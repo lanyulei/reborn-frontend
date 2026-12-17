@@ -458,6 +458,7 @@ export default {
     '内容はフォームへの反映のためだけに解析され、保存されません。execプラグインで資格情報を取得するkubeconfigには対応していません。エージェント方式を使用してください',
   'pages.k8s.cluster.kubeconfig.context': '使用するcontext',
   'pages.k8s.cluster.test': '接続テスト',
+  'pages.k8s.cluster.check.title': '接続テスト：{name}',
   'pages.k8s.cluster.test.needServer':
     '先にAPI Serverアドレスを入力してください',
   'pages.k8s.cluster.test.ok': '接続成功：{version}、所要 {ms} ms',
@@ -783,4 +784,5 @@ export default {
   'pages.k8s.serverText.enabled': '有効',
   'pages.k8s.serverText.yes': 'はい',
   'pages.k8s.serverText.no': 'いいえ',
+  'pages.k8s.cluster.empty.new': '接続済みクラスターがまだありません',
 };

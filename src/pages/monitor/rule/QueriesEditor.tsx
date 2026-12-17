@@ -10,7 +10,7 @@ import {
   ExclamationCircleFilled,
   PlusOutlined,
 } from '@ant-design/icons';
-import { Button, Flex, Modal, Select, theme } from 'antd';
+import { Button, Flex, Modal, Select, Typography } from 'antd';
 import type React from 'react';
 import { useState } from 'react';
 import { NOTIFY_SEVERITY_META } from '@/constants';
@@ -51,7 +51,6 @@ export const QueriesEditor: React.FC<{
   readOnly?: boolean;
 }> = ({ value, onChange, datasourceOptions, readOnly }) => {
   const t = useT();
-  const { token } = theme.useToken();
   const { styles } = useMonitorStyles();
   const severityOptions = useOptions(NOTIFY_SEVERITY_META, SEVERITY_ORDER);
   const rows = value ?? [];
@@ -147,15 +146,15 @@ export const QueriesEditor: React.FC<{
                 {t('pages.monitor.rule.form.preview')}
               </Button>
               {result?.valid && (
-                <span style={{ color: token.colorSuccess }}>
+                <Typography.Text type="success">
                   <CheckCircleFilled />{' '}
                   {t('pages.monitor.rule.form.expr.valid')}
-                </span>
+                </Typography.Text>
               )}
               {result && !result.valid && (
-                <span style={{ color: token.colorError }}>
+                <Typography.Text type="danger">
                   <ExclamationCircleFilled /> {result.error}
-                </span>
+                </Typography.Text>
               )}
             </Flex>
           </div>

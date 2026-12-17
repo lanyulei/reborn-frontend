@@ -1,13 +1,14 @@
 /**
  * 销毁许可：受保护的资源（生产环境的栈、有状态的资源类型、打开了「禁止销毁」的栈）要销毁或替换，
- * 先要有一张点名到资源的许可。申请人与关闭「禁止销毁」开关的人不能审批；生产环境要两人批准。
+ * 先要有一张点名到资源的许可。申请人与关闭「禁止销毁」开关的人不能审批；生产环境要两人批准；
+ * 批准时要原样输入栈名称。
  */
 import type { ActionType, ProColumns } from '@ant-design/pro-components';
 import { PageContainer, ProTable } from '@ant-design/pro-components';
-import { Link, useModel } from '@umijs/max';
+import { Link, useModel, useSearchParams } from '@umijs/max';
 import { App, Button, Descriptions, Drawer, Flex, Tag } from 'antd';
 import type React from 'react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { SectionTitle } from '@/components/SectionTitle';
 import { CreateButton } from '@/components/TableActions';
 import {
@@ -15,6 +16,7 @@ import {
   approveProvisionPermitElevated,
   getProvisionPermit,
   listProvisionPermits,
+  type PermitReviewBody,
   rejectProvisionPermit,
   revokeProvisionPermit,
 } from '@/services/provision/permit';
@@ -38,7 +40,7 @@ type Verb = 'approve' | 'approveElevated' | 'reject';
 
 const ACTIONS: Record<
   Verb,
-  (id: string, comment?: string) => Promise<{ permit: ProvisionPermit }>
+  (id: string, body?: PermitReviewBody) => Promise<{ permit: ProvisionPermit }>
 > = {
   approve: approveProvisionPermit,
   approveElevated: approveProvisionPermitElevated,
@@ -70,6 +72,22 @@ const ProvisionPermitPage: React.FC = () => {
     }
   };
 
+  // 从别处带着 ?id= 进来（计划详情里的「销毁许可」）：直接打开这张许可；看不到或不存在就停在列表
+  const [searchParams] = useSearchParams();
+  const linkedId = searchParams.get('id');
+  useEffect(() => {
+    if (!linkedId) return;
+    let stale = false;
+    getProvisionPermit(linkedId, { silent: true })
+      .then(({ permit }) => {
+        if (!stale) setDetail(permit);
+      })
+      .catch(() => undefined);
+    return () => {
+      stale = true;
+    };
+  }, [linkedId]);
+
   const scopeOf = (permit: ProvisionPermit) =>
     permit.wholeStack
       ? t('pages.provision.permit.scope.whole')
@@ -94,11 +112,14 @@ const ProvisionPermitPage: React.FC = () => {
       },
     });
 
-  /** 这张许可上当前用户能做的操作 */
+  /**
+   * 这张许可上当前用户能做的操作。表态（批准 / 驳回）只在详情抽屉里出现：列表行不带审批记录，
+   * 判断不了本人是否已经表态。
+   */
   const actionsOf = (permit: ProvisionPermit, asButton: boolean) => {
     const pending = permit.status === 'pending';
     const voted = (permit.approvals ?? []).some((a) => a.userId === me);
-    const canVote = pending && permit.creator !== me && !voted;
+    const canVote = asButton && pending && permit.creator !== me && !voted;
     const nodes: React.ReactNode[] = [];
     const add = (
       key: string,
@@ -217,7 +238,7 @@ const ProvisionPermitPage: React.FC = () => {
       title: t('common.column.action'),
       valueType: 'option',
       fixed: 'right',
-      width: 260,
+      width: 140,
       render: (_, record) => [
         <a key="view" onClick={() => void openDetail(record)}>
           {t('common.action.view')}
@@ -361,8 +382,9 @@ const ProvisionPermitPage: React.FC = () => {
           }
           label={t('pages.provision.approval.comment')}
           onClose={() => setVote(undefined)}
-          onSubmit={async (comment) => {
-            await ACTIONS[vote.verb](vote.row.id, comment);
+          confirmName={vote.verb !== 'reject' ? vote.row.stackName : undefined}
+          onSubmit={async (comment, confirmName) => {
+            await ACTIONS[vote.verb](vote.row.id, { comment, confirmName });
             message.success(t('pages.provision.approval.done'));
             setDetail(undefined);
             reload();

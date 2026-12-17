@@ -1,11 +1,17 @@
 /**
  * 资源栈详情（/provision/stack/:id）：当前状态与提示、发起变更 / 核对 / 销毁，
- * 以及资源、配置、输出、变更计划、执行记录、修订、状态版本。
+ * 以及资源、配置、引用关系、输出、带外变更、变更计划、执行记录、修订、状态版本。
  * 栈上有在途的运行或计划时每 5 秒刷新（页面可见时）。
  */
 import { DownOutlined } from '@ant-design/icons';
 import { ModalForm, ProFormText } from '@ant-design/pro-components';
-import { history, Link, useParams, useQuery } from '@umijs/max';
+import {
+  history,
+  Link,
+  useParams,
+  useQuery,
+  useSearchParams,
+} from '@umijs/max';
 import {
   Alert,
   App,
@@ -19,13 +25,12 @@ import {
   Typography,
 } from 'antd';
 import type React from 'react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { getProvisionErrorMessage } from '@/services/provision/request';
 import {
   submitProvisionCheck,
   submitProvisionDestroyPlan,
   submitProvisionPlan,
-  submitProvisionSync,
 } from '@/services/provision/run';
 import {
   deleteProvisionStack,
@@ -35,6 +40,7 @@ import {
 import { listProvisionTemplateVersions } from '@/services/provision/template';
 import type {
   ProvisionRun,
+  ProvisionStack,
   ProvisionStackDetail,
   ProvisionTemplateVersion,
 } from '@/services/provision/typings';
@@ -45,8 +51,14 @@ import { fetchAllPages } from '@/utils/paging';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { usePageVisible } from '@/utils/usePageVisible';
 import { DetailShell } from '../components/DetailShell';
-import { useProvisionControl, useUserText } from '../components/hooks';
 import {
+  useNow,
+  useProvisionControl,
+  useProvisionTemplates,
+  useUserText,
+} from '../components/hooks';
+import {
+  canReference,
   isFenced,
   isStackBusy,
   STACK_STATUS_META,
@@ -57,18 +69,20 @@ import { RunTable } from '../components/RunTable';
 import { useProvisionStyles } from '../components/styles';
 import { Code, EnumBadge } from '../components/tags';
 import { PermitForm } from '../permit/PermitForm';
+import { DriftTab } from './DriftTab';
 import { RevisionDrawer } from './RevisionDrawer';
 import { StackDrawer } from './StackDrawer';
+import { StateVersionsTab } from './StateTab';
 import {
   ConfigTab,
   OutputsTab,
+  ReferencesTab,
   ResourcesTab,
   RevisionsTab,
-  StateVersionsTab,
 } from './tabs';
 
 const NO_VERSIONS: ProvisionTemplateVersion[] = [];
-const NO_NAMES: Record<string, string> = {};
+const NO_SOURCES: Record<string, ProvisionStack> = {};
 
 type Dialog =
   | { kind: 'revision' }
@@ -89,6 +103,9 @@ const StackView: React.FC<{
   const tierText = useEnumText(TIER_META);
   const { control } = useProvisionControl();
   const [dialog, setDialog] = useState<Dialog>();
+  // 页签可由地址带入（通知里的链接用 ?tab=drift 直接打开「带外变更」）
+  const [searchParams] = useSearchParams();
+  const [tab, setTab] = useState(searchParams.get('tab') || 'resources');
   const { stack } = detail;
   const busy = isStackBusy(stack);
   const destroyed = stack.status === 'destroyed';
@@ -97,7 +114,15 @@ const StackView: React.FC<{
     stack.status === 'empty' ||
     stack.status === 'synced' ||
     stack.status === 'partial';
-  const fenced = isFenced(stack, Date.now());
+  // 围栏等待期：到点前每 5 秒看一次，过了就重新取一次栈（横幅消失、按钮放开），不用等人手动刷新
+  const fenceEnd = stack.fenceUntil ? new Date(stack.fenceUntil).getTime() : 0;
+  const now = useNow(fenceEnd > Date.now(), 5000);
+  const fenced = isFenced(stack, now);
+  const wasFenced = useRef(fenced);
+  useEffect(() => {
+    if (wasFenced.current && !fenced) onChanged();
+    wasFenced.current = fenced;
+  }, [fenced, onChanged]);
 
   const { data: versions = NO_VERSIONS } = useQuery({
     ...PAGE_QUERY_OPTIONS,
@@ -112,12 +137,15 @@ const StackView: React.FC<{
       ).catch(() => NO_VERSIONS),
   });
 
-  // 被引用的栈的名称（引用不多，按名单逐页取全量即可覆盖）
+  // 被引用的栈（引用不多，取全量名单即可覆盖）：回显名称，并按它的模板分层判断引用方向。
+  // 模板清单只在有引用时才取（判断方向要拿被引用栈所属模板的分层）。
+  const references = detail.references ?? [];
+  const templates = useProvisionTemplates(references.length > 0);
   const refIds = useMemo(
-    () => [...new Set((detail.references ?? []).map((r) => r.sourceStackId))],
-    [detail.references],
+    () => [...new Set(references.map((r) => r.sourceStackId))],
+    [references],
   );
-  const { data: stackNames = NO_NAMES } = useQuery({
+  const { data: sources = NO_SOURCES } = useQuery({
     ...PAGE_QUERY_OPTIONS,
     queryKey: ['provision', 'stack-names', refIds.join(',')],
     enabled: refIds.length > 0,
@@ -125,13 +153,38 @@ const StackView: React.FC<{
       fetchAllPages((page, pageSize) =>
         listProvisionStacks({ page, pageSize }, { silent: true }),
       )
-        .then((items) => Object.fromEntries(items.map((s) => [s.id, s.name])))
-        .catch(() => NO_NAMES),
+        .then((items) => Object.fromEntries(items.map((s) => [s.id, s])))
+        .catch(() => NO_SOURCES),
   });
-  const knownStacks = refIds.map((id) => ({
-    value: id,
-    label: stackNames[id] ?? id.slice(0, 8),
-  }));
+  const stackNames = useMemo(
+    () =>
+      Object.fromEntries(
+        Object.entries(sources).map(([id, source]) => [id, source.name]),
+      ),
+    [sources],
+  );
+  // 引用方向（只能上层引用下层）：规则强制之前登记的引用可以原样保留，但在页面上注明
+  const fromLayer =
+    templates.find((tpl) => tpl.id === stack.templateId)?.spec.layer ?? '';
+  const layerOf = (source?: ProvisionStack) =>
+    templates.find((tpl) => tpl.id === source?.templateId)?.spec.layer ?? '';
+  const misplaced = references
+    .filter(
+      (r) =>
+        sources[r.sourceStackId] &&
+        !canReference(fromLayer, layerOf(sources[r.sourceStackId])),
+    )
+    .map((r) => r.variable);
+  const knownStacks = refIds.map((id) => {
+    const name = stackNames[id] ?? id.slice(0, 8);
+    return {
+      value: id,
+      label:
+        sources[id] && !canReference(fromLayer, layerOf(sources[id]))
+          ? t('pages.provision.reference.stackMisplaced', { name })
+          : name,
+    };
+  });
 
   /** 发起一次运行，成功后进运行详情看进度 */
   const launch = async (submit: () => Promise<{ run: ProvisionRun }>) => {
@@ -145,7 +198,7 @@ const StackView: React.FC<{
   };
 
   const confirmLaunch = (
-    kind: 'plan' | 'check' | 'sync',
+    kind: 'plan' | 'check',
     submit: () => Promise<{ run: ProvisionRun }>,
   ) =>
     modal.confirm({
@@ -171,13 +224,13 @@ const StackView: React.FC<{
     });
 
   const more: NonNullable<MenuProps['items']> = [];
-  if (has('provision.stack.check') && !destroyed) {
+  if (has('provision.stack.resolve_drift') && !destroyed) {
     more.push({
-      key: 'sync',
-      // 只有漂移中的栈可以让状态跟随实际
-      disabled: busy || stack.status !== 'drifted',
-      label: t('pages.provision.stack.action.sync'),
-      onClick: () => confirmLaunch('sync', () => submitProvisionSync(stack.id)),
+      key: 'drift',
+      // 漂移中的栈不能直接让状态跟随实际：到「带外变更」页签申请采纳、回滚、豁免或关闭
+      disabled: stack.status !== 'drifted' && !stack.openDrifts,
+      label: t('pages.provision.stack.action.drift'),
+      onClick: () => setTab('drift'),
     });
   }
   if (has('provision.stack.update')) {
@@ -210,6 +263,8 @@ const StackView: React.FC<{
     more.push({
       key: 'delete',
       danger: true,
+      // 只有空栈与已销毁的栈能删（后端同一口径），其余状态点了也只会被拒绝
+      disabled: busy || (stack.status !== 'empty' && !destroyed),
       label: t('pages.provision.stack.action.delete'),
       onClick: remove,
     });
@@ -233,7 +288,7 @@ const StackView: React.FC<{
     <div>
       <Flex justify="space-between" align="center" wrap gap={8}>
         <Flex align="center" gap={12} wrap>
-          <Typography.Title level={5} style={{ margin: 0 }}>
+          <Typography.Title level={4} style={{ margin: 0 }}>
             {stack.name}
           </Typography.Title>
           {stack.production && (
@@ -342,8 +397,37 @@ const StackView: React.FC<{
         {stack.status === 'drifted' &&
           notice(
             'warning',
-            t('pages.provision.stack.notice.drifted'),
+            <>
+              {t('pages.provision.stack.notice.drifted')}{' '}
+              <a onClick={() => setTab('drift')}>
+                {t('pages.provision.stack.notice.viewDrift')}
+              </a>
+            </>,
             'drifted',
+          )}
+        {stack.status !== 'drifted' &&
+          !destroyed &&
+          (stack.openDrifts ?? 0) > 0 &&
+          notice(
+            'info',
+            <>
+              {t('pages.provision.stack.notice.openDrifts', {
+                count: stack.openDrifts,
+              })}{' '}
+              <a onClick={() => setTab('drift')}>
+                {t('pages.provision.stack.notice.viewDrift')}
+              </a>
+            </>,
+            'openDrifts',
+          )}
+        {stack.checkRequestTime &&
+          !busy &&
+          notice(
+            'info',
+            t('pages.provision.stack.notice.checkRequested', {
+              time: formatTime(stack.checkRequestTime),
+            }),
+            'checkRequested',
           )}
         {stack.status === 'partial' &&
           notice(
@@ -351,11 +435,24 @@ const StackView: React.FC<{
             t('pages.provision.stack.notice.partial'),
             'partial',
           )}
+        {(detail.staleReferences ?? []).length > 0 &&
+          notice(
+            'warning',
+            <>
+              {t('pages.provision.stack.notice.staleReferences')}{' '}
+              {has('provision.stack.plan') && !destroyed && (
+                <a onClick={() => setDialog({ kind: 'revision' })}>
+                  {t('pages.provision.stack.action.revise')}
+                </a>
+              )}
+            </>,
+            'stale',
+          )}
       </div>
 
       <Descriptions
         size="small"
-        column={3}
+        column={{ xs: 1, md: 2, xl: 4 }}
         items={[
           {
             key: 'template',
@@ -371,6 +468,11 @@ const StackView: React.FC<{
             key: 'region',
             label: t('pages.provision.stack.column.region'),
             children: stack.region,
+          },
+          {
+            key: 'project',
+            label: t('pages.provision.stack.column.project'),
+            children: stack.projectName || t('common.empty'),
           },
           {
             key: 'env',
@@ -439,6 +541,8 @@ const StackView: React.FC<{
       <Tabs
         style={{ marginTop: 8 }}
         destroyOnHidden
+        activeKey={tab}
+        onChange={setTab}
         items={[
           {
             key: 'resources',
@@ -466,6 +570,20 @@ const StackView: React.FC<{
               />
             ),
           },
+          {
+            key: 'references',
+            label: t('pages.provision.stack.tab.references'),
+            children: (
+              <ReferencesTab
+                stackName={stack.name}
+                references={detail.references ?? []}
+                referencedBy={detail.referencedBy ?? []}
+                staleReferences={detail.staleReferences}
+                misplaced={misplaced}
+                stackNames={stackNames}
+              />
+            ),
+          },
           ...(has('provision.stack.outputs')
             ? [
                 {
@@ -475,6 +593,22 @@ const StackView: React.FC<{
                 },
               ]
             : []),
+          {
+            key: 'drift',
+            label: (
+              <>
+                {t('pages.provision.stack.tab.drift')}
+                {(stack.openDrifts ?? 0) > 0 && (
+                  <Tag color="warning" style={{ marginInlineStart: 6 }}>
+                    {stack.openDrifts}
+                  </Tag>
+                )}
+              </>
+            ),
+            children: (
+              <DriftTab stack={stack} busy={busy} onChanged={onChanged} />
+            ),
+          },
           {
             key: 'plans',
             label: t('menu.provision.plan'),
@@ -499,7 +633,15 @@ const StackView: React.FC<{
           {
             key: 'states',
             label: t('pages.provision.stack.tab.states'),
-            children: <StateVersionsTab stackId={stack.id} />,
+            children: (
+              <StateVersionsTab
+                stackId={stack.id}
+                stackName={stack.name}
+                currentSerial={Number(stack.stateSerial ?? 0)}
+                destroyed={destroyed}
+                onChanged={onChanged}
+              />
+            ),
           },
         ]}
       />
@@ -510,6 +652,7 @@ const StackView: React.FC<{
           versions={versions}
           knownStacks={knownStacks}
           onClose={() => setDialog(undefined)}
+          canPlanNow={plannable && !busy}
           onSaved={onChanged}
         />
       )}

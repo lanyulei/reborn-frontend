@@ -871,4 +871,5 @@ export default {
   'pages.job.execution.hostCol.skipped': 'skipped',
   'pages.job.error.scheduleInvalid': 'Invalid schedule configuration',
   'pages.job.error.triggerInvalid': 'Invalid trigger configuration',
+  'pages.job.runner.empty.new': 'No runners registered yet',
 };

@@ -32,6 +32,7 @@ import operations from './zh-TW/operations';
 import pages from './zh-TW/pages';
 import plugin from './zh-TW/plugin';
 import provision from './zh-TW/provision';
+import search from './zh-TW/search';
 import status from './zh-TW/status';
 import system from './zh-TW/system';
 import telemetry from './zh-TW/telemetry';
@@ -42,6 +43,7 @@ export default {
   ...pages,
   ...menu,
   ...network,
+  ...search,
   ...component,
   ...common,
   ...enumMessages,

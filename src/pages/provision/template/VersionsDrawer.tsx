@@ -22,6 +22,7 @@ import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { useUserText } from '../components/hooks';
 import { VARIABLE_TYPE_META } from '../components/meta';
 import { useProvisionStyles } from '../components/styles';
+import { TemplateWarningList } from '../components/TemplateWarnings';
 import { Code } from '../components/tags';
 import { literalText } from '../components/variables';
 import { VersionForm } from './VersionForm';
@@ -33,14 +34,12 @@ const VersionDetail: React.FC<{ id: string }> = ({ id }) => {
   const { data, isLoading } = useQuery({
     ...PAGE_QUERY_OPTIONS,
     queryKey: ['provision', 'template-version', id],
-    queryFn: () =>
-      getProvisionTemplateVersion(id)
-        .then((result) => result.version)
-        .catch(() => undefined),
+    queryFn: () => getProvisionTemplateVersion(id).catch(() => undefined),
   });
   if (isLoading) return <Spin />;
-  if (!data) return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} />;
-  const files = Object.entries(data.files ?? {}).sort(([a], [b]) =>
+  if (!data?.version) return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} />;
+  const { version, warnings } = data;
+  const files = Object.entries(version.files ?? {}).sort(([a], [b]) =>
     a.localeCompare(b),
   );
   return (
@@ -48,17 +47,37 @@ const VersionDetail: React.FC<{ id: string }> = ({ id }) => {
       <SectionTitle style={{ marginTop: 0 }}>
         {t('pages.provision.template.version.providers')}
       </SectionTitle>
-      {(data.providers ?? []).map((provider) => (
+      {(version.providers ?? []).map((provider) => (
         <Tag key={provider}>{provider}</Tag>
       ))}
-      {(data.protectedTypes?.length ?? 0) > 0 && (
+      {(version.protectedTypes?.length ?? 0) > 0 && (
         <>
           <SectionTitle>
             {t('pages.provision.template.version.protectedTypes')}
           </SectionTitle>
-          {data.protectedTypes?.map((type) => (
+          {version.protectedTypes?.map((type) => (
             <Tag key={type}>{type}</Tag>
           ))}
+        </>
+      )}
+      <SectionTitle>
+        {t('pages.provision.template.version.runTimeout')}
+      </SectionTitle>
+      <div>
+        {version.runTimeoutS
+          ? t('pages.provision.template.version.runTimeout.value', {
+              n: Math.round(version.runTimeoutS / 60),
+            })
+          : t('pages.provision.template.version.runTimeout.default')}
+      </div>
+      {(warnings?.length ?? 0) > 0 && (
+        <>
+          <SectionTitle>
+            {t('pages.provision.template.warning.title', {
+              n: warnings?.length ?? 0,
+            })}
+          </SectionTitle>
+          <TemplateWarningList warnings={warnings ?? []} />
         </>
       )}
       <SectionTitle>
@@ -68,7 +87,7 @@ const VersionDetail: React.FC<{ id: string }> = ({ id }) => {
         size="small"
         rowKey="name"
         pagination={false}
-        dataSource={data.variables ?? []}
+        dataSource={version.variables ?? []}
         locale={{ emptyText: t('pages.provision.variable.none') }}
         columns={[
           {

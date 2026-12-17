@@ -535,4 +535,7 @@ export default {
     '發到個人資料裡的手機號，沒有可填的目標。資料裡沒有手機號時收不到',
   'pages.notify.template.form.channelType.telecom':
     '簡訊 / 語音的內文在供應商報備的範本裡。這裡渲染出的標題與內文是純文字，只在頻道的範本變數選了「渲染後的標題 / 內文」時填進去，並被壓成一行',
+  'pages.notify.route.empty.noChannel':
+    '還沒有通知渠道，先建立一個才能設定路由',
+  'pages.notify.channel.empty.new': '還沒有通知渠道',
 };

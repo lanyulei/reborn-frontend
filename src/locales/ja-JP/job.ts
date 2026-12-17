@@ -912,4 +912,5 @@ export default {
   'pages.job.execution.hostCol.skipped': 'スキップ済み',
   'pages.job.error.scheduleInvalid': '定時ジョブの設定が無効です',
   'pages.job.error.triggerInvalid': 'トリガーの設定が無効です',
+  'pages.job.runner.empty.new': '登録済みの実行ノードがまだありません',
 };

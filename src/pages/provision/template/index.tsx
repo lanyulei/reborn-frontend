@@ -64,7 +64,7 @@ const TemplateDrawer: React.FC<{
           ? 'pages.provision.template.edit.title'
           : 'pages.provision.template.create.title',
       )}
-      width={760}
+      width={720}
       grid
       rowProps={{ gutter: 16 }}
       colProps={{ span: 12 }}

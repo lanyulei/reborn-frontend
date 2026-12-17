@@ -1,7 +1,8 @@
 {{- /*
-七个 Go 服务 + 可选的持续交付引擎 cicd、日志链路数据面 telemetry（与 deploy/compose/docker-compose.yml 的服务清单一致）。
-端口是各模块 configs/config.yaml 里 server.http.addr 的端口（编在镜像里）：改了那边，这里要跟着改。
-job 的 8051、cicd 的 8081（执行节点协议）与 k8s 的 8061（Agent 隧道）只在集群内可达，对外发布不在本 Chart 范围内。
+七个 Go 服务 + 可选的持续交付引擎 cicd、日志链路数据面 telemetry、资源编排执行引擎 provision（与 deploy/compose/docker-compose.yml
+的服务清单一致）。端口是各模块 configs/config.yaml 里 server.http.addr 的端口（编在镜像里）：改了那边，这里要跟着改。
+job 的 8051、cicd 的 8081（执行节点协议）与 k8s 的 8061（Agent 隧道）只在集群内可达，对外发布不在本 Chart 范围内；
+provision 的 8101（执行节点协议）可以用 provision.runnerProtocol 另建 Service 发布出去（provision-runner.yaml）。
 */ -}}
 {{- $defs := dict
   "core" (dict "port" 8010 "extraPorts" list)
@@ -13,11 +14,13 @@ job 的 8051、cicd 的 8081（执行节点协议）与 k8s 的 8061（Agent 隧
   "ai" (dict "port" 8070 "extraPorts" list)
   "cicd" (dict "port" 8080 "extraPorts" (list (dict "name" "runner" "port" 8081)))
   "telemetry" (dict "port" 8090 "extraPorts" list)
+  "provision" (dict "port" 8100 "extraPorts" (list (dict "name" "runner" "port" 8101)))
 -}}
 {{- $fullname := include "reborn.fullname" . -}}
 {{- $names := list "core" "notify" "cmdb" "monitor" "job" "k8s" "ai" -}}
 {{- if .Values.cicd.enabled }}{{- $names = append $names "cicd" }}{{- end -}}
 {{- if .Values.telemetry.enabled }}{{- $names = append $names "telemetry" }}{{- end -}}
+{{- if .Values.provision.enabled }}{{- $names = append $names "provision" }}{{- end -}}
 {{- range $name := $names }}
 {{- $def := index $defs $name }}
 {{- $svc := index $.Values $name }}
@@ -230,6 +233,12 @@ spec:
             - name: cache
               mountPath: /app/cache
             {{- end }}
+            {{- if and (eq $name "provision") $.Values.provision.tlsSecret }}
+            # 执行节点协议端口（8101）的 TLS 证书。
+            - name: runner-tls
+              mountPath: /etc/reborn/provision/tls
+              readOnly: true
+            {{- end }}
             {{- if $svc.configOverride }}
             - name: config
               mountPath: /app/configs/config.yaml
@@ -256,6 +265,11 @@ spec:
           {{- else }}
           emptyDir: {}
           {{- end }}
+        {{- end }}
+        {{- if and (eq $name "provision") $.Values.provision.tlsSecret }}
+        - name: runner-tls
+          secret:
+            secretName: {{ $.Values.provision.tlsSecret }}
         {{- end }}
         {{- if $svc.configOverride }}
         - name: config

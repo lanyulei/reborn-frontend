@@ -507,7 +507,7 @@ const UserList: React.FC = () => {
       <ModalForm
         key="create-user"
         title={t('pages.system.user.create.title')}
-        width={720}
+        width={640}
         grid
         rowProps={{ gutter: 16 }}
         open={createOpen}

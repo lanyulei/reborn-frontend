@@ -61,7 +61,7 @@ export const useChannelOptions = () => {
   const instanceId = useId();
   // 范围变化时沿用上一份渠道直到新结果返回；失败降级为空（在 queryFn 里接住，
   // 空结果即这次查询的结果，之后的加载不会把更早的渠道带回来）
-  const { data: channels = NO_CHANNELS } = useQuery({
+  const { data: channels = NO_CHANNELS, isPending } = useQuery({
     ...PAGE_QUERY_OPTIONS,
     queryKey: ['notify', 'channel-options', instanceId, restricted, bizKey],
     queryFn: async () => {
@@ -95,6 +95,8 @@ export const useChannelOptions = () => {
   return useMemo(
     () => ({
       channels,
+      /** 首次加载是否已完成（空态引导要区分「还没有渠道」和「还没加载完」） */
+      loaded: !isPending,
       /** 全部渠道的下拉选项 */
       options: channels.map(toOption),
       /** 指定 biz 下的渠道选项（路由 channel_ids 须与路由同 biz） */
@@ -104,6 +106,6 @@ export const useChannelOptions = () => {
       nameOf: (id: string) =>
         channels.find((channel) => channel.id === id)?.name ?? id,
     }),
-    [channels, toOption],
+    [channels, isPending, toOption],
   );
 };

@@ -1,8 +1,9 @@
 # 执行节点 / Agent 的 systemd 单元模板（由 deploy/scripts/agent-install.sh 渲染）。一台机器上一个节点进程。
-#   __KIND__     job-runner | cicd-runner | k8s-agent
+#   __KIND__     job-runner | cicd-runner | provision-runner | k8s-agent
 #   __BIN__      二进制路径        __ARGS__  启动参数
-#   __WORKDIR__  工作目录（SSH 口令会短暂落在作业执行节点的工作目录里，建议 tmpfs）
+#   __WORKDIR__  工作目录（SSH 口令会短暂落在作业执行节点的工作目录里，建议 tmpfs；资源编排节点的云凭据与状态文件同理）
 #   __EXTRA__    额外的 [Service] 行（例如 SupplementaryGroups=docker）
+#   __STOPSECONDS  停机时限：不小于节点进程自己的停机编排（资源编排节点最长排空 2 小时 + 收尾宽限 5 分钟，取 7600）
 [Unit]
 Description=Reborn __KIND__
 After=network-online.target docker.service
@@ -15,7 +16,7 @@ Group=reborn
 EnvironmentFile=/etc/reborn/__KIND__.env
 WorkingDirectory=__WORKDIR__
 ExecStart=__BIN__ __ARGS__
-TimeoutStopSec=620
+TimeoutStopSec=__STOPSECONDS__
 Restart=always
 RestartSec=5
 LimitNOFILE=65536

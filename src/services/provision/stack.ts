@@ -11,9 +11,11 @@ import type {
   ProvisionRevision,
   ProvisionStack,
   ProvisionStackDetail,
+  ProvisionProject,
   ProvisionStackOutputs,
   ProvisionStackResource,
   ProvisionStackStatus,
+  ProvisionStateRestore,
   ProvisionStateVersion,
   SaveProvisionRevisionBody,
   UpdateProvisionStackBody,
@@ -25,6 +27,10 @@ export interface ListProvisionStacksParams extends PageQuery {
   accountId?: string;
   templateId?: string;
   status?: ProvisionStackStatus;
+  /** 按归属的交付项目筛选 */
+  projectId?: string;
+  /** 只列没有归属项目的栈（为真时不看 projectId） */
+  noProject?: boolean;
 }
 
 /** ListProvisionStacks 分页查询栈 */
@@ -128,6 +134,55 @@ export async function listProvisionStateVersions(
   );
 }
 
+type RestoreResult = { restore: ProvisionStateRestore };
+
+/** ListProvisionStateRestores 栈的状态版本恢复申请，新的在前 */
+export async function listProvisionStateRestores(
+  stackId: string,
+  params: PageQuery,
+  options?: DomainRequestOptions,
+): Promise<PagedResult<ProvisionStateRestore>> {
+  return provisionRequest<PagedResult<ProvisionStateRestore>>(
+    `${BASE}/${stackId}/state-restore`,
+    { method: 'GET', params, ...options },
+  );
+}
+
+/** RequestProvisionStateRestore 申请恢复到某个旧的状态版本；栈上已有未了结的申请 409 */
+export async function requestProvisionStateRestore(
+  stackId: string,
+  serial: string,
+  reason: string,
+): Promise<RestoreResult> {
+  return provisionRequest<RestoreResult>(`${BASE}/${stackId}/state-restore`, {
+    method: 'POST',
+    data: { serial, reason },
+  });
+}
+
+/** ApproveProvisionStateRestore 批准恢复：申请人不能批准，须原样输入栈名称，栈不能有在途运行 */
+export async function approveProvisionStateRestore(
+  id: string,
+  note: string,
+  confirmName: string,
+): Promise<RestoreResult> {
+  return provisionRequest<RestoreResult>(
+    `/api/v1/provision/state-restore/${id}:approve`,
+    { method: 'POST', data: { note, confirmName } },
+  );
+}
+
+/** RejectProvisionStateRestore 驳回待审批的申请，或取消已批准、尚未恢复的申请 */
+export async function rejectProvisionStateRestore(
+  id: string,
+  note: string,
+): Promise<RestoreResult> {
+  return provisionRequest<RestoreResult>(
+    `/api/v1/provision/state-restore/${id}:reject`,
+    { method: 'POST', data: { note } },
+  );
+}
+
 /** GetProvisionStackOutputs 栈的输出值；敏感输出不返回取值 */
 export async function getProvisionStackOutputs(
   stackId: string,
@@ -137,4 +192,15 @@ export async function getProvisionStackOutputs(
     method: 'GET',
     ...options,
   });
+}
+
+/** ListProvisionProjects 当前用户可用的交付项目（新建、编辑资源栈时选归属）；不分页 */
+export async function listProvisionProjects(
+  params?: { keyword?: string },
+  options?: DomainRequestOptions,
+): Promise<{ items?: ProvisionProject[] }> {
+  return provisionRequest<{ items?: ProvisionProject[] }>(
+    '/api/v1/provision/project',
+    { method: 'GET', params, ...options },
+  );
 }
