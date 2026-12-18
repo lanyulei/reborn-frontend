@@ -14,7 +14,7 @@ The list is ordered by creation time, newest first, and shows username, nickname
 
 The "Admin" column shows whether the account is a "Super admin" or a "Regular user". Super administrators are not subject to role limits and hold every permission.
 
-The "Two-step" column shows whether sign-in two-step verification is on for the account ("On" or "Off"). Two-step verification is turned on by the user in their own account settings; an administrator cannot turn it on for them, see [Two-step verification](system-identity.md#mfa).
+The "Two-step" column shows whether sign-in two-step verification is on for the account ("On" or "Off"). Two-step verification is turned on by the user in their own account settings; an administrator cannot turn it on for them, see [Two-step verification](system-identity.md#mfa). Accounts marked "Machine account" in the "Administrator" column are built-in machine accounts (such as the built-in agent account): they cannot sign in interactively and are exempt from mandatory two-step verification; the mark comes from built-in data and cannot be set on a page.
 
 The actions on each row and the permissions they need are listed below. Without the permission the entry is not shown; with none of the action permissions the whole action column is hidden.
 

@@ -760,5 +760,9 @@ export default {
   'pages.cmdb.sync.provider.pluginDisabled': ' (disabled)',
   'pages.cmdb.detail.managed': 'Managed by stack',
   'pages.cmdb.detail.managed.tooltip':
-    'This resource is managed by a provisioning stack: change or remove it through the stack; it cannot be deleted here.',
+    'This resource is managed by a provisioning stack: its name and sync-written fields follow the declaration in the stack. Retire, delete or detach it from the stack, not here.',
+  'pages.cmdb.detail.managed.hidden':
+    'managed (you do not have permission to view the stack)',
+  'pages.cmdb.form.managed.name':
+    'This resource is managed by a provisioning stack; its name follows the stack and cannot be changed here.',
 };

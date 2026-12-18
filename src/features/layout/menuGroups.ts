@@ -46,10 +46,10 @@ export const MENU_GROUPS: {
     modules: ['agent', 'assistant'],
   },
   {
-    // 通知 → 审计 → 系统管理：平台自身的治理
+    // 系统管理 → 通知 → 审计：平台自身的治理
     key: 'platform',
     icon: ControlOutlined,
-    modules: ['notify', 'audit', 'system'],
+    modules: ['system', 'notify', 'audit'],
   },
 ];
 

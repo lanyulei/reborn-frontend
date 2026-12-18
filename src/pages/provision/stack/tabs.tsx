@@ -2,10 +2,12 @@
 import { ProTable } from '@ant-design/pro-components';
 import { Link, useQuery } from '@umijs/max';
 import {
+  Alert,
   Col,
   Descriptions,
   Empty,
   Row,
+  Segmented,
   Space,
   Spin,
   Table,
@@ -13,6 +15,7 @@ import {
   Tooltip,
 } from 'antd';
 import type React from 'react';
+import { useState } from 'react';
 import { SectionTitle } from '@/components/SectionTitle';
 import {
   getProvisionStackOutputs,
@@ -35,6 +38,57 @@ import { useUserText } from '../components/hooks';
 import { useProvisionStyles } from '../components/styles';
 import { Code } from '../components/tags';
 import { formVariables, literalText } from '../components/variables';
+import { ResourceGraph } from './ResourceGraph';
+
+/** 依赖关系图一页取多少、最多取几页：资源再多也只画前面这些（图上会说明） */
+const GRAPH_PAGE_SIZE = 100;
+const GRAPH_MAX_PAGES = 5;
+
+/** 取依赖关系图用的资源：逐页取到取完或到上限 */
+async function loadGraphResources(
+  stackId: string,
+): Promise<{ items: ProvisionStackResource[]; total: number }> {
+  const items: ProvisionStackResource[] = [];
+  let total = 0;
+  for (let page = 1; page <= GRAPH_MAX_PAGES; page += 1) {
+    const res = await listProvisionStackResources(stackId, {
+      page,
+      pageSize: GRAPH_PAGE_SIZE,
+    });
+    items.push(...(res.items ?? []));
+    total = Number(res.total ?? items.length);
+    if ((res.items ?? []).length < GRAPH_PAGE_SIZE || items.length >= total) {
+      break;
+    }
+  }
+  return { items, total: Math.max(total, items.length) };
+}
+
+const ResourceGraphView: React.FC<{ stackId: string }> = ({ stackId }) => {
+  const t = useT();
+  const { data, isLoading } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['provision', 'stack-resource-graph', stackId],
+    queryFn: () => loadGraphResources(stackId),
+  });
+  if (isLoading || !data) return <Spin />;
+  return (
+    <>
+      {data.total > data.items.length && (
+        <Alert
+          type="info"
+          showIcon
+          style={{ marginBottom: 12 }}
+          title={t('pages.provision.resource.graph.truncated', {
+            shown: data.items.length,
+            total: data.total,
+          })}
+        />
+      )}
+      <ResourceGraph resources={data.items} />
+    </>
+  );
+};
 
 /** 栈当前状态里的资源；可勾选后申请销毁许可 */
 export const ResourcesTab: React.FC<{
@@ -44,12 +98,34 @@ export const ResourcesTab: React.FC<{
   permitText?: string;
 }> = ({ stackId, onPermit, permitText }) => {
   const t = useT();
+  const [view, setView] = useState<'list' | 'graph'>('list');
+  const switcher = (
+    <Segmented
+      key="view"
+      size="small"
+      value={view}
+      onChange={(v) => setView(v as 'list' | 'graph')}
+      options={[
+        { value: 'list', label: t('pages.provision.resource.view.list') },
+        { value: 'graph', label: t('pages.provision.resource.view.graph') },
+      ]}
+    />
+  );
+  if (view === 'graph') {
+    return (
+      <div>
+        <div style={{ textAlign: 'right', marginBottom: 12 }}>{switcher}</div>
+        <ResourceGraphView stackId={stackId} />
+      </div>
+    );
+  }
   return (
     <ProTable<ProvisionStackResource>
       ghost
       rowKey="address"
       options={false}
       search={{ labelWidth: 'auto', filterType: 'light' }}
+      toolBarRender={() => [switcher]}
       columnEmptyText={t('common.empty')}
       rowSelection={onPermit ? {} : false}
       tableAlertOptionRender={({ selectedRowKeys, onCleanSelected }) => (
@@ -84,6 +160,29 @@ export const ResourcesTab: React.FC<{
             ) : (
               t('common.empty')
             ),
+        },
+        {
+          title: t('pages.provision.resource.cmdb'),
+          search: false,
+          width: 130,
+          render: (_, row) => {
+            if (row.cmdbCiId) {
+              return (
+                <Link to={`/cmdb/ci/${row.cmdbCiId}`}>
+                  {t('pages.provision.resource.cmdb.view')}
+                </Link>
+              );
+            }
+            // 没有云上标识的资源（随机数、本地文件之类）本来就不登记
+            if (!row.externalId) return t('common.empty');
+            return (
+              <Tooltip
+                title={t('pages.provision.resource.cmdb.missing.tooltip')}
+              >
+                <Tag>{t('pages.provision.resource.cmdb.missing')}</Tag>
+              </Tooltip>
+            );
+          },
         },
         updateTimeColumn(t, 170),
       ]}

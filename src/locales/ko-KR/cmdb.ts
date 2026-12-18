@@ -761,5 +761,8 @@ export default {
   'pages.cmdb.sync.provider.pluginDisabled': '(비활성화)',
   'pages.cmdb.detail.managed': '관리 스택',
   'pages.cmdb.detail.managed.tooltip':
-    '이 리소스는 리소스 오케스트레이션의 스택이 관리합니다. 변경과 삭제는 스택에서 하세요. 여기서는 삭제할 수 없습니다.',
+    '이 리소스는 리소스 오케스트레이션 스택이 관리합니다. 이름과 동기화로 기록되는 필드는 스택의 선언을 따릅니다. 폐기, 삭제, 동기화 관리 해제는 스택에서 진행하세요.',
+  'pages.cmdb.detail.managed.hidden': '관리 대상(이 스택을 볼 권한이 없음)',
+  'pages.cmdb.form.managed.name':
+    '이 리소스는 리소스 스택이 관리하며, 이름은 스택의 선언을 따르므로 여기서 변경할 수 없습니다.',
 };

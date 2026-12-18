@@ -13,6 +13,7 @@ export default {
   'pages.system.user.column.isAdmin': '관리자',
   'pages.system.user.tag.superAdmin': '최고 관리자',
   'pages.system.user.tag.normal': '일반 사용자',
+  'pages.system.user.tag.machine': '머신 계정',
   'pages.system.user.action.resetPassword': '비밀번호 재설정',
   'pages.system.user.action.bindRoles': '역할 할당',
   'pages.system.user.action.changeStatus': '상태 변경',

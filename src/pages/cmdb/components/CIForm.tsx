@@ -64,6 +64,8 @@ export const CIForm: React.FC<{
   preset?: { name?: string; attrs?: Record<string, unknown> };
   /** 保存成功回调；预览不会触发 */
   onSuccess?: (ci: CmdbCI) => void;
+  /** 资源由资源编排的栈管理：名称跟着栈里的声明走，不在这里改 */
+  managed?: boolean;
 }> = ({
   open,
   onOpenChange,
@@ -74,6 +76,7 @@ export const CIForm: React.FC<{
   preview,
   preset,
   onSuccess,
+  managed,
 }) => {
   const t = useT();
   const { message } = App.useApp();
@@ -223,6 +226,10 @@ export const CIForm: React.FC<{
         name="name"
         label={t('pages.cmdb.ci.column.name')}
         rules={[rules.required(t('pages.cmdb.ci.column.name')), rules.max(128)]}
+        disabled={editing && managed}
+        extra={
+          editing && managed ? t('pages.cmdb.form.managed.name') : undefined
+        }
       />
       {!editing && (
         <ProFormSelect

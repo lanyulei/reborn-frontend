@@ -154,6 +154,8 @@ export interface SystemUser {
   depts?: UserDept[];
   /** 是否已开启登录二次验证；仅用户详情与用户列表填充 */
   mfaEnabled?: boolean;
+  /** 机器账号（内置种子写入，只读）：不能交互登录、不适用强制二次验证 */
+  machine?: boolean;
   createTime?: string;
   updateTime?: string;
 }

@@ -12,6 +12,7 @@ export default {
   'pages.system.user.column.isAdmin': '管理员',
   'pages.system.user.tag.superAdmin': '超级管理员',
   'pages.system.user.tag.normal': '普通用户',
+  'pages.system.user.tag.machine': '机器账号',
   'pages.system.user.action.resetPassword': '重置密码',
   'pages.system.user.action.bindRoles': '角色绑定',
   'pages.system.user.action.changeStatus': '变更状态',

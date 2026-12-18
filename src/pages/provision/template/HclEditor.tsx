@@ -76,16 +76,15 @@ export const HclEditor: React.FC<{
   value?: string;
   onChange?: (value: string) => void;
   readOnly?: boolean;
-  /** 编辑区高度；缺省 420 */
-  height?: number | string;
-}> = ({ value = '', onChange, readOnly = false, height = 420 }) => {
+  /** 编辑区的最大行数：内容不足时随内容变矮，超过后内部滚动；缺省 20 */
+  maxLines?: number;
+}> = ({ value = '', onChange, readOnly = false, maxLines = 20 }) => {
   const { styles } = useStyles();
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
   const editorTheme = useEditorTheme();
-  const cssHeight = typeof height === 'number' ? `${height}px` : height;
 
   useEffect(() => {
     if (!host.current) return;
@@ -99,7 +98,9 @@ export const HclEditor: React.FC<{
           EditorView.lineWrapping,
           editorTheme,
           EditorView.theme({
-            '&': { height: cssHeight },
+            // 高度随内容自适应，封顶 maxLines 行（cm-editor 字号 12px、行高 1.6 → 1.6em 一行，
+            // 加上 cm-content 上下各 4px 内边距）后内部滚动
+            '&': { maxHeight: `calc(${maxLines} * 1.6em + 8px)` },
             '.cm-scroller': { overflow: 'auto' },
           }),
           EditorState.readOnly.of(readOnly),
@@ -120,7 +121,7 @@ export const HclEditor: React.FC<{
       instance.destroy();
       view.current = null;
     };
-  }, [readOnly, editorTheme, cssHeight]);
+  }, [readOnly, editorTheme, maxLines]);
 
   useEffect(() => {
     const instance = view.current;

@@ -13,6 +13,7 @@ export default {
   'pages.system.user.column.isAdmin': '管理員',
   'pages.system.user.tag.superAdmin': '超級管理員',
   'pages.system.user.tag.normal': '一般使用者',
+  'pages.system.user.tag.machine': '機器帳號',
   'pages.system.user.action.resetPassword': '重設密碼',
   'pages.system.user.action.bindRoles': '角色綁定',
   'pages.system.user.action.changeStatus': '變更狀態',

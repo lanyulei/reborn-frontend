@@ -731,5 +731,8 @@ export default {
   'pages.cmdb.sync.provider.pluginDisabled': '（已停用）',
   'pages.cmdb.detail.managed': '所屬資源堆疊',
   'pages.cmdb.detail.managed.tooltip':
-    '這個資源由資源編排的資源堆疊管理：變更與刪除請在資源堆疊裡進行，這裡不能刪除。',
+    '這個資源由資源編排的資源堆疊管理：名稱、同步寫入的欄位跟著堆疊裡的宣告走；退役、刪除、解除同步請在資源堆疊裡進行，這裡不能做。',
+  'pages.cmdb.detail.managed.hidden': '受管（你沒有檢視這個堆疊的權限）',
+  'pages.cmdb.form.managed.name':
+    '這個資源由資源堆疊管理，名稱跟著堆疊裡的宣告走，不能在這裡修改。',
 };

@@ -868,7 +868,7 @@ export default {
   'pages.provision.drift.request.adopt.title':
     '클라우드의 실제 상태 채택을 신청할까요?',
   'pages.provision.drift.request.adopt.description':
-    '다른 사람이 승인하면 기록된 상태가 클라우드의 실제 상태로 갱신되며 클라우드 리소스는 변경되지 않습니다. 구성과 실제가 다른 부분은 다음 변경 계획에서 구성대로 되돌려집니다. 클라우드 쪽 변경을 유지하려면 구성도 함께 수정하세요.',
+    '다른 사람이 승인하면 플랫폼이 기록된 상태를 클라우드의 실제 모습으로 갱신하며, 클라우드 리소스는 변경하지 않습니다. 변경된 속성이 변수에서 온 값이면 실제 값도 변수에 반영하고 새 리비전을 생성합니다. 반영할 수 없는 경우(각 항목의 설명 참조) 다음 변경 계획에서 리소스가 구성대로 되돌려지므로, 클라우드 쪽 변경을 유지하려면 구성을 직접 수정해야 합니다.',
   'pages.provision.drift.request.revert.title': '대역 외 변경을 롤백할까요?',
   'pages.provision.drift.request.revert.description':
     '클라우드 리소스를 구성대로 되돌리는 롤백 계획이 바로 생성됩니다. 계획은 평소처럼 승인이 필요하며, 승인 후 실행이 성공하면 처리가 완료됩니다.',
@@ -891,7 +891,7 @@ export default {
   'pages.provision.drift.note': '설명',
   'pages.provision.drift.approve.title': '"{kind}"을(를) 승인할까요?',
   'pages.provision.drift.approve.adopt.description':
-    '승인하면 기록된 상태를 클라우드의 실제 상태로 갱신하는 실행이 제출되며 클라우드 리소스는 변경되지 않습니다.',
+    '승인하면 플랫폼이 「상태를 실제에 맞춤」을 한 번 제출하여 기록된 상태를 클라우드의 실제 모습으로 갱신하며, 클라우드 리소스는 변경하지 않습니다. 성공하면 반영 가능한 실제 값을 변수에 반영하고 새 리비전을 생성합니다.',
   'pages.provision.drift.approve.waive.description':
     '승인하면 이 속성들의 차이는 더 이상 드리프트로 보지 않으며, 읽기 전용 점검이 한 번 실행됩니다.',
   'pages.provision.drift.approve.close.description':
@@ -935,4 +935,28 @@ export default {
   'pages.provision.account.audit.events': '저장된 이벤트',
   'pages.provision.account.audit.ok': '정상',
   'pages.provision.account.audit.failed': '{count}회 연속 실패',
+  'pages.provision.resource.view.list': '목록',
+  'pages.provision.resource.view.graph': '의존 관계',
+  'pages.provision.resource.cmdb': '리소스 등록',
+  'pages.provision.resource.cmdb.view': '등록 보기',
+  'pages.provision.resource.cmdb.missing': '미등록',
+  'pages.provision.resource.cmdb.missing.tooltip':
+    '리소스 관리에 아직 이 리소스의 등록이 없습니다. 클라우드 계정에 클라우드 수집 소스가 연결되어 있으면 다음 수집 때 추가되고, 연결되어 있지 않으면 실행 후 플랫폼이 자동으로 등록합니다(식별자, 유형, 리전만).',
+  'pages.provision.resource.graph.hint':
+    '화살표는 의존 대상 리소스에서 그것에 의존하는 리소스를 향합니다. 같은 주소의 여러 인스턴스는 하나의 노드로 합쳐집니다.',
+  'pages.provision.resource.graph.truncated':
+    '리소스가 많아 앞의 {shown}개만 그렸습니다(전체 {total}개).',
+  'pages.provision.resource.graph.instances': '인스턴스 {count}개',
+  'pages.provision.drift.adopt.values': '채택 시 변수에 반영되는 값',
+  'pages.provision.drift.adopt.blocker': '채택 시 변수에 반영할 수 없음',
+  'pages.provision.drift.adopt.blocker.hint':
+    '채택 후 기록된 상태는 실제를 따라가지만 구성은 그대로이므로, 다음 변경 계획은 여전히 구성대로 이 리소스를 처리합니다. 클라우드 쪽 변경을 유지하려면 구성을 직접 수정하거나 면제를 사용하세요.',
+  'pages.provision.drift.variables': '반영할 변수',
+  'pages.provision.drift.revision': '변수를 반영하고 새 리비전을 생성했습니다',
+  'pages.provision.apply.tier.productionHint':
+    '프로덕션 환경의 스택에는 엄격 등급을 권장합니다. 클라우드 계정의 작업 감사 로그 연결이 필수가 되어 대역 외 변경을 더 빠짐없이 발견할 수 있습니다.',
+  'pages.provision.apply.account.noAudit':
+    '이 클라우드 계정은 작업 감사 로그가 연결되어 있지 않습니다. 관리 대상 리소스에 대한 외부 쓰기와 고아 리소스를 발견할 수 없습니다.',
+  'pages.provision.stack.notice.noAudit':
+    '사용 중인 클라우드 계정은 작업 감사 로그가 연결되어 있지 않습니다. 관리 대상 리소스에 대한 외부 쓰기와 고아 리소스를 발견할 수 없으며, 읽기 전용 점검으로 속성 차이만 발견됩니다.',
 };

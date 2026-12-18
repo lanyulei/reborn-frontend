@@ -881,7 +881,7 @@ export default {
   'pages.provision.drift.request.adopt.title':
     'クラウド上の実際の状態の採用を申請しますか？',
   'pages.provision.drift.request.adopt.description':
-    '別の人が承認すると、記録された状態がクラウドの実際の状態に更新されます。クラウド上のリソースは変更されません。設定と実際が異なる部分は、次の変更計画で設定どおりに戻されます。クラウド側の変更を残したい場合は設定も修正してください。',
+    '別の担当者が承認すると、プラットフォームは記録された状態をクラウドの実際に合わせて更新します。クラウド上のリソースは変更しません。変更された属性が変数から取られている場合は、実際の値も変数に書き戻して新しいリビジョンを作成します。書き戻せない場合（各項目の説明を参照）、次の変更計画でリソースは設定どおりに戻されます。クラウド側の変更を残すには設定を手動で変更してください。',
   'pages.provision.drift.request.revert.title':
     '帯域外変更をロールバックしますか？',
   'pages.provision.drift.request.revert.description':
@@ -906,7 +906,7 @@ export default {
   'pages.provision.drift.note': 'コメント',
   'pages.provision.drift.approve.title': '「{kind}」を承認しますか？',
   'pages.provision.drift.approve.adopt.description':
-    '承認すると、記録された状態をクラウドの実際の状態に更新する実行が投入されます。クラウド上のリソースは変更されません。',
+    '承認すると、プラットフォームは「状態を実際に追従」を 1 回送信し、記録された状態をクラウドの実際に合わせて更新します。クラウド上のリソースは変更しません。成功後、書き戻せる実際の値を変数に書き戻して新しいリビジョンを作成します。',
   'pages.provision.drift.approve.waive.description':
     '承認すると、これらの属性の差異はドリフトとして扱われなくなり、読み取り専用チェックが実行されます。',
   'pages.provision.drift.approve.close.description':
@@ -951,4 +951,29 @@ export default {
   'pages.provision.account.audit.events': '保存イベント数',
   'pages.provision.account.audit.ok': '正常',
   'pages.provision.account.audit.failed': '{count} 回連続で失敗',
+  'pages.provision.resource.view.list': '一覧',
+  'pages.provision.resource.view.graph': '依存関係',
+  'pages.provision.resource.cmdb': 'リソース登録',
+  'pages.provision.resource.cmdb.view': '登録を表示',
+  'pages.provision.resource.cmdb.missing': '未登録',
+  'pages.provision.resource.cmdb.missing.tooltip':
+    'リソース管理にはまだこのリソースの登録がありません。クラウドアカウントにクラウド収集ソースが関連付けられている場合は次回の収集で追加され、関連付けがない場合は実行後にプラットフォームが自動的に登録します（識別子・種類・リージョンのみ）。',
+  'pages.provision.resource.graph.hint':
+    '矢印は依存される側のリソースから、それに依存するリソースへ向かいます。同じアドレスの複数インスタンスは 1 つのノードにまとめられます。',
+  'pages.provision.resource.graph.truncated':
+    'リソースが多いため、先頭の {shown} 件のみ描画しています（全 {total} 件）。',
+  'pages.provision.resource.graph.instances': '{count} インスタンス',
+  'pages.provision.drift.adopt.values': '採用時に変数へ書き戻す値',
+  'pages.provision.drift.adopt.blocker': '採用時に変数へ書き戻せません',
+  'pages.provision.drift.adopt.blocker.hint':
+    '採用後、記録された状態は実際に追従しますが、設定は変わらないため、次の変更計画ではこのリソースが設定どおりに扱われます。クラウド側の変更を残すには、設定を手動で変更するか、免除を使用してください。',
+  'pages.provision.drift.variables': '書き戻す変数',
+  'pages.provision.drift.revision':
+    '変数を書き戻し、新しいリビジョンを作成しました',
+  'pages.provision.apply.tier.productionHint':
+    '本番環境のスタックには厳格ティアを推奨します。クラウドアカウントの操作監査ログの接続が必須になり、帯域外変更をより漏れなく検出できます。',
+  'pages.provision.apply.account.noAudit':
+    'このクラウドアカウントは操作監査ログを接続していません。管理対象リソースへの外部書き込みと孤立リソースは検出できません。',
+  'pages.provision.stack.notice.noAudit':
+    '使用中のクラウドアカウントは操作監査ログを接続していません。管理対象リソースへの外部書き込みと孤立リソースは検出できず、読み取り専用チェックによる属性差分のみ検出されます。',
 };

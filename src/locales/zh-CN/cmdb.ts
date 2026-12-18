@@ -730,5 +730,8 @@ export default {
   'pages.cmdb.sync.provider.pluginDisabled': '（已停用）',
   'pages.cmdb.detail.managed': '所属资源栈',
   'pages.cmdb.detail.managed.tooltip':
-    '这个资源由资源编排的资源栈管理：变更与删除请在资源栈里进行，这里不能删除。',
+    '这个资源由资源编排的资源栈管理：名称、同步写入的字段跟着栈里的声明走；退役、删除、解除同步请在资源栈里进行，这里不能做。',
+  'pages.cmdb.detail.managed.hidden': '受管（你没有查看这个栈的权限）',
+  'pages.cmdb.form.managed.name':
+    '这个资源由资源栈管理，名称跟着栈里的声明走，不能在这里修改。',
 };

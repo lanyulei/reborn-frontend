@@ -877,7 +877,7 @@ export default {
   'pages.provision.drift.request.adopt.title':
     'Request to adopt the actual cloud state?',
   'pages.provision.drift.request.adopt.description':
-    'After another person approves, the platform updates the recorded state to match the cloud without touching cloud resources. Where configuration and reality still differ, the next change plan changes the resources back to the configuration; to keep the cloud-side change, edit the configuration as well.',
+    'Once another person approves, the platform updates the recorded state to match the cloud without touching cloud resources. Where a changed attribute comes from a variable, the actual value is also written back to that variable in a new revision. Where it cannot be written back (see the note on each item), the next change plan will change the resource back to the configuration; edit the configuration by hand to keep the cloud-side change.',
   'pages.provision.drift.request.revert.title':
     'Revert the out-of-band changes?',
   'pages.provision.drift.request.revert.description':
@@ -902,7 +902,7 @@ export default {
   'pages.provision.drift.note': 'Note',
   'pages.provision.drift.approve.title': 'Approve "{kind}"?',
   'pages.provision.drift.approve.adopt.description':
-    'On approval the platform submits a state sync that updates the recorded state to match the cloud, without touching cloud resources.',
+    'On approval the platform submits a state sync run that updates the recorded state to match the cloud without touching cloud resources. When it succeeds, the actual values that can be written back are saved to variables in a new revision.',
   'pages.provision.drift.approve.waive.description':
     'On approval, differences on these attributes no longer count as drift, and the platform runs a read-only check.',
   'pages.provision.drift.approve.close.description':
@@ -946,4 +946,28 @@ export default {
   'pages.provision.account.audit.events': 'Stored events',
   'pages.provision.account.audit.ok': 'OK',
   'pages.provision.account.audit.failed': 'Failed {count} time(s) in a row',
+  'pages.provision.resource.view.list': 'List',
+  'pages.provision.resource.view.graph': 'Dependencies',
+  'pages.provision.resource.cmdb': 'Inventory record',
+  'pages.provision.resource.cmdb.view': 'View record',
+  'pages.provision.resource.cmdb.missing': 'Not recorded',
+  'pages.provision.resource.cmdb.missing.tooltip':
+    'Resource management has no record of this resource yet. If the cloud account is linked to a cloud collection source, the next collection adds it; otherwise the platform records it after an apply (identifier, type and region only).',
+  'pages.provision.resource.graph.hint':
+    'Arrows point from a resource to the resources that depend on it. Instances at the same address are merged into one node.',
+  'pages.provision.resource.graph.truncated':
+    'Too many resources: only the first {shown} of {total} are drawn.',
+  'pages.provision.resource.graph.instances': '{count} instances',
+  'pages.provision.drift.adopt.values': 'Written back to variables on adoption',
+  'pages.provision.drift.adopt.blocker': 'Cannot be written back to variables',
+  'pages.provision.drift.adopt.blocker.hint':
+    'After adoption the recorded state follows reality, but the configuration stays the same, so the next change plan still treats this resource as configured. To keep the cloud-side change, edit the configuration by hand or use a waiver instead.',
+  'pages.provision.drift.variables': 'Variables to write back',
+  'pages.provision.drift.revision': 'Variables written back in a new revision',
+  'pages.provision.apply.tier.productionHint':
+    'The strict tier is recommended for production stacks: it requires the cloud account to have its operation audit log connected, so out-of-band changes are detected more completely.',
+  'pages.provision.apply.account.noAudit':
+    'This cloud account has no operation audit log connected: external writes on managed resources and orphan resources cannot be detected.',
+  'pages.provision.stack.notice.noAudit':
+    'The cloud account has no operation audit log connected: external writes on managed resources and orphan resources cannot be detected; only attribute differences found by read-only checks are reported.',
 };

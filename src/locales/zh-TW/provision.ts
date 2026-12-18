@@ -820,7 +820,7 @@ export default {
   'pages.provision.drift.request.close': '關閉所選',
   'pages.provision.drift.request.adopt.title': '申請採納雲上的實際情況？',
   'pages.provision.drift.request.adopt.description':
-    '另一人批准後，平台把記錄的狀態更新為雲上的樣子，不改動雲上資源。之後設定與實際不一致的地方，下一份變更計畫會把資源改回設定的樣子；想保留雲上的改動，要同時修改設定。',
+    '另一人核准後，平台把記錄的狀態更新為雲上的樣子，不改動雲上資源。被改的屬性取自變數時，實際值會一併寫回變數並產生新的修訂；寫不回去的（見各項的說明），下一份變更計畫會把資源改回設定的樣子，想保留雲上的改動要手動修改設定。',
   'pages.provision.drift.request.revert.title': '回滾帶外變更？',
   'pages.provision.drift.request.revert.description':
     '平台立即產生一份回滾計畫，把雲上的資源改回設定的樣子。計畫照常要審批，批准並執行成功後這次處理才算完成。',
@@ -842,7 +842,7 @@ export default {
   'pages.provision.drift.note': '說明',
   'pages.provision.drift.approve.title': '批准「{kind}」？',
   'pages.provision.drift.approve.adopt.description':
-    '批准後平台提交一次「狀態跟隨實際」，把記錄的狀態更新為雲上的樣子，不改動雲上資源。',
+    '核准後平台提交一次「狀態跟隨實際」，把記錄的狀態更新為雲上的樣子，不改動雲上資源；成功後把能寫回的實際值寫回變數並產生新的修訂。',
   'pages.provision.drift.approve.waive.description':
     '批准後這些屬性的差異不再算漂移，平台會再做一次唯讀核對。',
   'pages.provision.drift.approve.close.description':
@@ -886,4 +886,28 @@ export default {
   'pages.provision.account.audit.events': '入庫事件',
   'pages.provision.account.audit.ok': '正常',
   'pages.provision.account.audit.failed': '連續失敗 {count} 次',
+  'pages.provision.resource.view.list': '列表',
+  'pages.provision.resource.view.graph': '相依關係',
+  'pages.provision.resource.cmdb': '資源登記',
+  'pages.provision.resource.cmdb.view': '檢視登記',
+  'pages.provision.resource.cmdb.missing': '未登記',
+  'pages.provision.resource.cmdb.missing.tooltip':
+    '資源管理裡還沒有這個資源的登記。雲帳號關聯了雲採集源時，下次採集後會補上；沒有關聯時，平台在執行之後自動登記（只有標識、類型與地域）。',
+  'pages.provision.resource.graph.hint':
+    '箭頭從被相依的資源指向相依它的資源；同一位址的多個實例合併為一個節點。',
+  'pages.provision.resource.graph.truncated':
+    '資源較多，只畫出前 {shown} 個（共 {total} 個）。',
+  'pages.provision.resource.graph.instances': '{count} 個實例',
+  'pages.provision.drift.adopt.values': '採納時寫回變數',
+  'pages.provision.drift.adopt.blocker': '採納時寫不回變數',
+  'pages.provision.drift.adopt.blocker.hint':
+    '採納後記錄的狀態跟上實際，但設定不變，下一份變更計畫仍會按設定處理這個資源。想保留雲上的改動，請手動修改設定，或改用豁免。',
+  'pages.provision.drift.variables': '寫回的變數',
+  'pages.provision.drift.revision': '已寫回變數並產生新修訂',
+  'pages.provision.apply.tier.productionHint':
+    '生產環境的堆疊建議用嚴格檔：要求雲帳號接入操作稽核日誌，帶外變更發現得更全。',
+  'pages.provision.apply.account.noAudit':
+    '這個雲帳號沒有接入操作稽核日誌：受管資源上的外部寫入操作與孤兒資源發現不了。',
+  'pages.provision.stack.notice.noAudit':
+    '所用的雲帳號沒有接入操作稽核日誌：受管資源上的外部寫入操作與孤兒資源發現不了，只能靠唯讀核對發現屬性差異。',
 };

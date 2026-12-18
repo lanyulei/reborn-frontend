@@ -318,12 +318,18 @@ const UserList: React.FC = () => {
       title: t('pages.system.user.column.isAdmin'),
       dataIndex: 'isAdmin',
       search: false,
-      render: (_, record) =>
-        record.isAdmin ? (
-          <Tag color="gold">{t('pages.system.user.tag.superAdmin')}</Tag>
-        ) : (
-          <Tag>{t('pages.system.user.tag.normal')}</Tag>
-        ),
+      render: (_, record) => (
+        <Space size={4} wrap>
+          {record.machine && (
+            <Tag color="geekblue">{t('pages.system.user.tag.machine')}</Tag>
+          )}
+          {record.isAdmin ? (
+            <Tag color="gold">{t('pages.system.user.tag.superAdmin')}</Tag>
+          ) : (
+            <Tag>{t('pages.system.user.tag.normal')}</Tag>
+          )}
+        </Space>
+      ),
     },
     {
       title: t('pages.system.user.column.mfa'),
@@ -633,7 +639,9 @@ const UserList: React.FC = () => {
         <ModalForm
           key={`edit-user-${editRow.id}`}
           title={t('pages.system.user.edit.title', { name: editRow.username })}
-          width={560}
+          width={640}
+          grid
+          rowProps={{ gutter: 16 }}
           open={!!editRow}
           onOpenChange={(open) => {
             if (!open) setEditRow(null);
@@ -680,6 +688,7 @@ const UserList: React.FC = () => {
           }}
         >
           <ProFormText
+            colProps={{ span: 12 }}
             name="nickname"
             label={t('pages.system.user.column.nickname')}
             rules={[
@@ -687,12 +696,20 @@ const UserList: React.FC = () => {
               rules.max(64),
             ]}
           />
+          <ProFormRadio.Group
+            colProps={{ span: 12 }}
+            name="gender"
+            label={t('pages.system.user.column.gender')}
+            options={genderOptions}
+          />
           <ProFormText
+            colProps={{ span: 12 }}
             name="email"
             label={t('pages.system.user.column.email')}
             rules={[rules.email()]}
           />
           <ProFormText
+            colProps={{ span: 12 }}
             name="phone"
             label={t('pages.system.user.column.phone')}
             rules={[
@@ -702,12 +719,8 @@ const UserList: React.FC = () => {
               },
             ]}
           />
-          <ProFormRadio.Group
-            name="gender"
-            label={t('pages.system.user.column.gender')}
-            options={genderOptions}
-          />
           <ProFormSwitch
+            colProps={{ span: 12 }}
             name="isAdmin"
             label={t('pages.system.user.tag.superAdmin')}
             disabled={!meIsAdmin || editRow.id === me?.id}
@@ -719,7 +732,7 @@ const UserList: React.FC = () => {
                   : t('pages.system.user.form.isAdmin.revokeHint')
             }
           />
-          <DeptFields knownDepts={editDepts} />
+          <DeptFields span={12} knownDepts={editDepts} />
         </ModalForm>
       )}
 

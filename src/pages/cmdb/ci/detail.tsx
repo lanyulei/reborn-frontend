@@ -153,6 +153,7 @@ const CIDetailBody: React.FC<{ id: string }> = ({ id }) => {
   const relTypes = detail?.relTypes ?? NO_REL_TYPES;
   const models = detail?.models ?? NO_MODELS;
   const sections = detail?.sections ?? NO_SECTIONS;
+  const managed = !!detail?.managed;
   // 仅 404 视为资源不存在；网络 / 5xx 等可重试（已有数据时保留当前展示）
   const notFound =
     (error as { response?: { status?: number } } | null)?.response?.status ===
@@ -188,12 +189,15 @@ const CIDetailBody: React.FC<{ id: string }> = ({ id }) => {
   const transitionItems = useMemo(
     () =>
       ci
-        ? CMDB_CI_TRANSITIONS[ci.status].map((status) => ({
-            key: status,
-            label: statusText(status),
-          }))
+        ? CMDB_CI_TRANSITIONS[ci.status]
+            // 由资源栈管着的资源不在这里退役：云上删掉之后云采集会把它退役
+            .filter((status) => !(managed && status === 'retired'))
+            .map((status) => ({
+              key: status,
+              label: statusText(status),
+            }))
         : [],
-    [ci, statusText],
+    [ci, statusText, managed],
   );
 
   /** 退役前预览：cascade_retire 关系下游将被一并退役的资源（每个关系最多列 20 个） */
@@ -452,15 +456,19 @@ const CIDetailBody: React.FC<{ id: string }> = ({ id }) => {
                 value: fmtTime(ci.updateTime),
               })}
             </span>
-            {detail?.managed?.stackId && (
-              // 受管于资源编排：增删改走资源栈，这里不能删除
+            {detail?.managed && (
+              // 受管于资源编排：改名、退役、删除、解除同步都走资源栈，这里不能做。看不到所属的栈时只标「受管」
               <Tooltip title={t('pages.cmdb.detail.managed.tooltip')}>
                 <span>
                   {t('pages.cmdb.detail.managed')}{' '}
-                  <Link to={`/provision/stack/${detail.managed.stackId}`}>
-                    {detail.managed.stackName ||
-                      detail.managed.stackId.slice(0, 8)}
-                  </Link>
+                  {detail.managed.stackId ? (
+                    <Link to={`/provision/stack/${detail.managed.stackId}`}>
+                      {detail.managed.stackName ||
+                        detail.managed.stackId.slice(0, 8)}
+                    </Link>
+                  ) : (
+                    t('pages.cmdb.detail.managed.hidden')
+                  )}
                   {detail.managed.address && ` · ${detail.managed.address}`}
                 </span>
               </Tooltip>
@@ -469,27 +477,29 @@ const CIDetailBody: React.FC<{ id: string }> = ({ id }) => {
           </div>
         </div>
         <div className={styles.summaryActions}>
-          {has('cmdb.ci.edit') && ci.source?.startsWith('sync:') && (
-            <Button
-              onClick={() =>
-                modal.confirm({
-                  title: t('pages.cmdb.detail.unclaim.title'),
-                  content: t('pages.cmdb.detail.unclaim.content'),
-                  onOk: async () => {
-                    try {
-                      await unclaimCI(ci.id);
-                    } catch {
-                      return; // authRequest 已提示
-                    }
-                    message.success(t('common.msg.updated'));
-                    void load();
-                  },
-                })
-              }
-            >
-              {t('pages.cmdb.detail.unclaim')}
-            </Button>
-          )}
+          {has('cmdb.ci.edit') &&
+            ci.source?.startsWith('sync:') &&
+            !managed && (
+              <Button
+                onClick={() =>
+                  modal.confirm({
+                    title: t('pages.cmdb.detail.unclaim.title'),
+                    content: t('pages.cmdb.detail.unclaim.content'),
+                    onOk: async () => {
+                      try {
+                        await unclaimCI(ci.id);
+                      } catch {
+                        return; // authRequest 已提示
+                      }
+                      message.success(t('common.msg.updated'));
+                      void load();
+                    },
+                  })
+                }
+              >
+                {t('pages.cmdb.detail.unclaim')}
+              </Button>
+            )}
           {has('cmdb.ci.edit') && (
             <Button onClick={() => setEditOpen(true)}>
               {t('common.action.edit')}
@@ -654,6 +664,7 @@ const CIDetailBody: React.FC<{ id: string }> = ({ id }) => {
         fields={fields}
         sections={sections}
         ci={ci}
+        managed={managed}
         onSuccess={() => void load()}
       />
     </PageContainer>

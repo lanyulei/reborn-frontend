@@ -420,6 +420,9 @@ const StackView: React.FC<{
             </>,
             'openDrifts',
           )}
+        {!destroyed &&
+          stack.accountAuditEnabled === false &&
+          notice('info', t('pages.provision.stack.notice.noAudit'), 'noAudit')}
         {stack.checkRequestTime &&
           !busy &&
           notice(

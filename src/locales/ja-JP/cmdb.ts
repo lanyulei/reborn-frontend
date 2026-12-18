@@ -765,5 +765,9 @@ export default {
   'pages.cmdb.sync.provider.pluginDisabled': '（無効）',
   'pages.cmdb.detail.managed': '管理元スタック',
   'pages.cmdb.detail.managed.tooltip':
-    'このリソースはリソースオーケストレーションのスタックが管理しています。変更や削除はスタックで行ってください。ここでは削除できません。',
+    'このリソースはリソース編成のスタックで管理されています。名前と同期で書き込まれるフィールドはスタックの宣言に従います。退避・削除・同期管理の解除はスタック側で行ってください。',
+  'pages.cmdb.detail.managed.hidden':
+    '管理対象（このスタックを表示する権限がありません）',
+  'pages.cmdb.form.managed.name':
+    'このリソースはリソーススタックで管理されており、名前はスタックの宣言に従うため、ここでは変更できません。',
 };

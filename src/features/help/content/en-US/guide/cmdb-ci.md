@@ -360,6 +360,9 @@ Resources synced from a sync source work the same as manually entered ones, with
 - The status may be changed by sync, see [Change status](#transition).
 - The detail has an extra "Detach from sync" button in the top right.
 
+- A resource managed by a [provisioning stack](provision-stack.md) shows "Managed by stack" in its details. Its name and sync-written fields follow the declaration in the stack and cannot be changed here, and it can be neither retired, deleted nor detached from sync by hand: change the stack's configuration and apply; once it is deleted in the cloud, cloud collection retires the record. Retiring another resource is refused as a whole when the cascade would reach it. Environment, owner, tags and manually maintained fields can still be changed.
+- Cloud resources collected from Alibaba Cloud and Tencent Cloud carry a "云上标签" (cloud tags) field: the resource tags on the cloud vendor side (at most 64; overlong values are truncated), read-only.
+
 After detaching from sync:
 
 - The resource goes back to manual maintenance, its source becomes "Manual" and its external ID is cleared.

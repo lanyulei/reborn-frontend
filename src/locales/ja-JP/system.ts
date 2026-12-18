@@ -13,6 +13,7 @@ export default {
   'pages.system.user.column.isAdmin': '管理者',
   'pages.system.user.tag.superAdmin': 'スーパー管理者',
   'pages.system.user.tag.normal': '一般ユーザー',
+  'pages.system.user.tag.machine': 'マシンアカウント',
   'pages.system.user.action.resetPassword': 'パスワードのリセット',
   'pages.system.user.action.bindRoles': 'ロールの割り当て',
   'pages.system.user.action.changeStatus': 'ステータス変更',

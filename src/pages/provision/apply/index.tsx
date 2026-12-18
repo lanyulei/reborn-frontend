@@ -86,6 +86,8 @@ const ProvisionApplyPage: React.FC = () => {
   const templateId = Form.useWatch('templateId', form);
   const versionId = Form.useWatch('templateVersionId', form);
   const production = Form.useWatch('production', form);
+  const tier = Form.useWatch('tier', form);
+  const accountId = Form.useWatch('accountId', form);
   // 所选模板的分层：跨栈引用只能上层引用下层，据此限制能引用哪些栈
   const templateLayer =
     templates.find((tpl) => tpl.id === templateId)?.spec.layer ?? '';
@@ -321,6 +323,11 @@ const ProvisionApplyPage: React.FC = () => {
                 name="tier"
                 label={label('stack.tier')}
                 tooltip={label('stack.tier.tooltip')}
+                extra={
+                  production && tier === 'standard'
+                    ? label('apply.tier.productionHint')
+                    : undefined
+                }
               >
                 <Select options={tierOptions} />
               </Form.Item>
@@ -331,6 +338,14 @@ const ProvisionApplyPage: React.FC = () => {
                 label={label('stack.column.account')}
                 tooltip={label('apply.account.tooltip')}
                 rules={[rules.select(label('stack.column.account'))]}
+                extra={
+                  accountId &&
+                  accounts.some(
+                    (a) => a.id === accountId && !a.spec.auditEnabled,
+                  )
+                    ? label('apply.account.noAudit')
+                    : undefined
+                }
               >
                 <Select
                   showSearch={{ optionFilterProp: 'label' }}

@@ -256,6 +256,10 @@ export interface ProvisionStack {
   checkRequestTime?: string;
   /** 待处理的漂移项数（含疑似项）；仅详情返回 */
   openDrifts?: number;
+  /** 所用云账号是否接入了操作审计日志；仅详情返回 */
+  accountAuditEnabled?: boolean;
+  /** 所用云账号是否关联了资源管理的云采集源；仅详情返回 */
+  inventoryLinked?: boolean;
   version: number;
   createTime?: string;
   updateTime?: string;
@@ -335,6 +339,10 @@ export interface ProvisionStackResource {
   provider?: string;
   externalId?: string;
   updateTime?: string;
+  /** 状态里记下的依赖：不带下标的资源地址 */
+  dependsOn?: string[];
+  /** 资源管理里对应的登记；没有登记或资源没有云上标识为空 */
+  cmdbCiId?: string;
 }
 
 /** 状态版本的元数据 */
@@ -405,6 +413,10 @@ export interface ProvisionDrift {
   resolveUser?: string;
   resolveNote?: string;
   resolveTime?: string;
+  /** 属性差异项：采纳时要写回的变量取值（JSON 对象文本，变量名 → 值）；空对象 = 只需更新状态 */
+  adoptValues?: string;
+  /** 属性差异项：实际值写不回变量的原因；空 = 能写回或不涉及 */
+  adoptBlocker?: string;
 }
 
 /** 一组豁免：同一资源地址上被豁免的属性 */
@@ -441,6 +453,10 @@ export interface ProvisionDriftResolution {
   runId?: string;
   /** 回滚计划 */
   planId?: string;
+  /** 采纳申请：批准后随状态同步成功一起写回的变量取值（JSON 对象文本） */
+  variables?: string;
+  /** 采纳写回变量生成的新修订；没有写回或尚未完成为空 */
+  revisionId?: string;
   createTime?: string;
   doneTime?: string;
 }

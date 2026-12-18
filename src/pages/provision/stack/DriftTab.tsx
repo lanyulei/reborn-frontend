@@ -7,7 +7,16 @@
 import type { ActionType, ProColumns } from '@ant-design/pro-components';
 import { ProTable } from '@ant-design/pro-components';
 import { Link, useModel, useQuery } from '@umijs/max';
-import { Alert, App, Button, Popconfirm, Space, Table, Tag } from 'antd';
+import {
+  Alert,
+  App,
+  Button,
+  Popconfirm,
+  Space,
+  Table,
+  Tag,
+  Tooltip,
+} from 'antd';
 import type React from 'react';
 import { useRef, useState } from 'react';
 import { SectionTitle } from '@/components/SectionTitle';
@@ -70,6 +79,36 @@ const waivable = (d: ProvisionDrift): boolean =>
 const closable = (d: ProvisionDrift): boolean =>
   d.status === 'open' && d.kind !== 'attribute';
 
+/** JSON 对象文本 → 键值对（值按 JSON 字面量显示）；空对象、解析不了都得空数组 */
+const jsonEntries = (text?: string): [string, string][] => {
+  if (!text) return [];
+  try {
+    const parsed: unknown = JSON.parse(text);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return [];
+    }
+    return Object.entries(parsed as Record<string, unknown>).map(
+      ([key, value]) => [
+        key,
+        typeof value === 'string' ? value : JSON.stringify(value),
+      ],
+    );
+  } catch {
+    return [];
+  }
+};
+
+/** 采纳要写回的变量：一行一个「变量 = 取值」 */
+const VariableValues: React.FC<{ text?: string }> = ({ text }) => (
+  <>
+    {jsonEntries(text).map(([name, value]) => (
+      <div key={name}>
+        <Code>{`${name} = ${value}`}</Code>
+      </div>
+    ))}
+  </>
+);
+
 /** 审计事件摘要（后端给的是 JSON 对象文本）：展开成一行行的键值；解析不了就原样显示 */
 const DriftDetail: React.FC<{ drift: ProvisionDrift }> = ({ drift }) => {
   const t = useT();
@@ -117,6 +156,20 @@ const DriftDetail: React.FC<{ drift: ProvisionDrift }> = ({ drift }) => {
         </div>
       ))}
       {raw && <pre className={styles.codeBlock}>{raw}</pre>}
+      {jsonEntries(drift.adoptValues).length > 0 && (
+        <div>
+          {t('pages.provision.drift.adopt.values')}：
+          <VariableValues text={drift.adoptValues} />
+        </div>
+      )}
+      {drift.adoptBlocker && (
+        <div>
+          {t('pages.provision.drift.adopt.blocker')}：{drift.adoptBlocker}
+          <div className={styles.hint}>
+            {t('pages.provision.drift.adopt.blocker.hint')}
+          </div>
+        </div>
+      )}
       {drift.runId && (
         <div>
           {t('pages.provision.drift.lastRun')}：
@@ -288,6 +341,12 @@ export const DriftTab: React.FC<{
           description={
             <>
               {open.reason}
+              {jsonEntries(open.variables).length > 0 && (
+                <div>
+                  {t('pages.provision.drift.variables')}：
+                  <VariableValues text={open.variables} />
+                </div>
+              )}
               {open.runId && (
                 <div>
                   <Link to={`/provision/run/${open.runId}`}>
@@ -571,9 +630,24 @@ export const DriftTab: React.FC<{
                       {t('pages.provision.stack.notice.viewPlan')}
                     </Link>
                   ) : row.runId ? (
-                    <Link to={`/provision/run/${row.runId}`}>
-                      {t('pages.provision.stack.notice.viewRun')}
-                    </Link>
+                    <Tooltip
+                      title={
+                        jsonEntries(row.variables).length > 0 ? (
+                          <>
+                            {t(
+                              row.revisionId
+                                ? 'pages.provision.drift.revision'
+                                : 'pages.provision.drift.variables',
+                            )}
+                            <VariableValues text={row.variables} />
+                          </>
+                        ) : undefined
+                      }
+                    >
+                      <Link to={`/provision/run/${row.runId}`}>
+                        {t('pages.provision.stack.notice.viewRun')}
+                      </Link>
+                    </Tooltip>
                   ) : (
                     t('common.empty')
                   ),

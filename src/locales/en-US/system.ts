@@ -12,6 +12,7 @@ export default {
   'pages.system.user.column.isAdmin': 'Admin',
   'pages.system.user.tag.superAdmin': 'Super admin',
   'pages.system.user.tag.normal': 'Regular user',
+  'pages.system.user.tag.machine': 'Machine account',
   'pages.system.user.action.resetPassword': 'Reset password',
   'pages.system.user.action.bindRoles': 'Role binding',
   'pages.system.user.action.changeStatus': 'Change status',

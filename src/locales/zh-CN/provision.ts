@@ -818,7 +818,7 @@ export default {
   'pages.provision.drift.request.close': '关闭所选',
   'pages.provision.drift.request.adopt.title': '申请采纳云上的实际情况？',
   'pages.provision.drift.request.adopt.description':
-    '另一人批准后，平台把记录的状态更新为云上的样子，不改动云上资源。之后配置与实际不一致的地方，下一份变更计划会把资源改回配置的样子；想保留云上的改动，要同时修改配置。',
+    '另一人批准后，平台把记录的状态更新为云上的样子，不改动云上资源。被改的属性取自变量时，实际值会一并写回变量并生成新的修订；写不回去的（见各项的说明），下一份变更计划会把资源改回配置的样子，想保留云上的改动要手工修改配置。',
   'pages.provision.drift.request.revert.title': '回滚带外变更？',
   'pages.provision.drift.request.revert.description':
     '平台立即生成一份回滚计划，把云上的资源改回配置的样子。计划照常要审批，批准并执行成功后这次处理才算完成。',
@@ -840,7 +840,7 @@ export default {
   'pages.provision.drift.note': '说明',
   'pages.provision.drift.approve.title': '批准「{kind}」？',
   'pages.provision.drift.approve.adopt.description':
-    '批准后平台提交一次「状态跟随实际」，把记录的状态更新为云上的样子，不改动云上资源。',
+    '批准后平台提交一次「状态跟随实际」，把记录的状态更新为云上的样子，不改动云上资源；成功后把能写回的实际值写回变量并生成新的修订。',
   'pages.provision.drift.approve.waive.description':
     '批准后这些属性的差异不再算漂移，平台会再做一次只读核对。',
   'pages.provision.drift.approve.close.description':
@@ -884,4 +884,28 @@ export default {
   'pages.provision.account.audit.events': '入库事件',
   'pages.provision.account.audit.ok': '正常',
   'pages.provision.account.audit.failed': '连续失败 {count} 次',
+  'pages.provision.resource.view.list': '列表',
+  'pages.provision.resource.view.graph': '依赖关系',
+  'pages.provision.resource.cmdb': '资源登记',
+  'pages.provision.resource.cmdb.view': '查看登记',
+  'pages.provision.resource.cmdb.missing': '未登记',
+  'pages.provision.resource.cmdb.missing.tooltip':
+    '资源管理里还没有这个资源的登记。云账号关联了云采集源时，下次采集后会补上；没有关联时，平台在执行之后自动登记（只有标识、类型与地域）。',
+  'pages.provision.resource.graph.hint':
+    '箭头从被依赖的资源指向依赖它的资源；同一地址的多个实例合并为一个节点。',
+  'pages.provision.resource.graph.truncated':
+    '资源较多，只画出前 {shown} 个（共 {total} 个）。',
+  'pages.provision.resource.graph.instances': '{count} 个实例',
+  'pages.provision.drift.adopt.values': '采纳时写回变量',
+  'pages.provision.drift.adopt.blocker': '采纳时写不回变量',
+  'pages.provision.drift.adopt.blocker.hint':
+    '采纳后记录的状态跟上实际，但配置不变，下一份变更计划仍会按配置处理这个资源。想保留云上的改动，请手工修改配置，或改用豁免。',
+  'pages.provision.drift.variables': '写回的变量',
+  'pages.provision.drift.revision': '已写回变量并生成新修订',
+  'pages.provision.apply.tier.productionHint':
+    '生产环境的栈建议用严格档：要求云账号接入操作审计日志，带外变更发现得更全。',
+  'pages.provision.apply.account.noAudit':
+    '这个云账号没有接入操作审计日志：受管资源上的外部写操作与孤儿资源发现不了。',
+  'pages.provision.stack.notice.noAudit':
+    '所用的云账号没有接入操作审计日志：受管资源上的外部写操作与孤儿资源发现不了，只能靠只读核对发现属性差异。',
 };
