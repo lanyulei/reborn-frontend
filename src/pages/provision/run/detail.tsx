@@ -4,7 +4,17 @@
  * 运行未结束时每 3 秒刷新（页面可见时）。排队中的可以撤销；执行中的可以紧急停止。
  */
 import { Link, useParams, useQuery } from '@umijs/max';
-import { Alert, App, Button, Descriptions, Flex, Table, Tabs, Tag } from 'antd';
+import {
+  Alert,
+  App,
+  Button,
+  Descriptions,
+  Flex,
+  Table,
+  Tabs,
+  Tag,
+  Typography,
+} from 'antd';
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { getProvisionErrorMessage } from '@/services/provision/request';
@@ -169,6 +179,7 @@ const RunView: React.FC<{ run: ProvisionRun; onChanged: () => void }> = ({
   const userText = useUserText();
   const kindText = useEnumText(RUN_KIND_META);
   const outcomeText = useEnumText(OUTCOME_META);
+  const triggerText = useEnumText(TRIGGER_META);
   const active = isActiveRun(run);
   const now = useNow(active);
   const seconds = secondsBetween(run.startTime, run.finishTime, now);
@@ -208,10 +219,17 @@ const RunView: React.FC<{ run: ProvisionRun; onChanged: () => void }> = ({
     <div>
       <Flex justify="space-between" align="center" wrap gap={8}>
         <Flex align="center" gap={12} wrap>
-          <Link to={`/provision/stack/${run.stackId}`}>
-            {run.stackName || run.stackId.slice(0, 8)}
-          </Link>
-          <Tag>{kindText(run.kind)}</Tag>
+          {/* 模板校验的运行不属于任何栈：标题用运行类型 */}
+          <Typography.Title level={4} style={{ margin: 0 }}>
+            {run.stackId ? (
+              <Link to={`/provision/stack/${run.stackId}`}>
+                {run.stackName || run.stackId.slice(0, 8)}
+              </Link>
+            ) : (
+              kindText(run.kind)
+            )}
+          </Typography.Title>
+          {run.stackId && <Tag>{kindText(run.kind)}</Tag>}
           {run.destroy && (
             <Tag color="error">{t('pages.provision.plan.kind.destroy')}</Tag>
           )}
@@ -219,7 +237,7 @@ const RunView: React.FC<{ run: ProvisionRun; onChanged: () => void }> = ({
             <Tag color="warning">{t('pages.provision.plan.kind.revert')}</Tag>
           )}
           {run.trigger && run.trigger !== 'manual' && (
-            <Tag>{t(TRIGGER_META[run.trigger].textId)}</Tag>
+            <Tag>{triggerText(run.trigger)}</Tag>
           )}
           <EnumBadge meta={RUN_STATUS_META} value={run.status} />
           <Counts counts={run.counts} />
@@ -257,7 +275,7 @@ const RunView: React.FC<{ run: ProvisionRun; onChanged: () => void }> = ({
         </Flex>
       </Flex>
 
-      <div style={{ marginTop: 12 }}>
+      <div className={styles.notices}>
         {run.waiversDropped && (
           <Alert
             className={styles.notice}
@@ -265,6 +283,21 @@ const RunView: React.FC<{ run: ProvisionRun; onChanged: () => void }> = ({
             showIcon
             title={t('pages.provision.run.notice.waiversDropped')}
             description={run.waiversDropped}
+          />
+        )}
+        {run.status === 'failed' && run.stateAtRisk && (
+          <Alert
+            className={styles.notice}
+            type="warning"
+            showIcon
+            title={
+              <>
+                {t('pages.provision.stack.notice.stateAtRisk')}{' '}
+                <Link to="/provision/pending-state">
+                  {t('pages.provision.pendingState.goto')}
+                </Link>
+              </>
+            }
           />
         )}
         {run.status === 'unknown' && (
@@ -396,6 +429,15 @@ const RunView: React.FC<{ run: ProvisionRun; onChanged: () => void }> = ({
               t('common.empty')
             ),
           },
+          ...(run.kind === 'detach'
+            ? [
+                {
+                  key: 'detached',
+                  label: t('pages.provision.detach.detachedCount'),
+                  children: run.detached ?? 0,
+                },
+              ]
+            : []),
           ...(run.executorImage
             ? [
                 {
@@ -455,7 +497,6 @@ const RunView: React.FC<{ run: ProvisionRun; onChanged: () => void }> = ({
 
 const ProvisionRunDetailPage: React.FC = () => {
   const { id = '' } = useParams<{ id: string }>();
-  const t = useT();
   const visible = usePageVisible();
   const { data, error, isLoading, refetch } = useQuery({
     ...PAGE_QUERY_OPTIONS,
@@ -467,8 +508,6 @@ const ProvisionRunDetailPage: React.FC = () => {
   });
   return (
     <DetailShell
-      backTo="/provision/run"
-      backText={t('pages.provision.run.backToList')}
       loading={isLoading}
       error={!data && error ? getProvisionErrorMessage(error) : undefined}
       onRetry={() => void refetch()}

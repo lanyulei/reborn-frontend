@@ -5,7 +5,11 @@
 import type { DomainRequestOptions } from '@/services/system/domainRequest';
 import type { PagedResult, PageQuery } from '@/services/system/typings';
 import { provisionRequest } from './request';
-import type { ProvisionAccount, ProvisionAccountSpec } from './typings';
+import type {
+  ProvisionAccount,
+  ProvisionAccountSpec,
+  ProvisionAccountVerifyResult,
+} from './typings';
 
 const BASE = '/api/v1/provision/account';
 
@@ -48,4 +52,19 @@ export async function updateProvisionAccount(
 /** DeleteProvisionAccount 删除云账号；仍有栈在用 409 PROVISION_IN_USE */
 export async function deleteProvisionAccount(id: string): Promise<void> {
   await provisionRequest(`${BASE}/${id}`, { method: 'DELETE' });
+}
+
+/**
+ * VerifyProvisionAccount 测试连通性：用两组凭据各向云查询一次当前身份，结论在每组凭据的 status 里。
+ * 同一用户同时只能有一次检查在进行，重复提交 429。
+ */
+export async function verifyProvisionAccount(
+  id: string,
+  options?: DomainRequestOptions,
+): Promise<ProvisionAccountVerifyResult> {
+  return provisionRequest<ProvisionAccountVerifyResult>(`${BASE}/${id}:verify`, {
+    method: 'POST',
+    data: {},
+    ...options,
+  });
 }

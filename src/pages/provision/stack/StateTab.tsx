@@ -29,6 +29,7 @@ import { toTableResult } from '@/utils/table';
 import { CommentModal } from '../components/dialogs';
 import { useUserText } from '../components/hooks';
 import { RESTORE_STATUS_META } from '../components/meta';
+import { useProvisionStyles } from '../components/styles';
 import { Code, EnumBadge } from '../components/tags';
 
 /** 最近的恢复申请只取这么多条（页面上是一张小表，不翻页） */
@@ -51,6 +52,7 @@ export const StateVersionsTab: React.FC<{
   onChanged: () => void;
 }> = ({ stackId, stackName, currentSerial, destroyed, onChanged }) => {
   const t = useT();
+  const { styles } = useProvisionStyles();
   const { message } = App.useApp();
   const has = usePermissions();
   const userText = useUserText();
@@ -126,6 +128,7 @@ export const StateVersionsTab: React.FC<{
       )}
       <ProTable<ProvisionStateVersion>
         ghost
+        size="small"
         rowKey="id"
         actionRef={actionRef}
         options={false}
@@ -233,7 +236,7 @@ export const StateVersionsTab: React.FC<{
                   <>
                     {row.reason}
                     {row.failReason && (
-                      <div style={{ opacity: 0.65 }}>{row.failReason}</div>
+                      <div className={styles.hint}>{row.failReason}</div>
                     )}
                   </>
                 ),

@@ -62,6 +62,8 @@ info "升级 $current → $ver"
 for key in REBORN_NOTIFY_MASTER_KEY REBORN_SECURITY_JWT_SECRET REBORN_K8S_INTERNAL_KEY REBORN_AI_INTERNAL_KEY REBORN_CICD_INTERNAL_KEY; do
   grep -qE "^#?$key=" "$SHARED_ENV" || { set_key "$SHARED_ENV" "$key" "$(rand_hex 32)"; info "已补上新密钥 $key"; }
 done
+# 装了资源编排执行引擎的旧安装：补上 core 调用引擎内部接口的签名密钥与地址（已有值的不动）。
+case " $services " in *" provision "*) ensure_provision_shared_env ;; esac
 for svc in $services; do write_service_env "$svc"; done
 
 info "执行数据库迁移（新版本的 migrate；旧服务仍在运行）"

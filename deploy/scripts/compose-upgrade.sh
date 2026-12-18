@@ -33,6 +33,8 @@ for key in $NATS_KEYS; do
   grep -qE "^#?$key=" "$ENV_FILE" || { set_key "$ENV_FILE" "$key" "n$(rand_hex 24)"; info "已补上新密钥 $key"; }
 done
 ensure_telemetry_env
+ensure_provision_env
+ensure_observability_env
 # shellcheck disable=SC2086
 check_keys "$ENV_FILE" $HEX_KEYS $NATS_KEYS
 prepare_images_mode

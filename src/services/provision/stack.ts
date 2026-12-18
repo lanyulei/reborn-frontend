@@ -3,8 +3,15 @@
  * 任何对云的改动都要经 run.ts 提交计划并审批。
  */
 import type { DomainRequestOptions } from '@/services/system/domainRequest';
+import { authRequest } from '@/services/system/request';
 import type { PagedResult, PageQuery } from '@/services/system/typings';
-import { provisionRequest } from './request';
+import { message } from '@/utils/feedback';
+import { t } from '@/utils/i18n';
+import {
+  getErrorStatus,
+  getProvisionErrorMessage,
+  provisionRequest,
+} from './request';
 import type {
   CreateProvisionStackBody,
   ProvisionReference,
@@ -15,6 +22,9 @@ import type {
   ProvisionStackOutputs,
   ProvisionStackResource,
   ProvisionStackStatus,
+  ProvisionStateImportResult,
+  ProvisionStateInspection,
+  ProvisionStateOp,
   ProvisionStateRestore,
   ProvisionStateVersion,
   SaveProvisionRevisionBody,
@@ -202,5 +212,151 @@ export async function listProvisionProjects(
   return provisionRequest<{ items?: ProvisionProject[] }>(
     '/api/v1/provision/project',
     { method: 'GET', params, ...options },
+  );
+}
+
+type StateOpResult = { op: ProvisionStateOp };
+
+/** ListProvisionStateOps 栈的状态操作清单（导入存量资源、移出而不销毁），新的在前，至多 1000 条 */
+export async function listProvisionStateOps(
+  stackId: string,
+  params?: { open?: boolean },
+  options?: DomainRequestOptions,
+): Promise<{ items?: ProvisionStateOp[] }> {
+  return provisionRequest<{ items?: ProvisionStateOp[] }>(
+    `${BASE}/${stackId}/state-op`,
+    { method: 'GET', params, ...options },
+  );
+}
+
+/**
+ * ImportProvisionResource 登记导入一个云上已有的资源：随下一次变更计划带上，执行后进状态，不改云上资源。
+ * 资源须在模板的根模块里已声明、不在状态里、不属于别的栈；栈有在途的运行、计划或在拆分合并中 409。
+ */
+export async function importProvisionResource(
+  stackId: string,
+  body: {
+    address: string;
+    externalId: string;
+    resourceType?: string;
+    note?: string;
+  },
+): Promise<StateOpResult> {
+  return provisionRequest<StateOpResult>(`${BASE}/${stackId}/state-op/import`, {
+    method: 'POST',
+    data: body,
+  });
+}
+
+/** ForgetProvisionResource 登记把一个资源移出状态而不销毁；模板里须已不再声明它，须原样输入栈名称 */
+export async function forgetProvisionResource(
+  stackId: string,
+  body: { address: string; confirmName: string; note?: string },
+): Promise<StateOpResult> {
+  return provisionRequest<StateOpResult>(`${BASE}/${stackId}/state-op/forget`, {
+    method: 'POST',
+    data: body,
+  });
+}
+
+/** DeleteProvisionStateOp 删除一条还没进计划的状态操作（待处理、失败、已取消） */
+export async function deleteProvisionStateOp(
+  stackId: string,
+  id: string,
+): Promise<void> {
+  await provisionRequest(`${BASE}/${stackId}/state-op/${id}`, {
+    method: 'DELETE',
+  });
+}
+
+/** ImportProvisionOrphan 从疑似孤儿资源的漂移项登记导入：地址、云上标识、资源类型都取漂移项上的 */
+export async function importProvisionOrphan(
+  stackId: string,
+  driftId: string,
+): Promise<StateOpResult> {
+  return provisionRequest<StateOpResult>(
+    `${BASE}/${stackId}/state-op/import/${driftId}`,
+    { method: 'POST', data: {} },
+  );
+}
+
+/** 响应头 Content-Disposition 里的文件名；取不到用 fallback */
+const dispositionFilename = (header: string, fallback: string): string => {
+  const star = /filename\*=UTF-8''([^;]+)/i.exec(header);
+  if (star) {
+    try {
+      return decodeURIComponent(star[1]);
+    } catch {
+      // 回退到普通 filename
+    }
+  }
+  return /filename="?([^";]+)"?/i.exec(header)?.[1] ?? fallback;
+};
+
+/**
+ * ExportProvisionStackState 导出栈：状态文件、模块文件、非敏感变量取值打成 tar.gz（敏感变量的取值不导出）。
+ * 带登录令牌取回整个压缩包再交给浏览器保存。按用户限次，超过 429；失败在这里提示。
+ */
+export async function exportProvisionStack(
+  stackId: string,
+): Promise<{ blob: Blob; filename: string }> {
+  try {
+    const response = await authRequest<{
+      data: Blob;
+      headers?: Record<string, string | undefined>;
+    }>(`${BASE}/${stackId}/export`, {
+      method: 'GET',
+      responseType: 'blob',
+      getResponse: true,
+      silent: true,
+    });
+    return {
+      blob: response.data,
+      filename: dispositionFilename(
+        response.headers?.['content-disposition'] ?? '',
+        `stack-${stackId.slice(0, 8)}.tar.gz`,
+      ),
+    };
+  } catch (error) {
+    // responseType=blob 时错误体也是 Blob：还原成 JSON，错误码才映射得到文案
+    const response = (error as { response?: { data?: unknown } })?.response;
+    if (response?.data instanceof Blob) {
+      try {
+        response.data = JSON.parse(await response.data.text());
+      } catch {
+        response.data = undefined;
+      }
+    }
+    message.error(
+      getErrorStatus(error) === 429
+        ? t('pages.provision.stateIo.export.rateLimited')
+        : getProvisionErrorMessage(error),
+    );
+    throw error;
+  }
+}
+
+/** InspectProvisionStackState 预检一份要迁入的状态文件（不写入）；stateFile 是状态文件原文的 base64 */
+export async function inspectProvisionStackState(
+  stackId: string,
+  stateFile: string,
+): Promise<ProvisionStateInspection> {
+  return provisionRequest<ProvisionStateInspection>(
+    `${BASE}/${stackId}/state:inspect`,
+    { method: 'POST', data: { stateFile } },
+  );
+}
+
+/**
+ * ImportProvisionStackState 迁入：把状态文件写成栈的第 1 个状态版本（栈须是没有状态的空栈），
+ * 随后平台自动提交确认计划。状态里已属于别的栈的资源整份拒绝。
+ */
+export async function importProvisionStackState(
+  stackId: string,
+  stateFile: string,
+): Promise<ProvisionStateImportResult> {
+  return provisionRequest<ProvisionStateImportResult>(
+    `${BASE}/${stackId}/state`,
+    { method: 'POST', data: { stateFile } },
   );
 }

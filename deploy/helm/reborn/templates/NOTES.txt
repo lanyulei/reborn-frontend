@@ -17,7 +17,7 @@ Reborn 已提交到命名空间 {{ .Release.Namespace }}（release：{{ .Release
 
 登录账号 admin，初始口令 Admin123!
 [必须] 初始口令是公开的：首次登录后立即修改。
-{{- if not .Values.security.forcePasswordChange }}（要强制先改密：--set security.forcePasswordChange=true）{{ end }}
+{{- if .Values.security.forcePasswordChange }}（已缺省开启强制改密：预置口令登录后只能看自己、改密、登出。）{{ else }}（缺省关闭了强制改密，要打开：--set security.forcePasswordChange=true）{{ end }}
 {{- if not .Values.existingSecret }}
 
 [必须] 备份密钥 Secret（其中的 REBORN_NOTIFY_MASTER_KEY 丢失后，库里加密保存的凭据全部无法解密）：

@@ -41,6 +41,7 @@ export default {
   'permission.provision.account.delete': '删除云账号',
   'permission.provision.account.pause': '暂停 / 恢复派发',
   'permission.provision.account.recover': '宣布数据恢复',
+  'permission.provision.account.verify': '测试连接',
   'permission.provision.runner.create': '登记执行节点',
   'permission.provision.runner.update': '编辑 / 启停执行节点',
   'permission.provision.runner.delete': '删除执行节点',
@@ -55,6 +56,8 @@ export default {
   'pages.provision.error.PROVISION_IN_USE': '仍被引用，不能删除',
   'pages.provision.error.PROVISION_TEMPLATE_REJECTED': '模板版本检查不通过',
   'pages.provision.error.PROVISION_TEMPLATE_DISABLED': '模板已停用',
+  'pages.provision.error.PROVISION_TEMPLATE_NOT_VALIDATED':
+    '这个模板版本没有通过执行器校验，不能用于新建栈或更换版本',
   'pages.provision.error.PROVISION_VARIABLES_INVALID': '变量取值不合法',
   'pages.provision.error.PROVISION_REFERENCE_INVALID': '跨栈引用不合法',
   'pages.provision.error.PROVISION_STACK_BUSY':
@@ -206,13 +209,43 @@ export default {
   'pages.provision.account.column.provider': '云厂商',
   'pages.provision.account.create.title': '新建云账号',
   'pages.provision.account.edit.title': '编辑云账号',
+  'pages.provision.account.verify.action': '测试连接',
+  'pages.provision.account.verify.checking': '正在检查连通性…',
+  'pages.provision.account.verify.title': '云账号「{name}」的连通性',
+  'pages.provision.account.verify.savedTitle':
+    '云账号「{name}」已保存，连通性没有全部通过',
+  'pages.provision.account.verify.passed': '连通性检查通过',
+  'pages.provision.account.verify.skipped':
+    '云账号已保存，连通性检查没有完成，可稍后在列表里测试连接',
+  'pages.provision.account.verify.read': '只读凭据',
+  'pages.provision.account.verify.write': '读写凭据',
+  'pages.provision.account.verify.status.ok': '连接正常',
+  'pages.provision.account.verify.status.failed': '连接失败',
+  'pages.provision.account.verify.status.unknown': '未能确认',
+  'pages.provision.account.verify.status.unsupported': '暂不支持检查',
+  'pages.provision.account.verify.detail.ok':
+    '云账号 {accountId}，身份 {principal}',
+  'pages.provision.account.verify.detail.failed':
+    '云厂商拒绝了这组凭据，请核对访问密钥是否填错、是否已被禁用或删除。',
+  'pages.provision.account.verify.detail.unknown':
+    '这次没有问到云厂商（网络不通或超时），凭据是否有效没有结论，可稍后再试。',
+  'pages.provision.account.verify.detail.unsupported':
+    '目前只能检查阿里云与腾讯云账号里的访问密钥。',
+  'pages.provision.account.verify.hint':
+    '检查只确认访问密钥有效以及它对应的身份，不检查权限是否够用，也不改动已保存的凭据。',
   'pages.provision.account.delete.title': '删除云账号「{name}」？',
   'pages.provision.account.delete.description':
     '仍有资源栈使用这个账号时不能删除。删除后保存的凭据一并清除，不可恢复。',
   'pages.provision.account.form.provider.tooltip':
-    '填 OpenTofu provider 的短名，例如 alicloud、aws、tencentcloud，仅用于展示与筛选。',
-  'pages.provision.account.form.provider.rule':
-    '只能用小写字母、数字、下划线和短横线，且以字母开头',
+    '这个账号属于哪家云，括号里是对应的 OpenTofu provider 短名。用于展示与筛选。',
+  'pages.provision.account.provider.alicloud': '阿里云',
+  'pages.provision.account.provider.tencentcloud': '腾讯云',
+  'pages.provision.account.provider.huaweicloud': '华为云',
+  'pages.provision.account.provider.volcengine': '火山引擎',
+  'pages.provision.account.provider.baiducloud': '百度智能云',
+  'pages.provision.account.provider.aws': 'AWS',
+  'pages.provision.account.provider.azurerm': 'Azure',
+  'pages.provision.account.provider.google': 'Google Cloud',
   'pages.provision.account.form.section.env': '凭据',
   'pages.provision.account.form.section.safety': '安全设置',
   'pages.provision.account.form.readEnv': '只读凭据',
@@ -397,7 +430,6 @@ export default {
   'pages.provision.plan.kind.change': '变更',
   'pages.provision.plan.kind.destroy': '销毁',
   'pages.provision.plan.elevated': '需高级审批',
-  'pages.provision.plan.backToList': '返回变更计划',
   'pages.provision.plan.baseSerial': '基于的状态版本',
   'pages.provision.plan.digest': '计划摘要',
   'pages.provision.plan.planRun': '计划运行',
@@ -469,7 +501,6 @@ export default {
   'pages.provision.run.column.kind': '类型',
   'pages.provision.run.column.duration': '耗时',
   'pages.provision.run.bySystem': '系统',
-  'pages.provision.run.backToList': '返回执行记录',
   'pages.provision.run.outcome': '结果',
   'pages.provision.run.plan': '变更计划',
   'pages.provision.run.executorImage': '执行镜像',
@@ -564,7 +595,6 @@ export default {
   'pages.provision.stack.column.owner': '负责人',
   'pages.provision.stack.column.resources': '资源数',
   'pages.provision.stack.column.destroyProtect': '销毁保护',
-  'pages.provision.stack.backToList': '返回资源栈',
   'pages.provision.stack.tab.resources': '资源',
   'pages.provision.stack.tab.config': '配置',
   'pages.provision.stack.tab.references': '引用关系',
@@ -674,7 +704,8 @@ export default {
   'pages.provision.template.version.create': '发布新版本',
   'pages.provision.template.version.create.title': '发布新版本：{name}',
   'pages.provision.template.version.publish': '发布',
-  'pages.provision.template.version.published': '版本已发布',
+  'pages.provision.template.version.published':
+    '版本已发布，平台正在用执行器校验这一版',
   'pages.provision.template.warning.published': '版本已发布，有 {n} 条提醒',
   'pages.provision.template.warning.title': '提醒（{n}）',
   'pages.provision.template.version.none': '还没有发布版本',
@@ -753,6 +784,155 @@ export default {
   'pages.provision.template.version.runTimeout.default': '平台缺省',
   'pages.provision.template.version.runTimeout.unit': '分钟',
   'pages.provision.template.version.runTimeout.value': '{n} 分钟',
+  'permission.provision.template.validate': '重新校验模板版本',
+  'permission.provision.template.pricing': '修改估价规则',
+  'pages.provision.enum.category.compute': '计算',
+  'pages.provision.enum.category.database': '数据库',
+  'pages.provision.enum.category.network': '网络',
+  'pages.provision.enum.category.storage': '存储',
+  'pages.provision.enum.category.cache': '缓存',
+  'pages.provision.enum.category.other': '其它',
+  'pages.provision.enum.validateStatus.none': '未校验',
+  'pages.provision.enum.validateStatus.pending': '校验中',
+  'pages.provision.enum.validateStatus.passed': '校验通过',
+  'pages.provision.enum.validateStatus.failed': '校验不通过',
+  'pages.provision.enum.optionsQuery.zones': '可用区',
+  'pages.provision.enum.optionsQuery.instance_types': '实例规格',
+  'pages.provision.enum.optionsQuery.images': '镜像',
+  'pages.provision.enum.optionsQuery.vpcs': '专有网络',
+  'pages.provision.enum.optionsQuery.vswitches': '子网（交换机）',
+  'pages.provision.enum.optionsQuery.security_groups': '安全组',
+  'pages.provision.template.column.category': '分类',
+  'pages.provision.template.column.applyRoles': '可申请角色',
+  'pages.provision.template.column.latest': '最新版本',
+  'pages.provision.template.category.none': '未分类',
+  'pages.provision.template.form.category.tooltip':
+    '申请资源时模板按分类归组显示；不选 = 未分类。',
+  'pages.provision.template.form.applyRoles': '可申请角色',
+  'pages.provision.template.form.applyRoles.tooltip':
+    '不选 = 所有人都可以用这个模板申请；选了之后，只有这些角色的人和有模板编辑权限的人能看到并使用它。',
+  'pages.provision.template.applyRoles.all': '不限',
+  'pages.provision.template.applyRoles.limited': '限 {n} 个角色',
+  'pages.provision.template.builtin': '内置',
+  'pages.provision.template.versionCount': '共 {n} 版',
+  'pages.provision.template.filter.enabledOnly': '只看启用',
+  'pages.provision.template.version.publishFailed': '版本发布失败',
+  'pages.provision.template.version.files.strict':
+    '标识符只用 ASCII，注释独占一行；data "external" 数据源与清单外的 provider 不被接受。',
+  'pages.provision.template.validate.title': '执行器校验',
+  'pages.provision.template.validate.hint':
+    '每个版本发布后，平台会让执行器对它做一次 init 与 validate，结果和诊断记在版本上。平台打开了「只接受校验通过的模板」时，没通过校验的版本不能用于新建栈或更换版本。',
+  'pages.provision.template.validate.action': '重新校验',
+  'pages.provision.template.validate.busy':
+    '这一版的校验正在进行，稍后再看结果',
+  'pages.provision.template.validate.started': '已发起校验，结果稍后更新',
+  'pages.provision.template.validate.errors': '{n} 个错误',
+  'pages.provision.template.validate.counts': '错误 {errors} · 警告 {warnings}',
+  'pages.provision.template.validate.severity.error': '错误',
+  'pages.provision.template.validate.severity.warning': '警告',
+  'pages.provision.template.validate.notPassedHint':
+    '这一版还没有通过执行器校验；平台打开了「只接受校验通过的模板」时不能使用它。',
+  'pages.provision.variable.group': '分组',
+  'pages.provision.variable.group.tooltip':
+    '申请表单里同一分组的变量排在一起，分组名显示为小标题；不填 = 不分组。',
+  'pages.provision.variable.formRules': '规则与联动',
+  'pages.provision.variable.showIf': '显示条件',
+  'pages.provision.variable.showIf.tooltip':
+    '选一个变量：只有它的取值在右边给出的取值里时，本变量才显示（也才要求必填）。只能引用文本、数字、开关类型的其它变量，不能成环。不选 = 一直显示。',
+  'pages.provision.variable.showIf.always': '一直显示',
+  'pages.provision.variable.showIf.missing':
+    '引用的变量不存在，或不是文本 / 数字 / 开关类型',
+  'pages.provision.variable.showIf.values': '取这些值时显示',
+  'pages.provision.variable.showIf.values.tooltip':
+    '一行一个取值，至多 50 个。文本直接写，数字写数字，开关写 true 或 false。',
+  'pages.provision.variable.showIf.values.count':
+    '请填写 1 到 50 个取值，一行一个',
+  'pages.provision.variable.showIf.values.type':
+    '取值的类型要与被引用的变量一致（数字写数字，开关写 true 或 false）',
+  'pages.provision.variable.showIf.cycle':
+    '显示条件成了环（涉及变量 {name}），请改掉其中一处引用',
+  'pages.provision.variable.showIf.text': '当「{name}」为 {values} 时显示',
+  'pages.provision.variable.rule.minLen': '最小长度',
+  'pages.provision.variable.rule.maxLen': '最大长度',
+  'pages.provision.variable.rule.pattern': '格式（正则）',
+  'pages.provision.variable.rule.pattern.tooltip':
+    '正则表达式（Go 语法），整串匹配，不必写 ^ 和 $；至多 512 字符。',
+  'pages.provision.variable.rule.min': '最小值',
+  'pages.provision.variable.rule.max': '最大值',
+  'pages.provision.variable.rule.minItems': '最少条数',
+  'pages.provision.variable.rule.maxItems': '最多条数',
+  'pages.provision.variable.rule.maxBelowMin': '上限不能小于下限',
+  'pages.provision.variable.source': '候选项来源',
+  'pages.provision.variable.source.tooltip':
+    '申请时从所选云账号的云上实时查询候选项，替代固定的可选值（两者只能用一种）。查不到时申请人仍可手工填写。',
+  'pages.provision.variable.source.none': '不从云上查询',
+  'pages.provision.variable.source.exclusive':
+    '已填写可选值，不能再设候选项来源',
+  'pages.provision.variable.source.param.vpc': '按专有网络筛选',
+  'pages.provision.variable.source.param.zone': '按可用区筛选',
+  'pages.provision.variable.source.param.tooltip':
+    '选一个文本类型的变量：候选项只列出属于它当前取值的那部分；它还没填时不查询。不选 = 不筛选。',
+  'pages.provision.variable.source.param.none': '不筛选',
+  'pages.provision.variable.source.text': '候选项来自云上：{query}',
+  'pages.provision.variable.source.textWithParam':
+    '候选项来自云上：{query}（按「{name}」筛选）',
+  'pages.provision.varRule.len.between': '长度须在 {min} 到 {max} 个字符之间',
+  'pages.provision.varRule.len.min': '至少 {min} 个字符',
+  'pages.provision.varRule.pattern': '须符合格式 {pattern}',
+  'pages.provision.varRule.range.between': '须在 {min} 到 {max} 之间',
+  'pages.provision.varRule.range.min': '不能小于 {min}',
+  'pages.provision.varRule.range.max': '不能大于 {max}',
+  'pages.provision.varRule.items.between': '须有 {min} 到 {max} 项',
+  'pages.provision.varRule.items.min': '至少 {min} 项',
+  'pages.provision.options.placeholder': '从候选项里选，或直接填写',
+  'pages.provision.options.needTarget': '请先选择云账号并填写地域，再选候选项',
+  'pages.provision.options.needDep': '请先填写「{name}」；也可以直接手工填写',
+  'pages.provision.options.loading': '正在查询候选项，也可以直接手工填写',
+  'pages.provision.options.unavailable': '实时候选项不可用，可以直接手工填写',
+  'pages.provision.options.failed':
+    '候选项查询失败（{reason}），可以直接手工填写',
+  'pages.provision.options.empty': '没有查到候选项，可以直接手工填写',
+  'pages.provision.options.truncated':
+    '候选项较多，只列出前 {n} 个；可以输入关键字筛选或直接填写',
+  'pages.provision.pricing.title': '估价规则',
+  'pages.provision.pricing.hint':
+    '按「资源地址前缀 + 某个属性的取值」给出月费用，计划详情据此估算这次变更每月增加或减少多少。价格由模板维护者填写，平台不查询云厂商的定价；修改它不需要发布新版本。',
+  'pages.provision.pricing.none': '没有估价规则，计划里不显示费用预估',
+  'pages.provision.pricing.edit': '修改估价规则',
+  'pages.provision.pricing.edit.title': '修改估价规则：{label}',
+  'pages.provision.pricing.edit.hint':
+    '每条规则匹配一类资源。删掉全部规则后保存 = 取消估价。',
+  'pages.provision.pricing.cleared': '已取消估价',
+  'pages.provision.pricing.currency': '币种',
+  'pages.provision.pricing.currency.tooltip':
+    'ISO 4217 代码，三个大写字母，例如 CNY、USD。',
+  'pages.provision.pricing.currency.rule': '请填写三个大写字母，例如 CNY',
+  'pages.provision.pricing.resource': '资源',
+  'pages.provision.pricing.resource.tooltip':
+    '资源地址前缀（不带下标）：alicloud_instance. 匹配这个类型的全部资源，alicloud_instance.web 只匹配这一个。',
+  'pages.provision.pricing.label': '说明',
+  'pages.provision.pricing.attribute': '定价属性',
+  'pages.provision.pricing.attribute.tooltip':
+    '按资源的这个属性的取值查价，例如 instance_type；不填 = 不分取值，统一一个月费用。',
+  'pages.provision.pricing.monthly': '月费用',
+  'pages.provision.pricing.monthlyIn': '月费用（{currency}）',
+  'pages.provision.pricing.money.rule': '请填写不小于 0 的金额，至多两位小数',
+  'pages.provision.pricing.prices': '各取值的月费用',
+  'pages.provision.pricing.prices.tooltip':
+    '一行一个，写成「取值=月费用」，例如 ecs.g7.large=320.50；至多 500 行。',
+  'pages.provision.pricing.prices.rule':
+    '请按「取值=月费用」一行一个填写（1 到 500 行，取值不重复，金额至多两位小数）',
+  'pages.provision.pricing.duplicate': '同一个资源前缀与定价属性只能有一条规则',
+  'pages.provision.pricing.add': '添加规则',
+  'pages.provision.pricing.more': '…… 共 {n} 项',
+  'pages.provision.pricing.estimate.title': '费用预估',
+  'pages.provision.pricing.estimate.summary':
+    '估算月费用 {currency} {after}（变更前 {before}，变化 {delta}）',
+  'pages.provision.pricing.estimate.disclaimer':
+    '估算，仅供参考，以云厂商账单为准。只覆盖模板估价规则里有的资源。',
+  'pages.provision.pricing.estimate.count': '数量',
+  'pages.provision.pricing.estimate.unpriced':
+    '{n} 类资源没有估价规则，未计入：',
   'pages.provision.stack.empty.new': '还没有资源栈',
   'permission.provision.stack.resolve_drift': '申请处理带外变更',
   'permission.provision.stack.review_drift': '审批带外变更处理',
@@ -908,4 +1088,171 @@ export default {
     '这个云账号没有接入操作审计日志：受管资源上的外部写操作与孤儿资源发现不了。',
   'pages.provision.stack.notice.noAudit':
     '所用的云账号没有接入操作审计日志：受管资源上的外部写操作与孤儿资源发现不了，只能靠只读核对发现属性差异。',
+  'permission.provision.stack.import': '导入存量资源',
+  'permission.provision.stack.forget': '移出资源（不销毁）',
+  'permission.provision.stack.export_state': '导出资源栈',
+  'permission.provision.stack.import_state': '迁入状态文件',
+  'permission.provision.stack.detach': '迁出平台',
+  'permission.provision.stack.transfer': '拆分 / 合并资源栈',
+  'pages.provision.error.PROVISION_PLANE_UNAVAILABLE':
+    '执行引擎的内部接口没有配置或暂时不可达，请联系平台管理员',
+  'pages.provision.error.PROVISION_RATE_LIMITED':
+    '操作次数已达每小时上限，请稍后再试',
+  'pages.provision.error.PROVISION_PENDING_STATE_OPEN':
+    '这个栈有待审核的未采纳状态，请先采纳或丢弃',
+  'pages.provision.error.PROVISION_FEATURE_DISABLED':
+    '该功能尚未开启，请联系平台管理员在配置里打开 provision.phase3_enabled',
+  'pages.provision.pendingState.goto': '去处理未采纳的状态',
+  'pages.provision.enum.runKind.validate': '模板校验',
+  'pages.provision.enum.runKind.detach': '迁出平台',
+  'pages.provision.enum.trigger.launch': '计划执行',
+  'pages.provision.enum.trigger.ticket': '工单',
+  'pages.provision.enum.trigger.transfer': '拆分 / 合并',
+  'pages.provision.enum.trigger.confirm': '确认计划',
+  'pages.provision.enum.trigger.detach': '迁出平台',
+  'pages.provision.enum.stateOpKind.import': '导入',
+  'pages.provision.enum.stateOpKind.forget': '移出',
+  'pages.provision.enum.stateOpStatus.pending': '待处理',
+  'pages.provision.enum.stateOpStatus.planned': '已进计划',
+  'pages.provision.enum.stateOpStatus.done': '已完成',
+  'pages.provision.enum.stateOpStatus.failed': '失败',
+  'pages.provision.enum.stateOpStatus.cancelled': '已取消',
+  'pages.provision.enum.transferStatus.importing': '目标栈导入中',
+  'pages.provision.enum.transferStatus.forgetting': '源栈移出中',
+  'pages.provision.enum.transferStatus.done': '完成',
+  'pages.provision.enum.transferStatus.failed': '失败',
+  'pages.provision.enum.transferStep.plan_import': '导入计划',
+  'pages.provision.enum.transferStep.apply_import': '导入执行',
+  'pages.provision.enum.transferStep.verify_import': '导入确认',
+  'pages.provision.enum.transferStep.plan_forget': '移出计划',
+  'pages.provision.enum.transferStep.apply_forget': '移出执行',
+  'pages.provision.enum.transferStep.verify_forget': '移出确认',
+  'pages.provision.stack.tab.stateOps': '状态操作',
+  'pages.provision.stack.tab.transfer': '迁移',
+  'pages.provision.stack.notice.stateAtRisk':
+    '执行器最后的状态可能没有完整写入平台，云上可能有不在状态里的资源。请先处理未采纳状态（如有），再做一次核对。',
+  'pages.provision.detach': '迁出平台',
+  'pages.provision.detach.title': '把「{name}」迁出平台',
+  'pages.provision.detach.description':
+    '栈里的全部资源（{n} 个）会从平台的状态里移出、留在云上，平台此后不再管理它们。操作不可逆。提交后生成一条「迁出平台」运行，完成后栈变为已销毁，并记下迁出时间。建议先导出资源栈留底。',
+  'pages.provision.detach.detached': '已迁出平台',
+  'pages.provision.detach.detachedAt': '已迁出平台 · {time}',
+  'pages.provision.detach.detachedCount': '移出的资源数',
+  'pages.provision.stateIo.export': '导出资源栈',
+  'pages.provision.stateIo.export.title': '导出「{name}」',
+  'pages.provision.stateIo.export.description':
+    '压缩包里有状态文件的明文（可能含密码、密钥等敏感值）、模块文件与非敏感变量的取值；敏感变量的取值不导出。请妥善保管下载的文件。',
+  'pages.provision.stateIo.export.limit':
+    '每人每小时有次数上限（缺省 10 次，失败的那次也计入）；本次导出会记入变更记录。',
+  'pages.provision.stateIo.export.ok': '确认导出',
+  'pages.provision.stateIo.export.rateLimited': '导出次数已达上限，请稍后再试',
+  'pages.provision.stateIo.import': '迁入状态文件',
+  'pages.provision.stateIo.import.title': '把状态文件迁入「{name}」',
+  'pages.provision.stateIo.import.description':
+    '选择已有的 OpenTofu / Terraform 状态文件（至多 {max}）。平台先预检：列出其中的资源并核对归属，这一步不写入。已属于别的资源栈的资源会被列出，整份文件不能迁入。',
+  'pages.provision.stateIo.import.pick': '点击或把状态文件拖到这里',
+  'pages.provision.stateIo.import.inspecting': '正在预检…',
+  'pages.provision.stateIo.import.tooLarge': '文件超过 {max}，不能迁入',
+  'pages.provision.stateIo.import.fileSerial': '文件里的序号',
+  'pages.provision.stateIo.import.foreign':
+    '有 {count} 个资源已属于别的资源栈，这份状态文件不能迁入',
+  'pages.provision.stateIo.import.foreign.tag': '已属于别的栈',
+  'pages.provision.stateIo.import.noResources': '状态文件里没有资源',
+  'pages.provision.stateIo.import.submit': '确认迁入',
+  'pages.provision.stateIo.import.close': '关闭',
+  'pages.provision.stateIo.import.done': '已迁入',
+  'pages.provision.stateIo.import.done.description':
+    '共 {count} 个资源，写成了第 {serial} 个状态版本。平台正在生成确认计划，核对声明与状态是否一致：计划没有变更时资源栈变为「已同步」，有变更时请按差异调整配置。',
+  'pages.provision.stateIo.import.viewConfirm': '查看确认计划的运行',
+  'pages.provision.stateIo.import.noConfirm':
+    '确认计划没有自动提交成（原因见变更记录），请手工生成一次变更计划。',
+  'pages.provision.stateOp.import': '导入存量资源',
+  'pages.provision.stateOp.import.title': '导入存量资源',
+  'pages.provision.stateOp.import.description':
+    '把云上已有的资源纳入本栈管理。资源须已在模板里声明、不在本栈的状态里、不属于别的资源栈。登记后随下一次变更计划带上，审批执行后才真正进入状态，不会改动云上资源。',
+  'pages.provision.stateOp.import.address.tip':
+    '模板根模块里已声明的资源地址，可带下标，如 alicloud_instance.web 或 alicloud_instance.web[0]',
+  'pages.provision.stateOp.import.externalId.tip': '资源在云上的 ID',
+  'pages.provision.stateOp.note': '说明',
+  'pages.provision.stateOp.forget': '移出资源',
+  'pages.provision.stateOp.forget.action': '移出',
+  'pages.provision.stateOp.forget.title': '移出资源（不销毁）',
+  'pages.provision.stateOp.forget.description':
+    '平台不再管理该资源，云上资源保留；模板里须已不再声明它（否则下一份计划会把它重建）。登记后随下一次变更计划带上，审批执行后才真正移出状态。',
+  'pages.provision.stateOp.forget.address.tip':
+    '栈当前状态里的资源地址，可带下标',
+  'pages.provision.stateOp.hint':
+    '导入与移出都只改平台记录的状态，不改云上资源。登记的操作随下一次变更计划带上，计划审批执行后生效；计划被驳回、作废或过期时回到待处理。资源栈有在途的运行、未结束的计划或正在拆分合并时不能登记或删除。',
+  'pages.provision.stateOp.empty': '还没有状态操作',
+  'pages.provision.stateOp.column.kind': '类型',
+  'pages.provision.stateOp.column.plan': '所属计划',
+  'pages.provision.stateOp.failReason': '失败原因：{reason}',
+  'pages.provision.stateOp.source.transfer': '由拆分 / 合并登记',
+  'pages.provision.stateOp.delete.title': '删除这条状态操作？',
+  'pages.provision.stateOp.delete.description':
+    '删除后它不会再随变更计划带上。',
+  'pages.provision.stateOp.blocked.transfer':
+    '资源栈正在拆分 / 合并，暂时不能改状态操作',
+  'pages.provision.stateOp.blocked.run': '资源栈有在途的运行，等它结束后再操作',
+  'pages.provision.stateOp.blocked.plan':
+    '资源栈有未结束的变更计划，撤回它或等它结束后再操作',
+  'pages.provision.stateOp.blocked.status':
+    '资源栈处于漂移待处理或需要核对，先处理再登记',
+  'pages.provision.stateOp.orphan': '导入到状态',
+  'pages.provision.stateOp.orphan.title': '把这个孤儿资源导入到状态？',
+  'pages.provision.stateOp.orphan.description':
+    '资源地址 {address}，云上 ID {externalId}。资源须已在模板里声明。登记后随下一次变更计划带上，审批执行后才真正进入状态，不会改动云上资源。',
+  'pages.provision.stateOp.registered': '已登记，生成变更计划后生效',
+  'pages.provision.stateOp.registered.planNow': '现在就生成变更计划吗？',
+  'pages.provision.stateOp.registered.later': '稍后',
+  'pages.provision.transfer.hint':
+    '把一组资源从一个资源栈迁到另一个资源栈，只改两个栈的状态，不改云上资源。平台依次做六步：在目标栈生成导入计划、执行、确认没有差异，再在源栈生成移出计划、执行、确认没有差异。中途失败或被终止，两个栈都进入「需要核对」。',
+  'pages.provision.transfer.create': '发起迁移',
+  'pages.provision.transfer.create.title': '从「{name}」迁出资源',
+  'pages.provision.transfer.create.description':
+    '把选中的资源迁到目标资源栈。发起前请确认下面几条，否则迁移会失败：',
+  'pages.provision.transfer.create.rule.revision':
+    '源栈要先保存一份去掉这些资源的新配置，目标栈要先保存一份声明了这些资源的新配置；否则计划里会出现导入、移出之外的变更，迁移失败。',
+  'pages.provision.transfer.create.rule.locked':
+    '迁移过程中两个栈都不能做别的写操作。',
+  'pages.provision.transfer.create.rule.clean':
+    '两个栈都不能有待审核的未采纳状态、待处理的状态操作、在途的运行或未结束的计划。',
+  'pages.provision.transfer.create.rule.production':
+    '涉及生产环境的栈需要「高级审批」权限。',
+  'pages.provision.transfer.create.rule.autoApprove':
+    '平台只自动批准只动状态的计划；计划里有别的变更时迁移失败。',
+  'pages.provision.transfer.target': '目标资源栈',
+  'pages.provision.transfer.items': '要迁的资源',
+  'pages.provision.transfer.items.tip':
+    '勾选要迁的资源，至多 {max} 个。目标地址不填即与源地址相同。',
+  'pages.provision.transfer.items.selected': '已选 {count} 个',
+  'pages.provision.transfer.item.source': '源地址',
+  'pages.provision.transfer.item.target': '目标地址',
+  'pages.provision.transfer.create.noItems': '请至少勾选一个资源',
+  'pages.provision.transfer.created': '已发起迁移',
+  'pages.provision.transfer.empty': '这个资源栈还没有参与过迁移',
+  'pages.provision.transfer.column.direction': '方向',
+  'pages.provision.transfer.direction.out': '迁出',
+  'pages.provision.transfer.direction.in': '迁入',
+  'pages.provision.transfer.column.peer': '对方资源栈',
+  'pages.provision.transfer.column.step': '当前步骤',
+  'pages.provision.transfer.column.current': '当前计划 / 运行',
+  'pages.provision.transfer.column.failReason': '失败原因',
+  'pages.provision.transfer.doneTime': '结束于 {time}',
+  'pages.provision.transfer.abort': '终止迁移',
+  'pages.provision.transfer.abort.title': '终止这次迁移？',
+  'pages.provision.transfer.abort.description':
+    '迁移引出的、还没执行的计划会作废，两个资源栈都进入「需要核对」，要各做一次只读核对。已经执行过的步骤不会回退。',
+  'pages.provision.transfer.abort.reason': '终止原因',
+  'pages.provision.transfer.abort.busy':
+    '迁移的运行还在进行，等它结束或先停止该运行后再终止',
+  'pages.provision.transfer.aborted': '已终止迁移',
+  'pages.provision.transfer.blocked.empty': '资源栈里没有可迁的资源',
+  'pages.provision.transfer.blocked.transfer': '资源栈已经在一次迁移里',
+  'pages.provision.transfer.blocked.busy': '资源栈有在途的运行或未结束的计划',
+  'pages.provision.transfer.blocked.stateOps':
+    '资源栈有未了结的状态操作，先生成计划执行或删除它们',
+  'pages.provision.transfer.notice':
+    '正在与「{peer}」拆分 / 合并，暂不接受其它写操作。',
+  'pages.provision.transfer.notice.view': '查看迁移',
 };

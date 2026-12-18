@@ -17,18 +17,18 @@ Each plan-type run that computes changes produces a plan. The [Plans](/provision
 
 ### Plan statuses {#plan-status}
 
-| Status           | Meaning                                                                                                            |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Blocked          | Hit a blocking rule; cannot execute. Adjust and regenerate the plan                                                |
-| Pending approval | Awaiting approval                                                                                                  |
-| Approved         | Approved and waiting to be dispatched (a production whole-stack destroy also waits out the cooling-off period)     |
-| Rejected         | Someone rejected it; the plan is finished                                                                          |
-| Running          | A runner is executing it                                                                                           |
-| Executed         | Finished successfully                                                                                              |
-| Failed           | Errored during execution or the outcome is unknown; the cloud may already have changes                             |
-| Voided           | Withdrawn, or found stale before execution (state changed, drift found, referenced output changed), never executed |
-| Expired          | Not executed within the validity period (24 hours by default)                                                      |
-| No changes       | The plan run computed no changes; only a record is left                                                            |
+| Status           | Meaning                                                                                                                                                                                                    |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Blocked          | Hit a blocking rule; cannot execute. Adjust and regenerate the plan                                                                                                                                        |
+| Pending approval | Awaiting approval                                                                                                                                                                                          |
+| Approved         | Approved and waiting to be dispatched (a production whole-stack destroy also waits out the cooling-off period)                                                                                             |
+| Rejected         | Someone rejected it; the plan is finished                                                                                                                                                                  |
+| Running          | A runner is executing it                                                                                                                                                                                   |
+| Executed         | Finished successfully                                                                                                                                                                                      |
+| Failed           | Errored during execution or the outcome is unknown; the cloud may already have changes                                                                                                                     |
+| Voided           | Withdrawn, or found stale before execution (state changed, drift found, referenced output changed, the template's provider no longer on the platform's list of allowed sources, and so on), never executed |
+| Expired          | Not executed within the validity period (24 hours by default)                                                                                                                                              |
+| No changes       | The plan run computed no changes; only a record is left                                                                                                                                                    |
 
 ### Rule checks {#guard}
 
@@ -58,7 +58,7 @@ Protected resources are two kinds: stateful resources (databases, cloud disks, o
 - Each person can state a position once.
 - A plan that destroys or replaces resources asks for the stack name to be typed before it can be approved.
 
-After approval the platform dispatches execution automatically — no further action is needed. Before dispatch it re-verifies: if the state changed after the plan, the stack got "no destroy" turned on, a referenced lower-stack output changed, or a data recovery was declared, the plan is voided. While global or cloud-account dispatch is paused, approved plans keep waiting.
+After approval the platform dispatches execution automatically — no further action is needed. Before dispatch it re-verifies: if the state changed after the plan, the stack got "no destroy" turned on, a referenced lower-stack output changed, a data recovery was declared, or a provider of the template version is no longer on the platform's list of allowed sources, the plan is voided. While global or cloud-account dispatch is paused, approved plans keep waiting.
 
 ### Withdrawal {#withdraw}
 
@@ -83,16 +83,16 @@ The "Initiator" column distinguishes runs submitted by people from those the pla
 
 Run details also record the executor image used. When a run fails, the platform sorts the cloud API error into a common category (quota exhausted, out of stock, throttled, insufficient credential permissions, etc.) and suggests what to do; the original error text is kept in the notice, the failed resources and the logs.
 
-| Status    | Meaning                                                                                                              |
-| --------- | -------------------------------------------------------------------------------------------------------------------- |
-| Queued    | Waiting for a runner to pick it up. If it stays queued, check for online runners and whether dispatch is paused      |
-| Running   | A runner is executing                                                                                                |
-| Success   | Finished normally                                                                                                    |
-| Failed    | Ended with an error. The details list static-check failures or failed resources                                      |
-| Unknown   | The runner went missing; how far it got is unknown. The platform does not redispatch; the stack enters "needs check" |
-| Cancelled | Cancelled while queued                                                                                               |
+| Status    | Meaning                                                                                                                                                                                                                                                                       |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Queued    | Waiting for a runner to pick it up. If it stays queued, check for online runners and whether dispatch is paused                                                                                                                                                               |
+| Running   | A runner is executing                                                                                                                                                                                                                                                         |
+| Success   | Finished normally                                                                                                                                                                                                                                                             |
+| Failed    | Ended with an error. The details list static-check failures or failed resources. After a failed apply the stack is usually "partially applied"; when the platform cannot confirm the state is complete it is "needs check", see [Status reference](provision-stack.md#status) |
+| Unknown   | The runner went missing; how far it got is unknown. The platform does not redispatch; the stack enters "needs check"                                                                                                                                                          |
+| Cancelled | Cancelled while queued                                                                                                                                                                                                                                                        |
 
-A queued run can be "cancelled", a running one "aborted". After an abort the runner stops at the end of the current resource operation; completed changes are not rolled back, and the stack may rest at "partially applied".
+A queued run can be "cancelled", a running one "aborted". After an abort the runner stops at the end of the current resource operation; completed changes are not rolled back, and the stack may rest at "partially applied"; when the executor was killed and its last state was not handed back to the platform completely, the stack enters "needs check".
 
 ## Unadopted state {#pending-state}
 
@@ -107,6 +107,8 @@ Handle it in the [Unadopted state](/provision/pending-state) tab (requires the "
 - Discard: not adopted; the stack keeps its previous state.
 
 After either action, run a read-only check on the stack.
+
+While the stack still has unadopted state awaiting review, no run other than a read-only check is accepted: generating a change plan, applying, "State follows reality", and requesting or approving a state version restore all ask you to handle the unadopted state first.
 
 A run keeps at most 5 unadopted states with different content. Beyond that the platform refuses further uploads; the runner leaves the file in the quarantine directory under its working directory and logs an error, for an operator to retrieve and handle by hand.
 
@@ -165,12 +167,12 @@ Reviewers are not notified separately when an unadopted state is stored: the sta
 
 The platform sends a notification in the four cases below. Recipients are the requester (or the person who started the run) and the stack owner:
 
-| Event                         | When                                                                                                                                                                                                                                             |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `provision.plan.voided`       | A pending or approved change plan was voided by the platform or expired. Common causes: the pre-execution check found a mismatch, the state changed after the plan, a referenced output changed, destroy protection was turned on after the plan |
-| `provision.run.failed`        | A plan, apply, check or state-sync run failed. If the apply already changed some resources this is stated, and the stack is "partially applied"                                                                                                  |
-| `provision.stack.needs_check` | The stack entered "needs check": the runner went missing and the result is unknown, or data recovery was declared                                                                                                                                |
-| `provision.stack.drifted`     | The stack entered "drifted": the cloud differs from the recorded state, or the audit log shows a managed resource changed outside the platform or an orphan resource; the stack is locked (suspected orphans only notify, they do not lock)      |
+| Event                         | When                                                                                                                                                                                                                                                     |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `provision.plan.voided`       | A pending or approved change plan was voided by the platform or expired. Common causes: the pre-execution check found a mismatch, the state changed after the plan, a referenced output changed, destroy protection was turned on after the plan         |
+| `provision.run.failed`        | A plan, apply, check or state-sync run failed. If the apply already changed some resources this is stated, and the stack is "partially applied" or "needs check"                                                                                         |
+| `provision.stack.needs_check` | The stack entered "needs check": the runner went missing and the result is unknown; an apply failed and the executor's last state may not have been written to the platform completely; or data recovery was declared. The notification states which one |
+| `provision.stack.drifted`     | The stack entered "drifted": the cloud differs from the recorded state, or the audit log shows a managed resource changed outside the platform or an orphan resource; the stack is locked (suspected orphans only notify, they do not lock)              |
 
 Withdrawals, rejections and revocations done by a person are not notified; neither is the bulk voiding caused by declaring data recovery.
 

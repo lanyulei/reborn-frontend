@@ -46,7 +46,7 @@ Provisioning sits under the "Resources & Delivery" group in the top navigation. 
 3. The platform runs rule checks on the plan. Plans hitting a blocking rule cannot execute; adjust and regenerate.
 4. Approval. The initiator cannot approve their own plan; plans requiring escalated approval need two agreements, at least one of them via senior approval. A plan that destroys or replaces resources asks for the stack name to be typed before it can be approved.
 5. Once approved, the platform dispatches the run: the runner receives the read-write credentials, re-verifies once before executing, then executes strictly against the approved plan file. If anything changed in the cloud during the approval window, the plan is voided and not executed.
-6. After the run the stack returns to "in sync". Partially completed runs stop at "partially applied"; generate a new plan to continue.
+6. After the run the stack returns to "in sync". Partially completed runs stop at "partially applied"; generate a new plan to continue. When an apply fails and the platform cannot confirm the state is complete, the stack enters "needs check", see [Status reference](provision-stack.md#status).
 
 A plan expires if not executed within 24 hours; a whole-stack destroy in a production environment has a further 30-minute cooling-off period after approval, during which it can be withdrawn. Both durations are admin-adjustable; see the configuration reference in the ops docs.
 

@@ -33,13 +33,24 @@ export const PROVISION_LAYERS: readonly ProvisionLayer[] = [
   'other',
 ];
 
-/** 运行类型：plan 计划 / apply 执行 / check 只读核对 / sync 状态跟随实际 */
-export type ProvisionRunKind = 'plan' | 'apply' | 'check' | 'sync';
+/**
+ * 运行类型：plan 计划 / apply 执行 / check 只读核对 / sync 状态跟随实际 /
+ * validate 模板校验（不属于任何栈）/ detach 迁出平台
+ */
+export type ProvisionRunKind =
+  | 'plan'
+  | 'apply'
+  | 'check'
+  | 'sync'
+  | 'validate'
+  | 'detach';
 export const PROVISION_RUN_KINDS: readonly ProvisionRunKind[] = [
   'plan',
   'apply',
   'check',
   'sync',
+  'validate',
+  'detach',
 ];
 
 export type ProvisionRunStatus =
@@ -161,8 +172,21 @@ export type ProvisionDriftResolutionStatus =
   | 'failed'
   | 'rejected';
 
-/** 运行的触发来源：manual 人提交 / schedule 定时核对 / event 事件触发的核对 / resolution 漂移处理引出 */
-export type ProvisionRunTrigger = 'manual' | 'schedule' | 'event' | 'resolution';
+/**
+ * 运行的触发来源：manual 人提交 / schedule 定时核对 / event 事件触发的核对 / resolution 漂移处理引出 /
+ * launch 已批准的计划派发出的执行 / ticket 工单引出 / transfer 栈的拆分合并引出 /
+ * confirm 导入、移出、迁入之后的确认计划 / detach 迁出平台
+ */
+export type ProvisionRunTrigger =
+  | 'manual'
+  | 'schedule'
+  | 'event'
+  | 'resolution'
+  | 'launch'
+  | 'ticket'
+  | 'transfer'
+  | 'confirm'
+  | 'detach';
 
 /** 守卫发现的级别：block 拦截 / elevated 升级审批 / warn 提示 */
 export type ProvisionGuardLevel = 'block' | 'elevated' | 'warn';
@@ -268,6 +292,12 @@ export interface ProvisionStack {
   /** 归属的交付项目；没有归属项目为空（有菜单权限的人都能看到） */
   projectId?: string;
   projectName?: string;
+  /** 迁出平台的时间：非空 = 栈内资源已全部移出状态、仍留在云上由平台之外接管（状态为 destroyed） */
+  detachedTime?: string;
+  /** 进行中的拆分 / 合并；没有为空。仅详情返回 */
+  transfer?: ProvisionTransfer;
+  /** 栈上有未了结的状态操作（待处理 / 已进计划 / 失败） */
+  hasStateOps?: boolean;
 }
 
 export interface ProvisionStackDetail {
@@ -592,6 +622,13 @@ export interface ProvisionRun {
   trigger?: ProvisionRunTrigger | '';
   /** 豁免没有生效的原因：豁免加入后配置无法加载，节点丢弃全部豁免后重新运行 */
   waiversDropped?: string;
+  /** 迁出平台：从状态里移出的资源数 */
+  detached?: number;
+  /**
+   * 会改状态的运行失败时，执行节点不能确认平台里的状态就是执行器最后写出的那一份（云上可能有不在状态里的资源）。
+   * 后端的运行结果里有这一项（state_at_risk），接口返回了才有值。
+   */
+  stateAtRisk?: boolean;
 }
 
 export interface ProvisionRunLog {
@@ -688,6 +725,8 @@ export interface ProvisionPlan {
   revert?: boolean;
   /** 回滚计划要覆盖的带外改动（敏感值已打码）；仅详情返回 */
   drift?: ProvisionChangeSet;
+  /** 费用预估（所用模板版本带估价规则时返回） */
+  costEstimate?: ProvisionCostEstimate;
 }
 
 export interface ProvisionPermitTarget {
@@ -834,11 +873,33 @@ export interface ProvisionAccount {
   updateTime?: string;
 }
 
+/** 一组凭据的连通性结论：ok 云认可；failed 云拒绝；unknown 这次没问到；unsupported 这家云或这组凭据不支持检查 */
+export type ProvisionVerifyStatus = 'ok' | 'failed' | 'unknown' | 'unsupported';
+
+export interface ProvisionCredentialCheck {
+  status?: ProvisionVerifyStatus | '';
+  /** 凭据所属的云账号（主账号）标识，仅 ok 时有 */
+  accountId?: string;
+  /** 凭据对应身份的 ARN，仅 ok 时有 */
+  principal?: string;
+  /** 失败或没有结论时的说明（云返回的原文，已打码） */
+  message?: string;
+}
+
+export interface ProvisionAccountVerifyResult {
+  read?: ProvisionCredentialCheck;
+  write?: ProvisionCredentialCheck;
+}
+
 export interface ProvisionTemplateSpec {
   name: string;
   layer?: ProvisionLayer | '';
   description?: string;
   enabled?: boolean;
+  /** 服务目录里的分类；不填 = 未分类 */
+  category?: ProvisionTemplateCategory | '';
+  /** 可申请这个模板的角色 ID；不填 = 不限 */
+  applyRoles?: string[];
 }
 
 export interface ProvisionTemplate {
@@ -847,6 +908,12 @@ export interface ProvisionTemplate {
   version: number;
   createTime?: string;
   updateTime?: string;
+  /** 平台内置的模板：不能改名、不能删除 */
+  builtin?: boolean;
+  /** 最新的模板版本；没有版本为空 */
+  latestVersionId?: string;
+  latestLabel?: string;
+  versionCount?: number;
 }
 
 export interface ProvisionVariableOption {
@@ -868,6 +935,14 @@ export interface ProvisionVariable {
   /** 缺省值（JSON 字面量） */
   defaultValue?: string;
   options?: ProvisionVariableOption[];
+  /** 表单里的分组名；不填 = 不分组 */
+  group?: string;
+  /** 显隐联动：被引用的变量取给定取值之一时才显示（也才要求必填） */
+  showIf?: ProvisionVariableCondition;
+  /** 取值校验（长度、格式、范围、条数） */
+  rule?: ProvisionVariableRule;
+  /** 实时候选项：取值从云上实时查，替代 options；仅 string / list 可用 */
+  optionsSource?: ProvisionVariableSource;
 }
 
 /** 模板版本：一经发布不可修改 */
@@ -888,6 +963,16 @@ export interface ProvisionTemplateVersion {
   runTimeoutS?: number;
   createTime?: string;
   createUser?: string;
+  /** 估价规则；不估价为空 */
+  pricing?: ProvisionPricing;
+  /** 执行器校验的结果 */
+  validateStatus?: ProvisionValidateStatus;
+  /** 最近一次校验结束的时间 */
+  validateTime?: string;
+  validationErrors?: number;
+  validationWarnings?: number;
+  /** 最近一次校验读到的诊断（错误在前），最多 100 条 */
+  diagnostics?: ProvisionDiagnostic[];
 }
 
 /** 模板版本的提醒种类 */
@@ -917,6 +1002,8 @@ export interface CreateProvisionTemplateVersionBody {
   protectedTypes?: string[];
   /** 运行最长时限（秒）：0 = 沿用平台配置，否则 60 到 86400 */
   runTimeoutS?: number;
+  /** 估价规则，可选；之后可以单独修改 */
+  pricing?: ProvisionPricing;
 }
 
 export interface ProvisionRunnerSpec {
@@ -942,4 +1029,242 @@ export interface ProvisionRunner {
   version: number;
   createTime?: string;
   updateTime?: string;
+}
+
+// ---- 三期：状态操作 / 迁移 / 状态迁入导出 ----
+
+/** 状态操作的种类：import 导入云上已有的资源 / forget 把资源移出状态而不销毁 */
+export type ProvisionStateOpKind = 'import' | 'forget';
+
+/** 状态操作的状态：pending 待处理 / planned 已进计划 / done 已完成 / failed 失败 / cancelled 已取消 */
+export type ProvisionStateOpStatus =
+  | 'pending'
+  | 'planned'
+  | 'done'
+  | 'failed'
+  | 'cancelled';
+
+/** 一条状态操作：随下一次变更计划带上，审批执行后才真正改状态，不改云上资源 */
+export interface ProvisionStateOp {
+  id: string;
+  kind: ProvisionStateOpKind;
+  /** 资源在栈里的地址 */
+  address: string;
+  /** 资源类型（导入时登记的） */
+  resourceType?: string;
+  /** 云上标识（导入时） */
+  externalId?: string;
+  /** 来源：manual 人在栈上登记 / orphan 从疑似孤儿资源导入 / transfer 栈迁移 */
+  source?: string;
+  status: ProvisionStateOpStatus;
+  /** 带上它的变更计划 */
+  planId?: string;
+  /** 从哪条漂移项导入 */
+  driftId?: string;
+  /** 失败原因（status = failed） */
+  failReason?: string;
+  note?: string;
+  createUser?: string;
+  createTime?: string;
+}
+
+/** 状态文件里的一个资源（迁入预检） */
+export interface ProvisionStateResourceRef {
+  address: string;
+  type?: string;
+  externalId?: string;
+}
+
+/** 迁入状态文件的预检结果（不写入） */
+export interface ProvisionStateInspection {
+  /** 状态文件里的序号 */
+  serial?: string;
+  /** 状态里的资源，按地址升序 */
+  resources?: ProvisionStateResourceRef[];
+  /** 已属于别的栈的云上标识：有则不能迁入 */
+  foreignResources?: string[];
+}
+
+/** 迁入状态文件的结果 */
+export interface ProvisionStateImportResult {
+  /** 写入的状态版本 */
+  stateVersion?: ProvisionStateVersion;
+  resourceCount?: string;
+  /** 迁入后平台自动提交的确认计划那条运行；没有提交成为空 */
+  confirmRunId?: string;
+}
+
+/** 栈迁移的状态：importing 目标栈导入中 / forgetting 源栈移出中 / done 完成 / failed 失败 */
+export type ProvisionTransferStatus =
+  | 'importing'
+  | 'forgetting'
+  | 'done'
+  | 'failed';
+
+/** 栈迁移的步骤，按先后 */
+export type ProvisionTransferStep =
+  | 'plan_import'
+  | 'apply_import'
+  | 'verify_import'
+  | 'plan_forget'
+  | 'apply_forget'
+  | 'verify_forget';
+export const PROVISION_TRANSFER_STEPS: readonly ProvisionTransferStep[] = [
+  'plan_import',
+  'apply_import',
+  'verify_import',
+  'plan_forget',
+  'apply_forget',
+  'verify_forget',
+];
+
+/** 迁移的一个资源：source 源栈里的地址，target 目标栈里的地址 */
+export interface ProvisionTransferItem {
+  source: string;
+  target: string;
+  externalId?: string;
+  resourceType?: string;
+}
+
+/** 一次栈的拆分 / 合并：把一组资源从源栈迁到目标栈 */
+export interface ProvisionTransfer {
+  id: string;
+  sourceStackId: string;
+  sourceStackName?: string;
+  targetStackId: string;
+  targetStackName?: string;
+  status: ProvisionTransferStatus;
+  step?: ProvisionTransferStep;
+  items?: ProvisionTransferItem[];
+  currentPlanId?: string;
+  currentRunId?: string;
+  failReason?: string;
+  createUser?: string;
+  createTime?: string;
+  doneTime?: string;
+}
+
+/** 发起栈迁移的入参：资源 1 到 200 项 */
+export interface CreateProvisionTransferBody {
+  sourceStackId: string;
+  targetStackId: string;
+  items: { source: string; target: string }[];
+}
+
+// ---- 三期：模板表单 / 校验 / 估价 / 候选项 ----
+
+/** 服务目录里模板的分类 */
+export type ProvisionTemplateCategory =
+  | 'compute'
+  | 'database'
+  | 'network'
+  | 'storage'
+  | 'cache'
+  | 'other';
+export const PROVISION_TEMPLATE_CATEGORIES: readonly ProvisionTemplateCategory[] =
+  ['compute', 'database', 'network', 'storage', 'cache', 'other'];
+
+/** 变量的显隐联动 */
+export interface ProvisionVariableCondition {
+  /** 被引用的变量（string / number / bool 类型的另一个变量） */
+  variable: string;
+  /** 被引用的变量取这些值之一（JSON 字面量）时显示，1-50 项 */
+  values: string[];
+}
+
+/** 变量取值的校验规则：字符串用 minLen / maxLen / pattern，数字用 min / max，列表与映射用 minItems / maxItems */
+export interface ProvisionVariableRule {
+  minLen?: number;
+  maxLen?: number;
+  /** 正则表达式（Go 语法），整串匹配，至多 512 字符 */
+  pattern?: string;
+  min?: number;
+  max?: number;
+  minItems?: number;
+  maxItems?: number;
+}
+
+/** 实时候选项的查询 */
+export type ProvisionOptionsQuery =
+  | 'zones'
+  | 'instance_types'
+  | 'images'
+  | 'vpcs'
+  | 'vswitches'
+  | 'security_groups';
+export const PROVISION_OPTIONS_QUERIES: readonly ProvisionOptionsQuery[] = [
+  'zones',
+  'instance_types',
+  'images',
+  'vpcs',
+  'vswitches',
+  'security_groups',
+];
+
+/** 变量的实时候选项来源 */
+export interface ProvisionVariableSource {
+  query: ProvisionOptionsQuery;
+  /** 查询依赖的变量名（专有网络 / 可用区）；不填 = 不依赖 */
+  param?: string;
+}
+
+/** 执行器校验的结果：none 未校验 pending 校验中 passed 通过 failed 不通过 */
+export type ProvisionValidateStatus = 'none' | 'pending' | 'passed' | 'failed';
+
+/** 执行器校验的一条诊断 */
+export interface ProvisionDiagnostic {
+  severity?: 'error' | 'warning';
+  summary?: string;
+  detail?: string;
+  file?: string;
+  line?: number;
+  column?: number;
+}
+
+/** 一条估价规则 */
+export interface ProvisionPriceItem {
+  /** 资源地址前缀（不带下标）：alicloud_instance. 匹配这个类型的全部资源 */
+  resource: string;
+  /** 按这个顶层属性的取值查价；不填 = 不分取值，一律按 monthly */
+  attribute?: string;
+  /** 属性取值 → 月费用（十进制字符串，至多两位小数） */
+  prices?: Record<string, string>;
+  /** 不分取值时的月费用（十进制字符串，至多两位小数） */
+  monthly?: string;
+  label?: string;
+}
+
+/** 模板版本的估价规则 */
+export interface ProvisionPricing {
+  /** 币种（ISO 4217，三个大写字母） */
+  currency: string;
+  items?: ProvisionPriceItem[];
+}
+
+/** 一类资源的月费用（变更后）；金额是「分」，int64 以字符串传 */
+export interface ProvisionCostLine {
+  resource?: string;
+  label?: string;
+  count?: number;
+  monthly?: string;
+}
+
+/** 费用预估；金额是「分」，int64 以字符串传 */
+export interface ProvisionCostEstimate {
+  currency?: string;
+  before?: string;
+  after?: string;
+  /** after - before，可为负 */
+  delta?: string;
+  /** 估不出来的资源地址 */
+  unpriced?: string[];
+  lines?: ProvisionCostLine[];
+}
+
+/** 实时候选项的一项 */
+export interface ProvisionOptionItem {
+  value: string;
+  label?: string;
+  /** 补充说明（规格的核数与内存、镜像的系统……） */
+  detail?: string;
 }

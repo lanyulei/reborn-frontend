@@ -47,6 +47,9 @@ clusterDomain: cluster.local
 #                                      外部 NATS 不需要认证（externalNats.auth.enabled=false）时不需要
 #   按需  REBORN_TELEMETRY_INTERNAL_KEY  core 与日志链路数据面之间的内部身份头签名密钥（≥ 32 字节）。只有
 #                                      telemetry.enabled=true 时才需要、才会生成；用 existingSecret 时要自己加上这个键
+#   按需  REBORN_PROVISION_INTERNAL_KEY  core 与资源编排执行引擎之间的内部身份头签名密钥（≥ 32 字节）。只有
+#                                      provision.enabled=true 时才用、才会生成；用 existingSecret 时自己加上这个键，
+#                                      没有它两边照常启动，只是实时候选项、状态导出 / 迁入不可用
 #   必填  NATS_PASSWORD_BUSCTL         运维工具 busctl 的 NATS 口令；只有自带 NATS（nats.enabled=true）时需要
 #   可选  REBORN_LLM_API_KEY 等        见下面 secret.values 里的清单；不提供 = 对应功能关闭
 #
@@ -83,6 +86,9 @@ secret:
     # 日志链路数据面的内部密钥，只在 telemetry.enabled=true 时使用：不写则首次启用时随机生成，之后沿用集群里已有的值。
     # 这里故意保持注释（加进缺省值会改变各服务的 checksum/secret-values，让没启用它的安装也滚动重启）。
     # REBORN_TELEMETRY_INTERNAL_KEY: ""
+    # 资源编排执行引擎的内部密钥，只在 provision.enabled=true 时使用：同样不写则首次启用（或升级到带它的 Chart 版本）时
+    # 随机生成，之后沿用集群里已有的值；保持注释的原因同上。
+    # REBORN_PROVISION_INTERNAL_KEY: ""
     # ── 以下可选 ──
     # AI 助手与智能体的对话模型密钥（接入点与模型见 ai/configs/config.yaml 的 llm 段）。不设置 = 助手与智能体停用。
     REBORN_LLM_API_KEY: ""
@@ -106,9 +112,9 @@ secret:
 # ── 安全开关（都是可选项，缺省保持服务自身的缺省行为）────────────────────────
 security:
   # 预置管理员 admin 的初始口令是公开的（Admin123!）。true = 口令仍是预置值的账号登录后只能看自己、改密、登出，
-  # 改密后立即解除（REBORN_SECURITY_FORCE_PASSWORD_CHANGE）。缺省 false：只在登录应答里提示。
-  # 注意：compose 部署的模板把它默认设成了 true，这里按服务自身的缺省值保持关闭，需要时显式打开。
-  forcePasswordChange: false
+  # 改密后立即解除（REBORN_SECURITY_FORCE_PASSWORD_CHANGE）。缺省 true，与 compose / 二进制部署一致：
+  # 初始口令是公开的，首次登录必须先改密。确有前置网关代管口令等场景时才显式关掉。
+  forcePasswordChange: true
   # core 启动时核对数据库结构版本（REBORN_DATA_SCHEMA_CHECK）：
   #   off    不查
   #   warn   只打一行日志，照常启动（缺省）
@@ -406,12 +412,28 @@ telemetry:
   configOverride: ""
 
 # 资源编排执行引擎（可选，缺省关闭）。只跑 engine 角色：执行节点协议（8101）、租约清扫、未采纳状态的采纳、保留期清理。
-# 它与 core 只通过数据库协作并共用主密钥（公共项，见 templates/go-services.yaml），不接事件总线，core 不需要知道它的地址。
+# 它与 core 主要通过数据库协作并共用主密钥（公共项，见 templates/go-services.yaml），不接事件总线。
+# 只有三项功能要 core 直接调用它（变量的实时候选项、状态文件的导出、预检与迁入）：启用后 core 多出两个环境变量
+# REBORN_PROVISION_ENGINE_ADDR（指向本服务的 Service，8100）与 REBORN_PROVISION_INTERNAL_KEY（取自 Secret，两边同一个键，
+# Chart 自己建 Secret 时自动生成）。这条调用有签名、没有加密，只走集群内的 Service；8100 不对外发布。
 # 没有启用时资源编排的页面照常可用（模板、资源栈都能建），只是提交的运行一直停在「排队中」。
 # 执行节点（runner）不在本 Chart 里：它要用宿主机的容器运行时起一次性容器跑 OpenTofu，部署在集群外能连到 8101 的
 # Linux 机器上（deploy/scripts/agent-install.sh provision-runner）。
 provision:
   enabled: false
+  # 三期功能（导入与移出资源、迁入状态文件、迁出平台、拆分与合并资源栈）的总开关，缺省关闭（对应 core 的
+  # provision.phase3_enabled，环境变量 REBORN_PROVISION_PHASE3_ENABLED）。全部组件（core、cmdb、执行引擎、每一个
+  # 执行节点）都升级到本版本并执行完迁移后再打开：旧版本的引擎与节点不认识这些运行类型，提前打开可能让旧实例把
+  # 迁出后的栈记成已同步。所以升级时先保持 false 完成 helm upgrade，确认节点也都升级了，再单独改成 true。
+  phase3Enabled: false
+  # 平台允许的 provider 来源清单（对应 core 的 provision.provider_sources，环境变量 REBORN_PROVISION_PROVIDER_SOURCES，
+  # 逗号拼接后传入）。每一项是来源地址的前缀；空 = 不限制。配置后清单之外的 provider 在登记模板版本、重新校验、
+  # 提交运行时被拒绝，收紧前先确认存量资源栈用到的 provider 都在清单内。这两项不依赖 enabled（引擎也可以装在集群外）。
+  # 例：
+  #   providerSources:
+  #     - registry.opentofu.org/hashicorp/        # 整个命名空间
+  #     - registry.opentofu.org/aliyun/alicloud   # 单个 provider
+  providerSources: []
   # 租约清扫每个实例都跑，保留期清理与状态采纳自己选主（会话级 advisory lock），可以多副本。
   replicaCount: 1
   image: ""

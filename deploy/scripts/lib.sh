@@ -408,6 +408,41 @@ ensure_telemetry_env() {
   fi
 }
 
+# ensure_provision_env：打开了 provision profile 时，补上 core 调用执行引擎内部接口要用的两项（已有值的不动）：
+# 两边共用的签名密钥，以及 core 找到引擎的地址（容器网络内的服务名，8100 不对宿主机发布）。有了它们，变量的
+# 实时候选项、状态文件的导出 / 预检 / 迁入才可用。没打开 profile 时什么都不做：这两项不是必填。
+ensure_provision_env() {
+  local p on=0
+  for p in $(profiles); do
+    [[ "$p" == "provision" ]] && on=1
+  done
+  (( on )) || return 0
+  if [[ -z "$(env_get REBORN_PROVISION_INTERNAL_KEY)" ]]; then
+    set_key "$ENV_FILE" REBORN_PROVISION_INTERNAL_KEY "$(rand_hex 32)"
+    info "已在 $ENV_FILE 里生成 REBORN_PROVISION_INTERNAL_KEY（core 与资源编排执行引擎之间的内部密钥）"
+  fi
+  if [[ -z "$(env_get REBORN_PROVISION_ENGINE_ADDR)" ]]; then
+    set_key "$ENV_FILE" REBORN_PROVISION_ENGINE_ADDR "http://provision:8100"
+    info "已在 $ENV_FILE 里写入 REBORN_PROVISION_ENGINE_ADDR=http://provision:8100"
+  fi
+}
+
+# ensure_observability_env：打开了 observability profile 时，补上内置自监控数据源的地址（已有值的不动）。
+# core 按这个地址幂等登记「Reborn 自监控」数据源（只在首次登记，用户删过就不复活——想找回时在页面上
+# 手工新建一条指向同一地址的数据源即可，预置告警规则按「全部数据源」评估，不挑数据源）。
+# 没打开 profile 时什么都不做。
+ensure_observability_env() {
+  local p on=0
+  for p in $(profiles); do
+    [[ "$p" == "observability" ]] && on=1
+  done
+  (( on )) || return 0
+  if [[ -z "$(env_get REBORN_MONITOR_SELF_DATASOURCE_URL)" ]]; then
+    set_key "$ENV_FILE" REBORN_MONITOR_SELF_DATASOURCE_URL "http://prometheus:9090"
+    info "已在 $ENV_FILE 里写入 REBORN_MONITOR_SELF_DATASOURCE_URL=http://prometheus:9090（内置自监控数据源）"
+  fi
+}
+
 # dc ...：带上项目名、env 文件、profile 与 compose 文件的 docker compose。
 dc() {
   # shellcheck disable=SC2046

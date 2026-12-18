@@ -41,6 +41,7 @@ export default {
   'permission.provision.account.delete': '刪除雲端帳號',
   'permission.provision.account.pause': '暫停 / 恢復派發',
   'permission.provision.account.recover': '宣布資料復原',
+  'permission.provision.account.verify': '測試連線',
   'permission.provision.runner.create': '登記執行節點',
   'permission.provision.runner.update': '編輯 / 啟停執行節點',
   'permission.provision.runner.delete': '刪除執行節點',
@@ -55,6 +56,8 @@ export default {
   'pages.provision.error.PROVISION_IN_USE': '仍被引用，無法刪除',
   'pages.provision.error.PROVISION_TEMPLATE_REJECTED': '範本版本檢查未通過',
   'pages.provision.error.PROVISION_TEMPLATE_DISABLED': '範本已停用',
+  'pages.provision.error.PROVISION_TEMPLATE_NOT_VALIDATED':
+    '這個範本版本沒有通過執行器校驗，不能用於新建堆疊或更換版本',
   'pages.provision.error.PROVISION_VARIABLES_INVALID': '變數取值不合法',
   'pages.provision.error.PROVISION_REFERENCE_INVALID': '跨堆疊引用不合法',
   'pages.provision.error.PROVISION_STACK_BUSY':
@@ -207,13 +210,43 @@ export default {
   'pages.provision.account.column.provider': '雲端廠商',
   'pages.provision.account.create.title': '新增雲端帳號',
   'pages.provision.account.edit.title': '編輯雲端帳號',
+  'pages.provision.account.verify.action': '測試連線',
+  'pages.provision.account.verify.checking': '正在檢查連通性…',
+  'pages.provision.account.verify.title': '雲帳號「{name}」的連通性',
+  'pages.provision.account.verify.savedTitle':
+    '雲帳號「{name}」已儲存，連通性沒有全部通過',
+  'pages.provision.account.verify.passed': '連通性檢查通過',
+  'pages.provision.account.verify.skipped':
+    '雲帳號已儲存，連通性檢查沒有完成，可稍後在列表裡測試連線',
+  'pages.provision.account.verify.read': '唯讀憑證',
+  'pages.provision.account.verify.write': '讀寫憑證',
+  'pages.provision.account.verify.status.ok': '連線正常',
+  'pages.provision.account.verify.status.failed': '連線失敗',
+  'pages.provision.account.verify.status.unknown': '未能確認',
+  'pages.provision.account.verify.status.unsupported': '暫不支援檢查',
+  'pages.provision.account.verify.detail.ok':
+    '雲帳號 {accountId}，身分 {principal}',
+  'pages.provision.account.verify.detail.failed':
+    '雲廠商拒絕了這組憑證，請核對存取金鑰是否填錯、是否已被停用或刪除。',
+  'pages.provision.account.verify.detail.unknown':
+    '這次沒有問到雲廠商（網路不通或逾時），憑證是否有效沒有結論，可稍後再試。',
+  'pages.provision.account.verify.detail.unsupported':
+    '目前只能檢查阿里雲與騰訊雲帳號裡的存取金鑰。',
+  'pages.provision.account.verify.hint':
+    '檢查只確認存取金鑰有效以及它對應的身分，不檢查權限是否足夠，也不改動已儲存的憑證。',
   'pages.provision.account.delete.title': '刪除雲端帳號「{name}」？',
   'pages.provision.account.delete.description':
     '仍有資源堆疊使用這個帳號時無法刪除。刪除後儲存的憑證一併清除，無法復原。',
   'pages.provision.account.form.provider.tooltip':
-    '填 OpenTofu provider 的短名，例如 alicloud、aws、tencentcloud，僅用於顯示與篩選。',
-  'pages.provision.account.form.provider.rule':
-    '只能使用小寫字母、數字、底線和連字號，且以字母開頭',
+    '這個帳號屬於哪家雲，括號裡是對應的 OpenTofu provider 短名。用於顯示與篩選。',
+  'pages.provision.account.provider.alicloud': '阿里雲',
+  'pages.provision.account.provider.tencentcloud': '騰訊雲',
+  'pages.provision.account.provider.huaweicloud': '華為雲',
+  'pages.provision.account.provider.volcengine': '火山引擎',
+  'pages.provision.account.provider.baiducloud': '百度智能雲',
+  'pages.provision.account.provider.aws': 'AWS',
+  'pages.provision.account.provider.azurerm': 'Azure',
+  'pages.provision.account.provider.google': 'Google Cloud',
   'pages.provision.account.form.section.env': '憑證',
   'pages.provision.account.form.section.safety': '安全設定',
   'pages.provision.account.form.readEnv': '唯讀憑證',
@@ -398,7 +431,6 @@ export default {
   'pages.provision.plan.kind.change': '變更',
   'pages.provision.plan.kind.destroy': '銷毀',
   'pages.provision.plan.elevated': '需進階審批',
-  'pages.provision.plan.backToList': '返回變更計畫',
   'pages.provision.plan.baseSerial': '依據的狀態版本',
   'pages.provision.plan.digest': '計畫摘要',
   'pages.provision.plan.planRun': '計畫執行',
@@ -471,7 +503,6 @@ export default {
   'pages.provision.run.column.kind': '類型',
   'pages.provision.run.column.duration': '耗時',
   'pages.provision.run.bySystem': '系統',
-  'pages.provision.run.backToList': '返回執行記錄',
   'pages.provision.run.outcome': '結果',
   'pages.provision.run.plan': '變更計畫',
   'pages.provision.run.executorImage': '執行映像檔',
@@ -566,7 +597,6 @@ export default {
   'pages.provision.stack.column.owner': '負責人',
   'pages.provision.stack.column.resources': '資源數',
   'pages.provision.stack.column.destroyProtect': '銷毀保護',
-  'pages.provision.stack.backToList': '返回資源堆疊',
   'pages.provision.stack.tab.resources': '資源',
   'pages.provision.stack.tab.config': '設定',
   'pages.provision.stack.tab.references': '引用關係',
@@ -676,7 +706,8 @@ export default {
   'pages.provision.template.version.create': '發佈新版本',
   'pages.provision.template.version.create.title': '發佈新版本：{name}',
   'pages.provision.template.version.publish': '發佈',
-  'pages.provision.template.version.published': '版本已發佈',
+  'pages.provision.template.version.published':
+    '版本已發佈，平台正在用執行器校驗這一版',
   'pages.provision.template.warning.published': '版本已發布，有 {n} 條提醒',
   'pages.provision.template.warning.title': '提醒（{n}）',
   'pages.provision.template.version.none': '尚未發佈版本',
@@ -755,6 +786,156 @@ export default {
   'pages.provision.template.version.runTimeout.default': '平台預設',
   'pages.provision.template.version.runTimeout.unit': '分鐘',
   'pages.provision.template.version.runTimeout.value': '{n} 分鐘',
+  'permission.provision.template.validate': '重新校驗範本版本',
+  'permission.provision.template.pricing': '修改估價規則',
+  'pages.provision.enum.category.compute': '運算',
+  'pages.provision.enum.category.database': '資料庫',
+  'pages.provision.enum.category.network': '網路',
+  'pages.provision.enum.category.storage': '儲存',
+  'pages.provision.enum.category.cache': '快取',
+  'pages.provision.enum.category.other': '其他',
+  'pages.provision.enum.validateStatus.none': '未校驗',
+  'pages.provision.enum.validateStatus.pending': '校驗中',
+  'pages.provision.enum.validateStatus.passed': '校驗通過',
+  'pages.provision.enum.validateStatus.failed': '校驗未通過',
+  'pages.provision.enum.optionsQuery.zones': '可用區',
+  'pages.provision.enum.optionsQuery.instance_types': '執行個體規格',
+  'pages.provision.enum.optionsQuery.images': '映像檔',
+  'pages.provision.enum.optionsQuery.vpcs': '專有網路',
+  'pages.provision.enum.optionsQuery.vswitches': '子網路（交換器）',
+  'pages.provision.enum.optionsQuery.security_groups': '安全群組',
+  'pages.provision.template.column.category': '分類',
+  'pages.provision.template.column.applyRoles': '可申請角色',
+  'pages.provision.template.column.latest': '最新版本',
+  'pages.provision.template.category.none': '未分類',
+  'pages.provision.template.form.category.tooltip':
+    '申請資源時範本按分類歸組顯示；不選 = 未分類。',
+  'pages.provision.template.form.applyRoles': '可申請角色',
+  'pages.provision.template.form.applyRoles.tooltip':
+    '不選 = 所有人都可以用這個範本申請；選了之後，只有這些角色的人和有範本編輯權限的人能看到並使用它。',
+  'pages.provision.template.applyRoles.all': '不限',
+  'pages.provision.template.applyRoles.limited': '限 {n} 個角色',
+  'pages.provision.template.builtin': '內建',
+  'pages.provision.template.versionCount': '共 {n} 版',
+  'pages.provision.template.filter.enabledOnly': '只看啟用',
+  'pages.provision.template.version.publishFailed': '版本發佈失敗',
+  'pages.provision.template.version.files.strict':
+    '識別字只用 ASCII，註解獨佔一行；data "external" 資料來源與清單外的 provider 不被接受。',
+  'pages.provision.template.validate.title': '執行器校驗',
+  'pages.provision.template.validate.hint':
+    '每個版本發佈後，平台會讓執行器對它做一次 init 與 validate，結果和診斷記在版本上。平台開啟了「只接受校驗通過的範本」時，沒通過校驗的版本不能用於新建資源堆疊或更換版本。',
+  'pages.provision.template.validate.action': '重新校驗',
+  'pages.provision.template.validate.busy':
+    '這一版的校驗正在進行，稍後再看結果',
+  'pages.provision.template.validate.started': '已發起校驗，結果稍後更新',
+  'pages.provision.template.validate.errors': '{n} 個錯誤',
+  'pages.provision.template.validate.counts': '錯誤 {errors} · 警告 {warnings}',
+  'pages.provision.template.validate.severity.error': '錯誤',
+  'pages.provision.template.validate.severity.warning': '警告',
+  'pages.provision.template.validate.notPassedHint':
+    '這一版還沒有通過執行器校驗；平台開啟了「只接受校驗通過的範本」時不能使用它。',
+  'pages.provision.variable.group': '分組',
+  'pages.provision.variable.group.tooltip':
+    '申請表單裡同一分組的變數排在一起，分組名顯示為小標題；不填 = 不分組。',
+  'pages.provision.variable.formRules': '規則與連動',
+  'pages.provision.variable.showIf': '顯示條件',
+  'pages.provision.variable.showIf.tooltip':
+    '選一個變數：只有它的取值在右邊給出的取值裡時，本變數才顯示（也才要求必填）。只能引用文字、數字、開關類型的其他變數，不能成環。不選 = 一直顯示。',
+  'pages.provision.variable.showIf.always': '一直顯示',
+  'pages.provision.variable.showIf.missing':
+    '引用的變數不存在，或不是文字 / 數字 / 開關類型',
+  'pages.provision.variable.showIf.values': '取這些值時顯示',
+  'pages.provision.variable.showIf.values.tooltip':
+    '一行一個取值，至多 50 個。文字直接寫，數字寫數字，開關寫 true 或 false。',
+  'pages.provision.variable.showIf.values.count':
+    '請填寫 1 到 50 個取值，一行一個',
+  'pages.provision.variable.showIf.values.type':
+    '取值的類型要與被引用的變數一致（數字寫數字，開關寫 true 或 false）',
+  'pages.provision.variable.showIf.cycle':
+    '顯示條件成了環（涉及變數 {name}），請改掉其中一處引用',
+  'pages.provision.variable.showIf.text': '當「{name}」為 {values} 時顯示',
+  'pages.provision.variable.rule.minLen': '最小長度',
+  'pages.provision.variable.rule.maxLen': '最大長度',
+  'pages.provision.variable.rule.pattern': '格式（正規表示式）',
+  'pages.provision.variable.rule.pattern.tooltip':
+    '正規表示式（Go 語法），整串比對，不必寫 ^ 和 $；至多 512 字元。',
+  'pages.provision.variable.rule.min': '最小值',
+  'pages.provision.variable.rule.max': '最大值',
+  'pages.provision.variable.rule.minItems': '最少項數',
+  'pages.provision.variable.rule.maxItems': '最多項數',
+  'pages.provision.variable.rule.maxBelowMin': '上限不能小於下限',
+  'pages.provision.variable.source': '候選項來源',
+  'pages.provision.variable.source.tooltip':
+    '申請時從所選雲端帳號的雲上即時查詢候選項，取代固定的可選值（兩者只能用一種）。查不到時申請人仍可手動填寫。',
+  'pages.provision.variable.source.none': '不從雲上查詢',
+  'pages.provision.variable.source.exclusive':
+    '已填寫可選值，不能再設候選項來源',
+  'pages.provision.variable.source.param.vpc': '按專有網路篩選',
+  'pages.provision.variable.source.param.zone': '按可用區篩選',
+  'pages.provision.variable.source.param.tooltip':
+    '選一個文字類型的變數：候選項只列出屬於它目前取值的那部分；它還沒填時不查詢。不選 = 不篩選。',
+  'pages.provision.variable.source.param.none': '不篩選',
+  'pages.provision.variable.source.text': '候選項來自雲上：{query}',
+  'pages.provision.variable.source.textWithParam':
+    '候選項來自雲上：{query}（按「{name}」篩選）',
+  'pages.provision.varRule.len.between': '長度須在 {min} 到 {max} 個字元之間',
+  'pages.provision.varRule.len.min': '至少 {min} 個字元',
+  'pages.provision.varRule.pattern': '須符合格式 {pattern}',
+  'pages.provision.varRule.range.between': '須在 {min} 到 {max} 之間',
+  'pages.provision.varRule.range.min': '不能小於 {min}',
+  'pages.provision.varRule.range.max': '不能大於 {max}',
+  'pages.provision.varRule.items.between': '須有 {min} 到 {max} 項',
+  'pages.provision.varRule.items.min': '至少 {min} 項',
+  'pages.provision.options.placeholder': '從候選項裡選，或直接填寫',
+  'pages.provision.options.needTarget':
+    '請先選擇雲端帳號並填寫地域，再選候選項',
+  'pages.provision.options.needDep': '請先填寫「{name}」；也可以直接手動填寫',
+  'pages.provision.options.loading': '正在查詢候選項，也可以直接手動填寫',
+  'pages.provision.options.unavailable': '即時候選項無法使用，可以直接手動填寫',
+  'pages.provision.options.failed':
+    '候選項查詢失敗（{reason}），可以直接手動填寫',
+  'pages.provision.options.empty': '沒有查到候選項，可以直接手動填寫',
+  'pages.provision.options.truncated':
+    '候選項較多，只列出前 {n} 個；可以輸入關鍵字篩選或直接填寫',
+  'pages.provision.pricing.title': '估價規則',
+  'pages.provision.pricing.hint':
+    '按「資源位址前綴 + 某個屬性的取值」給出月費用，計畫詳情據此估算這次變更每月增加或減少多少。價格由範本維護者填寫，平台不查詢雲端廠商的定價；修改它不需要發佈新版本。',
+  'pages.provision.pricing.none': '沒有估價規則，計畫裡不顯示費用預估',
+  'pages.provision.pricing.edit': '修改估價規則',
+  'pages.provision.pricing.edit.title': '修改估價規則：{label}',
+  'pages.provision.pricing.edit.hint':
+    '每條規則比對一類資源。刪掉全部規則後儲存 = 取消估價。',
+  'pages.provision.pricing.cleared': '已取消估價',
+  'pages.provision.pricing.currency': '幣別',
+  'pages.provision.pricing.currency.tooltip':
+    'ISO 4217 代碼，三個大寫字母，例如 CNY、USD。',
+  'pages.provision.pricing.currency.rule': '請填寫三個大寫字母，例如 CNY',
+  'pages.provision.pricing.resource': '資源',
+  'pages.provision.pricing.resource.tooltip':
+    '資源位址前綴（不帶索引）：alicloud_instance. 比對這個類型的全部資源，alicloud_instance.web 只比對這一個。',
+  'pages.provision.pricing.label': '說明',
+  'pages.provision.pricing.attribute': '定價屬性',
+  'pages.provision.pricing.attribute.tooltip':
+    '按資源的這個屬性的取值查價，例如 instance_type；不填 = 不分取值，統一一個月費用。',
+  'pages.provision.pricing.monthly': '月費用',
+  'pages.provision.pricing.monthlyIn': '月費用（{currency}）',
+  'pages.provision.pricing.money.rule': '請填寫不小於 0 的金額，至多兩位小數',
+  'pages.provision.pricing.prices': '各取值的月費用',
+  'pages.provision.pricing.prices.tooltip':
+    '一行一個，寫成「取值=月費用」，例如 ecs.g7.large=320.50；至多 500 行。',
+  'pages.provision.pricing.prices.rule':
+    '請按「取值=月費用」一行一個填寫（1 到 500 行，取值不重複，金額至多兩位小數）',
+  'pages.provision.pricing.duplicate': '同一個資源前綴與定價屬性只能有一條規則',
+  'pages.provision.pricing.add': '新增規則',
+  'pages.provision.pricing.more': '…… 共 {n} 項',
+  'pages.provision.pricing.estimate.title': '費用預估',
+  'pages.provision.pricing.estimate.summary':
+    '估算月費用 {currency} {after}（變更前 {before}，變化 {delta}）',
+  'pages.provision.pricing.estimate.disclaimer':
+    '估算，僅供參考，以雲端廠商帳單為準。只涵蓋範本估價規則裡有的資源。',
+  'pages.provision.pricing.estimate.count': '數量',
+  'pages.provision.pricing.estimate.unpriced':
+    '{n} 類資源沒有估價規則，未計入：',
   'pages.provision.stack.empty.new': '還沒有資源棧',
   'permission.provision.stack.resolve_drift': '申請處理帶外變更',
   'permission.provision.stack.review_drift': '審批帶外變更處理',
@@ -910,4 +1091,173 @@ export default {
     '這個雲帳號沒有接入操作稽核日誌：受管資源上的外部寫入操作與孤兒資源發現不了。',
   'pages.provision.stack.notice.noAudit':
     '所用的雲帳號沒有接入操作稽核日誌：受管資源上的外部寫入操作與孤兒資源發現不了，只能靠唯讀核對發現屬性差異。',
+  'permission.provision.stack.import': '匯入既有資源',
+  'permission.provision.stack.forget': '移出資源（不銷毀）',
+  'permission.provision.stack.export_state': '匯出資源堆疊',
+  'permission.provision.stack.import_state': '遷入狀態檔',
+  'permission.provision.stack.detach': '遷出平台',
+  'permission.provision.stack.transfer': '拆分 / 合併資源堆疊',
+  'pages.provision.error.PROVISION_PLANE_UNAVAILABLE':
+    '執行引擎的內部介面尚未設定或暫時無法連線，請聯絡平台管理員',
+  'pages.provision.error.PROVISION_RATE_LIMITED':
+    '操作次數已達每小時上限，請稍後再試',
+  'pages.provision.error.PROVISION_PENDING_STATE_OPEN':
+    '這個堆疊有待審核的未採納狀態，請先採納或捨棄',
+  'pages.provision.error.PROVISION_FEATURE_DISABLED':
+    '此功能尚未開啟，請聯絡平台管理員在設定裡開啟 provision.phase3_enabled',
+  'pages.provision.pendingState.goto': '前往處理未採納的狀態',
+  'pages.provision.enum.runKind.validate': '範本校驗',
+  'pages.provision.enum.runKind.detach': '遷出平台',
+  'pages.provision.enum.trigger.launch': '計畫執行',
+  'pages.provision.enum.trigger.ticket': '工單',
+  'pages.provision.enum.trigger.transfer': '拆分 / 合併',
+  'pages.provision.enum.trigger.confirm': '確認計畫',
+  'pages.provision.enum.trigger.detach': '遷出平台',
+  'pages.provision.enum.stateOpKind.import': '匯入',
+  'pages.provision.enum.stateOpKind.forget': '移出',
+  'pages.provision.enum.stateOpStatus.pending': '待處理',
+  'pages.provision.enum.stateOpStatus.planned': '已進計畫',
+  'pages.provision.enum.stateOpStatus.done': '已完成',
+  'pages.provision.enum.stateOpStatus.failed': '失敗',
+  'pages.provision.enum.stateOpStatus.cancelled': '已取消',
+  'pages.provision.enum.transferStatus.importing': '目標堆疊匯入中',
+  'pages.provision.enum.transferStatus.forgetting': '來源堆疊移出中',
+  'pages.provision.enum.transferStatus.done': '完成',
+  'pages.provision.enum.transferStatus.failed': '失敗',
+  'pages.provision.enum.transferStep.plan_import': '匯入計畫',
+  'pages.provision.enum.transferStep.apply_import': '匯入執行',
+  'pages.provision.enum.transferStep.verify_import': '匯入確認',
+  'pages.provision.enum.transferStep.plan_forget': '移出計畫',
+  'pages.provision.enum.transferStep.apply_forget': '移出執行',
+  'pages.provision.enum.transferStep.verify_forget': '移出確認',
+  'pages.provision.stack.tab.stateOps': '狀態操作',
+  'pages.provision.stack.tab.transfer': '遷移',
+  'pages.provision.stack.notice.stateAtRisk':
+    '執行器最後的狀態可能沒有完整寫入平台，雲端可能有不在狀態裡的資源。請先處理未採納狀態（如有），再做一次核對。',
+  'pages.provision.detach': '遷出平台',
+  'pages.provision.detach.title': '將「{name}」遷出平台',
+  'pages.provision.detach.description':
+    '堆疊裡的全部資源（{n} 個）會從平台的狀態裡移出、留在雲端，平台此後不再管理它們。操作不可逆。送出後產生一筆「遷出平台」執行，完成後堆疊變為已銷毀，並記下遷出時間。建議先匯出資源堆疊留底。',
+  'pages.provision.detach.detached': '已遷出平台',
+  'pages.provision.detach.detachedAt': '已遷出平台 · {time}',
+  'pages.provision.detach.detachedCount': '移出的資源數',
+  'pages.provision.stateIo.export': '匯出資源堆疊',
+  'pages.provision.stateIo.export.title': '匯出「{name}」',
+  'pages.provision.stateIo.export.description':
+    '壓縮檔裡有狀態檔的明文（可能含密碼、金鑰等敏感值）、模組檔案與非敏感變數的取值；敏感變數的取值不匯出。請妥善保管下載的檔案。',
+  'pages.provision.stateIo.export.limit':
+    '每人每小時有次數上限（預設 10 次，失敗的那次也計入）；本次匯出會記入變更記錄。',
+  'pages.provision.stateIo.export.ok': '確認匯出',
+  'pages.provision.stateIo.export.rateLimited': '匯出次數已達上限，請稍後再試',
+  'pages.provision.stateIo.import': '遷入狀態檔',
+  'pages.provision.stateIo.import.title': '將狀態檔遷入「{name}」',
+  'pages.provision.stateIo.import.description':
+    '選擇既有的 OpenTofu / Terraform 狀態檔（至多 {max}）。平台先預檢：列出其中的資源並核對歸屬，這一步不寫入。已屬於其他資源堆疊的資源會被列出，整份檔案不能遷入。',
+  'pages.provision.stateIo.import.pick': '點擊或將狀態檔拖到這裡',
+  'pages.provision.stateIo.import.inspecting': '正在預檢…',
+  'pages.provision.stateIo.import.tooLarge': '檔案超過 {max}，不能遷入',
+  'pages.provision.stateIo.import.fileSerial': '檔案裡的序號',
+  'pages.provision.stateIo.import.foreign':
+    '有 {count} 個資源已屬於其他資源堆疊，這份狀態檔不能遷入',
+  'pages.provision.stateIo.import.foreign.tag': '已屬於其他堆疊',
+  'pages.provision.stateIo.import.noResources': '狀態檔裡沒有資源',
+  'pages.provision.stateIo.import.submit': '確認遷入',
+  'pages.provision.stateIo.import.close': '關閉',
+  'pages.provision.stateIo.import.done': '已遷入',
+  'pages.provision.stateIo.import.done.description':
+    '共 {count} 個資源，寫成了第 {serial} 個狀態版本。平台正在產生確認計畫，核對宣告與狀態是否一致：計畫沒有變更時資源堆疊變為「已同步」，有變更時請依差異調整設定。',
+  'pages.provision.stateIo.import.viewConfirm': '檢視確認計畫的執行',
+  'pages.provision.stateIo.import.noConfirm':
+    '確認計畫沒有自動送出成功（原因見變更記錄），請手動產生一次變更計畫。',
+  'pages.provision.stateOp.import': '匯入既有資源',
+  'pages.provision.stateOp.import.title': '匯入既有資源',
+  'pages.provision.stateOp.import.description':
+    '把雲端既有的資源納入本堆疊管理。資源須已在範本裡宣告、不在本堆疊的狀態裡、不屬於其他資源堆疊。登記後隨下一次變更計畫帶上，審批執行後才真正進入狀態，不會改動雲端資源。',
+  'pages.provision.stateOp.import.address.tip':
+    '範本根模組裡已宣告的資源位址，可帶索引，如 alicloud_instance.web 或 alicloud_instance.web[0]',
+  'pages.provision.stateOp.import.externalId.tip': '資源在雲端的 ID',
+  'pages.provision.stateOp.note': '說明',
+  'pages.provision.stateOp.forget': '移出資源',
+  'pages.provision.stateOp.forget.action': '移出',
+  'pages.provision.stateOp.forget.title': '移出資源（不銷毀）',
+  'pages.provision.stateOp.forget.description':
+    '平台不再管理該資源，雲端資源保留；範本裡須已不再宣告它（否則下一份計畫會把它重建）。登記後隨下一次變更計畫帶上，審批執行後才真正移出狀態。',
+  'pages.provision.stateOp.forget.address.tip':
+    '堆疊目前狀態裡的資源位址，可帶索引',
+  'pages.provision.stateOp.hint':
+    '匯入與移出都只改平台記錄的狀態，不改雲端資源。登記的操作隨下一次變更計畫帶上，計畫審批執行後生效；計畫被駁回、作廢或過期時回到待處理。資源堆疊有進行中的執行、未結束的計畫或正在拆分合併時不能登記或刪除。',
+  'pages.provision.stateOp.empty': '尚無狀態操作',
+  'pages.provision.stateOp.column.kind': '類型',
+  'pages.provision.stateOp.column.plan': '所屬計畫',
+  'pages.provision.stateOp.failReason': '失敗原因：{reason}',
+  'pages.provision.stateOp.source.transfer': '由拆分 / 合併登記',
+  'pages.provision.stateOp.delete.title': '刪除這筆狀態操作？',
+  'pages.provision.stateOp.delete.description':
+    '刪除後它不會再隨變更計畫帶上。',
+  'pages.provision.stateOp.blocked.transfer':
+    '資源堆疊正在拆分 / 合併，暫時不能更改狀態操作',
+  'pages.provision.stateOp.blocked.run':
+    '資源堆疊有進行中的執行，等它結束後再操作',
+  'pages.provision.stateOp.blocked.plan':
+    '資源堆疊有未結束的變更計畫，撤回它或等它結束後再操作',
+  'pages.provision.stateOp.blocked.status':
+    '資源堆疊處於漂移待處理或需要核對，先處理再登記',
+  'pages.provision.stateOp.orphan': '匯入到狀態',
+  'pages.provision.stateOp.orphan.title': '將這個孤兒資源匯入到狀態？',
+  'pages.provision.stateOp.orphan.description':
+    '資源位址 {address}，雲端 ID {externalId}。資源須已在範本裡宣告。登記後隨下一次變更計畫帶上，審批執行後才真正進入狀態，不會改動雲端資源。',
+  'pages.provision.stateOp.registered': '已登記，產生變更計畫後生效',
+  'pages.provision.stateOp.registered.planNow': '現在就產生變更計畫嗎？',
+  'pages.provision.stateOp.registered.later': '稍後',
+  'pages.provision.transfer.hint':
+    '把一組資源從一個資源堆疊遷到另一個資源堆疊，只改兩個堆疊的狀態，不改雲端資源。平台依序做六步：在目標堆疊產生匯入計畫、執行、確認沒有差異，再在來源堆疊產生移出計畫、執行、確認沒有差異。中途失敗或被終止，兩個堆疊都進入「需要核對」。',
+  'pages.provision.transfer.create': '發起遷移',
+  'pages.provision.transfer.create.title': '從「{name}」遷出資源',
+  'pages.provision.transfer.create.description':
+    '把選取的資源遷到目標資源堆疊。發起前請確認下面幾條，否則遷移會失敗：',
+  'pages.provision.transfer.create.rule.revision':
+    '來源堆疊要先儲存一份去掉這些資源的新設定，目標堆疊要先儲存一份宣告了這些資源的新設定；否則計畫裡會出現匯入、移出之外的變更，遷移失敗。',
+  'pages.provision.transfer.create.rule.locked':
+    '遷移過程中兩個堆疊都不能做其他寫入操作。',
+  'pages.provision.transfer.create.rule.clean':
+    '兩個堆疊都不能有待審核的未採納狀態、待處理的狀態操作、進行中的執行或未結束的計畫。',
+  'pages.provision.transfer.create.rule.production':
+    '涉及正式環境的堆疊需要「進階審批」權限。',
+  'pages.provision.transfer.create.rule.autoApprove':
+    '平台只自動批准只動狀態的計畫；計畫裡有其他變更時遷移失敗。',
+  'pages.provision.transfer.target': '目標資源堆疊',
+  'pages.provision.transfer.items': '要遷的資源',
+  'pages.provision.transfer.items.tip':
+    '勾選要遷的資源，至多 {max} 個。目標位址不填即與來源位址相同。',
+  'pages.provision.transfer.items.selected': '已選 {count} 個',
+  'pages.provision.transfer.item.source': '來源位址',
+  'pages.provision.transfer.item.target': '目標位址',
+  'pages.provision.transfer.create.noItems': '請至少勾選一個資源',
+  'pages.provision.transfer.created': '已發起遷移',
+  'pages.provision.transfer.empty': '這個資源堆疊尚未參與過遷移',
+  'pages.provision.transfer.column.direction': '方向',
+  'pages.provision.transfer.direction.out': '遷出',
+  'pages.provision.transfer.direction.in': '遷入',
+  'pages.provision.transfer.column.peer': '對方資源堆疊',
+  'pages.provision.transfer.column.step': '目前步驟',
+  'pages.provision.transfer.column.current': '目前計畫 / 執行',
+  'pages.provision.transfer.column.failReason': '失敗原因',
+  'pages.provision.transfer.doneTime': '結束於 {time}',
+  'pages.provision.transfer.abort': '終止遷移',
+  'pages.provision.transfer.abort.title': '終止這次遷移？',
+  'pages.provision.transfer.abort.description':
+    '遷移引出的、尚未執行的計畫會作廢，兩個資源堆疊都進入「需要核對」，要各做一次唯讀核對。已經執行過的步驟不會回退。',
+  'pages.provision.transfer.abort.reason': '終止原因',
+  'pages.provision.transfer.abort.busy':
+    '遷移的執行還在進行，等它結束或先停止該執行後再終止',
+  'pages.provision.transfer.aborted': '已終止遷移',
+  'pages.provision.transfer.blocked.empty': '資源堆疊裡沒有可遷的資源',
+  'pages.provision.transfer.blocked.transfer': '資源堆疊已經在一次遷移裡',
+  'pages.provision.transfer.blocked.busy':
+    '資源堆疊有進行中的執行或未結束的計畫',
+  'pages.provision.transfer.blocked.stateOps':
+    '資源堆疊有未了結的狀態操作，先產生計畫執行或刪除它們',
+  'pages.provision.transfer.notice':
+    '正在與「{peer}」拆分 / 合併，暫不接受其他寫入操作。',
+  'pages.provision.transfer.notice.view': '檢視遷移',
 };

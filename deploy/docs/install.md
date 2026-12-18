@@ -23,7 +23,7 @@ Reborn 是两个仓库（[reborn-frontend](https://github.com/lanyulei/reborn-fr
 
 先说清楚哪些路径真的跑过，哪些没有：
 
-- compose：做过 compose 配置校验（含 `cicd`、`observability` profile）、脚本语法检查，并用 `docker/Dockerfile.service` 实际构建过 notify 镜像。从头到尾装完并登录这条完整路径还没有验证过。
+- compose：做过 compose 配置校验（含 `cicd`、`observability` profile）、脚本语法检查，并用 `docker/Dockerfile.service` 实际构建过 notify 镜像。从头到尾装完并登录这条完整路径还没有验证过。2026-12-18 起的部署包另做过：`bash -n` 全部安装 / 升级脚本、带假密钥的 `docker compose config` 渲染（核对作业 8051 / 持续交付 8081 的回环发布、`REBORN_MONITOR_SELF_DATASOURCE_URL` 的透传）。
 - 发布制品：`build-release.sh` 用从 GitHub 自动克隆的两份源码实际打出过安装包、部署包、Chart 与 `SHA256SUMS`；用一个本地的假发布页跑通过「`get.sh` → 下载并校验部署包 → `install.sh binary` 自动下载并校验安装包 → 安装 → `binary-upgrade.sh --version latest`」，校验和不符会中止。`Dockerfile.service` 在 arm64 机器上交叉构建过 linux/amd64 镜像。`release.yml` 流水线本身、ghcr.io 上的镜像与 OCI Chart 要等第一个版本发布才能验证，发布后请按 [release.md](release.md) 的「发布后」核对。
 - 二进制：`build-binaries.sh` 在开发机上交叉编译出过 linux/amd64 与 linux/arm64 安装包；`binary-install.sh` 在一个 Debian 容器里用模拟的 systemctl 跑通过「解包 → 生成密钥 → 迁移 → 起 core 与七个数据面（含 cicd）并等健康 → 重跑幂等」。没有在带真实 systemd 的主机上装过，nginx 部分没有跑过。
 - Helm：`helm lint` 与全部 `ci/` 取值的 `helm template` 渲染通过，没有在真实集群上安装过。
@@ -89,7 +89,7 @@ helm upgrade --install reborn oci://ghcr.io/lanyulei/charts/reborn -n reborn --c
 
 - 地址：compose 与二进制是 `http://<主机 IP 或域名>`（改过端口则带端口）；Helm 缺省用 `kubectl port-forward`，正式对外要开 Ingress。
 - 账号 `admin`，初始口令 `Admin123!`。这个口令是公开的。
-- compose 与二进制部署缺省打开了强制改密（`REBORN_SECURITY_FORCE_PASSWORD_CHANGE=true`）：用初始口令登录后，除了查看本人信息、修改本人密码、登出之外的接口都返回 403，改完密码立即恢复。Helm 缺省关闭，加 `--set security.forcePasswordChange=true` 打开。
+- 三种部署缺省都打开了强制改密（`REBORN_SECURITY_FORCE_PASSWORD_CHANGE=true`）：用初始口令登录后，除了查看本人信息、修改本人密码、登出之外的接口都返回 403，改完密码立即恢复。
 
 改完密码后打开「系统管理 → 系统状态」。这一页只读，分三块：
 
@@ -97,11 +97,12 @@ helm upgrade --install reborn oci://ghcr.io/lanyulei/charts/reborn -n reborn --c
 - 可选能力：对话模型、知识库向量检索、知识库重排是否已配置。
 - 数据库结构：与程序内嵌的迁移是否一致（落后、dirty、比程序新）。
 
-接下来建议依次做：创建其他账号和部门、启用一个通知渠道并测试发送、添加监控数据源、接入容器集群、添加资源同步源或录入资源、创建值班表。另外几点：
+接下来建议依次做：创建其他账号和部门、启用一个通知渠道并测试发送、把监控告警链路跑通（见下）、接入容器集群、添加资源同步源或录入资源、创建值班表。另外几点：
 
+- 监控告警不需要先有时序库：装平台时带上 `COMPOSE_PROFILES=observability`（或事后打开再重跑安装 / 升级脚本），平台会用自带的 Prometheus 自动登记「Reborn 自监控」数据源，配合预置的「Reborn 自监控」告警规则（服务不可用、后台循环积压、通知管道积压 / 饱和），在「告警」页直接看到本平台自身的告警；配好通知渠道后整条「监控 → 告警 → 通知 → 值班」链路就通了。要监控自己的业务，再在「监控 → 数据源」里添加已有的 Prometheus / VictoriaMetrics。见 [components.md](components.md) 第 7 节。
 - 迁移预置了四个按岗位划好的角色（只读访客、运维工程师、研发工程师、值班响应），创建账号后可以直接绑定；它们只含功能权限，资源可见范围、集群与命名空间档位等数据范围仍要在各自页面给角色划。
 - AI 助手与智能体需要配置 `REBORN_LLM_API_KEY`（compose 在 `compose/.env`，二进制在 `/etc/reborn/reborn.env`，Helm 在 Secret），然后重跑安装脚本 / 重启 ai 服务。预置的四个智能体缺省停用。
-- 作业执行节点、持续交付执行节点、容器平台 Agent 在各自的机器上装：见 [components.md](components.md)。
+- 作业执行节点可以就装在本机（compose 的 8051 / 二进制的 8051 都在回环地址上可直接接入，先在「作业 → 执行节点」登记拿令牌），也可以装在别的机器上；持续交付执行节点（8081）与容器平台 Agent 同理：见 [components.md](components.md)。
 - 要在平台里管理云上资源（资源编排），再启用资源编排执行引擎（缺省不装，提交的运行一直排队）并装它的执行节点：见 [components.md](components.md) 第 9 节。
 - 要在平台里查日志、看链路，再启用日志链路数据面（缺省不装，日志检索和链路检索页提示服务不可用）：见 [components.md](components.md) 第 8 节。
 - 其它可选项（知识库向量化、站点对外地址等）见 [配置参考](configuration.md)。

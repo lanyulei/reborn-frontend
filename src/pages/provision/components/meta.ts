@@ -19,9 +19,13 @@ import type {
   ProvisionRunTrigger,
   ProvisionStack,
   ProvisionStackStatus,
+  ProvisionStateOpKind,
+  ProvisionStateOpStatus,
   ProvisionStateRestoreStatus,
   ProvisionTemplateWarningCode,
   ProvisionTier,
+  ProvisionTransferStatus,
+  ProvisionTransferStep,
   ProvisionVariableType,
 } from '@/services/provision/typings';
 import type { EnumMeta } from '@/utils/i18n';
@@ -54,6 +58,8 @@ export const RUN_KIND_META: Record<ProvisionRunKind, { textId: string }> = {
   apply: { textId: `${E}.runKind.apply` },
   check: { textId: `${E}.runKind.check` },
   sync: { textId: `${E}.runKind.sync` },
+  validate: { textId: `${E}.runKind.validate` },
+  detach: { textId: `${E}.runKind.detach` },
 };
 
 export const RUN_STATUS_META: EnumMeta<ProvisionRunStatus> = {
@@ -167,6 +173,53 @@ export const TRIGGER_META: Record<ProvisionRunTrigger, { textId: string }> = {
   schedule: { textId: `${E}.trigger.schedule` },
   event: { textId: `${E}.trigger.event` },
   resolution: { textId: `${E}.trigger.resolution` },
+  launch: { textId: `${E}.trigger.launch` },
+  ticket: { textId: `${E}.trigger.ticket` },
+  transfer: { textId: `${E}.trigger.transfer` },
+  confirm: { textId: `${E}.trigger.confirm` },
+  detach: { textId: `${E}.trigger.detach` },
+};
+
+/** 状态操作的种类 */
+export const STATE_OP_KIND_META: Record<
+  ProvisionStateOpKind,
+  { textId: string }
+> = {
+  import: { textId: `${E}.stateOpKind.import` },
+  forget: { textId: `${E}.stateOpKind.forget` },
+};
+
+/** 状态操作的状态 */
+export const STATE_OP_STATUS_META: EnumMeta<ProvisionStateOpStatus> = {
+  pending: { textId: `${E}.stateOpStatus.pending`, status: 'Warning' },
+  planned: { textId: `${E}.stateOpStatus.planned`, status: 'Processing' },
+  done: { textId: `${E}.stateOpStatus.done`, status: 'Success' },
+  failed: { textId: `${E}.stateOpStatus.failed`, status: 'Error' },
+  cancelled: { textId: `${E}.stateOpStatus.cancelled`, status: 'Default' },
+};
+
+/** 栈迁移（拆分 / 合并）的状态 */
+export const TRANSFER_STATUS_META: EnumMeta<ProvisionTransferStatus> = {
+  importing: { textId: `${E}.transferStatus.importing`, status: 'Processing' },
+  forgetting: {
+    textId: `${E}.transferStatus.forgetting`,
+    status: 'Processing',
+  },
+  done: { textId: `${E}.transferStatus.done`, status: 'Success' },
+  failed: { textId: `${E}.transferStatus.failed`, status: 'Error' },
+};
+
+/** 栈迁移的步骤 */
+export const TRANSFER_STEP_META: Record<
+  ProvisionTransferStep,
+  { textId: string }
+> = {
+  plan_import: { textId: `${E}.transferStep.plan_import` },
+  apply_import: { textId: `${E}.transferStep.apply_import` },
+  verify_import: { textId: `${E}.transferStep.verify_import` },
+  plan_forget: { textId: `${E}.transferStep.plan_forget` },
+  apply_forget: { textId: `${E}.transferStep.apply_forget` },
+  verify_forget: { textId: `${E}.transferStep.verify_forget` },
 };
 
 export const GUARD_LEVEL_META: Record<
@@ -335,12 +388,36 @@ export const PROVISION_LIMITS = {
   stsDurationMin: 900,
   stsDurationMax: 43200,
   stsDurationDefault: 3600,
+  /** 资源地址、云上标识的长度上限 */
+  addressMax: 255,
+  /** 一次栈迁移最多迁的资源数 */
+  transferItems: 200,
+  /** 终止栈迁移的原因长度上限 */
+  abortReasonMax: 500,
+  /**
+   * 迁入的状态文件大小上限（字节）：与后端一份状态文件的上限（32 MiB）一致。文件以 base64 放在 JSON 里传，
+   * 迁入接口的请求体上限（44 MiB）已按它留足。
+   */
+  stateFileMax: 32 * 1024 * 1024,
 } as const;
 
 export const REGION_REGEX = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 export const VARIABLE_NAME_REGEX = /^[a-z][a-z0-9_]{0,63}$/;
 export const ENV_NAME_REGEX = /^[A-Z_][A-Z0-9_]{0,63}$/;
-export const PROVIDER_REGEX = /^[a-z][a-z0-9_]{0,31}$/;
+/**
+ * 云账号可选的云厂商：取值是 OpenTofu provider 的短名（后端只要求是小写标识，不限定取值）。
+ * 加一家 = 这里加一项 + 各语言包的 pages.provision.account.provider.<取值>。
+ */
+export const ACCOUNT_PROVIDERS = [
+  'alicloud',
+  'tencentcloud',
+  'huaweicloud',
+  'volcengine',
+  'baiducloud',
+  'aws',
+  'azurerm',
+  'google',
+] as const;
 export const VERSION_LABEL_REGEX = /^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$/;
 
 /** 临时凭据的签发方式 */
@@ -385,3 +462,36 @@ export const isStackBusy = (stack: ProvisionStack): boolean =>
 /** 围栏是否还没过：上一次失联的执行可能还在写云 */
 export const isFenced = (stack: ProvisionStack, now: number): boolean =>
   Boolean(stack.fenceUntil) && new Date(stack.fenceUntil ?? '').getTime() > now;
+
+/** 栈迁移是否还在进行（目标栈导入中 / 源栈移出中） */
+export const isActiveTransfer = (transfer?: {
+  status: ProvisionTransferStatus;
+}): boolean =>
+  transfer?.status === 'importing' || transfer?.status === 'forgetting';
+
+/**
+ * 栈的状态操作此刻为什么不能登记或删除（与后端同一口径）；能改返回 undefined。
+ * 返回的是文案键：拆分 / 合并中、有在途的运行、有未结束的计划。
+ */
+export const stateOpsBlocker = (stack: ProvisionStack): string | undefined => {
+  if (stack.transfer) return 'pages.provision.stateOp.blocked.transfer';
+  if (stack.activeRunId) return 'pages.provision.stateOp.blocked.run';
+  if (stack.activePlanId) return 'pages.provision.stateOp.blocked.plan';
+  return undefined;
+};
+
+/**
+ * 此刻为什么不能登记新的状态操作：除了上面三条，栈还须是空、已同步或部分完成
+ * （漂移待处理、需要核对的先处理）。能登记返回 undefined。
+ */
+export const stateOpRegisterBlocker = (
+  stack: ProvisionStack,
+): string | undefined => {
+  const blocker = stateOpsBlocker(stack);
+  if (blocker) return blocker;
+  return stack.status === 'empty' ||
+    stack.status === 'synced' ||
+    stack.status === 'partial'
+    ? undefined
+    : 'pages.provision.stateOp.blocked.status';
+};

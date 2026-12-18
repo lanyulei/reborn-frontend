@@ -36,6 +36,20 @@ load_env_file() {
 # shared_get KEY：读共享 env 文件里的值。
 shared_get() { file_get "$SHARED_ENV" "$1"; }
 
+# ensure_provision_shared_env：装了资源编排执行引擎时，补上 core 调用引擎内部接口要用的两项（已有值的不动）：两边共用的
+# 签名密钥（都从 reborn.env 读同一个变量）与 core 找到引擎的地址（同机回环上的 8100）。有了它们，变量的实时候选项、
+# 状态文件的导出 / 预检 / 迁入才可用。安装与升级脚本共用；调用方保证只在服务清单里有 provision 时调用。
+ensure_provision_shared_env() {
+  if [[ -z "$(shared_get REBORN_PROVISION_INTERNAL_KEY)" ]]; then
+    set_key "$SHARED_ENV" REBORN_PROVISION_INTERNAL_KEY "$(rand_hex 32)"
+    info "已在 $SHARED_ENV 里生成 REBORN_PROVISION_INTERNAL_KEY（core 与资源编排执行引擎之间的内部密钥）"
+  fi
+  if [[ -z "$(shared_get REBORN_PROVISION_ENGINE_ADDR)" ]]; then
+    set_key "$SHARED_ENV" REBORN_PROVISION_ENGINE_ADDR "http://127.0.0.1:8100"
+    info "已在 $SHARED_ENV 里写入 REBORN_PROVISION_ENGINE_ADDR=http://127.0.0.1:8100"
+  fi
+}
+
 # svc_port SVC：健康检查端口。
 svc_port() { svc_field "$1" 4; }
 

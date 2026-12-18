@@ -131,6 +131,7 @@ Systems the platform cannot collect from (an in-house asset system, a data-cente
 - "Accepted models" is required, up to 32 models. A pushed snapshot may contain only resources of these types; any other type rejects the whole push.
 - The "Interval" only decides when resources go stale: with no push for several intervals in a row (3 by default), the source's resources are marked stale, see [Stale and disappearance](#how-it-works).
 - The "Grace period" applies as usual: one snapshot is the source's full list, and resources pushed last time but not this time are treated as disappeared. When a registered type has not a single entry in the snapshot, that type's resources stay as they are and are not judged as disappeared.
+- Once resources have been gone for longer than the grace period, the platform runs one more sync on its own to retire them even if the external system has pushed no new snapshot; the [run records](#trigger) show one extra record triggered by the scheduler. When the latest push received was an incremental, no extra sync runs, and they are handled as usual when the next snapshot arrives.
 - Push sources have no "Field map"; attributes are written by model field code directly.
 
 After saving, enable the token under "Webhook" in "More"; the dialog then shows the "Push path" rather than the webhook path. The external system POSTs the snapshot to this path with the token in the `X-Cmdb-Webhook-Token` header and a JSON body:

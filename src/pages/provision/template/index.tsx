@@ -1,6 +1,7 @@
 /**
  * 资源模板：一组 OpenTofu 文件加表单变量的定义，按分层归类（网络 / 数据 / 计算 / 其它）。
- * 模板本身只有名称、分层、说明与启停；内容在版本里，版本一经发布不可修改。
+ * 模板本身只有名称、分层、服务目录里的分类、可申请的角色、说明与启停；内容在版本里，版本一经发布不可修改。
+ * 平台内置的模板不能改名、不能删除。
  */
 import type { ActionType, ProColumns } from '@ant-design/pro-components';
 import {
@@ -12,6 +13,7 @@ import {
   ProFormTextArea,
   ProTable,
 } from '@ant-design/pro-components';
+import { useQuery } from '@umijs/max';
 import { App, Tag } from 'antd';
 import type React from 'react';
 import { useRef, useState } from 'react';
@@ -29,11 +31,14 @@ import {
 } from '@/services/provision/template';
 import {
   PROVISION_LAYERS,
+  PROVISION_TEMPLATE_CATEGORIES,
   type ProvisionLayer,
   type ProvisionTemplate,
+  type ProvisionTemplateCategory,
   type ProvisionTemplateSpec,
 } from '@/services/provision/typings';
 import { usePermissions } from '@/services/system/permissions';
+import { listRoles } from '@/services/system/role';
 import {
   useEnumText,
   useFormRules,
@@ -42,9 +47,15 @@ import {
   useT,
   useValueEnum,
 } from '@/utils/i18n';
+import { fetchAllPages } from '@/utils/paging';
+import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { toTableResult, updateTimeColumn } from '@/utils/table';
 import { LAYER_META, PROVISION_LIMITS } from '../components/meta';
 import { useProvisionStyles } from '../components/styles';
+import {
+  CATEGORY_META,
+  TEMPLATE_FORM_LIMITS,
+} from '../components/templateMeta';
 import { VersionsDrawer } from './VersionsDrawer';
 
 const TemplateDrawer: React.FC<{
@@ -57,6 +68,23 @@ const TemplateDrawer: React.FC<{
   const rules = useFormRules();
   const submitter = useSubmitter();
   const layerOptions = useOptions(LAYER_META, PROVISION_LAYERS);
+  const categoryOptions = useOptions(
+    CATEGORY_META,
+    PROVISION_TEMPLATE_CATEGORIES,
+  );
+  // 角色候选：没有「角色管理」查看权限时拿不到名单，已选的角色按 ID 回显
+  const { data: roleOptions } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['provision', 'template', 'roles'],
+    queryFn: () =>
+      fetchAllPages((page, pageSize) =>
+        listRoles({ page, pageSize }, { silent: true }),
+      )
+        .then((roles) =>
+          roles.map((role) => ({ value: role.id, label: role.name })),
+        )
+        .catch(() => []),
+  });
   return (
     <DrawerForm<ProvisionTemplateSpec>
       title={t(
@@ -79,6 +107,8 @@ const TemplateDrawer: React.FC<{
               ...row.spec,
               layer: row.spec.layer || 'other',
               enabled: row.spec.enabled ?? false,
+              category: row.spec.category || undefined,
+              applyRoles: row.spec.applyRoles ?? [],
             }
           : { layer: 'other', enabled: true }
       }
@@ -89,6 +119,8 @@ const TemplateDrawer: React.FC<{
           layer: values.layer,
           description: values.description?.trim() ?? '',
           enabled: values.enabled ?? false,
+          category: values.category ?? '',
+          applyRoles: values.applyRoles ?? [],
         };
         try {
           if (row) {
@@ -109,6 +141,8 @@ const TemplateDrawer: React.FC<{
       <ProFormText
         name="name"
         label={t('pages.provision.common.name')}
+        // 平台内置的模板不能改名
+        disabled={row?.builtin}
         rules={[
           rules.required(t('pages.provision.common.name')),
           rules.max(PROVISION_LIMITS.nameMax),
@@ -120,6 +154,25 @@ const TemplateDrawer: React.FC<{
         tooltip={t('pages.provision.template.form.layer.tooltip')}
         allowClear={false}
         options={layerOptions}
+      />
+      <ProFormSelect
+        name="category"
+        label={t('pages.provision.template.column.category')}
+        tooltip={t('pages.provision.template.form.category.tooltip')}
+        placeholder={t('pages.provision.template.category.none')}
+        options={categoryOptions}
+      />
+      <ProFormSelect
+        name="applyRoles"
+        label={t('pages.provision.template.form.applyRoles')}
+        tooltip={t('pages.provision.template.form.applyRoles.tooltip')}
+        placeholder={t('pages.provision.template.applyRoles.all')}
+        mode="multiple"
+        options={roleOptions ?? []}
+        fieldProps={{
+          maxCount: TEMPLATE_FORM_LIMITS.applyRoles,
+          optionFilterProp: 'label',
+        }}
       />
       <ProFormTextArea
         name="description"
@@ -150,6 +203,11 @@ const ProvisionTemplatePage: React.FC = () => {
   const enabledEnum = useValueEnum(ENABLED_META);
   const layerText = useEnumText(LAYER_META);
   const layerOptions = useOptions(LAYER_META, PROVISION_LAYERS);
+  const categoryText = useEnumText(CATEGORY_META);
+  const categoryOptions = useOptions(
+    CATEGORY_META,
+    PROVISION_TEMPLATE_CATEGORIES,
+  );
   // undefined = 抽屉关闭；null = 新建；对象 = 编辑
   const [formRow, setFormRow] = useState<ProvisionTemplate | null | undefined>(
     undefined,
@@ -175,6 +233,11 @@ const ProvisionTemplatePage: React.FC = () => {
       render: (_, record) => (
         <div>
           <a onClick={() => setVersionsOf(record)}>{record.spec.name}</a>
+          {record.builtin && (
+            <Tag style={{ marginInlineStart: 8 }}>
+              {t('pages.provision.template.builtin')}
+            </Tag>
+          )}
           {record.spec.description && (
             <div className={styles.sub} title={record.spec.description}>
               {record.spec.description}
@@ -197,12 +260,60 @@ const ProvisionTemplatePage: React.FC = () => {
         ),
     },
     {
+      title: t('pages.provision.template.column.category'),
+      dataIndex: 'category',
+      valueType: 'select',
+      fieldProps: { options: categoryOptions },
+      width: 110,
+      render: (_, record) =>
+        record.spec.category
+          ? categoryText(record.spec.category)
+          : t('common.empty'),
+    },
+    {
+      title: t('pages.provision.template.column.applyRoles'),
+      dataIndex: 'applyRoles',
+      search: false,
+      width: 120,
+      render: (_, record) =>
+        record.spec.applyRoles?.length
+          ? t('pages.provision.template.applyRoles.limited', {
+              n: record.spec.applyRoles.length,
+            })
+          : t('pages.provision.template.applyRoles.all'),
+    },
+    {
+      title: t('pages.provision.template.column.latest'),
+      dataIndex: 'latestLabel',
+      search: false,
+      width: 140,
+      render: (_, record) =>
+        record.latestLabel ? (
+          <>
+            <Tag color="blue">{record.latestLabel}</Tag>
+            <div className={styles.sub}>
+              {t('pages.provision.template.versionCount', {
+                n: record.versionCount ?? 0,
+              })}
+            </div>
+          </>
+        ) : (
+          t('pages.provision.template.version.none')
+        ),
+    },
+    {
       title: t('common.column.status'),
       dataIndex: 'enabled',
       valueEnum: enabledEnum,
       search: false,
       width: 90,
       renderText: (_, record) => String(record.spec.enabled ?? false),
+    },
+    {
+      title: t('pages.provision.template.filter.enabledOnly'),
+      dataIndex: 'enabledOnly',
+      valueType: 'switch',
+      hideInTable: true,
     },
     updateTimeColumn(t, 170),
     {
@@ -245,7 +356,8 @@ const ProvisionTemplatePage: React.FC = () => {
             ),
           );
         }
-        if (has('provision.template.delete')) {
+        // 平台内置的模板不能删除
+        if (has('provision.template.delete') && !record.builtin) {
           links.push(
             <DeleteConfirmLink
               key="delete"
@@ -290,6 +402,9 @@ const ProvisionTemplatePage: React.FC = () => {
               pageSize: params.pageSize,
               keyword: params.keyword?.trim() || undefined,
               layer: (params.layer as ProvisionLayer) || undefined,
+              category:
+                (params.category as ProvisionTemplateCategory) || undefined,
+              enabledOnly: params.enabledOnly ? true : undefined,
             }),
           )
         }

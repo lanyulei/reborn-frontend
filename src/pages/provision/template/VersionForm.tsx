@@ -1,7 +1,8 @@
 /**
  * 发布模板版本：一组 OpenTofu 文件 + 表单变量的定义 + 允许的 provider。版本一经发布不可修改；
  * 缺省带出上一个版本的内容，在它的基础上改。后端会做静态检查（文件名、变量、provider、禁用的写法），
- * 不通过时原样提示原因。
+ * 不通过时把原因（哪个文件、哪条规则）完整留在通知里。变量除了类型、缺省值、可选值，还可以定分组、取值规则、
+ * 显隐联动与实时候选项来源（见 VariableExtraFields）。发布后平台会用执行器校验这一版；估价规则沿用上一个版本的。
  */
 import {
   DeleteOutlined,
@@ -31,6 +32,7 @@ import {
 import type React from 'react';
 import { useRef, useState } from 'react';
 import { SectionTitle } from '@/components/SectionTitle';
+import { getProvisionErrorMessage } from '@/services/provision/request';
 import {
   createProvisionTemplateVersion,
   getProvisionTemplateVersion,
@@ -55,22 +57,17 @@ import { useProvisionStyles } from '../components/styles';
 import { TemplateWarningList } from '../components/TemplateWarnings';
 import { literalText } from '../components/variables';
 import { HclEditor } from './HclEditor';
+import {
+  fromVariableExtra,
+  showIfCycle,
+  toVariableExtra,
+  VariableExtraFields,
+  type VariableRow,
+} from './VariableExtraFields';
 
 interface FileRow {
   path: string;
   content: string;
-}
-
-interface VariableRow {
-  name: string;
-  type: ProvisionVariableType;
-  label?: string;
-  help?: string;
-  flags?: ('required' | 'sensitive' | 'immutable')[];
-  /** 缺省值：文本直接写，数字 / 开关 / 列表 / 映射按 JSON 写 */
-  defaultText?: string;
-  /** 候选项：一行一个，「显示名=取值」或只写取值 */
-  optionsText?: string;
 }
 
 interface VersionFormValues {
@@ -203,6 +200,7 @@ const toRows = (version?: ProvisionTemplateVersion): VersionFormValues => ({
         return o.label && o.label !== value ? `${o.label}=${value}` : value;
       })
       .join('\n'),
+    ...fromVariableExtra(v),
   })),
   providers: version?.providers ?? [],
   protectedTypes: version?.protectedTypes ?? [],
@@ -233,6 +231,7 @@ const toVariables = (rows?: VariableRow[]): ProvisionVariable[] =>
         const value = at > 0 ? line.slice(at + 1).trim() : line;
         return { label, value: toLiteral(row.type, value) };
       }),
+    ...toVariableExtra(row, rows ?? []),
   }));
 
 export const VersionForm: React.FC<{
@@ -364,6 +363,8 @@ export const VersionForm: React.FC<{
           const { warnings } = await createProvisionTemplateVersion(
             template.id,
             {
+              // 估价规则沿用上一个版本的：发布后可以在版本详情里单独修改
+              pricing: base?.pricing?.items?.length ? base.pricing : undefined,
               label: values.label.trim(),
               note: values.note?.trim() ?? '',
               files: Object.fromEntries(
@@ -379,6 +380,7 @@ export const VersionForm: React.FC<{
                 ? Math.round(values.runTimeoutMinutes * 60)
                 : 0,
             },
+            { silent: true },
           );
           message.success(t('pages.provision.template.version.published'));
           onSaved();
@@ -393,7 +395,17 @@ export const VersionForm: React.FC<{
             });
           }
           return true;
-        } catch {
+        } catch (error) {
+          // 检查不通过的原因带文件名与具体规则，一闪而过的提示看不全：留在通知里，由用户自己关
+          notification.error({
+            message: t('pages.provision.template.version.publishFailed'),
+            description: (
+              <div style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+                {getProvisionErrorMessage(error)}
+              </div>
+            ),
+            duration: 0,
+          });
           return false;
         }
       }}
@@ -476,7 +488,8 @@ export const VersionForm: React.FC<{
           {t('pages.provision.template.version.files')}
         </SectionTitle>
         <div className={styles.hint} style={{ marginBottom: 12 }}>
-          {t('pages.provision.template.version.files.hint')}
+          {t('pages.provision.template.version.files.hint')}{' '}
+          {t('pages.provision.template.version.files.strict')}
         </div>
         <Form.List
           name="files"
@@ -630,8 +643,22 @@ export const VersionForm: React.FC<{
             names: PLATFORM_VARIABLES.join(' / '),
           })}
         </div>
-        <Form.List name="variables">
-          {(fields, { add, remove }) => (
+        <Form.List
+          name="variables"
+          rules={[
+            {
+              validator: async (_, value?: VariableRow[]) => {
+                const name = showIfCycle(value ?? []);
+                if (name) {
+                  throw new Error(
+                    t('pages.provision.variable.showIf.cycle', { name }),
+                  );
+                }
+              },
+            },
+          ]}
+        >
+          {(fields, { add, remove }, { errors }) => (
             <>
               {fields.map((field) => (
                 <div key={field.key} className={styles.itemCard}>
@@ -756,9 +783,11 @@ export const VersionForm: React.FC<{
                         />
                       </Form.Item>
                     </Col>
+                    <VariableExtraFields index={field.name} />
                   </Row>
                 </div>
               ))}
+              <Form.ErrorList errors={errors} />
               <Button
                 icon={<PlusOutlined />}
                 disabled={fields.length >= PROVISION_LIMITS.variables}

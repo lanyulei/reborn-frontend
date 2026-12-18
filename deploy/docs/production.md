@@ -52,6 +52,8 @@ server { listen 80; server_name ops.example.com; return 301 https://$host$reques
 - 连接账号需要能 `CREATE EXTENSION pg_trgm` / `btree_gist`（以及 `vector`），或由管理员事先建好；可以给各服务用权限更小的独立账号，二进制部署在 `/etc/reborn/<服务>.env` 里覆盖 `REBORN_DATA_DATABASE_SOURCE`（迁移用的账号权限最高）。
 - 备份按 [backup-restore.md](backup-restore.md)，并真的演练一次恢复。
 
+主机规格参考（缺省全套、中小规模几百台资源、评估到轻生产）：2 核 / 4 GB 内存 / 20 GB 磁盘起（PostgreSQL 占大头，`shared_buffers` 缺省按 2~4 GB 主机取的 256MB）；资源或 CI 多时 4 核 / 8 GB。十个 Go 服务本身每个常驻几十 MB；打开 cicd / telemetry / provision / observability 各加一个容器，其中持续交付构建的负载在执行节点上、资源编排的 OpenTofu 在一次性容器里，都不占平台主机。
+
 ## 3. 事件总线
 
 NATS 不是必需的：没有它相关链路退回表轮询，延迟高一些。要用的话：
@@ -76,7 +78,7 @@ NATS 不是必需的：没有它相关链路退回表轮询，延迟高一些。
 
 | 服务 | 项 | 开发配置 | 生产建议 |
 |---|---|---|---|
-| core、notify、cmdb、monitor、k8s、ai | `outbound.allow_private` / `allow_loopback` | 允许访问私网与回环 | 按需关闭或列白名单（通知 webhook、采集源、监控数据源的目标地址由用户填写，这是 SSRF 的边界） |
+| core、notify、cmdb、monitor、k8s、ai | `outbound.allow_private` / `allow_loopback` | 允许访问私网与回环 | 按需关闭或列白名单（通知 webhook、采集源、监控数据源的目标地址由用户填写，这是 SSRF 的边界）。用了内置自监控数据源（`REBORN_MONITOR_SELF_DATASOURCE_URL`）时，core 与 monitor 两边要放行该地址（容器网络的私网地址，用 `allow_cidrs` / `allow_hosts` 收窄到它），否则对它的测试连接与告警评估会被出站策略拒绝 |
 | telemetry | `outbound.allow_private` / `allow_loopback` | 允许访问私网与回环 | 日志 / 链路后端通常在内网，不能简单关掉：关闭 `allow_private` 后用 `allow_cidrs` 只放行后端所在的网段（数据源地址由管理员填写，这同样是 SSRF 的边界）。被拒绝的查询返回 400 `TELEMETRY_DATASOURCE_ADDRESS_BLOCKED` |
 | job | `server.runner.allow_plaintext` | `true` | 配证书后 `false`；节点侧 `runner.ca_file` |
 | cicd | `server.runner.allow_plaintext` | `true` | 同上 |
@@ -88,7 +90,7 @@ NATS 不是必需的：没有它相关链路退回表轮询，延迟高一些。
 
 镜像与版本：生产固定到发布的版本号（`REBORN_VERSION` / `image.tag`），不要用 `latest`；镜像按版本号拉取后可以进一步用摘要（`docker inspect` 看 `RepoDigests`）钉死。内网环境把发布的镜像同步到私有仓库（`docker pull` + `docker tag` + `docker push`，或 `build-images.sh --push` 自建），再改 `REBORN_IMAGE_PREFIX` / `image.prefix`。
 
-环境变量层面：`REBORN_SECURITY_FORCE_PASSWORD_CHANGE=true`（compose 与二进制缺省已开，Helm 要开）、`REBORN_DATA_SCHEMA_CHECK=strict`（自己编排发布顺序时）、`REBORN_TRUSTED_PROXIES`、`REBORN_SECURITY_MFA_REQUIRE=admin` 或 `all`（要求开启登录二次验证；先让管理员各自开启并保存好恢复码再打开，见 [configuration.md](configuration.md) 第 3 节）。
+环境变量层面：`REBORN_SECURITY_FORCE_PASSWORD_CHANGE=true`（三种部署的缺省都已开）、`REBORN_DATA_SCHEMA_CHECK=strict`（自己编排发布顺序时）、`REBORN_TRUSTED_PROXIES`、`REBORN_SECURITY_MFA_REQUIRE=admin` 或 `all`（要求开启登录二次验证；先让管理员各自开启并保存好恢复码再打开，见 [configuration.md](configuration.md) 第 3 节）。
 
 ## 6. 主机与运行加固
 

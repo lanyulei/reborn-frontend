@@ -21,6 +21,14 @@ export const message = {
     if (api) show(api, content);
     else if (!pending.includes(content)) pending.push(content);
   },
+  /**
+   * 带附加内容（如跳转链接）的提示：key 取纯文案，与 error(同一文案) 合并成一条。
+   * <App> 还没挂载时退回纯文案。
+   */
+  errorWith(text: string, content: React.ReactNode) {
+    if (api) api.error({ content, key: text });
+    else message.error(text);
+  },
 };
 
 /** 挂在 <App> 之内（见 src/app.tsx 的 innerProvider），把提示实例交给上面的 message */

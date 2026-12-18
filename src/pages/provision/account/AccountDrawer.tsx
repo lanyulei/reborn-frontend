@@ -39,8 +39,8 @@ import { useFormRules, useSubmitter, useT } from '@/utils/i18n';
 import { fetchAllPages } from '@/utils/paging';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import {
+  ACCOUNT_PROVIDERS,
   ENV_NAME_REGEX,
-  PROVIDER_REGEX,
   PROVISION_LIMITS,
   type ProvisionStsKind,
   STS_KEY_ENV,
@@ -88,7 +88,8 @@ const ENV_RULE = {
 export const AccountDrawer: React.FC<{
   row: ProvisionAccount | null;
   onClose: () => void;
-  onSaved: () => void;
+  /** verify：这次保存新建或更换了凭据（或临时凭据的签发配置），值得检查一次连通性 */
+  onSaved: (saved: { id: string; name: string; verify: boolean }) => void;
 }> = ({ row, onClose, onSaved }) => {
   const t = useT();
   const { message } = App.useApp();
@@ -109,6 +110,20 @@ export const AccountDrawer: React.FC<{
         )
         .catch(() => []),
   });
+
+  // 云厂商固定下拉；清单之外的旧值（早先可以手工填写）编辑时保留为一个选项，不让它被悄悄改掉
+  const providerOptions: { value: string; label: string }[] =
+    ACCOUNT_PROVIDERS.map((value) => ({
+      value,
+      label: `${t(`pages.provision.account.provider.${value}`)} (${value})`,
+    }));
+  const savedProvider = row?.spec.provider;
+  if (
+    savedProvider &&
+    !providerOptions.some((item) => item.value === savedProvider)
+  ) {
+    providerOptions.push({ value: savedProvider, label: savedProvider });
+  }
 
   const envField = (name: 'readEnv' | 'writeEnv', labelId: string) => {
     const label = t(labelId);
@@ -205,7 +220,7 @@ export const AccountDrawer: React.FC<{
         }
         const spec: ProvisionAccountSpec = {
           name: values.name.trim(),
-          provider: values.provider.trim(),
+          provider: values.provider,
           description: values.description?.trim() ?? '',
           allowProduction: values.allowProduction ?? false,
           maxConcurrency: values.maxConcurrency ?? 3,
@@ -241,11 +256,19 @@ export const AccountDrawer: React.FC<{
           if (row) {
             await updateProvisionAccount(row.id, spec, row.version);
             message.success(t('common.msg.saved'));
+            onSaved({
+              id: row.id,
+              name: spec.name,
+              verify:
+                Boolean(spec.readEnvSecret || spec.writeEnvSecret) ||
+                spec.provider !== row.spec.provider ||
+                spec.writeSts?.region !== row.spec.writeSts?.region,
+            });
           } else {
-            await createProvisionAccount(spec);
+            const { account } = await createProvisionAccount(spec);
             message.success(t('common.msg.created'));
+            onSaved({ id: account.id, name: spec.name, verify: true });
           }
-          onSaved();
           return true;
         } catch {
           return false;
@@ -260,18 +283,14 @@ export const AccountDrawer: React.FC<{
           rules.max(PROVISION_LIMITS.nameMax),
         ]}
       />
-      <ProFormText
+      <ProFormSelect
         name="provider"
         label={t('pages.provision.account.column.provider')}
         tooltip={t('pages.provision.account.form.provider.tooltip')}
-        placeholder="alicloud"
-        rules={[
-          rules.required(t('pages.provision.account.column.provider')),
-          {
-            pattern: PROVIDER_REGEX,
-            message: t('pages.provision.account.form.provider.rule'),
-          },
-        ]}
+        allowClear={false}
+        showSearch
+        options={providerOptions}
+        rules={[rules.select(t('pages.provision.account.column.provider'))]}
       />
       <ProFormTextArea
         name="description"

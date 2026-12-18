@@ -90,6 +90,8 @@ if (( with_telemetry )); then
   [[ -n "$(shared_get REBORN_TELEMETRY_INTERNAL_KEY)" ]] || set_key "$SHARED_ENV" REBORN_TELEMETRY_INTERNAL_KEY "$(rand_hex 32)"
   [[ -n "$(shared_get REBORN_TELEMETRY_ADDR)" ]] || set_key "$SHARED_ENV" REBORN_TELEMETRY_ADDR "http://127.0.0.1:8090"
 fi
+# 资源编排执行引擎：core 调用引擎内部接口（实时候选项、状态导出 / 迁入）的签名密钥与地址，只在安装它时才写。已有值的不动。
+if (( with_provision )); then ensure_provision_shared_env; fi
 chmod 640 "$SHARED_ENV"
 chown root:"$RUN_USER" "$SHARED_ENV"
 [[ -z "$(shared_get REBORN_DATA_DATABASE_SOURCE)" ]] && die "$SHARED_ENV 里没有 REBORN_DATA_DATABASE_SOURCE"

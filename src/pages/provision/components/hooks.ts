@@ -9,18 +9,24 @@ import {
   listProvisionProjects,
   listProvisionStacks,
 } from '@/services/provision/stack';
-import { listProvisionTemplates } from '@/services/provision/template';
+import {
+  listProvisionTemplateCatalog,
+  listProvisionTemplates,
+} from '@/services/provision/template';
 import type {
   ProvisionAccount,
   ProvisionControl,
   ProvisionProject,
   ProvisionRunnerSummary,
   ProvisionTemplate,
+  ProvisionTemplateVersion,
 } from '@/services/provision/typings';
 import { listDeptUserCandidates } from '@/services/system/dept';
+import { useT } from '@/utils/i18n';
 import { fetchAllPages } from '@/utils/paging';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { NO_PROJECT_FILTER } from './meta';
+import { VALIDATE_STATUS_META, validateStatusOf } from './templateMeta';
 
 const NO_ACCOUNTS: ProvisionAccount[] = [];
 const NO_TEMPLATES: ProvisionTemplate[] = [];
@@ -51,6 +57,36 @@ export const useProvisionTemplates = (enabled = true): ProvisionTemplate[] => {
       ).catch(() => NO_TEMPLATES),
   });
   return data ?? NO_TEMPLATES;
+};
+
+/** 服务目录：启用中的、当前用户可申请的模板（申请表单用），按分类、名称排序 */
+export const useProvisionCatalog = (): ProvisionTemplate[] => {
+  const { data } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['provision', 'template-catalog'],
+    queryFn: () =>
+      listProvisionTemplateCatalog(undefined, { silent: true })
+        .then((result) => result.items ?? NO_TEMPLATES)
+        .catch(() => NO_TEMPLATES),
+  });
+  return data ?? NO_TEMPLATES;
+};
+
+/**
+ * 选择模板版本时的选项文字：版本号 · 说明；没有通过执行器校验的在后面标出状态（未校验 / 校验中 / 不通过）。
+ * 平台打开了「只接受校验通过的模板」时，这样的版本不能用于新建栈或更换版本——开关前端读不到，所以只标注不禁选。
+ */
+export const useVersionOptionLabel = () => {
+  const t = useT();
+  return (version: ProvisionTemplateVersion): string => {
+    const text = version.note
+      ? `${version.label} · ${version.note}`
+      : version.label;
+    const status = validateStatusOf(version);
+    return status === 'passed'
+      ? text
+      : `${text} (${t(VALIDATE_STATUS_META[status]?.textId ?? VALIDATE_STATUS_META.none.textId)})`;
+  };
 };
 
 /** 可归属的交付项目（申请、编辑资源栈时选归属；列表按项目筛选）；没有数据范围里任何项目的用户得到空表 */

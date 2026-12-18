@@ -1,8 +1,8 @@
 /** 资源栈详情的只读页签：资源、当前配置、引用关系、输出、修订（状态版本在 StateTab.tsx）。 */
+import type { ProColumns } from '@ant-design/pro-components';
 import { ProTable } from '@ant-design/pro-components';
 import { Link, useQuery } from '@umijs/max';
 import {
-  Alert,
   Col,
   Descriptions,
   Empty,
@@ -13,6 +13,7 @@ import {
   Table,
   Tag,
   Tooltip,
+  Typography,
 } from 'antd';
 import type React from 'react';
 import { useState } from 'react';
@@ -66,6 +67,7 @@ async function loadGraphResources(
 
 const ResourceGraphView: React.FC<{ stackId: string }> = ({ stackId }) => {
   const t = useT();
+  const { styles, cx } = useProvisionStyles();
   const { data, isLoading } = useQuery({
     ...PAGE_QUERY_OPTIONS,
     queryKey: ['provision', 'stack-resource-graph', stackId],
@@ -75,15 +77,12 @@ const ResourceGraphView: React.FC<{ stackId: string }> = ({ stackId }) => {
   return (
     <>
       {data.total > data.items.length && (
-        <Alert
-          type="info"
-          showIcon
-          style={{ marginBottom: 12 }}
-          title={t('pages.provision.resource.graph.truncated', {
+        <div className={cx(styles.hint, styles.notice)}>
+          {t('pages.provision.resource.graph.truncated', {
             shown: data.items.length,
             total: data.total,
           })}
-        />
+        </div>
       )}
       <ResourceGraph resources={data.items} />
     </>
@@ -96,13 +95,16 @@ export const ResourcesTab: React.FC<{
   /** 给了就显示勾选框与「申请销毁许可」 */
   onPermit?: (addresses: string[]) => void;
   permitText?: string;
-}> = ({ stackId, onPermit, permitText }) => {
+  /** 给了就在每行显示「移出」：把这个资源移出状态而不销毁 */
+  onForget?: (address: string) => void;
+  /** 此刻不能登记移出的原因（已是当前语言的文案）；给了「移出」置灰并提示 */
+  forgetBlocker?: string;
+}> = ({ stackId, onPermit, permitText, onForget, forgetBlocker }) => {
   const t = useT();
+  const { styles } = useProvisionStyles();
   const [view, setView] = useState<'list' | 'graph'>('list');
   const switcher = (
     <Segmented
-      key="view"
-      size="small"
       value={view}
       onChange={(v) => setView(v as 'list' | 'graph')}
       options={[
@@ -114,7 +116,7 @@ export const ResourcesTab: React.FC<{
   if (view === 'graph') {
     return (
       <div>
-        <div style={{ textAlign: 'right', marginBottom: 12 }}>{switcher}</div>
+        <div className={styles.notice}>{switcher}</div>
         <ResourceGraphView stackId={stackId} />
       </div>
     );
@@ -122,10 +124,12 @@ export const ResourcesTab: React.FC<{
   return (
     <ProTable<ProvisionStackResource>
       ghost
+      size="small"
+      className={styles.tabTable}
       rowKey="address"
       options={false}
       search={{ labelWidth: 'auto', filterType: 'light' }}
-      toolBarRender={() => [switcher]}
+      headerTitle={switcher}
       columnEmptyText={t('common.empty')}
       rowSelection={onPermit ? {} : false}
       tableAlertOptionRender={({ selectedRowKeys, onCleanSelected }) => (
@@ -185,6 +189,25 @@ export const ResourcesTab: React.FC<{
           },
         },
         updateTimeColumn(t, 170),
+        ...(onForget
+          ? [
+              {
+                title: t('common.column.action'),
+                valueType: 'option',
+                width: 90,
+                render: (_, row) => (
+                  <Tooltip title={forgetBlocker}>
+                    <Typography.Link
+                      disabled={Boolean(forgetBlocker)}
+                      onClick={() => onForget(row.address)}
+                    >
+                      {t('pages.provision.stateOp.forget.action')}
+                    </Typography.Link>
+                  </Tooltip>
+                ),
+              } satisfies ProColumns<ProvisionStackResource>,
+            ]
+          : []),
       ]}
       request={async (params) =>
         toTableResult(
@@ -362,6 +385,7 @@ export const RevisionsTab: React.FC<{
   return (
     <ProTable<ProvisionRevision>
       ghost
+      size="small"
       rowKey="id"
       options={false}
       search={false}

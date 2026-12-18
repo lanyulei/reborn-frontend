@@ -41,6 +41,7 @@ export default {
   'permission.provision.account.delete': 'クラウドアカウントを削除',
   'permission.provision.account.pause': 'ディスパッチの一時停止 / 再開',
   'permission.provision.account.recover': 'データ復旧を宣言',
+  'permission.provision.account.verify': '接続テスト',
   'permission.provision.runner.create': '実行ノードを登録',
   'permission.provision.runner.update': '実行ノードを編集 / 有効・無効化',
   'permission.provision.runner.delete': '実行ノードを削除',
@@ -58,6 +59,8 @@ export default {
   'pages.provision.error.PROVISION_TEMPLATE_REJECTED':
     'テンプレートバージョンの検査に失敗しました',
   'pages.provision.error.PROVISION_TEMPLATE_DISABLED': 'テンプレートは無効です',
+  'pages.provision.error.PROVISION_TEMPLATE_NOT_VALIDATED':
+    'このテンプレートバージョンはエグゼキューターの検証に合格していないため、スタックの作成やバージョンの切り替えには使用できません',
   'pages.provision.error.PROVISION_VARIABLES_INVALID': '変数の値が不正です',
   'pages.provision.error.PROVISION_REFERENCE_INVALID':
     'スタック間参照が不正です',
@@ -226,14 +229,45 @@ export default {
   'pages.provision.account.column.provider': 'プロバイダー',
   'pages.provision.account.create.title': 'クラウドアカウントを作成',
   'pages.provision.account.edit.title': 'クラウドアカウントを編集',
+  'pages.provision.account.verify.action': '接続テスト',
+  'pages.provision.account.verify.checking': '接続を確認しています…',
+  'pages.provision.account.verify.title':
+    'クラウドアカウント「{name}」の接続状況',
+  'pages.provision.account.verify.savedTitle':
+    'クラウドアカウント「{name}」は保存されましたが、一部の認証情報が確認できませんでした',
+  'pages.provision.account.verify.passed': '接続確認に成功しました',
+  'pages.provision.account.verify.skipped':
+    'クラウドアカウントは保存されましたが、接続確認が完了しませんでした。後で一覧から接続テストを実行できます。',
+  'pages.provision.account.verify.read': '読み取り専用の認証情報',
+  'pages.provision.account.verify.write': '読み書き用の認証情報',
+  'pages.provision.account.verify.status.ok': '接続正常',
+  'pages.provision.account.verify.status.failed': '接続失敗',
+  'pages.provision.account.verify.status.unknown': '確認できず',
+  'pages.provision.account.verify.status.unsupported': '確認に未対応',
+  'pages.provision.account.verify.detail.ok':
+    'クラウドアカウント {accountId}、ID {principal}',
+  'pages.provision.account.verify.detail.failed':
+    'クラウドベンダーがこの認証情報を拒否しました。アクセスキーの入力ミス、無効化、削除がないか確認してください。',
+  'pages.provision.account.verify.detail.unknown':
+    '今回はクラウドベンダーに問い合わせできませんでした（ネットワーク不通またはタイムアウト）。認証情報が有効かどうかは不明です。後でもう一度お試しください。',
+  'pages.provision.account.verify.detail.unsupported':
+    '現在確認できるのは Alibaba Cloud と Tencent Cloud のアカウントのアクセスキーのみです。',
+  'pages.provision.account.verify.hint':
+    'この確認はアクセスキーが有効であることと対応する ID だけを確かめます。権限が十分かどうかは確認せず、保存済みの認証情報も変更しません。',
   'pages.provision.account.delete.title':
     'クラウドアカウント「{name}」を削除しますか？',
   'pages.provision.account.delete.description':
     'スタックで使用中のアカウントは削除できません。削除すると保存済みの資格情報も消去され、元に戻せません。',
   'pages.provision.account.form.provider.tooltip':
-    'OpenTofu provider の短い名前（例：alicloud、aws、tencentcloud）。表示と絞り込みにのみ使用します。',
-  'pages.provision.account.form.provider.rule':
-    '小文字の英字・数字・アンダースコア・ハイフンのみ使用でき、英字で始めてください',
+    'このアカウントが属するクラウド。括弧内は対応する OpenTofu provider の短い名前です。表示と絞り込みに使用します。',
+  'pages.provision.account.provider.alicloud': 'Alibaba Cloud',
+  'pages.provision.account.provider.tencentcloud': 'Tencent Cloud',
+  'pages.provision.account.provider.huaweicloud': 'Huawei Cloud',
+  'pages.provision.account.provider.volcengine': 'Volcengine',
+  'pages.provision.account.provider.baiducloud': 'Baidu AI Cloud',
+  'pages.provision.account.provider.aws': 'AWS',
+  'pages.provision.account.provider.azurerm': 'Azure',
+  'pages.provision.account.provider.google': 'Google Cloud',
   'pages.provision.account.form.section.env': '資格情報',
   'pages.provision.account.form.section.safety': '安全設定',
   'pages.provision.account.form.readEnv': '読み取り専用の資格情報',
@@ -427,7 +461,6 @@ export default {
   'pages.provision.plan.kind.change': '変更',
   'pages.provision.plan.kind.destroy': '破棄',
   'pages.provision.plan.elevated': '上位承認が必要',
-  'pages.provision.plan.backToList': '変更計画に戻る',
   'pages.provision.plan.baseSerial': '基準ステートのシリアル',
   'pages.provision.plan.digest': '計画ダイジェスト',
   'pages.provision.plan.planRun': '計画の実行',
@@ -507,7 +540,6 @@ export default {
   'pages.provision.run.column.kind': '種類',
   'pages.provision.run.column.duration': '所要時間',
   'pages.provision.run.bySystem': 'システム',
-  'pages.provision.run.backToList': '実行履歴に戻る',
   'pages.provision.run.outcome': '結果',
   'pages.provision.run.plan': '変更計画',
   'pages.provision.run.executorImage': '実行イメージ',
@@ -605,7 +637,6 @@ export default {
   'pages.provision.stack.column.owner': '担当者',
   'pages.provision.stack.column.resources': 'リソース数',
   'pages.provision.stack.column.destroyProtect': '破棄保護',
-  'pages.provision.stack.backToList': 'スタックに戻る',
   'pages.provision.stack.tab.resources': 'リソース',
   'pages.provision.stack.tab.config': '構成',
   'pages.provision.stack.tab.references': '参照関係',
@@ -722,7 +753,8 @@ export default {
   'pages.provision.template.version.create.title':
     '新しいバージョンを公開：{name}',
   'pages.provision.template.version.publish': '公開',
-  'pages.provision.template.version.published': 'バージョンを公開しました',
+  'pages.provision.template.version.published':
+    'バージョンを公開しました。エグゼキューターで検証しています',
   'pages.provision.template.warning.published':
     'バージョンを公開しました。{n} 件の注意事項があります',
   'pages.provision.template.warning.title': '注意事項（{n}）',
@@ -813,6 +845,166 @@ export default {
     'プラットフォームの既定',
   'pages.provision.template.version.runTimeout.unit': '分',
   'pages.provision.template.version.runTimeout.value': '{n} 分',
+  'permission.provision.template.validate': 'テンプレートバージョンを再検証',
+  'permission.provision.template.pricing': '見積もりルールを編集',
+  'pages.provision.enum.category.compute': 'コンピューティング',
+  'pages.provision.enum.category.database': 'データベース',
+  'pages.provision.enum.category.network': 'ネットワーク',
+  'pages.provision.enum.category.storage': 'ストレージ',
+  'pages.provision.enum.category.cache': 'キャッシュ',
+  'pages.provision.enum.category.other': 'その他',
+  'pages.provision.enum.validateStatus.none': '未検証',
+  'pages.provision.enum.validateStatus.pending': '検証中',
+  'pages.provision.enum.validateStatus.passed': '検証合格',
+  'pages.provision.enum.validateStatus.failed': '検証不合格',
+  'pages.provision.enum.optionsQuery.zones': 'アベイラビリティゾーン',
+  'pages.provision.enum.optionsQuery.instance_types': 'インスタンスタイプ',
+  'pages.provision.enum.optionsQuery.images': 'イメージ',
+  'pages.provision.enum.optionsQuery.vpcs': 'VPC',
+  'pages.provision.enum.optionsQuery.vswitches': 'サブネット（vSwitch）',
+  'pages.provision.enum.optionsQuery.security_groups': 'セキュリティグループ',
+  'pages.provision.template.column.category': 'カテゴリ',
+  'pages.provision.template.column.applyRoles': '申請できるロール',
+  'pages.provision.template.column.latest': '最新バージョン',
+  'pages.provision.template.category.none': '未分類',
+  'pages.provision.template.form.category.tooltip':
+    'リソース申請時、テンプレートはカテゴリごとにまとめて表示されます。未選択 = 未分類。',
+  'pages.provision.template.form.applyRoles': '申請できるロール',
+  'pages.provision.template.form.applyRoles.tooltip':
+    '未選択 = 誰でもこのテンプレートで申請できます。選択すると、これらのロールを持つ人とテンプレートの編集権限を持つ人だけが表示・利用できます。',
+  'pages.provision.template.applyRoles.all': '制限なし',
+  'pages.provision.template.applyRoles.limited': '{n} 個のロールに限定',
+  'pages.provision.template.builtin': '組み込み',
+  'pages.provision.template.versionCount': '全 {n} 版',
+  'pages.provision.template.filter.enabledOnly': '有効のみ',
+  'pages.provision.template.version.publishFailed':
+    'バージョンを公開できませんでした',
+  'pages.provision.template.version.files.strict':
+    '識別子は ASCII のみ、コメントは単独の行に書いてください。data "external" データソースと許可リスト外の provider は受け付けません。',
+  'pages.provision.template.validate.title': 'エグゼキューター検証',
+  'pages.provision.template.validate.hint':
+    'バージョンを公開すると、プラットフォームがエグゼキューターで init と validate を 1 回実行し、結果と診断をバージョンに記録します。プラットフォームが「検証に合格したテンプレートのみ受け付ける」設定の場合、合格していないバージョンはスタックの作成やバージョンの切り替えに使えません。',
+  'pages.provision.template.validate.action': '再検証',
+  'pages.provision.template.validate.busy':
+    'このバージョンの検証は実行中です。しばらくしてから結果を確認してください',
+  'pages.provision.template.validate.started':
+    '検証を開始しました。結果はまもなく更新されます',
+  'pages.provision.template.validate.errors': 'エラー {n} 件',
+  'pages.provision.template.validate.counts':
+    'エラー {errors} · 警告 {warnings}',
+  'pages.provision.template.validate.severity.error': 'エラー',
+  'pages.provision.template.validate.severity.warning': '警告',
+  'pages.provision.template.validate.notPassedHint':
+    'このバージョンはエグゼキューター検証に合格していません。プラットフォームが「検証に合格したテンプレートのみ受け付ける」設定の場合は使用できません。',
+  'pages.provision.variable.group': 'グループ',
+  'pages.provision.variable.group.tooltip':
+    '申請フォームでは同じグループの変数がまとめて表示され、グループ名が小見出しになります。空欄 = グループなし。',
+  'pages.provision.variable.formRules': 'ルールと連動',
+  'pages.provision.variable.showIf': '表示条件',
+  'pages.provision.variable.showIf.tooltip':
+    '変数を 1 つ選びます。その変数の値が右側に指定した値のいずれかであるときだけ、この変数が表示されます（必須チェックもそのときだけ）。参照できるのはテキスト・数値・スイッチ型の他の変数だけで、循環はできません。未選択 = 常に表示。',
+  'pages.provision.variable.showIf.always': '常に表示',
+  'pages.provision.variable.showIf.missing':
+    '参照先の変数が存在しないか、テキスト / 数値 / スイッチ型ではありません',
+  'pages.provision.variable.showIf.values': '表示する値',
+  'pages.provision.variable.showIf.values.tooltip':
+    '1 行に 1 つ、最大 50 個。テキストはそのまま、数値は数字で、スイッチは true または false で書きます。',
+  'pages.provision.variable.showIf.values.count':
+    '値を 1〜50 個、1 行に 1 つ入力してください',
+  'pages.provision.variable.showIf.values.type':
+    '値の型は参照先の変数と一致させてください（数値は数字、スイッチは true または false）',
+  'pages.provision.variable.showIf.cycle':
+    '表示条件が循環しています（変数 {name} が関係）。参照のいずれかを変更してください',
+  'pages.provision.variable.showIf.text': '「{name}」が {values} のとき表示',
+  'pages.provision.variable.rule.minLen': '最小文字数',
+  'pages.provision.variable.rule.maxLen': '最大文字数',
+  'pages.provision.variable.rule.pattern': '形式（正規表現）',
+  'pages.provision.variable.rule.pattern.tooltip':
+    '正規表現（Go の構文）。値全体に対して照合するため ^ と $ は不要です。最大 512 文字。',
+  'pages.provision.variable.rule.min': '最小値',
+  'pages.provision.variable.rule.max': '最大値',
+  'pages.provision.variable.rule.minItems': '最小項目数',
+  'pages.provision.variable.rule.maxItems': '最大項目数',
+  'pages.provision.variable.rule.maxBelowMin': '上限は下限より小さくできません',
+  'pages.provision.variable.source': '候補の取得元',
+  'pages.provision.variable.source.tooltip':
+    '申請時に、選択したクラウドアカウントのクラウドから候補をリアルタイムに取得します。固定の選択肢の代わりに使います（どちらか一方のみ）。取得できない場合も申請者は手入力できます。',
+  'pages.provision.variable.source.none': 'クラウドから取得しない',
+  'pages.provision.variable.source.exclusive':
+    '選択肢が入力済みのため、候補の取得元は設定できません',
+  'pages.provision.variable.source.param.vpc': 'VPC で絞り込む',
+  'pages.provision.variable.source.param.zone': 'ゾーンで絞り込む',
+  'pages.provision.variable.source.param.tooltip':
+    'テキスト型の変数を 1 つ選びます。その変数の現在の値に属する候補だけを表示し、未入力の間は取得しません。未選択 = 絞り込みなし。',
+  'pages.provision.variable.source.param.none': '絞り込みなし',
+  'pages.provision.variable.source.text': '候補はクラウドから取得：{query}',
+  'pages.provision.variable.source.textWithParam':
+    '候補はクラウドから取得：{query}（「{name}」で絞り込み）',
+  'pages.provision.varRule.len.between': '{min}〜{max} 文字で入力してください',
+  'pages.provision.varRule.len.min': '{min} 文字以上で入力してください',
+  'pages.provision.varRule.pattern': '形式 {pattern} に一致させてください',
+  'pages.provision.varRule.range.between':
+    '{min}〜{max} の範囲で入力してください',
+  'pages.provision.varRule.range.min': '{min} 以上で入力してください',
+  'pages.provision.varRule.range.max': '{max} 以下で入力してください',
+  'pages.provision.varRule.items.between': '{min}〜{max} 項目にしてください',
+  'pages.provision.varRule.items.min': '{min} 項目以上にしてください',
+  'pages.provision.options.placeholder': '候補から選ぶか、直接入力',
+  'pages.provision.options.needTarget':
+    '先にクラウドアカウントを選び、リージョンを入力してください',
+  'pages.provision.options.needDep':
+    '先に「{name}」を入力してください。直接入力もできます',
+  'pages.provision.options.loading': '候補を取得中です。直接入力もできます',
+  'pages.provision.options.unavailable':
+    'リアルタイムの候補は利用できません。直接入力してください',
+  'pages.provision.options.failed':
+    '候補を取得できませんでした（{reason}）。直接入力してください',
+  'pages.provision.options.empty': '候補が見つかりません。直接入力してください',
+  'pages.provision.options.truncated':
+    '候補が多いため先頭 {n} 件のみ表示しています。入力して絞り込むか、直接入力してください',
+  'pages.provision.pricing.title': '見積もりルール',
+  'pages.provision.pricing.hint':
+    '「リソースアドレスのプレフィックス + ある属性の値」ごとに月額を定義します。計画の詳細では、これをもとに今回の変更で月額がどれだけ増減するかを見積もります。価格はテンプレートの管理者が入力し、プラットフォームはクラウド事業者の料金を照会しません。変更に新しいバージョンの公開は不要です。',
+  'pages.provision.pricing.none':
+    '見積もりルールがないため、計画に費用見積もりは表示されません',
+  'pages.provision.pricing.edit': '見積もりルールを編集',
+  'pages.provision.pricing.edit.title': '見積もりルールを編集：{label}',
+  'pages.provision.pricing.edit.hint':
+    'ルール 1 件が 1 種類のリソースに対応します。すべてのルールを削除して保存すると見積もりを行いません。',
+  'pages.provision.pricing.cleared': '見積もりを無効にしました',
+  'pages.provision.pricing.currency': '通貨',
+  'pages.provision.pricing.currency.tooltip':
+    'ISO 4217 コード（大文字 3 文字）。例：CNY、USD。',
+  'pages.provision.pricing.currency.rule':
+    '大文字 3 文字で入力してください（例：CNY）',
+  'pages.provision.pricing.resource': 'リソース',
+  'pages.provision.pricing.resource.tooltip':
+    'リソースアドレスのプレフィックス（インデックスなし）。alicloud_instance. はその型のすべてのリソースに、alicloud_instance.web はそのリソースだけに一致します。',
+  'pages.provision.pricing.label': '説明',
+  'pages.provision.pricing.attribute': '価格を決める属性',
+  'pages.provision.pricing.attribute.tooltip':
+    'リソースのこの属性の値で価格を引きます（例：instance_type）。空欄 = 値に関係なく月額は 1 つ。',
+  'pages.provision.pricing.monthly': '月額',
+  'pages.provision.pricing.monthlyIn': '月額（{currency}）',
+  'pages.provision.pricing.money.rule':
+    '0 以上の金額を小数第 2 位までで入力してください',
+  'pages.provision.pricing.prices': '値ごとの月額',
+  'pages.provision.pricing.prices.tooltip':
+    '1 行に 1 つ、「値=月額」の形式で書きます（例：ecs.g7.large=320.50）。最大 500 行。',
+  'pages.provision.pricing.prices.rule':
+    '「値=月額」を 1 行に 1 つ入力してください（1〜500 行、値の重複なし、金額は小数第 2 位まで）',
+  'pages.provision.pricing.duplicate':
+    '同じリソースプレフィックスと属性のルールは 1 件だけです',
+  'pages.provision.pricing.add': 'ルールを追加',
+  'pages.provision.pricing.more': '…… 全 {n} 件',
+  'pages.provision.pricing.estimate.title': '費用の見積もり',
+  'pages.provision.pricing.estimate.summary':
+    '見積もり月額 {currency} {after}（変更前 {before}、差額 {delta}）',
+  'pages.provision.pricing.estimate.disclaimer':
+    '見積もりであり参考値です。実際の金額はクラウド事業者の請求書に従います。テンプレートの見積もりルールにあるリソースだけが対象です。',
+  'pages.provision.pricing.estimate.count': '数量',
+  'pages.provision.pricing.estimate.unpriced':
+    '{n} 種類のリソースには見積もりルールがなく、含まれていません：',
   'pages.provision.stack.empty.new': 'スタックがまだありません',
   'permission.provision.stack.resolve_drift': '帯域外変更の対応を申請',
   'permission.provision.stack.review_drift': '帯域外変更の対応を承認',
@@ -976,4 +1168,186 @@ export default {
     'このクラウドアカウントは操作監査ログを接続していません。管理対象リソースへの外部書き込みと孤立リソースは検出できません。',
   'pages.provision.stack.notice.noAudit':
     '使用中のクラウドアカウントは操作監査ログを接続していません。管理対象リソースへの外部書き込みと孤立リソースは検出できず、読み取り専用チェックによる属性差分のみ検出されます。',
+  'permission.provision.stack.import': '既存リソースのインポート',
+  'permission.provision.stack.forget':
+    'リソースをステートから除外（破棄しない）',
+  'permission.provision.stack.export_state': 'スタックのエクスポート',
+  'permission.provision.stack.import_state': 'ステートファイルの取り込み',
+  'permission.provision.stack.detach': 'プラットフォームからの移出',
+  'permission.provision.stack.transfer': 'スタックの分割 / 統合',
+  'pages.provision.error.PROVISION_PLANE_UNAVAILABLE':
+    '実行エンジンの内部 API が未設定か、一時的に到達できません。プラットフォーム管理者に連絡してください',
+  'pages.provision.error.PROVISION_RATE_LIMITED':
+    'この操作は 1 時間あたりの上限に達しました。しばらくしてからやり直してください',
+  'pages.provision.error.PROVISION_PENDING_STATE_OPEN':
+    'このスタックには審査待ちの未採用のステートがあります。先に採用または破棄してください',
+  'pages.provision.error.PROVISION_FEATURE_DISABLED':
+    'この機能は有効になっていません。プラットフォーム管理者に設定で provision.phase3_enabled を有効にするよう依頼してください',
+  'pages.provision.pendingState.goto': '未採用のステートを開く',
+  'pages.provision.enum.runKind.validate': 'テンプレート検証',
+  'pages.provision.enum.runKind.detach': 'プラットフォームからの移出',
+  'pages.provision.enum.trigger.launch': '計画の適用',
+  'pages.provision.enum.trigger.ticket': 'チケット',
+  'pages.provision.enum.trigger.transfer': '分割 / 統合',
+  'pages.provision.enum.trigger.confirm': '確認計画',
+  'pages.provision.enum.trigger.detach': 'プラットフォームからの移出',
+  'pages.provision.enum.stateOpKind.import': 'インポート',
+  'pages.provision.enum.stateOpKind.forget': '除外',
+  'pages.provision.enum.stateOpStatus.pending': '未処理',
+  'pages.provision.enum.stateOpStatus.planned': '計画に含まれている',
+  'pages.provision.enum.stateOpStatus.done': '完了',
+  'pages.provision.enum.stateOpStatus.failed': '失敗',
+  'pages.provision.enum.stateOpStatus.cancelled': 'キャンセル済み',
+  'pages.provision.enum.transferStatus.importing': '移行先へインポート中',
+  'pages.provision.enum.transferStatus.forgetting': '移行元から除外中',
+  'pages.provision.enum.transferStatus.done': '完了',
+  'pages.provision.enum.transferStatus.failed': '失敗',
+  'pages.provision.enum.transferStep.plan_import': 'インポート計画',
+  'pages.provision.enum.transferStep.apply_import': 'インポート適用',
+  'pages.provision.enum.transferStep.verify_import': 'インポート確認',
+  'pages.provision.enum.transferStep.plan_forget': '除外計画',
+  'pages.provision.enum.transferStep.apply_forget': '除外適用',
+  'pages.provision.enum.transferStep.verify_forget': '除外確認',
+  'pages.provision.stack.tab.stateOps': 'ステート操作',
+  'pages.provision.stack.tab.transfer': '移行',
+  'pages.provision.stack.notice.stateAtRisk':
+    'エグゼキューターの最後のステートがプラットフォームに完全には書き込まれていない可能性があり、ステートにないリソースがクラウド上に存在するかもしれません。先に未採用のステート（ある場合）を処理してから、照合を実行してください。',
+  'pages.provision.detach': 'プラットフォームから移出',
+  'pages.provision.detach.title': '「{name}」をプラットフォームから移出',
+  'pages.provision.detach.description':
+    'スタック内のすべてのリソース（{n} 件）はプラットフォームのステートから除外され、クラウド上に残ります。以後プラットフォームはそれらを管理しません。この操作は元に戻せません。送信すると「プラットフォームからの移出」の実行が作成され、完了するとスタックは破棄済みになり、移出時刻が記録されます。先にスタックをエクスポートして控えを残すことをお勧めします。',
+  'pages.provision.detach.detached': '移出済み',
+  'pages.provision.detach.detachedAt': '移出済み · {time}',
+  'pages.provision.detach.detachedCount': '除外したリソース数',
+  'pages.provision.stateIo.export': 'スタックをエクスポート',
+  'pages.provision.stateIo.export.title': '「{name}」をエクスポート',
+  'pages.provision.stateIo.export.description':
+    'アーカイブにはステートファイルの平文（パスワードや鍵などの機密値を含む場合があります）、モジュールファイル、機密でない変数の値が含まれます。機密変数の値はエクスポートされません。ダウンロードしたファイルは厳重に保管してください。',
+  'pages.provision.stateIo.export.limit':
+    'ユーザーごとに 1 時間あたりの回数上限があります（既定 10 回、失敗した回も数えます）。今回のエクスポートは変更記録に残ります。',
+  'pages.provision.stateIo.export.ok': 'エクスポートする',
+  'pages.provision.stateIo.export.rateLimited':
+    'エクスポート回数が上限に達しました。しばらくしてからやり直してください',
+  'pages.provision.stateIo.import': 'ステートファイルを取り込む',
+  'pages.provision.stateIo.import.title':
+    '「{name}」にステートファイルを取り込む',
+  'pages.provision.stateIo.import.description':
+    '既存の OpenTofu / Terraform ステートファイルを選択します（最大 {max}）。プラットフォームはまず事前チェックを行い、含まれるリソースを一覧表示して帰属を確認します。この段階では書き込みません。すでに別のスタックに属するリソースは一覧に表示され、そのファイルは取り込めません。',
+  'pages.provision.stateIo.import.pick':
+    'クリックするか、ステートファイルをここにドラッグ',
+  'pages.provision.stateIo.import.inspecting': '事前チェック中…',
+  'pages.provision.stateIo.import.tooLarge':
+    'ファイルが {max} を超えているため取り込めません',
+  'pages.provision.stateIo.import.fileSerial': 'ファイル内のシリアル',
+  'pages.provision.stateIo.import.foreign':
+    '{count} 件のリソースがすでに別のスタックに属しているため、このステートファイルは取り込めません',
+  'pages.provision.stateIo.import.foreign.tag': '別のスタックに属しています',
+  'pages.provision.stateIo.import.noResources':
+    'ステートファイルにリソースがありません',
+  'pages.provision.stateIo.import.submit': '取り込む',
+  'pages.provision.stateIo.import.close': '閉じる',
+  'pages.provision.stateIo.import.done': '取り込みました',
+  'pages.provision.stateIo.import.done.description':
+    '{count} 件のリソースをステートバージョン {serial} として書き込みました。プラットフォームは確認計画を生成し、宣言とステートが一致するかを照合しています。変更がなければスタックは「同期済み」になり、変更がある場合は差分に合わせて構成を調整してください。',
+  'pages.provision.stateIo.import.viewConfirm': '確認計画の実行を表示',
+  'pages.provision.stateIo.import.noConfirm':
+    '確認計画を自動で送信できませんでした（理由は変更記録を参照）。手動で変更計画を生成してください。',
+  'pages.provision.stateOp.import': '既存リソースをインポート',
+  'pages.provision.stateOp.import.title': '既存リソースをインポート',
+  'pages.provision.stateOp.import.description':
+    'クラウド上に既にあるリソースをこのスタックの管理下に入れます。リソースはテンプレートで宣言済みで、このスタックのステートに含まれておらず、別のスタックに属していない必要があります。登録すると次の変更計画に含まれ、承認・適用されてはじめてステートに入ります。クラウド上のリソースは変更されません。',
+  'pages.provision.stateOp.import.address.tip':
+    'テンプレートのルートモジュールで宣言済みのリソースアドレス。インデックスも指定できます（例: alicloud_instance.web、alicloud_instance.web[0]）',
+  'pages.provision.stateOp.import.externalId.tip': 'クラウド上のリソース ID',
+  'pages.provision.stateOp.note': 'メモ',
+  'pages.provision.stateOp.forget': 'リソースを除外',
+  'pages.provision.stateOp.forget.action': '除外',
+  'pages.provision.stateOp.forget.title':
+    'リソースをステートから除外（破棄しない）',
+  'pages.provision.stateOp.forget.description':
+    'プラットフォームはこのリソースを管理しなくなり、クラウド上のリソースは残ります。テンプレートではすでに宣言されていない必要があります（宣言が残っていると次の計画で再作成されます）。登録すると次の変更計画に含まれ、承認・適用されてはじめてステートから除外されます。',
+  'pages.provision.stateOp.forget.address.tip':
+    'スタックの現在のステートにあるリソースアドレス。インデックスも指定できます',
+  'pages.provision.stateOp.hint':
+    'インポートと除外はプラットフォームが記録するステートだけを変更し、クラウド上のリソースは変更しません。登録した操作は次の変更計画に含まれ、計画が承認・適用されると反映されます。計画が却下・無効化・期限切れになると未処理に戻ります。スタックに進行中の実行や未完了の計画があるとき、または分割 / 統合の途中は、登録も削除もできません。',
+  'pages.provision.stateOp.empty': 'ステート操作はまだありません',
+  'pages.provision.stateOp.column.kind': '種類',
+  'pages.provision.stateOp.column.plan': '計画',
+  'pages.provision.stateOp.failReason': '失敗の理由: {reason}',
+  'pages.provision.stateOp.source.transfer': '分割 / 統合により登録',
+  'pages.provision.stateOp.delete.title': 'このステート操作を削除しますか？',
+  'pages.provision.stateOp.delete.description':
+    '削除すると、変更計画に含まれなくなります。',
+  'pages.provision.stateOp.blocked.transfer':
+    'スタックは分割 / 統合の途中のため、ステート操作は変更できません',
+  'pages.provision.stateOp.blocked.run':
+    'スタックに進行中の実行があります。完了してから操作してください',
+  'pages.provision.stateOp.blocked.plan':
+    'スタックに未完了の変更計画があります。取り下げるか、完了してから操作してください',
+  'pages.provision.stateOp.blocked.status':
+    'スタックが「ドリフトあり」または「照合が必要」です。先に対応してください',
+  'pages.provision.stateOp.orphan': 'ステートにインポート',
+  'pages.provision.stateOp.orphan.title':
+    'この孤立リソースをステートにインポートしますか？',
+  'pages.provision.stateOp.orphan.description':
+    'リソースアドレス {address}、クラウド ID {externalId}。リソースはテンプレートで宣言済みである必要があります。登録すると次の変更計画に含まれ、承認・適用されてはじめてステートに入ります。クラウド上のリソースは変更されません。',
+  'pages.provision.stateOp.registered':
+    '登録しました。変更計画を生成して適用すると反映されます',
+  'pages.provision.stateOp.registered.planNow':
+    '今すぐ変更計画を生成しますか？',
+  'pages.provision.stateOp.registered.later': 'あとで',
+  'pages.provision.transfer.hint':
+    '一連のリソースをあるスタックから別のスタックへ移します。変更されるのは 2 つのスタックのステートだけで、クラウド上のリソースは変更されません。プラットフォームは 6 つのステップを順に実行します。移行先スタックでインポート計画を生成・適用して差分がないことを確認し、続いて移行元スタックで除外計画を生成・適用して差分がないことを確認します。途中で失敗または中止されると、両方のスタックが「照合が必要」になります。',
+  'pages.provision.transfer.create': '移行を開始',
+  'pages.provision.transfer.create.title': '「{name}」からリソースを移す',
+  'pages.provision.transfer.create.description':
+    '選択したリソースを移行先スタックへ移します。開始前に次の点を確認してください。満たしていないと移行は失敗します。',
+  'pages.provision.transfer.create.rule.revision':
+    '移行元スタックではこれらのリソースを取り除いた新しい構成を、移行先スタックではこれらのリソースを宣言した新しい構成を、あらかじめ保存しておきます。そうしないと計画にインポート・除外以外の変更が現れ、移行は失敗します。',
+  'pages.provision.transfer.create.rule.locked':
+    '移行中は、どちらのスタックでもほかの書き込み操作はできません。',
+  'pages.provision.transfer.create.rule.clean':
+    'どちらのスタックにも、審査待ちの未採用のステート、未処理のステート操作、進行中の実行、未完了の計画があってはいけません。',
+  'pages.provision.transfer.create.rule.production':
+    '本番環境のスタックが関わる場合は「上位承認」の権限が必要です。',
+  'pages.provision.transfer.create.rule.autoApprove':
+    'プラットフォームが自動承認するのは、ステートだけを変更する計画に限られます。計画にほかの変更が含まれていると移行は失敗します。',
+  'pages.provision.transfer.target': '移行先スタック',
+  'pages.provision.transfer.items': '移すリソース',
+  'pages.provision.transfer.items.tip':
+    '移すリソースを選択します（最大 {max} 件）。移行先アドレスを空にすると移行元と同じアドレスになります。',
+  'pages.provision.transfer.items.selected': '{count} 件を選択中',
+  'pages.provision.transfer.item.source': '移行元アドレス',
+  'pages.provision.transfer.item.target': '移行先アドレス',
+  'pages.provision.transfer.create.noItems':
+    'リソースを 1 件以上選択してください',
+  'pages.provision.transfer.created': '移行を開始しました',
+  'pages.provision.transfer.empty': 'このスタックはまだ移行に関わっていません',
+  'pages.provision.transfer.column.direction': '方向',
+  'pages.provision.transfer.direction.out': '移出',
+  'pages.provision.transfer.direction.in': '移入',
+  'pages.provision.transfer.column.peer': '相手のスタック',
+  'pages.provision.transfer.column.step': '現在のステップ',
+  'pages.provision.transfer.column.current': '現在の計画 / 実行',
+  'pages.provision.transfer.column.failReason': '失敗の理由',
+  'pages.provision.transfer.doneTime': '終了 {time}',
+  'pages.provision.transfer.abort': '移行を中止',
+  'pages.provision.transfer.abort.title': 'この移行を中止しますか？',
+  'pages.provision.transfer.abort.description':
+    '移行によって作成され、まだ適用されていない計画は無効になり、両方のスタックが「照合が必要」になります。それぞれで読み取り専用の照合を実行してください。すでに適用済みのステップは元に戻りません。',
+  'pages.provision.transfer.abort.reason': '中止の理由',
+  'pages.provision.transfer.abort.busy':
+    'この移行の実行がまだ進行中です。完了を待つか、先にその実行を停止してから中止してください',
+  'pages.provision.transfer.aborted': '移行を中止しました',
+  'pages.provision.transfer.blocked.empty':
+    'このスタックには移せるリソースがありません',
+  'pages.provision.transfer.blocked.transfer':
+    'このスタックはすでに移行の途中です',
+  'pages.provision.transfer.blocked.busy':
+    'スタックに進行中の実行または未完了の計画があります',
+  'pages.provision.transfer.blocked.stateOps':
+    'スタックに未完了のステート操作があります。先に計画して適用するか、削除してください',
+  'pages.provision.transfer.notice':
+    '「{peer}」との分割 / 統合の途中です。ほかの書き込み操作は当面受け付けません。',
+  'pages.provision.transfer.notice.view': '移行を表示',
 };

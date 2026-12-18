@@ -15,6 +15,7 @@ import {
   Input,
   Row,
   Select,
+  type SelectProps,
   Switch,
 } from 'antd';
 import type React from 'react';
@@ -27,20 +28,23 @@ import { listProvisionTemplateVersions } from '@/services/provision/template';
 import {
   PROVISION_TIERS,
   type ProvisionReference,
+  type ProvisionTemplateCategory,
   type ProvisionTemplateVersion,
   type ProvisionTier,
 } from '@/services/provision/typings';
-import { useFormRules, useOptions, useT } from '@/utils/i18n';
+import { useEnumText, useFormRules, useOptions, useT } from '@/utils/i18n';
 import { fetchAllPages } from '@/utils/paging';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import {
   fetchProvisionUsers,
   useProjectSelectOptions,
   useProvisionAccounts,
-  useProvisionTemplates,
+  useProvisionCatalog,
+  useVersionOptionLabel,
 } from '../components/hooks';
 import { PROVISION_LIMITS, REGION_REGEX, TIER_META } from '../components/meta';
 import { ReferencesField } from '../components/ReferencesField';
+import { CATEGORY_META, validateStatusOf } from '../components/templateMeta';
 import { VariableFields } from '../components/VariableFields';
 import {
   buildVariables,
@@ -77,7 +81,10 @@ const ProvisionApplyPage: React.FC = () => {
   const [form] = Form.useForm<ApplyFormValues>();
   const { initialState } = useModel('@@initialState');
   const me = initialState?.currentUser;
-  const templates = useProvisionTemplates();
+  // 服务目录：只有启用中的、自己可申请的模板
+  const templates = useProvisionCatalog();
+  const categoryText = useEnumText(CATEGORY_META);
+  const versionLabel = useVersionOptionLabel();
   const accounts = useProvisionAccounts();
   const tierOptions = useOptions(TIER_META, PROVISION_TIERS);
   const projectOptions = useProjectSelectOptions();
@@ -88,6 +95,8 @@ const ProvisionApplyPage: React.FC = () => {
   const production = Form.useWatch('production', form);
   const tier = Form.useWatch('tier', form);
   const accountId = Form.useWatch('accountId', form);
+  const region = Form.useWatch('region', form);
+  const projectId = Form.useWatch('projectId', form);
   // 所选模板的分层：跨栈引用只能上层引用下层，据此限制能引用哪些栈
   const templateLayer =
     templates.find((tpl) => tpl.id === templateId)?.spec.layer ?? '';
@@ -131,17 +140,31 @@ const ProvisionApplyPage: React.FC = () => {
     form.setFieldValue('references', []);
   }, [version, form]);
 
-  const templateOptions = useMemo(
-    () =>
-      templates
-        .filter((tpl) => tpl.spec.enabled)
-        .map((tpl) => ({
-          value: tpl.id,
-          label: tpl.spec.name,
-          title: tpl.spec.description,
-        })),
-    [templates],
-  );
+  // 按分类归组（目录已按分类、名称排好序）；只有未分类的模板时不分组
+  const templateOptions = useMemo((): SelectProps['options'] => {
+    const groups = new Map<
+      ProvisionTemplateCategory | '',
+      { value: string; label: string; title?: string }[]
+    >();
+    for (const tpl of templates) {
+      const category = tpl.spec.category ?? '';
+      const option = {
+        value: tpl.id,
+        label: tpl.spec.name,
+        title: tpl.spec.description,
+      };
+      const items = groups.get(category);
+      if (items) items.push(option);
+      else groups.set(category, [option]);
+    }
+    if (groups.size === 1 && groups.has('')) return groups.get('') ?? [];
+    return [...groups].map(([category, options]) => ({
+      label: category
+        ? categoryText(category)
+        : t('pages.provision.template.category.none'),
+      options,
+    }));
+  }, [templates, categoryText, t]);
   const accountOptions = useMemo(
     () =>
       accounts.map((a) => ({
@@ -254,13 +277,18 @@ const ProvisionApplyPage: React.FC = () => {
                 name="templateVersionId"
                 label={label('stack.templateVersion')}
                 rules={[rules.select(label('stack.templateVersion'))]}
+                extra={
+                  version && validateStatusOf(version) !== 'passed'
+                    ? label('template.validate.notPassedHint')
+                    : undefined
+                }
               >
                 <Select
                   disabled={!templateId}
                   notFoundContent={label('apply.noVersion')}
                   options={versions.map((v) => ({
                     value: v.id,
-                    label: v.note ? `${v.label} · ${v.note}` : v.label,
+                    label: versionLabel(v),
                   }))}
                 />
               </Form.Item>
@@ -410,7 +438,16 @@ const ProvisionApplyPage: React.FC = () => {
                 {label('apply.section.variables')}
               </SectionTitle>
               <Row gutter={16}>
-                <VariableFields variables={version.variables} />
+                <VariableFields
+                  variables={version.variables}
+                  live={{
+                    versionId: version.id,
+                    accountId,
+                    region,
+                    projectId,
+                    production,
+                  }}
+                />
               </Row>
               <SectionTitle style={{ marginTop: 4 }}>
                 {label('apply.section.references')}

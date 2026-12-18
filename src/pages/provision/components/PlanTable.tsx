@@ -115,6 +115,7 @@ export const PlanTable: React.FC<{
     <ProTable<ProvisionPlan>
       cardBordered={!embedded}
       ghost={embedded}
+      size={embedded ? 'small' : undefined}
       rowKey="id"
       actionRef={actionRef}
       search={embedded ? false : { labelWidth: 'auto' }}

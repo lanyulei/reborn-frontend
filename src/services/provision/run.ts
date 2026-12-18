@@ -48,6 +48,20 @@ export async function submitProvisionCheck(stackId: string): Promise<RunResult> 
   });
 }
 
+/**
+ * SubmitProvisionDetach 迁出平台：把栈内全部资源移出状态而不销毁，栈就此结束（状态为已销毁，另记迁出时间）。
+ * 不可逆；须原样输入栈名称；栈内有未结束的计划时不接受。
+ */
+export async function submitProvisionDetach(
+  stackId: string,
+  confirmName: string,
+): Promise<RunResult> {
+  return provisionRequest(`${STACK}/${stackId}/detach`, {
+    method: 'POST',
+    data: { confirmName },
+  });
+}
+
 /** CancelProvisionRun 撤销排队中的运行；已被领取 409 PROVISION_RUN_STATE */
 export async function cancelProvisionRun(id: string): Promise<void> {
   await provisionRequest(`${BASE}/${id}:cancel`, { method: 'POST', data: {} });

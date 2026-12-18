@@ -319,6 +319,12 @@ export type ElementPermissionCode =
   | 'provision.stack.resolve_drift'
   | 'provision.stack.review_drift'
   | 'provision.stack.remove_waiver'
+  | 'provision.stack.import'
+  | 'provision.stack.forget'
+  | 'provision.stack.export_state'
+  | 'provision.stack.import_state'
+  | 'provision.stack.detach'
+  | 'provision.stack.transfer'
   | 'provision.plan.approve'
   | 'provision.plan.approve_elevated'
   | 'provision.plan.withdraw'
@@ -334,11 +340,14 @@ export type ElementPermissionCode =
   | 'provision.template.update'
   | 'provision.template.delete'
   | 'provision.template.version'
+  | 'provision.template.validate'
+  | 'provision.template.pricing'
   | 'provision.account.create'
   | 'provision.account.update'
   | 'provision.account.delete'
   | 'provision.account.pause'
   | 'provision.account.recover'
+  | 'provision.account.verify'
   | 'provision.runner.create'
   | 'provision.runner.update'
   | 'provision.runner.delete'
@@ -786,6 +795,12 @@ export const ELEMENT_PERMISSIONS: ElementPermissionDef[] = [
   { code: 'provision.stack.resolve_drift', labelKey: 'permission.provision.stack.resolve_drift', parentCode: 'provision.stack' },
   { code: 'provision.stack.review_drift', labelKey: 'permission.provision.stack.review_drift', parentCode: 'provision.stack' },
   { code: 'provision.stack.remove_waiver', labelKey: 'permission.provision.stack.remove_waiver', parentCode: 'provision.stack' },
+  { code: 'provision.stack.import', labelKey: 'permission.provision.stack.import', parentCode: 'provision.stack' },
+  { code: 'provision.stack.forget', labelKey: 'permission.provision.stack.forget', parentCode: 'provision.stack' },
+  { code: 'provision.stack.export_state', labelKey: 'permission.provision.stack.export_state', parentCode: 'provision.stack' },
+  { code: 'provision.stack.import_state', labelKey: 'permission.provision.stack.import_state', parentCode: 'provision.stack' },
+  { code: 'provision.stack.detach', labelKey: 'permission.provision.stack.detach', parentCode: 'provision.stack' },
+  { code: 'provision.stack.transfer', labelKey: 'permission.provision.stack.transfer', parentCode: 'provision.stack' },
   { code: 'provision.plan.approve', labelKey: 'permission.provision.plan.approve', parentCode: 'provision.plan' },
   { code: 'provision.plan.approve_elevated', labelKey: 'permission.provision.plan.approve_elevated', parentCode: 'provision.plan' },
   { code: 'provision.plan.withdraw', labelKey: 'permission.provision.plan.withdraw', parentCode: 'provision.plan' },
@@ -801,11 +816,14 @@ export const ELEMENT_PERMISSIONS: ElementPermissionDef[] = [
   { code: 'provision.template.update', labelKey: 'permission.provision.template.update', parentCode: 'provision.template' },
   { code: 'provision.template.delete', labelKey: 'permission.provision.template.delete', parentCode: 'provision.template' },
   { code: 'provision.template.version', labelKey: 'permission.provision.template.version', parentCode: 'provision.template' },
+  { code: 'provision.template.validate', labelKey: 'permission.provision.template.validate', parentCode: 'provision.template' },
+  { code: 'provision.template.pricing', labelKey: 'permission.provision.template.pricing', parentCode: 'provision.template' },
   { code: 'provision.account.create', labelKey: 'permission.provision.account.create', parentCode: 'provision.account' },
   { code: 'provision.account.update', labelKey: 'permission.provision.account.update', parentCode: 'provision.account' },
   { code: 'provision.account.delete', labelKey: 'permission.provision.account.delete', parentCode: 'provision.account' },
   { code: 'provision.account.pause', labelKey: 'permission.provision.account.pause', parentCode: 'provision.account' },
   { code: 'provision.account.recover', labelKey: 'permission.provision.account.recover', parentCode: 'provision.account' },
+  { code: 'provision.account.verify', labelKey: 'permission.provision.account.verify', parentCode: 'provision.account' },
   { code: 'provision.runner.create', labelKey: 'permission.provision.runner.create', parentCode: 'provision.runner' },
   { code: 'provision.runner.update', labelKey: 'permission.provision.runner.update', parentCode: 'provision.runner' },
   { code: 'provision.runner.delete', labelKey: 'permission.provision.runner.delete', parentCode: 'provision.runner' },

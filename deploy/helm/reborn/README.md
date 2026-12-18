@@ -53,7 +53,7 @@ kubectl -n reborn get pods -w
 kubectl -n reborn port-forward svc/reborn-frontend 8080:80
 ```
 
-登录账号 `admin`，初始口令 `Admin123!`。初始口令是公开的，首次登录后请立即修改；想强制先改密，安装时加 `--set security.forcePasswordChange=true`（缺省关闭）。
+登录账号 `admin`，初始口令 `Admin123!`。初始口令是公开的；安装缺省开启强制改密（预置口令登录后只能看自己、改密、登出，改完即解除）。确需关闭时 `--set security.forcePasswordChange=false`。
 
 正式对外提供服务时打开 Ingress（缺省关闭）：
 
@@ -87,6 +87,7 @@ ingress:
 | `REBORN_AI_INTERNAL_KEY` | core 与 ai 之间的内部签名密钥 |
 | `REBORN_CICD_INTERNAL_KEY` | core 与持续交付引擎之间的内部密钥（引擎读到的变量名是 `REBORN_SERVER_INTERNAL_KEY`） |
 | `REBORN_TELEMETRY_INTERNAL_KEY` | core 与日志链路数据面之间的内部签名密钥（≥ 32 字节）。只有 `telemetry.enabled=true` 时需要；Chart 自己建 Secret 时启用后才生成 |
+| `REBORN_PROVISION_INTERNAL_KEY` | core 与资源编排执行引擎之间的内部签名密钥（≥ 32 字节）。只有 `provision.enabled=true` 时使用；Chart 自己建 Secret 时启用后才生成。用 `existingSecret` 而没有这个键时两边照常启动，只是变量的实时候选项、状态的导出与迁入不可用 |
 | `NATS_PASSWORD_CORE` / `_MONITOR` / `_JOB` / `_CICD` | 各服务的 NATS 口令（字母开头、只含字母数字） |
 | `NATS_PASSWORD_BUSCTL` | 运维工具 busctl 的 NATS 口令，只有自带 NATS 时需要 |
 | `REBORN_LLM_API_KEY` 等可选键 | 清单见 `values.yaml` 的 `secret.values`；不提供 = 对应功能关闭 |
@@ -237,7 +238,7 @@ deploy/install.sh helm --prefix ... --tag ... --set provision.enabled=true \
   --set provision.runnerProtocol.type=LoadBalancer --set provision.tlsSecret=reborn-provision-tls
 ```
 
-缺省关闭：不启用时资源编排的页面照常可用（模板、资源栈都能建），只是提交的运行一直停在「排队中」，其余功能不受影响。启用后多一个 `<release>-provision` 的 Deployment 与 Service（8100 健康检查与指标、8101 执行节点协议，都只在集群内）。它只通过数据库与 core 协作，共用数据库连接串与主密钥（公共项），不接 NATS，不需要额外的密钥；每个副本按 17 条数据库连接计入 `postgresql.maxConnections` 的核对。
+缺省关闭：不启用时资源编排的页面照常可用（模板、资源栈都能建），只是提交的运行一直停在「排队中」，其余功能不受影响。启用后多一个 `<release>-provision` 的 Deployment 与 Service（8100 健康检查与指标、8101 执行节点协议，都只在集群内）。它主要通过数据库与 core 协作，共用数据库连接串与主密钥（公共项），不接 NATS。只有三项功能要 core 直接调用它的 8100（变量的实时候选项、状态文件的导出、预检与迁入）：启用后 core 多出 `REBORN_PROVISION_ENGINE_ADDR`（指向这个 Service）与 `REBORN_PROVISION_INTERNAL_KEY`（取自 Secret，引擎读同一个键）；内部密钥在首次启用（或升级到带它的 Chart 版本）时随机生成，之后沿用，这次升级 core 与引擎会因为多了环境变量滚动重启一次。这条调用有签名、没有加密，只走集群内的 Service，不要把 8100 发布到集群外。三期功能的总开关是 `provision.phase3Enabled`（缺省 `false`，core、cmdb、引擎、执行节点全部升级完成后再打开），允许的 provider 来源清单是 `provision.providerSources`（缺省空 = 不限制）；每个副本按 17 条数据库连接计入 `postgresql.maxConnections` 的核对。
 
 执行节点不在集群里：它要用宿主机的容器运行时起一次性容器跑 OpenTofu，装在集群外能连到 8101 的 Linux 机器上（`deploy/scripts/agent-install.sh provision-runner`）。节点协议端口上传输节点令牌、云凭据明文与状态文件，所以缺省只有集群内的 Service；`provision.runnerProtocol.type` 设为 `NodePort`（要给 `nodePort`）或 `LoadBalancer` 时另建一个 `<release>-provision-runner` 的 Service 把它发布出去。发布到不可信网络之前先配 TLS：`provision.tlsSecret` 填一个 TLS 类型 Secret 的名字（键 `tls.crt` / `tls.key`，证书里的名称对上执行节点 `--engine-url` 里的主机名），证书只读挂进 Pod、8101 以 TLS 监听；或者只在入口处终结 TLS。完整的说明见 `deploy/docs/components.md` 第 9 节。
 

@@ -44,10 +44,10 @@ REBORN_HTTP_PORT=8080 COMPOSE_PROFILES=cicd,observability ./install.sh compose
 |---|---|---|
 | `cicd` | 持续交付引擎（engine 角色） | 还需要 `REBORN_MONITOR_SITE_URL`（代码平台回调的地址）。执行节点另行部署，见 [components.md](components.md) |
 | `telemetry` | 日志链路数据面 | 日志与链路的检索。脚本会在 `.env` 里补上 `REBORN_TELEMETRY_ADDR` 与 `REBORN_TELEMETRY_INTERNAL_KEY`；不经脚本手工起服务时要自己写上这两项。说明见 [components.md](components.md) 第 8 节 |
-| `provision` | 资源编排执行引擎（engine 角色） | 用 OpenTofu 模板管理云上资源。节点协议端口 8101 缺省只发布在宿主机回环地址上，给装在本机的执行节点用；远端节点要接入时配 TLS，见 `compose/provision/README.md` 与 [components.md](components.md) 第 9 节 |
-| `observability` | Prometheus + 告警规则 | 界面只绑定宿主机回环地址的 9090；配置在 `compose/observability/` |
+| `provision` | 资源编排执行引擎（engine 角色） | 用 OpenTofu 模板管理云上资源。节点协议端口 8101 缺省只发布在宿主机回环地址上，给装在本机的执行节点用；远端节点要接入时配 TLS。脚本会在 `.env` 里补上 `REBORN_PROVISION_ENGINE_ADDR` 与 `REBORN_PROVISION_INTERNAL_KEY`（core 调用引擎内部接口用，8100 不对宿主机发布）；不经脚本手工起服务时要自己写上这两项。见 `compose/provision/README.md` 与 [components.md](components.md) 第 9 节 |
+| `observability` | Prometheus + 告警规则 | 界面只绑定宿主机回环地址的 9090；配置在 `compose/observability/`。打开后脚本还会补上 `REBORN_MONITOR_SELF_DATASOURCE_URL`，core 据此登记内置自监控数据源，配合预置告警规则零外部数据源即可在告警页看到本平台自身的告警（见 [components.md](components.md) 第 7 节） |
 
-没有包含：作业执行节点（job 的 runner 角色）、持续交付执行节点、资源编排执行节点、容器平台 Agent。它们接入的端口（job 8051、cicd 8081、k8s 8061）没有对宿主机发布；资源编排的 8101 只发布在回环地址上。
+没有包含：作业执行节点（job 的 runner 角色）、持续交付执行节点、资源编排执行节点、容器平台 Agent。作业的 8051 与持续交付的 8081 缺省只发布在宿主机回环地址上，同机体验用 `agent-install.sh` 装即可（见 [components.md](components.md) 第 2 / 3 节）；资源编排的 8101 同样只在回环地址上；k8s 的 Agent 端口（8061）没有对宿主机发布。
 
 ## 常用命令
 
@@ -74,6 +74,12 @@ docker compose -p reborn --env-file compose/.env -f compose/docker-compose.yml r
 
 1. 备份 `compose/.env`。其中的 `REBORN_NOTIFY_MASTER_KEY` 是凭据加密主密钥，丢了以后库里加密保存的凭据全部解不开，见 [backup-restore.md](backup-restore.md)。
 2. 修改 admin 的口令（登录后会强制），见 [install.md](install.md) 第四节。
+
+## 卸载与重置
+
+- 停止并保留数据（之后重跑安装脚本即可原样恢复）：`cd deploy && docker compose -p reborn --env-file compose/.env -f compose/docker-compose.yml down`。
+- 彻底卸载：同上加 `-v`（连 `pgdata` 等数据卷一起删，**库里的数据与加密凭据就此清空，不可恢复**），再按需删除部署目录 `reborn-deploy/`。先确认 `compose/backups/`（或自己备份的位置）里有需要的备份。
+- 只重置数据库、保留程序与配置：`down -v` 后把 `.env` 里的 `POSTGRES_PASSWORD` 等保留原值重跑安装脚本（等价于全新安装：admin 口令回到预置值、全部业务数据清空）。
 
 ## 服务配置文件
 

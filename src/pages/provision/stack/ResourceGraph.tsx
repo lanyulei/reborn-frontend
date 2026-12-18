@@ -8,6 +8,7 @@ import type React from 'react';
 import { useMemo, useState } from 'react';
 import type { ProvisionStackResource } from '@/services/provision/typings';
 import { useT } from '@/utils/i18n';
+import { useProvisionStyles } from '../components/styles';
 
 const NODE_W = 240;
 const NODE_H = 44;
@@ -108,6 +109,7 @@ export const ResourceGraph: React.FC<{
 }> = ({ resources }) => {
   const t = useT();
   const { token } = theme.useToken();
+  const { styles } = useProvisionStyles();
   const [hover, setHover] = useState<string>();
 
   const { nodes, byKey, width, height, downstream } = useMemo(() => {
@@ -265,13 +267,7 @@ export const ResourceGraph: React.FC<{
           ))}
         </svg>
       </div>
-      <div
-        style={{
-          marginTop: 8,
-          fontSize: token.fontSizeSM,
-          color: token.colorTextTertiary,
-        }}
-      >
+      <div className={styles.hint} style={{ marginTop: 8 }}>
         {t('pages.provision.resource.graph.hint')}
       </div>
     </div>

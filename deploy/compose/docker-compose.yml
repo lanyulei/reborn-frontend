@@ -157,6 +157,9 @@ services:
       # 以下为可选项，写成「只有键名」：.env 里有才传进容器，没有就不设置（设成空串会盖掉配置文件里的缺省值）。
       REBORN_TRUSTED_PROXIES:
       REBORN_MONITOR_SITE_URL:
+      # 部署内置自监控数据源（observability profile）：core 按它幂等登记「Reborn 自监控」数据源，
+      # 配合迁移预置的告警规则零外部数据源即可体验告警链路。安装 / 升级脚本在打开 profile 时自动补值。
+      REBORN_MONITOR_SELF_DATASOURCE_URL:
       # 登录二次验证：谁必须开启、验证器里显示的名称、通行密钥（WebAuthn）的站点域名与页面来源。
       REBORN_SECURITY_MFA_REQUIRE:
       REBORN_SECURITY_MFA_ISSUER:
@@ -165,6 +168,14 @@ services:
       # 日志链路数据面（telemetry profile）的地址与内部密钥。不设置 = 未部署：日志检索和链路检索页提示服务不可用，其余功能不受影响。
       REBORN_TELEMETRY_ADDR:
       REBORN_TELEMETRY_INTERNAL_KEY:
+      # 资源编排执行引擎（provision profile）内部接口的地址与签名密钥：变量的实时候选项、状态文件的导出 / 预检 / 迁入
+      # 要 core 直接调用引擎的 8100 监听（容器网络内，未对宿主机发布）。不设置 = 这几项返回 503，其余功能不受影响。
+      # 安装 / 升级脚本在打开 profile 时自动补上这两项。
+      REBORN_PROVISION_ENGINE_ADDR:
+      REBORN_PROVISION_INTERNAL_KEY:
+      # 资源编排三期功能的总开关（缺省关闭）与允许的 provider 来源清单（逗号分隔，缺省不限制），说明见 .env.example。
+      REBORN_PROVISION_PHASE3_ENABLED:
+      REBORN_PROVISION_PROVIDER_SOURCES:
       REBORN_KNOWLEDGE_EMBEDDING_API_KEY:
       REBORN_KNOWLEDGE_EMBEDDING_BASE_URL:
       REBORN_KNOWLEDGE_EMBEDDING_MODEL:
@@ -247,7 +258,9 @@ services:
     networks: [reborn]
 
   # 作业引擎。这里只跑 engine 角色：执行节点（runner，需要 ansible）单独部署在能连到目标主机的机器上，
-  # 经 8051 端口接入（该端口未对宿主机发布，见 .env.example 的说明与 docs/components.md）。
+  # 经 8051 端口接入。节点协议端口缺省只发布在宿主机回环地址上（同机体验执行节点用 agent-install.sh
+  # job-runner --engine-url http://127.0.0.1:8051）；节点在别的机器上时把 BIND 改成可达地址并配 TLS
+  #（容器内已监听 0.0.0.0，见 .env.example 与 docs/components.md）。
   job:
     image: ${REBORN_IMAGE_PREFIX:-ghcr.io/lanyulei/reborn}/job:${REBORN_VERSION:-latest}
     build:
@@ -264,6 +277,8 @@ services:
       REBORN_BUS_URL: nats://nats:4222
       REBORN_BUS_USER_JOB: job
       REBORN_BUS_PASSWORD_JOB: ${NATS_PASSWORD_JOB:?NATS_PASSWORD_JOB is not set}
+    ports:
+      - "${REBORN_JOB_RUNNER_BIND:-127.0.0.1}:${REBORN_JOB_RUNNER_PORT:-8051}:8051"
     depends_on:
       <<: *plane-depends
       nats:
@@ -323,7 +338,8 @@ services:
 
   # ── 可选：持续交付引擎（COMPOSE_PROFILES=cicd）────────────────────────────
   # 只跑 engine 角色：执行节点协议（8081）、凭据下发、日志入库、租约清扫、依赖缓存。执行节点（runner，需要 docker 与 git）
-  # 部署在别的机器上，经 8081 接入；该端口未对宿主机发布，需要时自行加 compose 覆盖文件发布并配置 TLS。
+  # 部署在能连到目标平台的机器上，经 8081 接入。节点协议端口缺省只发布在宿主机回环地址上（同机体验执行节点用
+  # agent-install.sh cicd-runner --engine-url http://127.0.0.1:8081）；跨机器时把 BIND 改成可达地址并配 TLS。
   # 依赖缓存与制品落在 cicdcache 卷（配置里 engine.cache.driver: local）；多实例时改用 S3（REBORN_ENGINE_CACHE_S3_*）。
   cicd:
     profiles: ["cicd"]
@@ -352,6 +368,8 @@ services:
       REBORN_ENGINE_CACHE_S3_BUCKET:
       REBORN_ENGINE_CACHE_S3_ACCESS_KEY:
       REBORN_ENGINE_CACHE_S3_SECRET_KEY:
+    ports:
+      - "${REBORN_CICD_RUNNER_BIND:-127.0.0.1}:${REBORN_CICD_RUNNER_PORT:-8081}:8081"
     volumes:
       - cicdcache:/app/cache
     depends_on:
@@ -363,8 +381,11 @@ services:
     networks: [reborn]
 
   # ── 可选：资源编排执行引擎（COMPOSE_PROFILES=provision）────────────────────
-  # 只跑 engine 角色：执行节点协议（8101）、租约清扫、未采纳状态的采纳、保留期清理。它与 core 只通过数据库协作
-  # （provision_* 表）并共用主密钥，不接事件总线，core 里不需要配它的地址。
+  # 只跑 engine 角色：执行节点协议（8101）、租约清扫、未采纳状态的采纳、保留期清理。它与 core 主要通过数据库协作
+  # （provision_* 表）并共用主密钥，不接事件总线。只有三项功能要 core 直接调用它的 8100 监听（变量的实时候选项、
+  # 状态文件的导出、预检与迁入）：core 侧的 REBORN_PROVISION_ENGINE_ADDR=http://provision:8100 与两边共用的
+  # REBORN_PROVISION_INTERNAL_KEY 由安装 / 升级脚本在打开 profile 时补上。8100 只有签名认证、没有传输加密，
+  # 只在容器网络内可达，不要把它发布到宿主机。
   # 执行节点（runner）不在 compose 里：它要用宿主机的容器运行时起执行容器、挂接主机路径，部署在能连到 8101 的
   # Linux 机器上（可以就是本机：scripts/agent-install.sh provision-runner --engine-url http://127.0.0.1:8101），见 docs/components.md 第 9 节。
   # 8101 缺省只发布在宿主机的回环地址上（REBORN_PROVISION_RUNNER_BIND / _PORT 可改）。这个端口上传输节点令牌、
@@ -385,6 +406,10 @@ services:
       <<: *go-env
       SERVER_ROLES: engine
       REBORN_SERVER_RUNNER_ADDR: 0.0.0.0:8101
+      # 与 core 的 REBORN_PROVISION_INTERNAL_KEY 同一个变量、同一个值（≥ 32 字节）。写成「只有键名」而不是必填：
+      # compose 对没打开的 profile 也做变量插值，写成必填会让没用它的部署也起不来。没给值时引擎照常启动，
+      # 只是 core 调用的内部接口停用。
+      REBORN_PROVISION_INTERNAL_KEY:
       # TLS 证书与私钥（可选，写成「只有键名」：.env 里有才传进容器）。
       REBORN_SERVER_RUNNER_CERT_FILE:
       REBORN_SERVER_RUNNER_KEY_FILE:

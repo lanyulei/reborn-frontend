@@ -42,6 +42,7 @@ export default {
   'permission.provision.account.delete': 'Delete cloud accounts',
   'permission.provision.account.pause': 'Pause / resume dispatch',
   'permission.provision.account.recover': 'Declare data recovery',
+  'permission.provision.account.verify': 'Test connection',
   'permission.provision.runner.create': 'Register runners',
   'permission.provision.runner.update': 'Edit / enable / disable runners',
   'permission.provision.runner.delete': 'Delete runners',
@@ -60,6 +61,8 @@ export default {
     'The template version failed validation',
   'pages.provision.error.PROVISION_TEMPLATE_DISABLED':
     'The template is disabled',
+  'pages.provision.error.PROVISION_TEMPLATE_NOT_VALIDATED':
+    'This template version has not passed the executor validation and cannot be used to create a stack or switch versions',
   'pages.provision.error.PROVISION_VARIABLES_INVALID':
     'Invalid variable values',
   'pages.provision.error.PROVISION_REFERENCE_INVALID':
@@ -231,13 +234,44 @@ export default {
   'pages.provision.account.column.provider': 'Provider',
   'pages.provision.account.create.title': 'New cloud account',
   'pages.provision.account.edit.title': 'Edit cloud account',
+  'pages.provision.account.verify.action': 'Test connection',
+  'pages.provision.account.verify.checking': 'Checking connectivity…',
+  'pages.provision.account.verify.title':
+    'Connectivity of cloud account "{name}"',
+  'pages.provision.account.verify.savedTitle':
+    'Cloud account "{name}" was saved, but not every credential passed the check',
+  'pages.provision.account.verify.passed': 'Connectivity check passed',
+  'pages.provision.account.verify.skipped':
+    'The cloud account was saved, but the connectivity check did not finish. You can test the connection from the list later.',
+  'pages.provision.account.verify.read': 'Read-only credential',
+  'pages.provision.account.verify.write': 'Read-write credential',
+  'pages.provision.account.verify.status.ok': 'Connected',
+  'pages.provision.account.verify.status.failed': 'Failed',
+  'pages.provision.account.verify.status.unknown': 'Not confirmed',
+  'pages.provision.account.verify.status.unsupported': 'Not supported',
+  'pages.provision.account.verify.detail.ok':
+    'Cloud account {accountId}, identity {principal}',
+  'pages.provision.account.verify.detail.failed':
+    'The cloud vendor rejected this credential. Check whether the access key is mistyped, disabled or deleted.',
+  'pages.provision.account.verify.detail.unknown':
+    'The cloud vendor could not be reached this time (network failure or timeout), so there is no conclusion. Try again later.',
+  'pages.provision.account.verify.detail.unsupported':
+    'Only access keys of Alibaba Cloud and Tencent Cloud accounts can be checked for now.',
+  'pages.provision.account.verify.hint':
+    'The check only confirms that the access key is valid and which identity it belongs to. It does not check whether the permissions are sufficient and does not change the saved credentials.',
   'pages.provision.account.delete.title': 'Delete cloud account "{name}"?',
   'pages.provision.account.delete.description':
     'An account still used by stacks cannot be deleted. Its saved credentials are removed and cannot be recovered.',
   'pages.provision.account.form.provider.tooltip':
-    'The short name of the OpenTofu provider, e.g. alicloud, aws, tencentcloud. Used for display and filtering only.',
-  'pages.provision.account.form.provider.rule':
-    'Use lowercase letters, digits, underscores and hyphens, starting with a letter',
+    'Which cloud this account belongs to; the name in brackets is the matching OpenTofu provider. Used for display and filtering.',
+  'pages.provision.account.provider.alicloud': 'Alibaba Cloud',
+  'pages.provision.account.provider.tencentcloud': 'Tencent Cloud',
+  'pages.provision.account.provider.huaweicloud': 'Huawei Cloud',
+  'pages.provision.account.provider.volcengine': 'Volcengine',
+  'pages.provision.account.provider.baiducloud': 'Baidu AI Cloud',
+  'pages.provision.account.provider.aws': 'AWS',
+  'pages.provision.account.provider.azurerm': 'Azure',
+  'pages.provision.account.provider.google': 'Google Cloud',
   'pages.provision.account.form.section.env': 'Credentials',
   'pages.provision.account.form.section.safety': 'Safety',
   'pages.provision.account.form.readEnv': 'Read-only credentials',
@@ -430,7 +464,6 @@ export default {
   'pages.provision.plan.kind.change': 'Change',
   'pages.provision.plan.kind.destroy': 'Destroy',
   'pages.provision.plan.elevated': 'Elevated approval',
-  'pages.provision.plan.backToList': 'Back to plans',
   'pages.provision.plan.baseSerial': 'Base state serial',
   'pages.provision.plan.digest': 'Plan digest',
   'pages.provision.plan.planRun': 'Plan run',
@@ -509,7 +542,6 @@ export default {
   'pages.provision.run.column.kind': 'Type',
   'pages.provision.run.column.duration': 'Duration',
   'pages.provision.run.bySystem': 'System',
-  'pages.provision.run.backToList': 'Back to runs',
   'pages.provision.run.outcome': 'Outcome',
   'pages.provision.run.plan': 'Plan',
   'pages.provision.run.executorImage': 'Executor image',
@@ -605,7 +637,6 @@ export default {
   'pages.provision.stack.column.owner': 'Owner',
   'pages.provision.stack.column.resources': 'Resources',
   'pages.provision.stack.column.destroyProtect': 'Destroy protection',
-  'pages.provision.stack.backToList': 'Back to stacks',
   'pages.provision.stack.tab.resources': 'Resources',
   'pages.provision.stack.tab.config': 'Configuration',
   'pages.provision.stack.tab.references': 'References',
@@ -720,7 +751,8 @@ export default {
   'pages.provision.template.version.create': 'Publish version',
   'pages.provision.template.version.create.title': 'Publish version: {name}',
   'pages.provision.template.version.publish': 'Publish',
-  'pages.provision.template.version.published': 'Version published',
+  'pages.provision.template.version.published':
+    'Version published. The platform is validating it with the executor',
   'pages.provision.template.warning.published':
     'Version published with {n} notices',
   'pages.provision.template.warning.title': 'Notices ({n})',
@@ -807,6 +839,168 @@ export default {
   'pages.provision.template.version.runTimeout.default': 'Platform default',
   'pages.provision.template.version.runTimeout.unit': 'min',
   'pages.provision.template.version.runTimeout.value': '{n} min',
+  'permission.provision.template.validate': 'Re-validate template versions',
+  'permission.provision.template.pricing': 'Edit pricing rules',
+  'pages.provision.enum.category.compute': 'Compute',
+  'pages.provision.enum.category.database': 'Database',
+  'pages.provision.enum.category.network': 'Network',
+  'pages.provision.enum.category.storage': 'Storage',
+  'pages.provision.enum.category.cache': 'Cache',
+  'pages.provision.enum.category.other': 'Other',
+  'pages.provision.enum.validateStatus.none': 'Not validated',
+  'pages.provision.enum.validateStatus.pending': 'Validating',
+  'pages.provision.enum.validateStatus.passed': 'Passed',
+  'pages.provision.enum.validateStatus.failed': 'Failed',
+  'pages.provision.enum.optionsQuery.zones': 'Availability zones',
+  'pages.provision.enum.optionsQuery.instance_types': 'Instance types',
+  'pages.provision.enum.optionsQuery.images': 'Images',
+  'pages.provision.enum.optionsQuery.vpcs': 'VPCs',
+  'pages.provision.enum.optionsQuery.vswitches': 'Subnets (vSwitches)',
+  'pages.provision.enum.optionsQuery.security_groups': 'Security groups',
+  'pages.provision.template.column.category': 'Category',
+  'pages.provision.template.column.applyRoles': 'Who can request',
+  'pages.provision.template.column.latest': 'Latest version',
+  'pages.provision.template.category.none': 'Uncategorized',
+  'pages.provision.template.form.category.tooltip':
+    'Templates are grouped by category when requesting resources. Leave empty for uncategorized.',
+  'pages.provision.template.form.applyRoles': 'Roles that can request',
+  'pages.provision.template.form.applyRoles.tooltip':
+    'Leave empty to let everyone request with this template. Once roles are chosen, only people with those roles and people who can edit templates can see and use it.',
+  'pages.provision.template.applyRoles.all': 'Everyone',
+  'pages.provision.template.applyRoles.limited': '{n} role(s)',
+  'pages.provision.template.builtin': 'Built-in',
+  'pages.provision.template.versionCount': '{n} in total',
+  'pages.provision.template.filter.enabledOnly': 'Enabled only',
+  'pages.provision.template.version.publishFailed':
+    'Failed to publish the version',
+  'pages.provision.template.version.files.strict':
+    'Use ASCII-only identifiers and put comments on their own lines. The data "external" data source and providers outside the allowed list are rejected.',
+  'pages.provision.template.validate.title': 'Executor validation',
+  'pages.provision.template.validate.hint':
+    'After a version is published, the platform has the executor run init and validate on it; the result and diagnostics are kept on the version. When the platform only accepts validated templates, a version that has not passed cannot be used to create a stack or to switch versions.',
+  'pages.provision.template.validate.action': 'Re-validate',
+  'pages.provision.template.validate.busy':
+    'A validation of this version is already running; check the result shortly',
+  'pages.provision.template.validate.started':
+    'Validation started; the result will show up shortly',
+  'pages.provision.template.validate.errors': '{n} error(s)',
+  'pages.provision.template.validate.counts':
+    '{errors} error(s) · {warnings} warning(s)',
+  'pages.provision.template.validate.severity.error': 'Error',
+  'pages.provision.template.validate.severity.warning': 'Warning',
+  'pages.provision.template.validate.notPassedHint':
+    'This version has not passed executor validation. It cannot be used when the platform only accepts validated templates.',
+  'pages.provision.variable.group': 'Group',
+  'pages.provision.variable.group.tooltip':
+    'Variables in the same group are shown together in the request form under the group name. Leave empty for no group.',
+  'pages.provision.variable.formRules': 'Rules and conditions',
+  'pages.provision.variable.showIf': 'Show when',
+  'pages.provision.variable.showIf.tooltip':
+    'Pick a variable: this variable is shown (and required, if marked so) only while that variable has one of the values given on the right. Only other text, number or switch variables can be referenced, and references must not form a cycle. Leave empty to always show.',
+  'pages.provision.variable.showIf.always': 'Always shown',
+  'pages.provision.variable.showIf.missing':
+    'The referenced variable does not exist or is not a text, number or switch variable',
+  'pages.provision.variable.showIf.values': 'Shown for these values',
+  'pages.provision.variable.showIf.values.tooltip':
+    'One value per line, up to 50. Write text as is, numbers as numbers, and true or false for a switch.',
+  'pages.provision.variable.showIf.values.count':
+    'Enter 1 to 50 values, one per line',
+  'pages.provision.variable.showIf.values.type':
+    'Values must match the type of the referenced variable (numbers for a number, true or false for a switch)',
+  'pages.provision.variable.showIf.cycle':
+    'The show conditions form a cycle (involving {name}); change one of the references',
+  'pages.provision.variable.showIf.text': 'Shown when "{name}" is {values}',
+  'pages.provision.variable.rule.minLen': 'Min length',
+  'pages.provision.variable.rule.maxLen': 'Max length',
+  'pages.provision.variable.rule.pattern': 'Format (regex)',
+  'pages.provision.variable.rule.pattern.tooltip':
+    'A regular expression (Go syntax) matched against the whole value, so ^ and $ are not needed. Up to 512 characters.',
+  'pages.provision.variable.rule.min': 'Min value',
+  'pages.provision.variable.rule.max': 'Max value',
+  'pages.provision.variable.rule.minItems': 'Min items',
+  'pages.provision.variable.rule.maxItems': 'Max items',
+  'pages.provision.variable.rule.maxBelowMin':
+    'The upper limit cannot be below the lower limit',
+  'pages.provision.variable.source': 'Live options',
+  'pages.provision.variable.source.tooltip':
+    'Options are queried live from the selected cloud account when requesting, instead of a fixed option list (use one or the other). Requesters can still type a value when nothing is found.',
+  'pages.provision.variable.source.none': 'No live query',
+  'pages.provision.variable.source.exclusive':
+    'Fixed options are already set; live options cannot be used as well',
+  'pages.provision.variable.source.param.vpc': 'Filter by VPC',
+  'pages.provision.variable.source.param.zone': 'Filter by zone',
+  'pages.provision.variable.source.param.tooltip':
+    'Pick a text variable: only options that belong to its current value are listed, and nothing is queried until it is filled in. Leave empty for no filter.',
+  'pages.provision.variable.source.param.none': 'No filter',
+  'pages.provision.variable.source.text': 'Live options: {query}',
+  'pages.provision.variable.source.textWithParam':
+    'Live options: {query} (filtered by "{name}")',
+  'pages.provision.varRule.len.between':
+    'Must be {min} to {max} characters long',
+  'pages.provision.varRule.len.min': 'Must be at least {min} characters long',
+  'pages.provision.varRule.pattern': 'Must match the format {pattern}',
+  'pages.provision.varRule.range.between': 'Must be between {min} and {max}',
+  'pages.provision.varRule.range.min': 'Must not be less than {min}',
+  'pages.provision.varRule.range.max': 'Must not be greater than {max}',
+  'pages.provision.varRule.items.between': 'Must have {min} to {max} items',
+  'pages.provision.varRule.items.min': 'Must have at least {min} items',
+  'pages.provision.options.placeholder': 'Pick an option or type a value',
+  'pages.provision.options.needTarget':
+    'Select a cloud account and enter the region first',
+  'pages.provision.options.needDep':
+    'Fill in "{name}" first, or just type a value',
+  'pages.provision.options.loading':
+    'Loading options. You can also type a value',
+  'pages.provision.options.unavailable':
+    'Live options are unavailable. You can type the value',
+  'pages.provision.options.failed':
+    'Failed to load options ({reason}). You can type the value',
+  'pages.provision.options.empty': 'No options found. You can type the value',
+  'pages.provision.options.truncated':
+    'Only the first {n} options are listed. Type to filter or enter a value',
+  'pages.provision.pricing.title': 'Pricing rules',
+  'pages.provision.pricing.hint':
+    'Monthly cost by resource address prefix plus the value of one attribute. Plan details use it to estimate how much a change adds or saves per month. Prices are maintained by the template owner; the platform does not query cloud price lists. Editing them does not require a new version.',
+  'pages.provision.pricing.none':
+    'No pricing rules; plans show no cost estimate',
+  'pages.provision.pricing.edit': 'Edit pricing rules',
+  'pages.provision.pricing.edit.title': 'Edit pricing rules: {label}',
+  'pages.provision.pricing.edit.hint':
+    'Each rule matches one kind of resource. Saving with no rules turns the estimate off.',
+  'pages.provision.pricing.cleared': 'Cost estimate turned off',
+  'pages.provision.pricing.currency': 'Currency',
+  'pages.provision.pricing.currency.tooltip':
+    'ISO 4217 code: three upper-case letters such as CNY or USD.',
+  'pages.provision.pricing.currency.rule':
+    'Enter three upper-case letters, such as CNY',
+  'pages.provision.pricing.resource': 'Resource',
+  'pages.provision.pricing.resource.tooltip':
+    'A resource address prefix without an index: alicloud_instance. matches every resource of that type, alicloud_instance.web matches only that one.',
+  'pages.provision.pricing.label': 'Label',
+  'pages.provision.pricing.attribute': 'Priced by attribute',
+  'pages.provision.pricing.attribute.tooltip':
+    'Prices are looked up by the value of this resource attribute, for example instance_type. Leave empty for one monthly cost regardless of values.',
+  'pages.provision.pricing.monthly': 'Monthly cost',
+  'pages.provision.pricing.monthlyIn': 'Monthly cost ({currency})',
+  'pages.provision.pricing.money.rule':
+    'Enter a non-negative amount with at most two decimal places',
+  'pages.provision.pricing.prices': 'Monthly cost per value',
+  'pages.provision.pricing.prices.tooltip':
+    'One per line as value=monthly cost, for example ecs.g7.large=320.50. Up to 500 lines.',
+  'pages.provision.pricing.prices.rule':
+    'Enter one value=monthly cost per line (1 to 500 lines, no repeated values, at most two decimal places)',
+  'pages.provision.pricing.duplicate':
+    'Only one rule is allowed per resource prefix and attribute',
+  'pages.provision.pricing.add': 'Add rule',
+  'pages.provision.pricing.more': '... {n} in total',
+  'pages.provision.pricing.estimate.title': 'Cost estimate',
+  'pages.provision.pricing.estimate.summary':
+    'Estimated monthly cost {currency} {after} (before the change {before}, difference {delta})',
+  'pages.provision.pricing.estimate.disclaimer':
+    'An estimate for reference only; the cloud provider bill is authoritative. It covers only resources that have a pricing rule in the template.',
+  'pages.provision.pricing.estimate.count': 'Count',
+  'pages.provision.pricing.estimate.unpriced':
+    '{n} kind(s) of resources have no pricing rule and are not included:',
   'pages.provision.stack.empty.new': 'No stacks yet',
   'permission.provision.stack.resolve_drift':
     'Request out-of-band change handling',
@@ -970,4 +1164,184 @@ export default {
     'This cloud account has no operation audit log connected: external writes on managed resources and orphan resources cannot be detected.',
   'pages.provision.stack.notice.noAudit':
     'The cloud account has no operation audit log connected: external writes on managed resources and orphan resources cannot be detected; only attribute differences found by read-only checks are reported.',
+  'permission.provision.stack.import': 'Import existing resources',
+  'permission.provision.stack.forget':
+    'Remove resources from state (no destroy)',
+  'permission.provision.stack.export_state': 'Export stack',
+  'permission.provision.stack.import_state': 'Import state file',
+  'permission.provision.stack.detach': 'Move off the platform',
+  'permission.provision.stack.transfer': 'Split / merge stacks',
+  'pages.provision.error.PROVISION_PLANE_UNAVAILABLE':
+    'The internal API of the execution engine is not configured or temporarily unreachable. Contact the platform administrator',
+  'pages.provision.error.PROVISION_RATE_LIMITED':
+    'The hourly limit for this operation has been reached. Try again later',
+  'pages.provision.error.PROVISION_PENDING_STATE_OPEN':
+    'This stack has a pending state awaiting review. Adopt or discard it first',
+  'pages.provision.error.PROVISION_FEATURE_DISABLED':
+    'This feature is not enabled. Ask the platform administrator to turn on provision.phase3_enabled in the configuration',
+  'pages.provision.pendingState.goto': 'Go to pending states',
+  'pages.provision.enum.runKind.validate': 'Template validation',
+  'pages.provision.enum.runKind.detach': 'Move off the platform',
+  'pages.provision.enum.trigger.launch': 'Plan execution',
+  'pages.provision.enum.trigger.ticket': 'Ticket',
+  'pages.provision.enum.trigger.transfer': 'Split / merge',
+  'pages.provision.enum.trigger.confirm': 'Confirmation plan',
+  'pages.provision.enum.trigger.detach': 'Move off the platform',
+  'pages.provision.enum.stateOpKind.import': 'Import',
+  'pages.provision.enum.stateOpKind.forget': 'Remove',
+  'pages.provision.enum.stateOpStatus.pending': 'Pending',
+  'pages.provision.enum.stateOpStatus.planned': 'In a plan',
+  'pages.provision.enum.stateOpStatus.done': 'Done',
+  'pages.provision.enum.stateOpStatus.failed': 'Failed',
+  'pages.provision.enum.stateOpStatus.cancelled': 'Cancelled',
+  'pages.provision.enum.transferStatus.importing': 'Importing into target',
+  'pages.provision.enum.transferStatus.forgetting': 'Removing from source',
+  'pages.provision.enum.transferStatus.done': 'Done',
+  'pages.provision.enum.transferStatus.failed': 'Failed',
+  'pages.provision.enum.transferStep.plan_import': 'Import plan',
+  'pages.provision.enum.transferStep.apply_import': 'Import apply',
+  'pages.provision.enum.transferStep.verify_import': 'Import verify',
+  'pages.provision.enum.transferStep.plan_forget': 'Removal plan',
+  'pages.provision.enum.transferStep.apply_forget': 'Removal apply',
+  'pages.provision.enum.transferStep.verify_forget': 'Removal verify',
+  'pages.provision.stack.tab.stateOps': 'State operations',
+  'pages.provision.stack.tab.transfer': 'Transfers',
+  'pages.provision.stack.notice.stateAtRisk':
+    'The final state from the executor may not have been fully written to the platform, so there may be cloud resources that are not in the state. Handle the pending state first (if any), then run a check.',
+  'pages.provision.detach': 'Move off the platform',
+  'pages.provision.detach.title': 'Move "{name}" off the platform',
+  'pages.provision.detach.description':
+    'All {n} resources in the stack are removed from the platform state and stay in the cloud; the platform no longer manages them. This cannot be undone. Submitting creates a run of kind Move off the platform; when it finishes the stack becomes Destroyed and the time is recorded. Export the stack first to keep a copy.',
+  'pages.provision.detach.detached': 'Moved off the platform',
+  'pages.provision.detach.detachedAt': 'Moved off the platform · {time}',
+  'pages.provision.detach.detachedCount': 'Resources removed',
+  'pages.provision.stateIo.export': 'Export stack',
+  'pages.provision.stateIo.export.title': 'Export "{name}"',
+  'pages.provision.stateIo.export.description':
+    'The archive contains the state file in plain text (which may include passwords, keys and other sensitive values), the module files and the values of non-sensitive variables. Values of sensitive variables are not exported. Keep the downloaded file safe.',
+  'pages.provision.stateIo.export.limit':
+    'Each user has an hourly limit (10 by default; failed attempts count too). This export is recorded in the change log.',
+  'pages.provision.stateIo.export.ok': 'Export',
+  'pages.provision.stateIo.export.rateLimited':
+    'The export limit has been reached. Try again later',
+  'pages.provision.stateIo.import': 'Import state file',
+  'pages.provision.stateIo.import.title': 'Import a state file into "{name}"',
+  'pages.provision.stateIo.import.description':
+    'Choose an existing OpenTofu / Terraform state file (up to {max}). The platform inspects it first: it lists the resources and checks who owns them, without writing anything. Resources that already belong to another stack are listed, and the file cannot be imported.',
+  'pages.provision.stateIo.import.pick': 'Click or drag a state file here',
+  'pages.provision.stateIo.import.inspecting': 'Inspecting…',
+  'pages.provision.stateIo.import.tooLarge':
+    'The file is larger than {max} and cannot be imported',
+  'pages.provision.stateIo.import.fileSerial': 'Serial in the file',
+  'pages.provision.stateIo.import.foreign':
+    '{count} resources already belong to another stack; this state file cannot be imported',
+  'pages.provision.stateIo.import.foreign.tag': 'Belongs to another stack',
+  'pages.provision.stateIo.import.noResources':
+    'The state file contains no resources',
+  'pages.provision.stateIo.import.submit': 'Import',
+  'pages.provision.stateIo.import.close': 'Close',
+  'pages.provision.stateIo.import.done': 'Imported',
+  'pages.provision.stateIo.import.done.description':
+    '{count} resources were written as state version {serial}. The platform is generating a confirmation plan to check that the declarations match the state: with no changes the stack becomes In sync; if there are changes, adjust the configuration accordingly.',
+  'pages.provision.stateIo.import.viewConfirm': 'View the confirmation run',
+  'pages.provision.stateIo.import.noConfirm':
+    'The confirmation plan could not be submitted automatically (see the change log for the reason). Generate a plan manually.',
+  'pages.provision.stateOp.import': 'Import existing resource',
+  'pages.provision.stateOp.import.title': 'Import an existing resource',
+  'pages.provision.stateOp.import.description':
+    'Bring a resource that already exists in the cloud under this stack. It must be declared in the template, must not be in the state of this stack and must not belong to another stack. Once recorded it goes with the next plan and only enters the state after that plan is approved and applied. The cloud resource is not changed.',
+  'pages.provision.stateOp.import.address.tip':
+    'Address of a resource declared in the root module of the template, optionally with an index, such as alicloud_instance.web or alicloud_instance.web[0]',
+  'pages.provision.stateOp.import.externalId.tip':
+    'ID of the resource in the cloud',
+  'pages.provision.stateOp.note': 'Note',
+  'pages.provision.stateOp.forget': 'Remove resource',
+  'pages.provision.stateOp.forget.action': 'Remove',
+  'pages.provision.stateOp.forget.title':
+    'Remove a resource from state (no destroy)',
+  'pages.provision.stateOp.forget.description':
+    'The platform stops managing this resource and the cloud resource is kept. The template must no longer declare it, otherwise the next plan would recreate it. Once recorded it goes with the next plan and only leaves the state after that plan is approved and applied.',
+  'pages.provision.stateOp.forget.address.tip':
+    'Address of a resource in the current state of the stack, optionally with an index',
+  'pages.provision.stateOp.hint':
+    'Importing and removing only change the state recorded by the platform, never the cloud resources. Recorded operations go with the next plan and take effect once that plan is approved and applied; if the plan is rejected, voided or expires they return to Pending. Operations cannot be recorded or deleted while the stack has a run in progress, an unfinished plan or a split / merge in progress.',
+  'pages.provision.stateOp.empty': 'No state operations yet',
+  'pages.provision.stateOp.column.kind': 'Kind',
+  'pages.provision.stateOp.column.plan': 'Plan',
+  'pages.provision.stateOp.failReason': 'Failure reason: {reason}',
+  'pages.provision.stateOp.source.transfer': 'Recorded by a split / merge',
+  'pages.provision.stateOp.delete.title': 'Delete this state operation?',
+  'pages.provision.stateOp.delete.description':
+    'After deletion it will no longer go with a plan.',
+  'pages.provision.stateOp.blocked.transfer':
+    'The stack is being split / merged; state operations cannot be changed for now',
+  'pages.provision.stateOp.blocked.run':
+    'The stack has a run in progress. Wait for it to finish',
+  'pages.provision.stateOp.blocked.plan':
+    'The stack has an unfinished plan. Withdraw it or wait for it to finish',
+  'pages.provision.stateOp.blocked.status':
+    'The stack is Drifted or Needs check. Resolve that first',
+  'pages.provision.stateOp.orphan': 'Import into state',
+  'pages.provision.stateOp.orphan.title':
+    'Import this orphan resource into the state?',
+  'pages.provision.stateOp.orphan.description':
+    'Address {address}, cloud ID {externalId}. The resource must be declared in the template. Once recorded it goes with the next plan and only enters the state after that plan is approved and applied. The cloud resource is not changed.',
+  'pages.provision.stateOp.registered':
+    'Recorded. It takes effect after a plan is generated and applied',
+  'pages.provision.stateOp.registered.planNow': 'Generate a plan now?',
+  'pages.provision.stateOp.registered.later': 'Later',
+  'pages.provision.transfer.hint':
+    'Moves a set of resources from one stack to another. Only the state of the two stacks changes, never the cloud resources. The platform runs six steps in order: generate an import plan on the target stack, apply it and confirm there is no difference, then generate a removal plan on the source stack, apply it and confirm there is no difference. If it fails or is aborted midway, both stacks become Needs check.',
+  'pages.provision.transfer.create': 'Start transfer',
+  'pages.provision.transfer.create.title': 'Move resources out of "{name}"',
+  'pages.provision.transfer.create.description':
+    'Move the selected resources to the target stack. Check the following before you start, otherwise the transfer fails:',
+  'pages.provision.transfer.create.rule.revision':
+    'Save a new configuration on the source stack without these resources, and a new configuration on the target stack that declares them. Otherwise the plans contain changes other than imports and removals and the transfer fails.',
+  'pages.provision.transfer.create.rule.locked':
+    'No other write operation is accepted on either stack during the transfer.',
+  'pages.provision.transfer.create.rule.clean':
+    'Neither stack may have a pending state awaiting review, pending state operations, a run in progress or an unfinished plan.',
+  'pages.provision.transfer.create.rule.production':
+    'Stacks in production require the elevated approval permission.',
+  'pages.provision.transfer.create.rule.autoApprove':
+    'The platform only auto-approves plans that touch the state alone; if a plan contains any other change, the transfer fails.',
+  'pages.provision.transfer.target': 'Target stack',
+  'pages.provision.transfer.items': 'Resources to move',
+  'pages.provision.transfer.items.tip':
+    'Select the resources to move, up to {max}. Leave the target address empty to keep the source address.',
+  'pages.provision.transfer.items.selected': '{count} selected',
+  'pages.provision.transfer.item.source': 'Source address',
+  'pages.provision.transfer.item.target': 'Target address',
+  'pages.provision.transfer.create.noItems': 'Select at least one resource',
+  'pages.provision.transfer.created': 'Transfer started',
+  'pages.provision.transfer.empty':
+    'This stack has not taken part in any transfer yet',
+  'pages.provision.transfer.column.direction': 'Direction',
+  'pages.provision.transfer.direction.out': 'Out',
+  'pages.provision.transfer.direction.in': 'In',
+  'pages.provision.transfer.column.peer': 'Other stack',
+  'pages.provision.transfer.column.step': 'Current step',
+  'pages.provision.transfer.column.current': 'Current plan / run',
+  'pages.provision.transfer.column.failReason': 'Failure reason',
+  'pages.provision.transfer.doneTime': 'Ended {time}',
+  'pages.provision.transfer.abort': 'Abort',
+  'pages.provision.transfer.abort.title': 'Abort this transfer?',
+  'pages.provision.transfer.abort.description':
+    'Plans created by the transfer that have not been applied are voided, and both stacks become Needs check; run a read-only check on each. Steps that were already applied are not rolled back.',
+  'pages.provision.transfer.abort.reason': 'Reason',
+  'pages.provision.transfer.abort.busy':
+    'A run of this transfer is still in progress. Wait for it to finish, or stop that run first, then abort',
+  'pages.provision.transfer.aborted': 'Transfer aborted',
+  'pages.provision.transfer.blocked.empty':
+    'The stack has no resources to move',
+  'pages.provision.transfer.blocked.transfer':
+    'The stack already takes part in a transfer',
+  'pages.provision.transfer.blocked.busy':
+    'The stack has a run in progress or an unfinished plan',
+  'pages.provision.transfer.blocked.stateOps':
+    'The stack has open state operations. Plan and apply them, or delete them first',
+  'pages.provision.transfer.notice':
+    'A split / merge with "{peer}" is in progress. Other write operations are not accepted for now.',
+  'pages.provision.transfer.notice.view': 'View transfer',
 };

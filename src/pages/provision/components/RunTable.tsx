@@ -36,6 +36,7 @@ export const RunTable: React.FC<{
   const userText = useUserText();
   const actionRef = useRef<ActionType>(null);
   const kindText = useEnumText(RUN_KIND_META);
+  const triggerText = useEnumText(TRIGGER_META);
   const kindOptions = useOptions(RUN_KIND_META, PROVISION_RUN_KINDS);
   const statusOptions = useOptions(RUN_STATUS_META, PROVISION_RUN_STATUSES);
   const embedded = Boolean(stackId);
@@ -49,11 +50,15 @@ export const RunTable: React.FC<{
       request: fetchStackOptions,
       fieldProps: { showSearch: true },
       hideInTable: embedded,
-      render: (_, record) => (
-        <Link to={`/provision/stack/${record.stackId}`}>
-          {record.stackName || record.stackId.slice(0, 8)}
-        </Link>
-      ),
+      render: (_, record) =>
+        // 模板校验的运行不属于任何栈
+        record.stackId ? (
+          <Link to={`/provision/stack/${record.stackId}`}>
+            {record.stackName || record.stackId.slice(0, 8)}
+          </Link>
+        ) : (
+          t('common.empty')
+        ),
     },
     {
       title: t('pages.provision.run.column.kind'),
@@ -98,7 +103,7 @@ export const RunTable: React.FC<{
       renderText: (_, record) =>
         userText(record.creator) ||
         (record.trigger && record.trigger !== 'manual'
-          ? t(TRIGGER_META[record.trigger].textId)
+          ? triggerText(record.trigger)
           : t('pages.provision.run.bySystem')),
     },
     {
@@ -170,6 +175,7 @@ export const RunTable: React.FC<{
     <ProTable<ProvisionRun>
       cardBordered={!embedded}
       ghost={embedded}
+      size={embedded ? 'small' : undefined}
       rowKey="id"
       actionRef={actionRef}
       search={embedded ? false : { labelWidth: 'auto' }}

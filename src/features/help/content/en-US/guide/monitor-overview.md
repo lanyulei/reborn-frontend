@@ -2,6 +2,8 @@
 
 Monitoring queries your metrics datasources on a schedule with the rules you write, raises an alert event when it finds an anomaly, and notifies people. It does not collect metrics: they still live in your existing Prometheus or VictoriaMetrics; this side only queries, evaluates, notifies and handles.
 
+When the deployment enables self-monitoring (the compose observability component), the platform automatically registers a "Reborn self-monitoring" datasource and ships a set of built-in alert rules that only match the platform's own metrics — no external time-series store needed; platform alerts show up right after install. To monitor your own services, add your existing Prometheus / VictoriaMetrics under "Datasources".
+
 ## Concepts {#concepts}
 
 - Datasource: a query URL compatible with the Prometheus API. Rules and Explore both run against datasources.

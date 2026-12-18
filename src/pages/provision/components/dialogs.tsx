@@ -21,6 +21,8 @@ export const CommentModal: React.FC<{
   max?: number;
   /** 放行销毁的闸门：给了栈名称就要求原样输入一遍才能提交（含销毁或替换的计划、销毁许可的批准） */
   confirmName?: string;
+  /** 不要意见框：只做「原样输入栈名称」的确认（迁出平台） */
+  hideComment?: boolean;
   onClose: () => void;
   /** 抛错 = 失败（请求层已提示），弹窗保留 */
   onSubmit: (comment: string, confirmName: string) => Promise<unknown>;
@@ -32,6 +34,7 @@ export const CommentModal: React.FC<{
   danger,
   max = PROVISION_LIMITS.commentMax,
   confirmName,
+  hideComment,
   onClose,
   onSubmit,
 }) => {
@@ -67,12 +70,14 @@ export const CommentModal: React.FC<{
           {description}
         </Typography.Paragraph>
       )}
-      <ProFormTextArea
-        name="comment"
-        label={label}
-        fieldProps={{ autoSize: { minRows: 3, maxRows: 6 }, maxLength: max }}
-        rules={[...(required ? [rules.required(label)] : []), rules.max(max)]}
-      />
+      {!hideComment && (
+        <ProFormTextArea
+          name="comment"
+          label={label}
+          fieldProps={{ autoSize: { minRows: 3, maxRows: 6 }, maxLength: max }}
+          rules={[...(required ? [rules.required(label)] : []), rules.max(max)]}
+        />
+      )}
       {confirmName && (
         <ProFormText
           name="confirmName"

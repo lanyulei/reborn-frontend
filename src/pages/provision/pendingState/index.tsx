@@ -75,7 +75,7 @@ const ProvisionPendingStatePage: React.FC = () => {
       search: false,
       render: (_, record) => (
         <Tooltip title={record.reason}>
-          <div className={styles.sub} style={{ color: 'inherit' }}>
+          <div className={styles.clip}>
             {record.reason || t('common.empty')}
           </div>
         </Tooltip>

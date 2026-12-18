@@ -41,6 +41,8 @@ else
   generate_env "$COMPOSE_DIR/.env.example" "$ENV_FILE" $PRESET_KEYS
 fi
 ensure_telemetry_env
+ensure_provision_env
+ensure_observability_env
 # shellcheck disable=SC2086
 check_keys "$ENV_FILE" $HEX_KEYS $NATS_KEYS
 prepare_images_mode

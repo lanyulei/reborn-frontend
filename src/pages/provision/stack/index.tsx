@@ -94,6 +94,11 @@ const ProvisionStackPage: React.FC = () => {
       render: (_, record) => (
         <>
           <EnumBadge meta={STACK_STATUS_META} value={record.status} />
+          {record.detachedTime && (
+            <Tag style={{ marginInlineStart: 8 }}>
+              {t('pages.provision.detach.detached')}
+            </Tag>
+          )}
           {isStackBusy(record) && (
             <Tag color="processing" style={{ marginInlineStart: 8 }}>
               {t('pages.provision.stack.busy')}

@@ -98,9 +98,14 @@ cmdb 没有自己特有的环境变量，只用上面这一组；notify 另外�
 | `REBORN_CICD_INTERNAL_KEY` | 空 | 用持续交付时是 | core 与 cicd 引擎之间的内部密钥。引擎侧读的变量名是 `REBORN_SERVER_INTERNAL_KEY`，取值要相同 | 传入（必填） |
 | `REBORN_TELEMETRY_ADDR` | 空 | 否 | 日志链路数据面地址，如 `http://127.0.0.1:8090`。空 = 未部署：日志与链路的查询接口返回 503 `TELEMETRY_PLANE_UNAVAILABLE`，前端的日志与链路菜单照常显示（只看权限），日志检索和链路检索页提示服务不可用，其它页面上的「查看日志」「查看链路」入口隐藏；数据源、范围规则等管理接口照常可用。调用有签名、没有加密，地址要填容器网络内 / 集群内 / 回环地址，或带 TLS 的 `https://` 地址 | 可选传入（打开 `telemetry` profile 时脚本写 `http://telemetry:8090`） |
 | `REBORN_TELEMETRY_INTERNAL_KEY` | 空 | 用日志链路时是 | core 与日志链路数据面之间的身份头签名密钥，至少 32 字节，两边读同一个变量，按指纹核对。空或不足 32 字节时 core 照常启动，查询接口返回 503 | 可选传入（打开 `telemetry` profile 时脚本生成） |
+| `REBORN_PROVISION_ENGINE_ADDR` | 空 | 否 | 资源编排执行引擎内部接口的地址（`http(s)://主机:端口`，即引擎的 8100 监听），对应配置 `provision.engine_addr`。空 = 变量的实时候选项、状态的导出与迁入不可用（接口返回 503），其余功能照常。调用有签名、没有加密，地址要填容器网络内 / 集群内 / 回环地址，或带 TLS 的 `https://` 地址 | 可选传入（打开 `provision` profile 时脚本写 `http://provision:8100`） |
+| `REBORN_PROVISION_INTERNAL_KEY` | 空 | 用上一项的功能时是 | core 与资源编排执行引擎之间的身份头签名密钥，至少 32 字节，两边读同一个变量，对应配置 `provision.internal_key`。空或不足 32 字节时 core 照常启动，上一项的几个功能停用。轮换时两边同时写成 `新,旧`（逗号分隔） | 可选传入（打开 `provision` profile 时脚本生成） |
+| `REBORN_PROVISION_PHASE3_ENABLED` | `false` | 否 | 资源编排三期功能（导入与移出资源、迁入状态文件、迁出平台、拆分与合并资源栈）写入口的总开关，对应配置 `provision.phase3_enabled`，只接受 `true` / `false`。core、cmdb、执行引擎、执行节点全部升级到本版本并执行完迁移后再改成 `true`，说明见第 10 节 | 可选传入 |
+| `REBORN_PROVISION_PROVIDER_SOURCES` | 空 = 不限制 | 否 | 资源编排：平台允许的 provider 来源清单，逗号分隔，对应配置 `provision.provider_sources`，写法与匹配规则见第 10 节。Helm 里是 `provision.providerSources`（列表） | 可选传入 |
 | `REBORN_BUS_USER_CORE` / `REBORN_BUS_PASSWORD_CORE` | 空 | NATS 开认证时是 | core 的 NATS 用户与口令 | 用户固定 `core`，口令取 `NATS_PASSWORD_CORE` |
 | `REBORN_TRUSTED_PROXIES` | 空 | 否 | 可信反向代理清单（CIDR / IP，逗号分隔）。配置后只在对端属于清单时采信 `X-Forwarded-For`；空 = 对端是回环或私网地址时取最右一段。notify 也读它：事件接入（`/ingress/`）按它区分来源地址，空 = 只认对端地址 | 可选传入（core 与 notify） |
 | `REBORN_MONITOR_SITE_URL` | 空 | 否 | 站点对外地址，告警通知里的详情链接与持续交付的代码平台 webhook 回调用它拼。空 = 站内相对路径，通知渠道里点不开 | 可选传入 |
+| `REBORN_MONITOR_SELF_DATASOURCE_URL` | 空 | 否 | 部署内置自监控数据源（observability 自带的 Prometheus）的查询地址。非空时 core 幂等登记「Reborn 自监控」数据源，配合迁移预置的告警规则零外部数据源即可体验告警链路；空 = 不登记。删过该数据源后不复活，想找回就手工新建一条指向同一地址的 | 可选传入（打开 `observability` profile 时脚本写 `http://prometheus:9090`） |
 | `REBORN_KNOWLEDGE_EMBEDDING_API_KEY` | 空 | 否 | 知识库向量化服务密钥（OpenAI 兼容 `/v1/embeddings`，1024 维）。空 = 检索只走全文。还需要数据库装有 pgvector | 可选传入 |
 | `REBORN_KNOWLEDGE_EMBEDDING_BASE_URL` | `https://api.siliconflow.cn/v1` | 否 | 向量化服务地址 | 可选传入 |
 | `REBORN_KNOWLEDGE_EMBEDDING_MODEL` | `BAAI/bge-m3` | 否 | 向量化模型；换模型后要在「知识库管理」里重建索引 | 可选传入 |
@@ -111,6 +116,7 @@ cmdb 没有自己特有的环境变量，只用上面这一组；notify 另外�
 
 二进制部署的 `reborn.env` 模板已经把服务之间的地址写成本机回环：`REBORN_AI_ADDR=http://127.0.0.1:8070`、`REBORN_AI_CORE_ADDR=http://127.0.0.1:8010`、`REBORN_CICD_ENGINE_ADDR=http://127.0.0.1:8080`。分机部署时改成对方可达的地址。
 `REBORN_TELEMETRY_ADDR` 在模板里是注释掉的，`--with-telemetry` 安装日志链路数据面时脚本才填上（`http://127.0.0.1:8090`）。
+`REBORN_PROVISION_ENGINE_ADDR` 与 `REBORN_PROVISION_INTERNAL_KEY` 同样是注释掉的，`--with-provision` 安装资源编排执行引擎时脚本才填上（地址 `http://127.0.0.1:8100`，密钥随机生成）；已经装了引擎的旧安装由 `binary-upgrade.sh` 补上。
 
 ### REBORN_SECURITY_FORCE_PASSWORD_CHANGE {#force-password-change}
 
@@ -290,12 +296,13 @@ compose 在 `compose/.env`、二进制在 `reborn.env` 里设置即可生效；�
 
 可选组件，部署办法见 components.md（见安装包内的 `deploy/docs/components.md`） 第 9 节。一个二进制两种角色。
 
-执行引擎（`engine` 角色）没有自己专有的环境变量，只读下面两个，都与别的服务共用：
+执行引擎（`engine` 角色）读下面三个，前两个与别的服务共用：
 
 | 变量 | 缺省 | 必填 | 作用 |
 |---|---|---|---|
-| `REBORN_DATA_DATABASE_SOURCE` | 空 | 是 | 见第 2 节。生产环境可以单独给它换成 `provision_engine_role` 的成员账号。必须直连 PostgreSQL；数据库要先迁移到最新（这一版的引擎要求至少 0197） |
+| `REBORN_DATA_DATABASE_SOURCE` | 空 | 是 | 见第 2 节。生产环境可以单独给它换成 `provision_engine_role` 的成员账号。必须直连 PostgreSQL；数据库要先迁移到最新（这一版的引擎要求至少 0200） |
 | `REBORN_NOTIFY_MASTER_KEY` | 空 | 是 | 见第 2 节。云账号凭据、敏感变量、状态文件都用它加密；没有它引擎不启动 |
+| `REBORN_PROVISION_INTERNAL_KEY` | 空 | 否 | core 调用引擎内部接口（变量的实时候选项、状态的导出与迁入）时身份头的签名密钥，至少 32 字节，与 core 读同一个变量、同一个值。空 = 这几个内部接口停用，其余功能不受影响。启用引擎时由安装脚本（compose 的 `.env`、二进制的 `/etc/reborn/reborn.env`）或 Chart（Secret）自动生成，升级时沿用；轮换时两边同时写成 `新,旧`（逗号分隔）。这些接口挂在 8100 监听上，只有签名认证、没有传输加密，见 components.md（见安装包内的 `deploy/docs/components.md`） 第 9 节 |
 
 执行节点协议端口（8101，上面传输节点令牌、云凭据明文与状态文件）怎么监听，三个可选项：
 
@@ -376,7 +383,9 @@ compose 在 `compose/.env`、二进制在 `reborn.env` 里设置即可生效；�
 | `TZ` | `Asia/Shanghai` | 容器时区，也是数据库会话时区 |
 | `POSTGRES_MAX_CONNECTIONS` | `200` | PostgreSQL 最大连接数。七个服务各一个实例时最多约占 165 条：连接池上限合计 128（notify 32，其余各 16）、每实例 1 条心跳连接、选主锁的专用连接约 20 条，另留 10 条给迁移与人工连接；打开 cicd 后约 185 条，再打开 telemetry 约 200 条（两个都开时请调到 220 以上）。每多一个实例再加 17 条（notify 33 条），要多实例部署先把它调大 |
 | `POSTGRES_SHARED_BUFFERS` | `256MB` | PostgreSQL 共享缓冲区 |
-| `PROMETHEUS_PORT`、`PROMETHEUS_RETENTION`、`PROMETHEUS_IMAGE` | `9090`、`15d`、`prom/prometheus:v3.16.0` | 可选的自监控（profile `observability`）：端口只绑定宿主机的回环地址，数据保留 15 天 |
+| `PROMETHEUS_PORT`、`PROMETHEUS_RETENTION`、`PROMETHEUS_IMAGE` | `9090`、`15d`、`prom/prometheus:v3.16.0` | 可选的自监控（profile `observability`）：端口只绑定宿主机的回环地址，数据保留 15 天；打开后脚本同时补上 `REBORN_MONITOR_SELF_DATASOURCE_URL`（内置自监控数据源，见上表） |
+| `REBORN_JOB_RUNNER_BIND`、`REBORN_JOB_RUNNER_PORT` | `127.0.0.1`、`8051` | 作业引擎的执行节点协议端口发布在宿主机的哪里。缺省只在回环地址上，给同机的执行节点用（`agent-install.sh job-runner --engine-url http://127.0.0.1:8051`）；节点在别的机器上时改 BIND 并给引擎配 TLS |
+| `REBORN_CICD_RUNNER_BIND`、`REBORN_CICD_RUNNER_PORT` | `127.0.0.1`、`8081` | 持续交付引擎的执行节点协议端口，口径同上（`agent-install.sh cicd-runner --engine-url http://127.0.0.1:8081`） |
 
 首次运行 `install.sh compose` 生成 `.env` 时，下面这些非密钥项可以在命令前用环境变量带入（之后直接改 `.env`）：
 `REBORN_HTTP_PORT`、`REBORN_HTTP_BIND`、`REBORN_IMAGE_PREFIX`、`REBORN_VERSION`、`COMPOSE_PROFILES`、`GOPROXY`、`NPM_REGISTRY`、`ALPINE_MIRROR`、`BUILD_HTTP_PROXY`、`BUILD_HTTPS_PROXY`、`BUILD_NO_PROXY`、六个基础镜像变量、`TZ`。
@@ -490,11 +499,18 @@ compose 在 `compose/.env`、二进制在 `reborn.env` 里设置即可生效；�
 | core | `provision.orphan_grace` | `1800s` | 资源编排：审计日志里平台身份创建的资源，在所属运行结束后过了这么久仍不在状态里才记为孤儿资源（1 分钟到 24 小时） |
 | core | `provision.require_audit` | `false` | 资源编排：为真时，没有接入操作审计日志的云账号不能用来新建资源栈，它名下的栈也不能提交变更计划（销毁、回滚与只读核对不受限）。缺省关闭，保持升级前的行为 |
 | core | `provision.inventory_fallback_off` | `false` | 资源编排：为真时关闭「登记兜底」。缺省开着：云账号没有关联资源管理的云采集源时，平台为它建一个推送型采集源（「资源编排 · 账号名」），执行之后把栈管着的资源清单写进去 |
+| core | `provision.provider_sources` | 空 = 不限制 | 资源编排：平台允许的 provider 来源清单，至多 200 项。每一项是来源地址的前缀，如 `registry.opentofu.org/hashicorp/`（整个命名空间）或 `registry.opentofu.org/aliyun/alicloud`（单个 provider）；主机名不分大小写，省略主机名的（`hashicorp/aws`）按 `registry.opentofu.org` 补齐。匹配规则：来源地址与某一项相等，或以「某一项 + `/`」开头。配置后清单之外的 provider 在发布模板版本、重新校验、提交任何运行时被拒绝，已批准的计划在派发时作废。不配置与升级前一致；格式不合法时 core 启动失败。环境变量 `REBORN_PROVISION_PROVIDER_SOURCES`（逗号分隔），Helm 是 `provision.providerSources`。生产环境建议配置，并同时给执行节点配 `runner.provider_mirror`。收紧之前先确认没有存量资源栈在用要移除的 provider，否则这些栈连销毁计划也提交不了 |
+| core | `provision.validate_required` | `false` | 资源编排：为真时，新建资源栈、保存配置时换模板版本，只接受执行器校验通过的模板版本（未校验、校验中、不通过的都拒绝）；沿用原版本只改变量的不受影响。缺省关闭，校验结果只作提示 |
+| core | `provision.phase3_enabled` | `false` | 资源编排：三期功能（导入与移出资源、迁入状态文件、迁出平台、拆分与合并资源栈）写入口的总开关。关闭时这些接口返回 403，提示功能尚未开启。滚动升级期间保持关闭，core、cmdb、执行引擎、执行节点全部升级完成并执行完迁移后再打开：旧版本的实例不认识这些新的运行类型，提前打开可能让旧实例把迁出后的栈记成已同步。环境变量 `REBORN_PROVISION_PHASE3_ENABLED`，Helm 是 `provision.phase3Enabled` |
+| core | `provision.engine_addr` | 空 | 资源编排：执行引擎内部接口的地址（`http(s)://主机:端口`，即引擎的 8100 监听）。空 = 变量的实时候选项、状态的导出与迁入不可用（接口返回 503），其余功能照常。环境变量 `REBORN_PROVISION_ENGINE_ADDR`；启用引擎时由安装脚本或 Chart 填好 |
+| core | `provision.internal_key` | 空 | 资源编排：core 与执行引擎之间身份头的签名密钥，至少 32 字节，与引擎的 `server.internal_key` 同一个值。不要写明文：两边都从环境变量 `REBORN_PROVISION_INTERNAL_KEY` 读，启用引擎时由安装脚本或 Chart 自动生成。空 = 上一项的几个功能停用 |
+| core | `provision.export_rate_per_hour` | `10` | 资源编排：每个用户每小时至多导出几次资源栈的状态（导出包里有状态明文与敏感值），1 到 1000。超限返回 429；失败的那次也计入 |
+| provision | `server.internal_key` | 空 | 资源编排：执行引擎校验 core 身份头的签名密钥，环境变量 `REBORN_PROVISION_INTERNAL_KEY`，见第 7 节 |
 | provision | `engine.audit_interval` | `60s` | 资源编排：执行引擎拉取云操作审计日志的周期，只拉开了「接入审计日志」的云账号 |
 | core | `provision.taggable_types` | 内置清单 | 资源编排：支持打标签的资源类型。计划里这些类型的资源被新建、修改、替换却没有设置标签即拦截；清单外的类型只在「设了标签却没带栈标签」时拦截。内置清单覆盖阿里云、腾讯云的常见类型，未逐个对照 provider 核实，上线前校对后覆盖 |
 | provision | `server.runner.addr` | `0.0.0.0:8101` | 执行引擎面向执行节点的协议监听 |
 | provision | `server.runner.cert_file` / `key_file` / `allow_plaintext` | 空 / 空 / `true` | 协议监听的 TLS 证书与私钥。没有证书时 `allow_plaintext` 为真就明文监听（镜像 / 安装包带的是开发配置），为假则启动失败；证书、私钥与监听地址可用环境变量覆盖，见第 7 节 |
-| provision | `engine.lease` | `60s` | 运行的租约。执行节点超过它没有上报即判为失联，运行记为结果未知，不会重新派发（下限 10 秒） |
+| provision | `engine.lease` | `60s` | 运行的租约。执行节点超过它没有上报即判为失联，运行记为结果未知，不会重新派发（下限 10 秒）。多个引擎实例的取值必须一致 |
 | provision | `engine.stop_grace` | `300s` | 节点收尾宽限。节点失联后，栈在「运行开始时间 + 运行时限 + 它」之前不允许新的变更；不得小于节点的 `runner.stop_grace` |
 | provision | `runner.capacity` | `2` | 一个执行节点同时执行的运行数（在节点上的配置文件里改，下同） |
 | provision | `engine.parallelism` | `10` | 单次运行内执行器对云接口的并发度（1 到 64），由平台下发给执行节点。10 是执行器的缺省值（不下发）。同一云账号被限流时调低云账号的并发上限，不要调高它 |

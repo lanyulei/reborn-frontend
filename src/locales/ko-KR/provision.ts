@@ -41,6 +41,7 @@ export default {
   'permission.provision.account.delete': '클라우드 계정 삭제',
   'permission.provision.account.pause': '디스패치 일시 중지 / 재개',
   'permission.provision.account.recover': '데이터 복구 선언',
+  'permission.provision.account.verify': '연결 테스트',
   'permission.provision.runner.create': '실행 노드 등록',
   'permission.provision.runner.update': '실행 노드 편집 / 활성·비활성',
   'permission.provision.runner.delete': '실행 노드 삭제',
@@ -59,6 +60,8 @@ export default {
     '템플릿 버전 검사를 통과하지 못했습니다',
   'pages.provision.error.PROVISION_TEMPLATE_DISABLED':
     '템플릿이 비활성화되었습니다',
+  'pages.provision.error.PROVISION_TEMPLATE_NOT_VALIDATED':
+    '이 템플릿 버전은 실행기 검증을 통과하지 못해 스택 생성이나 버전 변경에 사용할 수 없습니다',
   'pages.provision.error.PROVISION_VARIABLES_INVALID':
     '변수 값이 올바르지 않습니다',
   'pages.provision.error.PROVISION_REFERENCE_INVALID':
@@ -228,14 +231,44 @@ export default {
   'pages.provision.account.column.provider': '공급자',
   'pages.provision.account.create.title': '클라우드 계정 생성',
   'pages.provision.account.edit.title': '클라우드 계정 편집',
+  'pages.provision.account.verify.action': '연결 테스트',
+  'pages.provision.account.verify.checking': '연결을 확인하는 중…',
+  'pages.provision.account.verify.title': '클라우드 계정 "{name}"의 연결 상태',
+  'pages.provision.account.verify.savedTitle':
+    '클라우드 계정 "{name}"이(가) 저장되었지만 일부 자격 증명이 확인되지 않았습니다',
+  'pages.provision.account.verify.passed': '연결 확인을 통과했습니다',
+  'pages.provision.account.verify.skipped':
+    '클라우드 계정은 저장되었지만 연결 확인이 완료되지 않았습니다. 나중에 목록에서 연결 테스트를 실행할 수 있습니다.',
+  'pages.provision.account.verify.read': '읽기 전용 자격 증명',
+  'pages.provision.account.verify.write': '읽기/쓰기 자격 증명',
+  'pages.provision.account.verify.status.ok': '연결 정상',
+  'pages.provision.account.verify.status.failed': '연결 실패',
+  'pages.provision.account.verify.status.unknown': '확인 불가',
+  'pages.provision.account.verify.status.unsupported': '확인 미지원',
+  'pages.provision.account.verify.detail.ok':
+    '클라우드 계정 {accountId}, ID {principal}',
+  'pages.provision.account.verify.detail.failed':
+    '클라우드 벤더가 이 자격 증명을 거부했습니다. 액세스 키를 잘못 입력했거나 비활성화 또는 삭제되지 않았는지 확인하세요.',
+  'pages.provision.account.verify.detail.unknown':
+    '이번에는 클라우드 벤더에 문의하지 못했습니다(네트워크 장애 또는 시간 초과). 자격 증명이 유효한지 결론이 없으니 나중에 다시 시도하세요.',
+  'pages.provision.account.verify.detail.unsupported':
+    '현재는 Alibaba Cloud와 Tencent Cloud 계정의 액세스 키만 확인할 수 있습니다.',
+  'pages.provision.account.verify.hint':
+    '이 확인은 액세스 키가 유효한지와 해당 ID만 확인합니다. 권한이 충분한지는 확인하지 않으며 저장된 자격 증명도 변경하지 않습니다.',
   'pages.provision.account.delete.title':
     '클라우드 계정 "{name}"을(를) 삭제할까요?',
   'pages.provision.account.delete.description':
     '스택에서 사용 중인 계정은 삭제할 수 없습니다. 삭제하면 저장된 자격 증명도 함께 지워지며 복구할 수 없습니다.',
   'pages.provision.account.form.provider.tooltip':
-    'OpenTofu provider의 짧은 이름(예: alicloud, aws, tencentcloud). 표시와 필터링에만 사용합니다.',
-  'pages.provision.account.form.provider.rule':
-    '소문자, 숫자, 밑줄, 하이픈만 사용할 수 있으며 문자로 시작해야 합니다',
+    '이 계정이 속한 클라우드입니다. 괄호 안은 해당 OpenTofu provider의 짧은 이름입니다. 표시와 필터링에 사용합니다.',
+  'pages.provision.account.provider.alicloud': 'Alibaba Cloud',
+  'pages.provision.account.provider.tencentcloud': 'Tencent Cloud',
+  'pages.provision.account.provider.huaweicloud': 'Huawei Cloud',
+  'pages.provision.account.provider.volcengine': 'Volcengine',
+  'pages.provision.account.provider.baiducloud': 'Baidu AI Cloud',
+  'pages.provision.account.provider.aws': 'AWS',
+  'pages.provision.account.provider.azurerm': 'Azure',
+  'pages.provision.account.provider.google': 'Google Cloud',
   'pages.provision.account.form.section.env': '자격 증명',
   'pages.provision.account.form.section.safety': '안전 설정',
   'pages.provision.account.form.readEnv': '읽기 전용 자격 증명',
@@ -426,7 +459,6 @@ export default {
   'pages.provision.plan.kind.change': '변경',
   'pages.provision.plan.kind.destroy': '삭제',
   'pages.provision.plan.elevated': '상위 승인 필요',
-  'pages.provision.plan.backToList': '변경 계획으로 돌아가기',
   'pages.provision.plan.baseSerial': '기준 상태 시리얼',
   'pages.provision.plan.digest': '계획 다이제스트',
   'pages.provision.plan.planRun': '계획 실행',
@@ -502,7 +534,6 @@ export default {
   'pages.provision.run.column.kind': '유형',
   'pages.provision.run.column.duration': '소요 시간',
   'pages.provision.run.bySystem': '시스템',
-  'pages.provision.run.backToList': '실행 기록으로 돌아가기',
   'pages.provision.run.outcome': '결과',
   'pages.provision.run.plan': '변경 계획',
   'pages.provision.run.executorImage': '실행 이미지',
@@ -600,7 +631,6 @@ export default {
   'pages.provision.stack.column.owner': '담당자',
   'pages.provision.stack.column.resources': '리소스 수',
   'pages.provision.stack.column.destroyProtect': '삭제 보호',
-  'pages.provision.stack.backToList': '스택으로 돌아가기',
   'pages.provision.stack.tab.resources': '리소스',
   'pages.provision.stack.tab.config': '구성',
   'pages.provision.stack.tab.references': '참조 관계',
@@ -714,7 +744,8 @@ export default {
   'pages.provision.template.version.create': '새 버전 게시',
   'pages.provision.template.version.create.title': '새 버전 게시: {name}',
   'pages.provision.template.version.publish': '게시',
-  'pages.provision.template.version.published': '버전이 게시되었습니다',
+  'pages.provision.template.version.published':
+    '버전이 게시되었습니다. 실행기로 검증하는 중입니다',
   'pages.provision.template.warning.published':
     '버전이 게시되었으며 알림이 {n}건 있습니다',
   'pages.provision.template.warning.title': '알림 ({n})',
@@ -800,6 +831,165 @@ export default {
   'pages.provision.template.version.runTimeout.default': '플랫폼 기본값',
   'pages.provision.template.version.runTimeout.unit': '분',
   'pages.provision.template.version.runTimeout.value': '{n}분',
+  'permission.provision.template.validate': '템플릿 버전 재검증',
+  'permission.provision.template.pricing': '견적 규칙 수정',
+  'pages.provision.enum.category.compute': '컴퓨팅',
+  'pages.provision.enum.category.database': '데이터베이스',
+  'pages.provision.enum.category.network': '네트워크',
+  'pages.provision.enum.category.storage': '스토리지',
+  'pages.provision.enum.category.cache': '캐시',
+  'pages.provision.enum.category.other': '기타',
+  'pages.provision.enum.validateStatus.none': '미검증',
+  'pages.provision.enum.validateStatus.pending': '검증 중',
+  'pages.provision.enum.validateStatus.passed': '검증 통과',
+  'pages.provision.enum.validateStatus.failed': '검증 실패',
+  'pages.provision.enum.optionsQuery.zones': '가용 영역',
+  'pages.provision.enum.optionsQuery.instance_types': '인스턴스 유형',
+  'pages.provision.enum.optionsQuery.images': '이미지',
+  'pages.provision.enum.optionsQuery.vpcs': 'VPC',
+  'pages.provision.enum.optionsQuery.vswitches': '서브넷(vSwitch)',
+  'pages.provision.enum.optionsQuery.security_groups': '보안 그룹',
+  'pages.provision.template.column.category': '분류',
+  'pages.provision.template.column.applyRoles': '신청 가능 역할',
+  'pages.provision.template.column.latest': '최신 버전',
+  'pages.provision.template.category.none': '미분류',
+  'pages.provision.template.form.category.tooltip':
+    '리소스를 신청할 때 템플릿이 분류별로 묶여 표시됩니다. 선택하지 않으면 미분류입니다.',
+  'pages.provision.template.form.applyRoles': '신청 가능 역할',
+  'pages.provision.template.form.applyRoles.tooltip':
+    '선택하지 않으면 누구나 이 템플릿으로 신청할 수 있습니다. 선택하면 해당 역할을 가진 사람과 템플릿 편집 권한이 있는 사람만 보고 사용할 수 있습니다.',
+  'pages.provision.template.applyRoles.all': '제한 없음',
+  'pages.provision.template.applyRoles.limited': '역할 {n}개로 제한',
+  'pages.provision.template.builtin': '기본 제공',
+  'pages.provision.template.versionCount': '총 {n}개',
+  'pages.provision.template.filter.enabledOnly': '사용 중만',
+  'pages.provision.template.version.publishFailed': '버전 게시 실패',
+  'pages.provision.template.version.files.strict':
+    '식별자는 ASCII만 사용하고 주석은 별도의 줄에 쓰세요. data "external" 데이터 소스와 허용 목록에 없는 provider는 받아들이지 않습니다.',
+  'pages.provision.template.validate.title': '실행기 검증',
+  'pages.provision.template.validate.hint':
+    '버전을 게시하면 플랫폼이 실행기로 init과 validate를 한 번 실행하고 결과와 진단을 버전에 기록합니다. 플랫폼이 「검증을 통과한 템플릿만 허용」으로 설정된 경우, 통과하지 못한 버전은 스택 생성이나 버전 변경에 사용할 수 없습니다.',
+  'pages.provision.template.validate.action': '재검증',
+  'pages.provision.template.validate.busy':
+    '이 버전의 검증이 진행 중입니다. 잠시 후 결과를 확인하세요',
+  'pages.provision.template.validate.started':
+    '검증을 시작했습니다. 결과는 잠시 후 갱신됩니다',
+  'pages.provision.template.validate.errors': '오류 {n}개',
+  'pages.provision.template.validate.counts': '오류 {errors} · 경고 {warnings}',
+  'pages.provision.template.validate.severity.error': '오류',
+  'pages.provision.template.validate.severity.warning': '경고',
+  'pages.provision.template.validate.notPassedHint':
+    '이 버전은 아직 실행기 검증을 통과하지 못했습니다. 플랫폼이 「검증을 통과한 템플릿만 허용」으로 설정된 경우 사용할 수 없습니다.',
+  'pages.provision.variable.group': '그룹',
+  'pages.provision.variable.group.tooltip':
+    '신청 양식에서 같은 그룹의 변수가 함께 표시되고 그룹 이름이 소제목으로 표시됩니다. 비워 두면 그룹이 없습니다.',
+  'pages.provision.variable.formRules': '규칙 및 연동',
+  'pages.provision.variable.showIf': '표시 조건',
+  'pages.provision.variable.showIf.tooltip':
+    '변수를 하나 선택합니다. 그 변수의 값이 오른쪽에 지정한 값 중 하나일 때만 이 변수가 표시됩니다(필수 검사도 그때만). 텍스트, 숫자, 스위치 유형의 다른 변수만 참조할 수 있고 순환은 허용되지 않습니다. 선택하지 않으면 항상 표시됩니다.',
+  'pages.provision.variable.showIf.always': '항상 표시',
+  'pages.provision.variable.showIf.missing':
+    '참조한 변수가 없거나 텍스트 / 숫자 / 스위치 유형이 아닙니다',
+  'pages.provision.variable.showIf.values': '표시할 값',
+  'pages.provision.variable.showIf.values.tooltip':
+    '한 줄에 하나씩, 최대 50개. 텍스트는 그대로, 숫자는 숫자로, 스위치는 true 또는 false로 씁니다.',
+  'pages.provision.variable.showIf.values.count':
+    '값을 1~50개, 한 줄에 하나씩 입력하세요',
+  'pages.provision.variable.showIf.values.type':
+    '값의 유형은 참조한 변수와 같아야 합니다(숫자는 숫자, 스위치는 true 또는 false)',
+  'pages.provision.variable.showIf.cycle':
+    '표시 조건이 순환합니다(변수 {name} 관련). 참조 중 하나를 바꾸세요',
+  'pages.provision.variable.showIf.text': '「{name}」이(가) {values}일 때 표시',
+  'pages.provision.variable.rule.minLen': '최소 길이',
+  'pages.provision.variable.rule.maxLen': '최대 길이',
+  'pages.provision.variable.rule.pattern': '형식(정규식)',
+  'pages.provision.variable.rule.pattern.tooltip':
+    '정규식(Go 문법). 값 전체와 일치해야 하므로 ^와 $는 필요 없습니다. 최대 512자.',
+  'pages.provision.variable.rule.min': '최솟값',
+  'pages.provision.variable.rule.max': '최댓값',
+  'pages.provision.variable.rule.minItems': '최소 항목 수',
+  'pages.provision.variable.rule.maxItems': '최대 항목 수',
+  'pages.provision.variable.rule.maxBelowMin':
+    '상한은 하한보다 작을 수 없습니다',
+  'pages.provision.variable.source': '후보 값 출처',
+  'pages.provision.variable.source.tooltip':
+    '신청할 때 선택한 클라우드 계정의 클라우드에서 후보 값을 실시간으로 조회합니다. 고정된 선택 값 대신 사용합니다(둘 중 하나만). 조회되지 않아도 신청자는 직접 입력할 수 있습니다.',
+  'pages.provision.variable.source.none': '클라우드에서 조회하지 않음',
+  'pages.provision.variable.source.exclusive':
+    '선택 값이 이미 입력되어 있어 후보 값 출처를 설정할 수 없습니다',
+  'pages.provision.variable.source.param.vpc': 'VPC로 필터링',
+  'pages.provision.variable.source.param.zone': '가용 영역으로 필터링',
+  'pages.provision.variable.source.param.tooltip':
+    '텍스트 유형 변수를 하나 선택합니다. 그 변수의 현재 값에 속하는 후보만 표시하며, 입력되기 전에는 조회하지 않습니다. 선택하지 않으면 필터링하지 않습니다.',
+  'pages.provision.variable.source.param.none': '필터 없음',
+  'pages.provision.variable.source.text':
+    '후보 값은 클라우드에서 조회: {query}',
+  'pages.provision.variable.source.textWithParam':
+    '후보 값은 클라우드에서 조회: {query}(「{name}」(으)로 필터링)',
+  'pages.provision.varRule.len.between': '길이는 {min}~{max}자여야 합니다',
+  'pages.provision.varRule.len.min': '{min}자 이상이어야 합니다',
+  'pages.provision.varRule.pattern': '형식 {pattern}에 맞아야 합니다',
+  'pages.provision.varRule.range.between': '{min}~{max} 사이여야 합니다',
+  'pages.provision.varRule.range.min': '{min} 이상이어야 합니다',
+  'pages.provision.varRule.range.max': '{max} 이하여야 합니다',
+  'pages.provision.varRule.items.between': '항목은 {min}~{max}개여야 합니다',
+  'pages.provision.varRule.items.min': '항목은 {min}개 이상이어야 합니다',
+  'pages.provision.options.placeholder': '후보에서 선택하거나 직접 입력',
+  'pages.provision.options.needTarget':
+    '먼저 클라우드 계정을 선택하고 리전을 입력하세요',
+  'pages.provision.options.needDep':
+    '먼저 「{name}」을(를) 입력하세요. 직접 입력해도 됩니다',
+  'pages.provision.options.loading':
+    '후보 값을 조회하는 중입니다. 직접 입력해도 됩니다',
+  'pages.provision.options.unavailable':
+    '실시간 후보 값을 사용할 수 없습니다. 직접 입력하세요',
+  'pages.provision.options.failed':
+    '후보 값을 조회하지 못했습니다({reason}). 직접 입력하세요',
+  'pages.provision.options.empty': '후보 값이 없습니다. 직접 입력하세요',
+  'pages.provision.options.truncated':
+    '후보가 많아 처음 {n}개만 표시합니다. 입력해 필터링하거나 직접 입력하세요',
+  'pages.provision.pricing.title': '견적 규칙',
+  'pages.provision.pricing.hint':
+    '「리소스 주소 접두사 + 특정 속성의 값」별로 월 비용을 정합니다. 계획 상세에서 이를 바탕으로 이번 변경으로 월 비용이 얼마나 늘거나 줄어드는지 추정합니다. 가격은 템플릿 관리자가 입력하며 플랫폼은 클라우드 업체의 요금을 조회하지 않습니다. 수정할 때 새 버전을 게시할 필요가 없습니다.',
+  'pages.provision.pricing.none':
+    '견적 규칙이 없어 계획에 비용 추정이 표시되지 않습니다',
+  'pages.provision.pricing.edit': '견적 규칙 수정',
+  'pages.provision.pricing.edit.title': '견적 규칙 수정: {label}',
+  'pages.provision.pricing.edit.hint':
+    '규칙 하나가 한 종류의 리소스에 대응합니다. 규칙을 모두 삭제하고 저장하면 견적을 내지 않습니다.',
+  'pages.provision.pricing.cleared': '견적을 사용하지 않도록 했습니다',
+  'pages.provision.pricing.currency': '통화',
+  'pages.provision.pricing.currency.tooltip':
+    'ISO 4217 코드(대문자 3자). 예: CNY, USD.',
+  'pages.provision.pricing.currency.rule': '대문자 3자로 입력하세요(예: CNY)',
+  'pages.provision.pricing.resource': '리소스',
+  'pages.provision.pricing.resource.tooltip':
+    '리소스 주소 접두사(인덱스 제외). alicloud_instance.는 해당 유형의 모든 리소스와, alicloud_instance.web은 그 리소스 하나와만 일치합니다.',
+  'pages.provision.pricing.label': '설명',
+  'pages.provision.pricing.attribute': '가격 기준 속성',
+  'pages.provision.pricing.attribute.tooltip':
+    '리소스의 이 속성 값으로 가격을 찾습니다(예: instance_type). 비워 두면 값과 관계없이 월 비용이 하나입니다.',
+  'pages.provision.pricing.monthly': '월 비용',
+  'pages.provision.pricing.monthlyIn': '월 비용({currency})',
+  'pages.provision.pricing.money.rule':
+    '0 이상의 금액을 소수 둘째 자리까지 입력하세요',
+  'pages.provision.pricing.prices': '값별 월 비용',
+  'pages.provision.pricing.prices.tooltip':
+    '한 줄에 하나씩 「값=월 비용」 형식으로 씁니다(예: ecs.g7.large=320.50). 최대 500줄.',
+  'pages.provision.pricing.prices.rule':
+    '「값=월 비용」을 한 줄에 하나씩 입력하세요(1~500줄, 값 중복 없음, 금액은 소수 둘째 자리까지)',
+  'pages.provision.pricing.duplicate':
+    '같은 리소스 접두사와 속성에는 규칙을 하나만 둘 수 있습니다',
+  'pages.provision.pricing.add': '규칙 추가',
+  'pages.provision.pricing.more': '…… 총 {n}개',
+  'pages.provision.pricing.estimate.title': '비용 추정',
+  'pages.provision.pricing.estimate.summary':
+    '추정 월 비용 {currency} {after}(변경 전 {before}, 차이 {delta})',
+  'pages.provision.pricing.estimate.disclaimer':
+    '추정치이며 참고용입니다. 실제 금액은 클라우드 업체의 청구서를 기준으로 합니다. 템플릿의 견적 규칙에 있는 리소스만 포함합니다.',
+  'pages.provision.pricing.estimate.count': '수량',
+  'pages.provision.pricing.estimate.unpriced':
+    '리소스 {n}종은 견적 규칙이 없어 포함되지 않았습니다:',
   'pages.provision.stack.empty.new': '아직 스택이 없습니다',
   'permission.provision.stack.resolve_drift': '대역 외 변경 처리 신청',
   'permission.provision.stack.review_drift': '대역 외 변경 처리 승인',
@@ -959,4 +1149,182 @@ export default {
     '이 클라우드 계정은 작업 감사 로그가 연결되어 있지 않습니다. 관리 대상 리소스에 대한 외부 쓰기와 고아 리소스를 발견할 수 없습니다.',
   'pages.provision.stack.notice.noAudit':
     '사용 중인 클라우드 계정은 작업 감사 로그가 연결되어 있지 않습니다. 관리 대상 리소스에 대한 외부 쓰기와 고아 리소스를 발견할 수 없으며, 읽기 전용 점검으로 속성 차이만 발견됩니다.',
+  'permission.provision.stack.import': '기존 리소스 가져오기',
+  'permission.provision.stack.forget': '리소스를 상태에서 제외(삭제하지 않음)',
+  'permission.provision.stack.export_state': '스택 내보내기',
+  'permission.provision.stack.import_state': '상태 파일 반입',
+  'permission.provision.stack.detach': '플랫폼 밖으로 이전',
+  'permission.provision.stack.transfer': '스택 분할 / 병합',
+  'pages.provision.error.PROVISION_PLANE_UNAVAILABLE':
+    '실행 엔진의 내부 API가 설정되지 않았거나 일시적으로 연결할 수 없습니다. 플랫폼 관리자에게 문의하세요',
+  'pages.provision.error.PROVISION_RATE_LIMITED':
+    '이 작업의 시간당 한도에 도달했습니다. 잠시 후 다시 시도하세요',
+  'pages.provision.error.PROVISION_PENDING_STATE_OPEN':
+    '이 스택에 검토 대기 중인 미채택 상태가 있습니다. 먼저 채택하거나 폐기하세요',
+  'pages.provision.error.PROVISION_FEATURE_DISABLED':
+    '이 기능은 아직 활성화되지 않았습니다. 플랫폼 관리자에게 설정에서 provision.phase3_enabled를 켜 달라고 요청하세요',
+  'pages.provision.pendingState.goto': '미채택 상태로 이동',
+  'pages.provision.enum.runKind.validate': '템플릿 검증',
+  'pages.provision.enum.runKind.detach': '플랫폼 밖으로 이전',
+  'pages.provision.enum.trigger.launch': '계획 적용',
+  'pages.provision.enum.trigger.ticket': '티켓',
+  'pages.provision.enum.trigger.transfer': '분할 / 병합',
+  'pages.provision.enum.trigger.confirm': '확인 계획',
+  'pages.provision.enum.trigger.detach': '플랫폼 밖으로 이전',
+  'pages.provision.enum.stateOpKind.import': '가져오기',
+  'pages.provision.enum.stateOpKind.forget': '제외',
+  'pages.provision.enum.stateOpStatus.pending': '처리 대기',
+  'pages.provision.enum.stateOpStatus.planned': '계획에 포함됨',
+  'pages.provision.enum.stateOpStatus.done': '완료',
+  'pages.provision.enum.stateOpStatus.failed': '실패',
+  'pages.provision.enum.stateOpStatus.cancelled': '취소됨',
+  'pages.provision.enum.transferStatus.importing': '대상 스택으로 가져오는 중',
+  'pages.provision.enum.transferStatus.forgetting': '원본 스택에서 제외하는 중',
+  'pages.provision.enum.transferStatus.done': '완료',
+  'pages.provision.enum.transferStatus.failed': '실패',
+  'pages.provision.enum.transferStep.plan_import': '가져오기 계획',
+  'pages.provision.enum.transferStep.apply_import': '가져오기 적용',
+  'pages.provision.enum.transferStep.verify_import': '가져오기 확인',
+  'pages.provision.enum.transferStep.plan_forget': '제외 계획',
+  'pages.provision.enum.transferStep.apply_forget': '제외 적용',
+  'pages.provision.enum.transferStep.verify_forget': '제외 확인',
+  'pages.provision.stack.tab.stateOps': '상태 작업',
+  'pages.provision.stack.tab.transfer': '이전',
+  'pages.provision.stack.notice.stateAtRisk':
+    '실행기의 마지막 상태가 플랫폼에 완전히 기록되지 않았을 수 있어, 상태에 없는 리소스가 클라우드에 있을 수 있습니다. 먼저 미채택 상태(있는 경우)를 처리한 다음 대조를 한 번 실행하세요.',
+  'pages.provision.detach': '플랫폼 밖으로 이전',
+  'pages.provision.detach.title': '"{name}"을(를) 플랫폼 밖으로 이전',
+  'pages.provision.detach.description':
+    '스택의 모든 리소스({n}개)가 플랫폼의 상태에서 제외되고 클라우드에 그대로 남으며, 이후 플랫폼은 이 리소스를 관리하지 않습니다. 이 작업은 되돌릴 수 없습니다. 제출하면 "플랫폼 밖으로 이전" 실행이 만들어지고, 완료되면 스택은 삭제됨 상태가 되며 이전 시각이 기록됩니다. 먼저 스택을 내보내 사본을 남겨 두는 것이 좋습니다.',
+  'pages.provision.detach.detached': '플랫폼 밖으로 이전됨',
+  'pages.provision.detach.detachedAt': '플랫폼 밖으로 이전됨 · {time}',
+  'pages.provision.detach.detachedCount': '제외한 리소스 수',
+  'pages.provision.stateIo.export': '스택 내보내기',
+  'pages.provision.stateIo.export.title': '"{name}" 내보내기',
+  'pages.provision.stateIo.export.description':
+    '압축 파일에는 상태 파일의 평문(비밀번호, 키 등 민감한 값이 들어 있을 수 있음), 모듈 파일, 민감하지 않은 변수의 값이 들어 있습니다. 민감한 변수의 값은 내보내지 않습니다. 내려받은 파일을 안전하게 보관하세요.',
+  'pages.provision.stateIo.export.limit':
+    '사용자마다 시간당 횟수 한도가 있습니다(기본 10회, 실패한 시도도 포함). 이번 내보내기는 변경 기록에 남습니다.',
+  'pages.provision.stateIo.export.ok': '내보내기',
+  'pages.provision.stateIo.export.rateLimited':
+    '내보내기 횟수가 한도에 도달했습니다. 잠시 후 다시 시도하세요',
+  'pages.provision.stateIo.import': '상태 파일 반입',
+  'pages.provision.stateIo.import.title': '"{name}"(으)로 상태 파일 반입',
+  'pages.provision.stateIo.import.description':
+    '기존 OpenTofu / Terraform 상태 파일을 선택하세요(최대 {max}). 플랫폼이 먼저 사전 점검을 합니다. 파일에 있는 리소스를 나열하고 소유 관계를 확인하며, 이 단계에서는 아무것도 기록하지 않습니다. 이미 다른 스택에 속한 리소스는 목록에 표시되고, 그 파일은 반입할 수 없습니다.',
+  'pages.provision.stateIo.import.pick':
+    '클릭하거나 상태 파일을 여기로 끌어다 놓으세요',
+  'pages.provision.stateIo.import.inspecting': '사전 점검 중…',
+  'pages.provision.stateIo.import.tooLarge':
+    '파일이 {max}를 넘어 반입할 수 없습니다',
+  'pages.provision.stateIo.import.fileSerial': '파일의 시리얼',
+  'pages.provision.stateIo.import.foreign':
+    '리소스 {count}개가 이미 다른 스택에 속해 있어 이 상태 파일을 반입할 수 없습니다',
+  'pages.provision.stateIo.import.foreign.tag': '다른 스택에 속함',
+  'pages.provision.stateIo.import.noResources': '상태 파일에 리소스가 없습니다',
+  'pages.provision.stateIo.import.submit': '반입',
+  'pages.provision.stateIo.import.close': '닫기',
+  'pages.provision.stateIo.import.done': '반입했습니다',
+  'pages.provision.stateIo.import.done.description':
+    '리소스 {count}개를 상태 버전 {serial}(으)로 기록했습니다. 플랫폼이 확인 계획을 생성해 선언과 상태가 일치하는지 대조하고 있습니다. 변경이 없으면 스택은 "동기화됨"이 되고, 변경이 있으면 차이에 맞게 구성을 조정하세요.',
+  'pages.provision.stateIo.import.viewConfirm': '확인 계획의 실행 보기',
+  'pages.provision.stateIo.import.noConfirm':
+    '확인 계획이 자동으로 제출되지 않았습니다(원인은 변경 기록 참고). 변경 계획을 직접 생성하세요.',
+  'pages.provision.stateOp.import': '기존 리소스 가져오기',
+  'pages.provision.stateOp.import.title': '기존 리소스 가져오기',
+  'pages.provision.stateOp.import.description':
+    '클라우드에 이미 있는 리소스를 이 스택의 관리 대상으로 넣습니다. 리소스는 템플릿에 선언되어 있어야 하고, 이 스택의 상태에 없어야 하며, 다른 스택에 속해 있지 않아야 합니다. 등록하면 다음 변경 계획에 포함되고, 승인·적용된 뒤에야 상태에 들어갑니다. 클라우드 리소스는 변경되지 않습니다.',
+  'pages.provision.stateOp.import.address.tip':
+    '템플릿 루트 모듈에 선언된 리소스 주소. 인덱스를 붙일 수 있습니다(예: alicloud_instance.web, alicloud_instance.web[0])',
+  'pages.provision.stateOp.import.externalId.tip': '클라우드에서의 리소스 ID',
+  'pages.provision.stateOp.note': '설명',
+  'pages.provision.stateOp.forget': '리소스 제외',
+  'pages.provision.stateOp.forget.action': '제외',
+  'pages.provision.stateOp.forget.title':
+    '리소스를 상태에서 제외(삭제하지 않음)',
+  'pages.provision.stateOp.forget.description':
+    '플랫폼은 이 리소스를 더 이상 관리하지 않으며 클라우드 리소스는 그대로 남습니다. 템플릿에서 이미 선언이 빠져 있어야 합니다(그렇지 않으면 다음 계획에서 다시 생성됩니다). 등록하면 다음 변경 계획에 포함되고, 승인·적용된 뒤에야 상태에서 제외됩니다.',
+  'pages.provision.stateOp.forget.address.tip':
+    '스택의 현재 상태에 있는 리소스 주소. 인덱스를 붙일 수 있습니다',
+  'pages.provision.stateOp.hint':
+    '가져오기와 제외는 플랫폼이 기록한 상태만 바꾸고 클라우드 리소스는 바꾸지 않습니다. 등록한 작업은 다음 변경 계획에 포함되며 계획이 승인·적용되면 반영됩니다. 계획이 반려·무효·만료되면 처리 대기로 돌아갑니다. 스택에 진행 중인 실행이나 끝나지 않은 계획이 있거나 분할 / 병합 중일 때는 등록하거나 삭제할 수 없습니다.',
+  'pages.provision.stateOp.empty': '상태 작업이 아직 없습니다',
+  'pages.provision.stateOp.column.kind': '유형',
+  'pages.provision.stateOp.column.plan': '계획',
+  'pages.provision.stateOp.failReason': '실패 원인: {reason}',
+  'pages.provision.stateOp.source.transfer': '분할 / 병합으로 등록됨',
+  'pages.provision.stateOp.delete.title': '이 상태 작업을 삭제하시겠습니까?',
+  'pages.provision.stateOp.delete.description':
+    '삭제하면 변경 계획에 더 이상 포함되지 않습니다.',
+  'pages.provision.stateOp.blocked.transfer':
+    '스택이 분할 / 병합 중이어서 지금은 상태 작업을 변경할 수 없습니다',
+  'pages.provision.stateOp.blocked.run':
+    '스택에 진행 중인 실행이 있습니다. 끝난 뒤에 진행하세요',
+  'pages.provision.stateOp.blocked.plan':
+    '스택에 끝나지 않은 변경 계획이 있습니다. 철회하거나 끝난 뒤에 진행하세요',
+  'pages.provision.stateOp.blocked.status':
+    '스택이 드리프트 발생 또는 대조 필요 상태입니다. 먼저 처리하세요',
+  'pages.provision.stateOp.orphan': '상태로 가져오기',
+  'pages.provision.stateOp.orphan.title':
+    '이 고아 리소스를 상태로 가져오시겠습니까?',
+  'pages.provision.stateOp.orphan.description':
+    '리소스 주소 {address}, 클라우드 ID {externalId}. 리소스는 템플릿에 선언되어 있어야 합니다. 등록하면 다음 변경 계획에 포함되고, 승인·적용된 뒤에야 상태에 들어갑니다. 클라우드 리소스는 변경되지 않습니다.',
+  'pages.provision.stateOp.registered':
+    '등록했습니다. 변경 계획을 생성해 적용하면 반영됩니다',
+  'pages.provision.stateOp.registered.planNow':
+    '지금 변경 계획을 생성하시겠습니까?',
+  'pages.provision.stateOp.registered.later': '나중에',
+  'pages.provision.transfer.hint':
+    '리소스 묶음을 한 스택에서 다른 스택으로 옮깁니다. 두 스택의 상태만 바뀌고 클라우드 리소스는 바뀌지 않습니다. 플랫폼은 여섯 단계를 차례로 수행합니다. 대상 스택에서 가져오기 계획을 생성·적용하고 차이가 없는지 확인한 다음, 원본 스택에서 제외 계획을 생성·적용하고 차이가 없는지 확인합니다. 도중에 실패하거나 중단되면 두 스택 모두 "대조 필요" 상태가 됩니다.',
+  'pages.provision.transfer.create': '이전 시작',
+  'pages.provision.transfer.create.title': '"{name}"에서 리소스 옮기기',
+  'pages.provision.transfer.create.description':
+    '선택한 리소스를 대상 스택으로 옮깁니다. 시작하기 전에 아래 항목을 확인하세요. 지켜지지 않으면 이전이 실패합니다.',
+  'pages.provision.transfer.create.rule.revision':
+    '원본 스택에는 이 리소스를 뺀 새 구성을, 대상 스택에는 이 리소스를 선언한 새 구성을 미리 저장해 두어야 합니다. 그렇지 않으면 계획에 가져오기·제외 외의 변경이 나타나 이전이 실패합니다.',
+  'pages.provision.transfer.create.rule.locked':
+    '이전하는 동안에는 두 스택 모두 다른 쓰기 작업을 할 수 없습니다.',
+  'pages.provision.transfer.create.rule.clean':
+    '두 스택 모두 검토 대기 중인 미채택 상태, 처리 대기 중인 상태 작업, 진행 중인 실행, 끝나지 않은 계획이 없어야 합니다.',
+  'pages.provision.transfer.create.rule.production':
+    '운영 환경의 스택이 포함되면 "상위 승인" 권한이 필요합니다.',
+  'pages.provision.transfer.create.rule.autoApprove':
+    '플랫폼은 상태만 바꾸는 계획만 자동 승인합니다. 계획에 다른 변경이 있으면 이전이 실패합니다.',
+  'pages.provision.transfer.target': '대상 스택',
+  'pages.provision.transfer.items': '옮길 리소스',
+  'pages.provision.transfer.items.tip':
+    '옮길 리소스를 선택하세요(최대 {max}개). 대상 주소를 비워 두면 원본 주소와 같습니다.',
+  'pages.provision.transfer.items.selected': '{count}개 선택됨',
+  'pages.provision.transfer.item.source': '원본 주소',
+  'pages.provision.transfer.item.target': '대상 주소',
+  'pages.provision.transfer.create.noItems': '리소스를 하나 이상 선택하세요',
+  'pages.provision.transfer.created': '이전을 시작했습니다',
+  'pages.provision.transfer.empty':
+    '이 스택은 아직 이전에 참여한 적이 없습니다',
+  'pages.provision.transfer.column.direction': '방향',
+  'pages.provision.transfer.direction.out': '내보냄',
+  'pages.provision.transfer.direction.in': '들여옴',
+  'pages.provision.transfer.column.peer': '상대 스택',
+  'pages.provision.transfer.column.step': '현재 단계',
+  'pages.provision.transfer.column.current': '현재 계획 / 실행',
+  'pages.provision.transfer.column.failReason': '실패 원인',
+  'pages.provision.transfer.doneTime': '종료 {time}',
+  'pages.provision.transfer.abort': '이전 중단',
+  'pages.provision.transfer.abort.title': '이 이전을 중단하시겠습니까?',
+  'pages.provision.transfer.abort.description':
+    '이전으로 만들어졌지만 아직 적용되지 않은 계획은 무효가 되고, 두 스택 모두 "대조 필요" 상태가 됩니다. 각 스택에서 읽기 전용 대조를 실행하세요. 이미 적용된 단계는 되돌려지지 않습니다.',
+  'pages.provision.transfer.abort.reason': '중단 사유',
+  'pages.provision.transfer.abort.busy':
+    '이 이전의 실행이 아직 진행 중입니다. 끝날 때까지 기다리거나 먼저 그 실행을 중지한 뒤 중단하세요',
+  'pages.provision.transfer.aborted': '이전을 중단했습니다',
+  'pages.provision.transfer.blocked.empty': '스택에 옮길 리소스가 없습니다',
+  'pages.provision.transfer.blocked.transfer':
+    '스택이 이미 이전에 참여하고 있습니다',
+  'pages.provision.transfer.blocked.busy':
+    '스택에 진행 중인 실행 또는 끝나지 않은 계획이 있습니다',
+  'pages.provision.transfer.blocked.stateOps':
+    '스택에 끝나지 않은 상태 작업이 있습니다. 먼저 계획을 생성해 적용하거나 삭제하세요',
+  'pages.provision.transfer.notice':
+    '"{peer}"와(과) 분할 / 병합하는 중입니다. 당분간 다른 쓰기 작업은 받지 않습니다.',
+  'pages.provision.transfer.notice.view': '이전 보기',
 };

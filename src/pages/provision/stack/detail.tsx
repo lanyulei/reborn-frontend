@@ -1,7 +1,8 @@
 /**
  * 资源栈详情（/provision/stack/:id）：当前状态与提示、发起变更 / 核对 / 销毁，
- * 以及资源、配置、引用关系、输出、带外变更、变更计划、执行记录、修订、状态版本。
- * 栈上有在途的运行或计划时每 5 秒刷新（页面可见时）。
+ * 以及资源、配置、引用关系、输出、带外变更、状态操作、迁移、变更计划、执行记录、修订、状态版本。
+ * 「更多」里还有导出资源栈、迁入状态文件（空栈）、迁出平台。
+ * 栈上有在途的运行或计划、正在拆分合并时每 5 秒刷新（页面可见时）。
  */
 import { DownOutlined } from '@ant-design/icons';
 import { ModalForm, ProFormText } from '@ant-design/pro-components';
@@ -26,14 +27,18 @@ import {
 } from 'antd';
 import type React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { HintIcon } from '@/components/HintIcon';
 import { getProvisionErrorMessage } from '@/services/provision/request';
 import {
+  listProvisionRuns,
   submitProvisionCheck,
   submitProvisionDestroyPlan,
+  submitProvisionDetach,
   submitProvisionPlan,
 } from '@/services/provision/run';
 import {
   deleteProvisionStack,
+  exportProvisionStack,
   getProvisionStack,
   listProvisionStacks,
 } from '@/services/provision/stack';
@@ -45,12 +50,14 @@ import type {
   ProvisionTemplateVersion,
 } from '@/services/provision/typings';
 import { usePermissions } from '@/services/system/permissions';
+import { saveBlob } from '@/utils/download';
 import { formatTime } from '@/utils/format';
 import { useEnumText, useFormRules, useT } from '@/utils/i18n';
 import { fetchAllPages } from '@/utils/paging';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { usePageVisible } from '@/utils/usePageVisible';
 import { DetailShell } from '../components/DetailShell';
+import { CommentModal } from '../components/dialogs';
 import {
   useNow,
   useProvisionControl,
@@ -62,6 +69,7 @@ import {
   isFenced,
   isStackBusy,
   STACK_STATUS_META,
+  stateOpRegisterBlocker,
   TIER_META,
 } from '../components/meta';
 import { PlanTable } from '../components/PlanTable';
@@ -72,7 +80,10 @@ import { PermitForm } from '../permit/PermitForm';
 import { DriftTab } from './DriftTab';
 import { RevisionDrawer } from './RevisionDrawer';
 import { StackDrawer } from './StackDrawer';
+import { StateImportModal } from './StateImportModal';
+import { ForgetResourceModal, StateOpsTab } from './StateOpsTab';
 import { StateVersionsTab } from './StateTab';
+import { TransferTab } from './TransferTab';
 import {
   ConfigTab,
   OutputsTab,
@@ -88,7 +99,48 @@ type Dialog =
   | { kind: 'revision' }
   | { kind: 'edit' }
   | { kind: 'destroy' }
-  | { kind: 'permit'; addresses?: string[]; wholeStack?: boolean };
+  | { kind: 'permit'; addresses?: string[]; wholeStack?: boolean }
+  | { kind: 'forget'; address: string }
+  | { kind: 'importState' }
+  | { kind: 'detach' };
+
+/** 判断「状态可能没有完整写入」时看最近的几条运行 */
+const RECENT_RUNS = 5;
+
+interface NoticeItem {
+  type: 'info' | 'warning' | 'error';
+  title: React.ReactNode;
+  key: string;
+}
+
+const SEVERITY = { error: 0, warning: 1, info: 2 } as const;
+
+/** 标题行下面的状态提示：只出一条提示条，颜色取最重的一项；多项时最重的排前面，逐行列出 */
+const Notices: React.FC<{ items: NoticeItem[] }> = ({ items }) => {
+  const { styles } = useProvisionStyles();
+  if (!items.length) return <div className={styles.notices} />;
+  const sorted = [...items].sort((a, b) => SEVERITY[a.type] - SEVERITY[b.type]);
+  return (
+    <div className={styles.notices}>
+      <Alert
+        className={styles.notice}
+        type={sorted[0].type}
+        showIcon
+        title={
+          sorted.length === 1 ? (
+            sorted[0].title
+          ) : (
+            <ul className={styles.noticeList}>
+              {sorted.map((item) => (
+                <li key={item.key}>{item.title}</li>
+              ))}
+            </ul>
+          )
+        }
+      />
+    </div>
+  );
+};
 
 const StackView: React.FC<{
   detail: ProvisionStackDetail;
@@ -96,7 +148,6 @@ const StackView: React.FC<{
 }> = ({ detail, onChanged }) => {
   const t = useT();
   const { message, modal } = App.useApp();
-  const { styles } = useProvisionStyles();
   const has = usePermissions();
   const rules = useFormRules();
   const userText = useUserText();
@@ -118,6 +169,11 @@ const StackView: React.FC<{
   const fenceEnd = stack.fenceUntil ? new Date(stack.fenceUntil).getTime() : 0;
   const now = useNow(fenceEnd > Date.now(), 5000);
   const fenced = isFenced(stack, now);
+  // 平台里有没有这个栈的状态（状态序号 0 = 从未写过）
+  const hasState = Number(stack.stateSerial ?? 0) > 0;
+  // 正在拆分 / 合并：迁移之外的写操作一律不接受
+  const transferring = Boolean(stack.transfer);
+  const registerBlocker = stateOpRegisterBlocker(stack);
   const wasFenced = useRef(fenced);
   useEffect(() => {
     if (wasFenced.current && !fenced) onChanged();
@@ -135,6 +191,24 @@ const StackView: React.FC<{
           { silent: true },
         ),
       ).catch(() => NO_VERSIONS),
+  });
+
+  // 需要核对的栈：最近一次失败的运行如果报告「状态可能没有完整写入」，提示先处理未采纳的状态
+  const { data: stateAtRisk = false } = useQuery({
+    ...PAGE_QUERY_OPTIONS,
+    queryKey: ['provision', 'stack-state-at-risk', stack.id, stack.updateTime],
+    enabled: stack.status === 'needs_check',
+    queryFn: () =>
+      listProvisionRuns(
+        { stackId: stack.id, page: 1, pageSize: RECENT_RUNS },
+        { silent: true },
+      )
+        .then(
+          (res) =>
+            (res.items ?? []).find((run) => run.status === 'failed')
+              ?.stateAtRisk === true,
+        )
+        .catch(() => false),
   });
 
   // 被引用的栈（引用不多，取全量名单即可覆盖）：回显名称，并按它的模板分层判断引用方向。
@@ -207,6 +281,47 @@ const StackView: React.FC<{
       onOk: () => launch(submit),
     });
 
+  /** 状态操作登记成功：能马上生成计划就问一句，否则只提示 */
+  const stateOpRegistered = () => {
+    onChanged();
+    if (has('provision.stack.plan') && plannable && !busy) {
+      modal.confirm({
+        title: t('pages.provision.stateOp.registered'),
+        content: t('pages.provision.stateOp.registered.planNow'),
+        okText: t('pages.provision.stack.action.plan'),
+        cancelText: t('pages.provision.stateOp.registered.later'),
+        onOk: () => launch(() => submitProvisionPlan(stack.id)),
+      });
+    } else {
+      message.success(t('pages.provision.stateOp.registered'));
+    }
+  };
+
+  /** 导出资源栈：压缩包里有状态文件明文，先确认再下载 */
+  const exportStack = () =>
+    modal.confirm({
+      title: t('pages.provision.stateIo.export.title', { name: stack.name }),
+      content: (
+        <>
+          <Typography.Paragraph>
+            {t('pages.provision.stateIo.export.description')}
+          </Typography.Paragraph>
+          <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
+            {t('pages.provision.stateIo.export.limit')}
+          </Typography.Paragraph>
+        </>
+      ),
+      okText: t('pages.provision.stateIo.export.ok'),
+      onOk: async () => {
+        try {
+          const { blob, filename } = await exportProvisionStack(stack.id);
+          saveBlob(blob, filename);
+        } catch {
+          // 失败由请求层提示
+        }
+      },
+    });
+
   const remove = () =>
     modal.confirm({
       title: t('pages.provision.stack.delete.title', { name: stack.name }),
@@ -247,17 +362,48 @@ const StackView: React.FC<{
       onClick: () => setDialog({ kind: 'permit' }),
     });
   }
-  if (has('provision.stack.destroy') && !destroyed) {
+  if (has('provision.stack.export_state') && hasState) {
+    more.push({
+      key: 'export',
+      label: t('pages.provision.stateIo.export'),
+      onClick: exportStack,
+    });
+  }
+  // 迁入状态文件：只对还没有任何状态的空栈
+  if (
+    has('provision.stack.import_state') &&
+    stack.status === 'empty' &&
+    !hasState
+  ) {
+    more.push({
+      key: 'importState',
+      disabled: busy || transferring,
+      label: t('pages.provision.stateIo.import'),
+      onClick: () => setDialog({ kind: 'importState' }),
+    });
+  }
+  // 迁出平台与销毁都是不可逆的收尾操作：放在同一条分隔线之后
+  const canDetach = has('provision.stack.detach') && !destroyed && hasState;
+  if (canDetach) {
     more.push(
       { type: 'divider' },
       {
-        key: 'destroy',
+        key: 'detach',
         danger: true,
-        disabled: busy || !plannable,
-        label: t('pages.provision.stack.action.destroy'),
-        onClick: () => setDialog({ kind: 'destroy' }),
+        disabled: busy || transferring,
+        label: t('pages.provision.detach'),
+        onClick: () => setDialog({ kind: 'detach' }),
       },
     );
+  }
+  if (has('provision.stack.destroy') && !destroyed) {
+    more.push(...(canDetach ? [] : [{ type: 'divider' as const }]), {
+      key: 'destroy',
+      danger: true,
+      disabled: busy || !plannable,
+      label: t('pages.provision.stack.action.destroy'),
+      onClick: () => setDialog({ kind: 'destroy' }),
+    });
   }
   if (has('provision.stack.delete')) {
     more.push({
@@ -271,18 +417,138 @@ const StackView: React.FC<{
   }
 
   const notice = (
-    type: 'info' | 'warning' | 'error',
+    type: NoticeItem['type'],
     title: React.ReactNode,
     key: string,
-  ) => (
-    <Alert
-      key={key}
-      className={styles.notice}
-      type={type}
-      showIcon
-      title={title}
-    />
-  );
+  ): NoticeItem => ({ type, title, key });
+  // 需要当下处理或知道的状态提示：合成一条提示条（见 Notices）
+  const notices = [
+    control?.paused &&
+      notice(
+        'warning',
+        t('pages.provision.control.pausedNotice', {
+          reason: control.pauseReason ?? '',
+        }),
+        'paused',
+      ),
+    stack.transfer &&
+      notice(
+        'warning',
+        <>
+          {t('pages.provision.transfer.notice', {
+            peer:
+              stack.transfer.sourceStackId === stack.id
+                ? stack.transfer.targetStackName
+                : stack.transfer.sourceStackName,
+          })}{' '}
+          <a onClick={() => setTab('transfer')}>
+            {t('pages.provision.transfer.notice.view')}
+          </a>
+        </>,
+        'transfer',
+      ),
+    stack.activeRunId &&
+      notice(
+        'info',
+        <>
+          {t('pages.provision.stack.notice.activeRun')}{' '}
+          <Link to={`/provision/run/${stack.activeRunId}`}>
+            {t('pages.provision.stack.notice.viewRun')}
+          </Link>
+        </>,
+        'run',
+      ),
+    stack.activePlanId &&
+      notice(
+        'info',
+        <>
+          {t('pages.provision.stack.notice.activePlan')}{' '}
+          <Link to={`/provision/plan/${stack.activePlanId}`}>
+            {t('pages.provision.stack.notice.viewPlan')}
+          </Link>
+        </>,
+        'plan',
+      ),
+    stack.recoveryPending &&
+      notice('error', t('pages.provision.stack.notice.recovery'), 'recovery'),
+    stack.status === 'needs_check' &&
+      notice(
+        'error',
+        <>
+          {t('pages.provision.stack.notice.needsCheck')}
+          {stack.unknownRunId && (
+            <>
+              {' '}
+              <Link to={`/provision/run/${stack.unknownRunId}`}>
+                {t('pages.provision.stack.notice.viewRun')}
+              </Link>
+            </>
+          )}
+        </>,
+        'needsCheck',
+      ),
+    stack.status === 'needs_check' &&
+      stateAtRisk &&
+      notice(
+        'warning',
+        <>
+          {t('pages.provision.stack.notice.stateAtRisk')}{' '}
+          <Link to="/provision/pending-state">
+            {t('pages.provision.pendingState.goto')}
+          </Link>
+        </>,
+        'stateAtRisk',
+      ),
+    fenced &&
+      notice(
+        'warning',
+        t('pages.provision.stack.notice.fenced', {
+          time: formatTime(stack.fenceUntil),
+        }),
+        'fenced',
+      ),
+    stack.status === 'drifted' &&
+      notice(
+        'warning',
+        <>
+          {t('pages.provision.stack.notice.drifted')}{' '}
+          <a onClick={() => setTab('drift')}>
+            {t('pages.provision.stack.notice.viewDrift')}
+          </a>
+        </>,
+        'drifted',
+      ),
+    stack.status !== 'drifted' &&
+      !destroyed &&
+      (stack.openDrifts ?? 0) > 0 &&
+      notice(
+        'info',
+        <>
+          {t('pages.provision.stack.notice.openDrifts', {
+            count: stack.openDrifts,
+          })}{' '}
+          <a onClick={() => setTab('drift')}>
+            {t('pages.provision.stack.notice.viewDrift')}
+          </a>
+        </>,
+        'openDrifts',
+      ),
+    stack.status === 'partial' &&
+      notice('warning', t('pages.provision.stack.notice.partial'), 'partial'),
+    (detail.staleReferences ?? []).length > 0 &&
+      notice(
+        'warning',
+        <>
+          {t('pages.provision.stack.notice.staleReferences')}{' '}
+          {has('provision.stack.plan') && !destroyed && (
+            <a onClick={() => setDialog({ kind: 'revision' })}>
+              {t('pages.provision.stack.action.revise')}
+            </a>
+          )}
+        </>,
+        'stale',
+      ),
+  ].filter((item): item is NoticeItem => Boolean(item));
 
   return (
     <div>
@@ -295,6 +561,13 @@ const StackView: React.FC<{
             <Tag color="error">{t('pages.provision.stack.production')}</Tag>
           )}
           <EnumBadge meta={STACK_STATUS_META} value={stack.status} />
+          {stack.detachedTime && (
+            <Tag>
+              {t('pages.provision.detach.detachedAt', {
+                time: formatTime(stack.detachedTime),
+              })}
+            </Tag>
+          )}
         </Flex>
         <Flex gap={8} wrap>
           {has('provision.stack.plan') && !destroyed && (
@@ -333,125 +606,7 @@ const StackView: React.FC<{
         </Flex>
       </Flex>
 
-      <div style={{ marginTop: 12 }}>
-        {control?.paused &&
-          notice(
-            'warning',
-            t('pages.provision.control.pausedNotice', {
-              reason: control.pauseReason ?? '',
-            }),
-            'paused',
-          )}
-        {stack.activeRunId &&
-          notice(
-            'info',
-            <>
-              {t('pages.provision.stack.notice.activeRun')}{' '}
-              <Link to={`/provision/run/${stack.activeRunId}`}>
-                {t('pages.provision.stack.notice.viewRun')}
-              </Link>
-            </>,
-            'run',
-          )}
-        {stack.activePlanId &&
-          notice(
-            'info',
-            <>
-              {t('pages.provision.stack.notice.activePlan')}{' '}
-              <Link to={`/provision/plan/${stack.activePlanId}`}>
-                {t('pages.provision.stack.notice.viewPlan')}
-              </Link>
-            </>,
-            'plan',
-          )}
-        {stack.recoveryPending &&
-          notice(
-            'error',
-            t('pages.provision.stack.notice.recovery'),
-            'recovery',
-          )}
-        {stack.status === 'needs_check' &&
-          notice(
-            'error',
-            <>
-              {t('pages.provision.stack.notice.needsCheck')}
-              {stack.unknownRunId && (
-                <>
-                  {' '}
-                  <Link to={`/provision/run/${stack.unknownRunId}`}>
-                    {t('pages.provision.stack.notice.viewRun')}
-                  </Link>
-                </>
-              )}
-            </>,
-            'needsCheck',
-          )}
-        {fenced &&
-          notice(
-            'warning',
-            t('pages.provision.stack.notice.fenced', {
-              time: formatTime(stack.fenceUntil),
-            }),
-            'fenced',
-          )}
-        {stack.status === 'drifted' &&
-          notice(
-            'warning',
-            <>
-              {t('pages.provision.stack.notice.drifted')}{' '}
-              <a onClick={() => setTab('drift')}>
-                {t('pages.provision.stack.notice.viewDrift')}
-              </a>
-            </>,
-            'drifted',
-          )}
-        {stack.status !== 'drifted' &&
-          !destroyed &&
-          (stack.openDrifts ?? 0) > 0 &&
-          notice(
-            'info',
-            <>
-              {t('pages.provision.stack.notice.openDrifts', {
-                count: stack.openDrifts,
-              })}{' '}
-              <a onClick={() => setTab('drift')}>
-                {t('pages.provision.stack.notice.viewDrift')}
-              </a>
-            </>,
-            'openDrifts',
-          )}
-        {!destroyed &&
-          stack.accountAuditEnabled === false &&
-          notice('info', t('pages.provision.stack.notice.noAudit'), 'noAudit')}
-        {stack.checkRequestTime &&
-          !busy &&
-          notice(
-            'info',
-            t('pages.provision.stack.notice.checkRequested', {
-              time: formatTime(stack.checkRequestTime),
-            }),
-            'checkRequested',
-          )}
-        {stack.status === 'partial' &&
-          notice(
-            'warning',
-            t('pages.provision.stack.notice.partial'),
-            'partial',
-          )}
-        {(detail.staleReferences ?? []).length > 0 &&
-          notice(
-            'warning',
-            <>
-              {t('pages.provision.stack.notice.staleReferences')}{' '}
-              {has('provision.stack.plan') && !destroyed && (
-                <a onClick={() => setDialog({ kind: 'revision' })}>
-                  {t('pages.provision.stack.action.revise')}
-                </a>
-              )}
-            </>,
-            'stale',
-          )}
-      </div>
+      <Notices items={notices} />
 
       <Descriptions
         size="small"
@@ -465,7 +620,16 @@ const StackView: React.FC<{
           {
             key: 'account',
             label: t('pages.provision.stack.column.account'),
-            children: stack.accountName,
+            children: (
+              <Flex align="center" gap={6}>
+                {stack.accountName}
+                {!destroyed && stack.accountAuditEnabled === false && (
+                  <HintIcon>
+                    {t('pages.provision.stack.notice.noAudit')}
+                  </HintIcon>
+                )}
+              </Flex>
+            ),
           },
           {
             key: 'region',
@@ -515,7 +679,18 @@ const StackView: React.FC<{
           {
             key: 'lastCheck',
             label: t('pages.provision.stack.lastCheck'),
-            children: formatTime(stack.lastCheckTime) || t('common.empty'),
+            children: (
+              <Flex align="center" gap={6}>
+                {formatTime(stack.lastCheckTime) || t('common.empty')}
+                {stack.checkRequestTime && !busy && (
+                  <HintIcon>
+                    {t('pages.provision.stack.notice.checkRequested', {
+                      time: formatTime(stack.checkRequestTime),
+                    })}
+                  </HintIcon>
+                )}
+              </Flex>
+            ),
           },
           {
             key: 'id',
@@ -559,6 +734,12 @@ const StackView: React.FC<{
                     ? (addresses) => setDialog({ kind: 'permit', addresses })
                     : undefined
                 }
+                onForget={
+                  has('provision.stack.forget') && !destroyed
+                    ? (address) => setDialog({ kind: 'forget', address })
+                    : undefined
+                }
+                forgetBlocker={registerBlocker ? t(registerBlocker) : undefined}
               />
             ),
           },
@@ -609,8 +790,29 @@ const StackView: React.FC<{
               </>
             ),
             children: (
-              <DriftTab stack={stack} busy={busy} onChanged={onChanged} />
+              <DriftTab
+                stack={stack}
+                busy={busy}
+                onChanged={onChanged}
+                onRegistered={stateOpRegistered}
+              />
             ),
+          },
+          {
+            key: 'stateOps',
+            label: t('pages.provision.stack.tab.stateOps'),
+            children: (
+              <StateOpsTab
+                stack={stack}
+                onRegistered={stateOpRegistered}
+                onChanged={onChanged}
+              />
+            ),
+          },
+          {
+            key: 'transfer',
+            label: t('pages.provision.stack.tab.transfer'),
+            children: <TransferTab stack={stack} onChanged={onChanged} />,
           },
           {
             key: 'plans',
@@ -675,6 +877,50 @@ const StackView: React.FC<{
           onSaved={() => history.push('/provision/permit')}
         />
       )}
+      {dialog?.kind === 'forget' && (
+        <ForgetResourceModal
+          stack={stack}
+          address={dialog.address}
+          onClose={() => setDialog(undefined)}
+          onDone={stateOpRegistered}
+        />
+      )}
+      {dialog?.kind === 'importState' && (
+        <StateImportModal
+          stack={stack}
+          onClose={() => setDialog(undefined)}
+          onImported={onChanged}
+        />
+      )}
+      {dialog?.kind === 'detach' && (
+        <CommentModal
+          danger
+          hideComment
+          confirmName={stack.name}
+          title={t('pages.provision.detach.title', { name: stack.name })}
+          description={
+            <>
+              {t('pages.provision.detach.description', {
+                n: stack.resourceCount ?? 0,
+              })}
+              {has('provision.stack.export_state') && (
+                <>
+                  {' '}
+                  <a onClick={exportStack}>
+                    {t('pages.provision.stateIo.export')}
+                  </a>
+                </>
+              )}
+            </>
+          }
+          label=""
+          onClose={() => setDialog(undefined)}
+          onSubmit={async (_, confirmName) => {
+            const { run } = await submitProvisionDetach(stack.id, confirmName);
+            history.push(`/provision/run/${run.id}`);
+          }}
+        />
+      )}
       {dialog?.kind === 'destroy' && (
         <ModalForm<{ confirmName: string }>
           title={t('pages.provision.stack.destroy.title', { name: stack.name })}
@@ -733,7 +979,6 @@ const StackView: React.FC<{
 
 const ProvisionStackDetailPage: React.FC = () => {
   const { id = '' } = useParams<{ id: string }>();
-  const t = useT();
   const visible = usePageVisible();
   const { data, error, isLoading, refetch } = useQuery({
     ...PAGE_QUERY_OPTIONS,
@@ -741,13 +986,13 @@ const ProvisionStackDetailPage: React.FC = () => {
     queryFn: () => getProvisionStack(id, { silent: true }),
     refetchInterval: (query) => {
       const stack = query.state.data?.stack;
-      return visible && stack && isStackBusy(stack) ? 5000 : false;
+      return visible && stack && (isStackBusy(stack) || stack.transfer)
+        ? 5000
+        : false;
     },
   });
   return (
     <DetailShell
-      backTo="/provision/stack"
-      backText={t('pages.provision.stack.backToList')}
       loading={isLoading}
       error={!data && error ? getProvisionErrorMessage(error) : undefined}
       onRetry={() => void refetch()}

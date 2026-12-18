@@ -27,15 +27,17 @@ systemctl status reborn-job-runner      journalctl -u reborn-provision-runner -f
 
 - 机器要有 `ansible-core`、`git`、`openssh-client`（脚本只告警，不自动安装）。
 - 先在平台「作业 → 执行节点」里登记节点，拿到 `<节点 ID>.<密钥>` 形式的令牌。
-- `--engine-url` 是引擎的节点接入端口（8051）。compose 与 Helm 缺省没有对外发布这个端口，要自行发布（compose 覆盖文件加 `ports`；Helm 加一个 Service / Ingress）并配证书；二进制部署直接是主机的 8051。
+- `--engine-url` 是引擎的节点接入端口（8051）。三种部署缺省都把本机体验放在第一位：
+  - 同机体验（评估、小团队）：compose 已把 8051 发布在宿主机回环地址（`REBORN_JOB_RUNNER_BIND` / `REBORN_JOB_RUNNER_PORT` 可改），`agent-install.sh job-runner --engine-url http://127.0.0.1:8051`；二进制部署引擎直接监听主机 8051。
+  - 节点在别的机器上：compose 把 `REBORN_JOB_RUNNER_BIND` 改成节点可达的本机地址并给引擎配证书（`job/configs/config.yaml` 的 `server.runner` 段）；Helm 加一个 Service / Ingress。
 - 工作目录缺省 `/dev/shm/reborn-job`（tmpfs，SSH 口令会短暂落在里面）。一个目录只给一个节点进程用。
-- 引擎侧配置 `job/configs/config.yaml` 的 `server.runner`：开发配置 `allow_plaintext: true`，生产应配证书后关掉；节点侧的 CA 在 `runner.ca_file`。
+- 引擎侧配置 `job/configs/config.yaml` 的 `server.runner`：开发配置 `allow_plaintext: true`，生产应配证书后关掉；节点侧的 CA 在 `runner.ca_file`。跨机器时务必配 TLS：节点令牌与作业凭据都经这个端口传输。
 
 ## 3. 持续交付执行节点（cicd runner）
 
 - 先装引擎：compose 的 `COMPOSE_PROFILES=cicd`、二进制的 `--with-cicd`、Helm 的 `cicd.enabled=true`。引擎还要 `REBORN_MONITOR_SITE_URL`（代码平台回调地址）。
 - 机器要有 `docker`（docker 执行器）与 `git`。脚本把 `reborn` 用户加进 `docker` 组。
-- 在平台「持续交付 → 执行节点」里登记节点拿令牌；`--engine-url` 是引擎的 8081 端口，发布方式同上。
+- 在平台「持续交付 → 执行节点」里登记节点拿令牌；`--engine-url` 是引擎的 8081 端口。与作业节点同口径：compose 已把 8081 发布在宿主机回环地址（`REBORN_CICD_RUNNER_BIND` / `REBORN_CICD_RUNNER_PORT` 可改），同机体验用 `--engine-url http://127.0.0.1:8081`；跨机器时改 BIND、配证书（凭据经这个端口下发，务必 TLS）。
 - 节点自己也监听一个管理端口，脚本写死 `REBORN_SERVER_HTTP_ADDR=127.0.0.1:8082`，与同机的引擎（8080）不冲突。
 - 工作目录缺省 `/var/lib/reborn/cicd-runner`（克隆代码、构建产物，要有足够磁盘）。
 - 引擎的依赖缓存：单实例用本地目录（compose 卷 `cicdcache`、二进制 `/var/lib/reborn/cicd/cache`、Helm PVC）；多实例改 S3（`REBORN_ENGINE_CACHE_S3_*`，配置 `engine.cache.driver: s3`）。
@@ -66,8 +68,17 @@ Agent 侧用 `--ca-file` 指定私有 CA，`--insecure` 只用于开发。
 
 ## 7. 自监控（可选）
 
-每个服务都有 `/metrics`（Prometheus 格式）与 `/healthz`、`/livez`（core 只有 `/healthz`）。compose 的 `observability` profile 起一个 Prometheus，抓全部服务并带一组告警规则（`compose/observability/`），只绑定宿主机回环地址的 9090，自己接 Grafana / Alertmanager。
-二进制与 Helm 部署把同一份 `prometheus.yml` 里的目标地址改掉即可复用；Helm 也可以给 Service 加抓取注解或写 ServiceMonitor。
+每个服务都有 `/metrics`（Prometheus 格式）与 `/healthz`、`/livez`（core 只有 `/healthz`）。
+
+compose 的 `observability` profile 起一个 Prometheus，抓全部服务并带一组告警规则（`compose/observability/`），只绑定宿主机回环地址的 9090，自己接 Grafana / Alertmanager。打开这个 profile 还会联动平台自己的告警链路：
+
+- 安装 / 升级脚本在 `.env` 里补上 `REBORN_MONITOR_SELF_DATASOURCE_URL=http://prometheus:9090`（已有值的不动）；
+- core 据此在「监控 → 数据源」里幂等登记一条内置数据源「Reborn 自监控」（指向容器网络里的这个 Prometheus；删过就不复活，想找回就手工新建一条指向同一地址的数据源）；
+- 迁移预置了「Reborn 自监控」规则分组与四条告警规则（服务不可用、后台循环积压、通知管道积压 / 饱和），数据源范围是「全部启用」，表达式只匹配本平台自身的指标——所以在用户自己的数据源上不会误告警，不装 observability 也可以安全保留。
+
+也就是说：装好平台 → 打开 observability profile → 在通知里配一个渠道，不需要任何外部时序库，就能在「告警」页看到本平台自身的告警并收到通知，把「监控 → 告警 → 通知 → 值班」整条链路先跑通。Prometheus 侧的 `alerts.yml`（不带 Alertmanager 时告警发不出去）仍在，供直接对接自建监控体系时使用。
+
+二进制与 Helm 部署把同一份 `prometheus.yml` 里的目标地址改掉即可复用；改完后把 `REBORN_MONITOR_SELF_DATASOURCE_URL`（二进制在 `reborn.env`）指向该 Prometheus 同样能登记内置数据源。Helm 没有自带 Prometheus，也可以给 Service 加抓取注解或写 ServiceMonitor 对接已有的监控体系。
 
 ## 8. 日志链路数据面（telemetry，可选）
 
@@ -108,18 +119,23 @@ Agent 侧用 `--ca-file` 指定私有 CA，`--insecure` 只用于开发。
 
 | 部署方式 | 启用办法 |
 |---|---|
-| compose | `.env` 的 `COMPOSE_PROFILES` 加上 `provision`，重跑 `install.sh compose` 或 `scripts/compose-upgrade.sh`。节点协议端口（8101）缺省只发布在宿主机的回环地址上 |
-| 二进制 | `sudo ./install.sh binary --with-provision`（沿用已有 env，多起一个 `reborn@provision`；`/etc/reborn/provision.env` 里缺省让节点协议端口只监听回环地址） |
-| Helm | `--set provision.enabled=true`。要给集群外的节点用时再加上 `--set provision.runnerProtocol.type=NodePort --set provision.runnerProtocol.nodePort=30101`（或 `LoadBalancer`） |
+| compose | `.env` 的 `COMPOSE_PROFILES` 加上 `provision`，重跑 `install.sh compose` 或 `scripts/compose-upgrade.sh`。节点协议端口（8101）缺省只发布在宿主机的回环地址上。脚本会在 `.env` 里补上 `REBORN_PROVISION_ENGINE_ADDR=http://provision:8100` 与随机的 `REBORN_PROVISION_INTERNAL_KEY`（已有值的不动） |
+| 二进制 | `sudo ./install.sh binary --with-provision`（沿用已有 env，多起一个 `reborn@provision`；`/etc/reborn/provision.env` 里缺省让节点协议端口只监听回环地址）。脚本会在 `/etc/reborn/reborn.env` 里补上 `REBORN_PROVISION_ENGINE_ADDR=http://127.0.0.1:8100` 与随机的 `REBORN_PROVISION_INTERNAL_KEY`（已有值的不动） |
+| Helm | `--set provision.enabled=true`。core 会多出引擎的地址（集群内的 Service，8100）与内部密钥两个环境变量，密钥自动生成并放进 Secret；用 `existingSecret` 时自己在 Secret 里加上 `REBORN_PROVISION_INTERNAL_KEY`（没有它两边照常启动，只是下面说的三项功能不可用）。要给集群外的节点用时再加上 `--set provision.runnerProtocol.type=NodePort --set provision.runnerProtocol.nodePort=30101`（或 `LoadBalancer`） |
 
 执行节点在三种部署里都不随平台安装：用第 1 节的 `agent-install.sh provision-runner` 装在能连到引擎 8101 端口的 Linux 机器上，可以就是 compose / 二进制部署的那台机器。
 
 执行引擎（`SERVER_ROLES=engine`）：
 
 - 与 core 连同一个数据库，用同一把 `REBORN_NOTIFY_MASTER_KEY`（启动时按指纹核对），不需要别的密钥。生产环境可以给它单独的数据库账号（角色 `provision_engine_role` 的成员）。
-- 必须直连 PostgreSQL，前面不能放事务级连接池：保留期清理的选主用会话级 advisory lock。每个实例占一个连接池（缺省上限 16）加一条选主用的专用连接。
+- 必须直连 PostgreSQL，前面不能放事务级连接池：保留期清理的选主用会话级 advisory lock。每个实例占一个连接池（缺省上限 16），另外最多占 3 条选主用的专用连接（保留期清理、审计拉取、审计清理各一条），按实例数预留。
 - 两个监听：`8100` 只有 `/healthz`、`/livez`、`/metrics`；`8101` 是面向执行节点的协议端口，上面传输节点令牌、云凭据明文与状态文件。没有配证书时它以明文监听，所以三种部署的缺省都是只把它开放在本机（compose 发布在宿主机回环地址、二进制只监听回环地址、Helm 只有集群内的 Service）。节点在别的机器上、中间不是可信网络时配 TLS：证书放 `compose/provision/`（compose）、`/etc/reborn/provision/`（二进制），或给 Helm 一个 TLS Secret（`provision.tlsSecret`），再把端口对节点所在的网段开放。
-- 可以多实例部署。core 不直接连它，两者只通过数据库协作，所以不需要在 core 里配置它的地址。
+- 可以多实例部署，各实例的 `engine.lease` 必须配置成同一个值。运行的派发、落账这些主流程里 core 不直接连它，两者只通过数据库协作。
+- 只有三项功能要 core 直接调用引擎：变量的实时候选项、资源栈状态的导出、状态文件的预检与迁入。它们要 core 知道引擎的地址（`REBORN_PROVISION_ENGINE_ADDR`，引擎的 `8100` 监听），并且两边有同一把签名密钥（`REBORN_PROVISION_INTERNAL_KEY`，至少 32 字节，见 [configuration.md](configuration.md)）。按上表启用引擎时这两项由安装脚本或 Chart 配好，不用手工处理：compose 写在 `.env` 里（地址是容器网络内的服务名），二进制写在 `/etc/reborn/reborn.env` 里（地址是本机回环），Helm 的密钥在 Chart 建的 Secret 里、地址指向集群内的 Service。少了任何一项时这三项返回 503，其余功能照常。
+- 这些内部接口只有签名认证、没有传输加密，而导出与迁入的内容是状态明文：三种部署的缺省都让 `8100` 只在内部可达（compose 不对宿主机发布、Helm 只有集群内的 Service；二进制部署在防火墙上不要对外开放它）。分机部署、core 要跨主机访问引擎时走可信内网，或在引擎前面加一层 TLS 并把 `REBORN_PROVISION_ENGINE_ADDR` 写成 `https://` 地址。
+- 更换内部密钥：把 core 与引擎读到的 `REBORN_PROVISION_INTERNAL_KEY` 同时改成 `新,旧`（逗号分隔，第一把用于签名，两把都能通过校验），重启 core 与引擎；稳定后再去掉旧的那一把。compose 改 `.env` 后重跑 `scripts/compose-upgrade.sh`，二进制改 `/etc/reborn/reborn.env` 后重启 `reborn@core` 与 `reborn@provision`，Helm 用 `--set-string secret.values.REBORN_PROVISION_INTERNAL_KEY=...`（值里的逗号要写成 `\,`）或写在 values 文件里再 `helm upgrade`。
+- 结束上报、状态写入、未采纳状态上传这类大请求体的接口有进程级的并发上限，满时返回 429，执行节点会自动重试，不需要处理。
+- 云审计日志拉取：某个时段的事件过于密集、读不完时，引擎会跳过这一段并留一条说明（保留 24 小时，在云账号列表的审计接入进度里能看到），core 随后对相关的资源栈各安排一次只读核对。
 - core 这边由 `worker` 角色的 `provision` 循环分组负责落账、派发与过期处理；用 `SERVER_LOOPS` 拆分 worker 时要保证有进程在跑这个分组。
 
 执行节点（`SERVER_ROLES=runner`）：
@@ -132,10 +148,13 @@ Agent 侧用 `--ca-file` 指定私有 CA，`--insecure` 只用于开发。
 - 工作目录缺省 `/var/lib/reborn/provision-runner`（执行期间有云凭据与状态文件，建议 tmpfs 或加密卷）。一个目录只给一个节点进程用，每次运行结束后它的子目录会被删除。
 - 节点与引擎之间：同机时走回环地址上的明文端口；跨机器且中间不是可信网络时给引擎配 TLS 证书，节点的 `--engine-url` 写 `https://`，私有 CA 用 `--ca-file`。
 - 停止节点用正常的停止信号：它会先排空（不再领取新的运行，等正在执行的结束，最长等 `runner.drain_timeout`，缺省 2 小时）。systemd 单元的 `TimeoutStopSec` 要不小于这个值（安装脚本给资源编排节点写的是 7600 秒）。强行杀掉正在执行的节点，那次运行的结果会记为未知，对应的资源栈要先做只读核对才能继续变更。
+- 停机时如果引擎暂时收不了未采纳状态，结束上报可能来不及发出：这次运行按「结果未知」处理，资源栈进入「需要核对」，最终状态保留在节点工作目录下的隔离目录里，需要人工取出处理。执行容器触发内存上限（`runner.container_memory`）被终止时，资源栈同样进入「需要核对」。
 
 注意：
 
 - 执行引擎的 `engine.stop_grace` 不得小于执行节点的 `runner.stop_grace`（两边缺省都是 300 秒）。
 - 相关指标：引擎 `/metrics` 的 `provision_runner_api_requests_total`（节点协议请求，按操作与结果）、`provision_runs_total`（运行与状态事件）；core `/metrics` 的 `core_loop_backlog{loop="provision-settle"}`、`{loop="provision-launch"}`、`{loop="provision-expire"}`（待落账、待派发、待过期处理的积压）。
 - 受保护的资源类型（销毁时需要销毁许可的有状态资源）有一份平台内置清单；支持打标签的资源类型也有一份（这些类型的资源没有设置标签时计划被拦截）。两份清单里的类型名都没有逐个对照各 provider 的实际资源类型核实。上线前请按所用 provider 的文档校对，并在 core 配置文件的 `provision.protected_types`、`provision.taggable_types` 里覆盖。
+- 安全建议：生产环境的执行节点保持容器隔离（不要打开 `runner.allow_no_container`）、配置 provider 镜像目录（`runner.provider_mirror`，只从执行镜像里安装 provider），并限定平台允许的 provider 来源（core 的 `provision.provider_sources`：compose 与二进制写环境变量 `REBORN_PROVISION_PROVIDER_SOURCES`，逗号分隔；Helm 写 `provision.providerSources`）。
+- 三期功能（导入与移出资源、迁入状态文件、迁出平台、拆分与合并资源栈）由 core 配置 `provision.phase3_enabled` 控制，缺省关闭；core、cmdb、执行引擎、执行节点全部升级完成并执行完迁移后再打开：compose 在 `.env`、二进制在 `/etc/reborn/reborn.env` 里写 `REBORN_PROVISION_PHASE3_ENABLED=true` 后重启 core（compose 重跑 `scripts/compose-upgrade.sh`），Helm 用 `--set provision.phase3Enabled=true`。
 - 升级执行镜像（OpenTofu 或 provider 有安全更新时）：发布新版本后，在各节点机器上用新安装包重跑同一条 `agent-install.sh provision-runner`（带上同样的参数），脚本会换成新镜像的摘要。进行中的运行不会被中断。

@@ -7,19 +7,11 @@
 import type { ActionType, ProColumns } from '@ant-design/pro-components';
 import { ProTable } from '@ant-design/pro-components';
 import { Link, useModel, useQuery } from '@umijs/max';
-import {
-  Alert,
-  App,
-  Button,
-  Popconfirm,
-  Space,
-  Table,
-  Tag,
-  Tooltip,
-} from 'antd';
+import { Alert, App, Button, Space, Table, Tag, Tooltip } from 'antd';
 import type React from 'react';
 import { useRef, useState } from 'react';
 import { SectionTitle } from '@/components/SectionTitle';
+import { ConfirmLink } from '@/components/TableActions';
 import {
   approveProvisionDriftResolution,
   cancelProvisionDriftResolution,
@@ -30,6 +22,7 @@ import {
   removeProvisionWaiver,
   requestProvisionDriftResolution,
 } from '@/services/provision/drift';
+import { importProvisionOrphan } from '@/services/provision/stack';
 import {
   PROVISION_DRIFT_KINDS,
   PROVISION_DRIFT_STATUSES,
@@ -54,6 +47,7 @@ import {
   PROVISION_LIMITS,
   RESOLUTION_KIND_META,
   RESOLUTION_STATUS_META,
+  stateOpRegisterBlocker,
 } from '../components/meta';
 import { useProvisionStyles } from '../components/styles';
 import { Code, EnumBadge } from '../components/tags';
@@ -78,6 +72,13 @@ const waivable = (d: ProvisionDrift): boolean =>
 /** 能不能关闭：核对读到的差异不能关（要采纳、回滚或豁免），其余待处理项可以 */
 const closable = (d: ProvisionDrift): boolean =>
   d.status === 'open' && d.kind !== 'attribute';
+
+/** 能不能导入到状态：待处理的孤儿资源，且知道它的资源地址与云上标识（导入用的就是这两项） */
+const importable = (d: ProvisionDrift): boolean =>
+  d.status === 'open' &&
+  d.kind === 'orphan' &&
+  Boolean(d.address) &&
+  Boolean(d.externalId);
 
 /** JSON 对象文本 → 键值对（值按 JSON 字面量显示）；空对象、解析不了都得空数组 */
 const jsonEntries = (text?: string): [string, string][] => {
@@ -198,9 +199,11 @@ export const DriftTab: React.FC<{
   busy: boolean;
   /** 申请、审批、撤销豁免之后刷新栈详情（会改变栈的状态或待处理数） */
   onChanged: () => void;
-}> = ({ stack, busy, onChanged }) => {
+  /** 把孤儿资源登记为导入之后：刷新栈详情，并提示「生成变更计划后生效」 */
+  onRegistered: () => void;
+}> = ({ stack, busy, onChanged, onRegistered }) => {
   const t = useT();
-  const { message } = App.useApp();
+  const { message, modal } = App.useApp();
   const { styles } = useProvisionStyles();
   const has = usePermissions();
   const userText = useUserText();
@@ -238,6 +241,8 @@ export const DriftTab: React.FC<{
 
   const canResolve = has('provision.stack.resolve_drift') && !destroyed;
   const canReview = has('provision.stack.review_drift');
+  const canImport = has('provision.stack.import') && !destroyed;
+  const importBlocker = stateOpRegisterBlocker(stack);
   // 采纳与回滚针对栈当前全部差异，只在「漂移待处理」且没有未了结申请、没有在途运行时可用
   const canWhole = canResolve && !open && !busy && stack.status === 'drifted';
   const selectedWaivable =
@@ -325,6 +330,37 @@ export const DriftTab: React.FC<{
       width: 170,
       renderText: (_, row) => formatTime(row.lastTime),
     },
+    ...(canImport
+      ? [
+          {
+            title: t('common.column.action'),
+            valueType: 'option',
+            width: 110,
+            render: (_, row) =>
+              importable(row) ? (
+                <Tooltip title={importBlocker ? t(importBlocker) : undefined}>
+                  <span>
+                    <ConfirmLink
+                      disabled={Boolean(importBlocker)}
+                      title={t('pages.provision.stateOp.orphan.title')}
+                      description={t(
+                        'pages.provision.stateOp.orphan.description',
+                        { address: row.address, externalId: row.externalId },
+                      )}
+                      onConfirm={async () => {
+                        await importProvisionOrphan(stack.id, row.id);
+                        actionRef.current?.reload();
+                        onRegistered();
+                      }}
+                    >
+                      {t('pages.provision.stateOp.orphan')}
+                    </ConfirmLink>
+                  </span>
+                </Tooltip>
+              ) : null,
+          } satisfies ProColumns<ProvisionDrift>,
+        ]
+      : []),
   ];
 
   return (
@@ -388,21 +424,25 @@ export const DriftTab: React.FC<{
                   </Button>
                 )}
                 {!canReview && canResolve && open.requestUser === me && (
-                  <Popconfirm
-                    title={t('pages.provision.drift.cancel.title')}
-                    onConfirm={async () => {
-                      try {
-                        await cancelProvisionDriftResolution(open.id);
-                        done();
-                      } catch {
-                        // 失败由请求层提示
-                      }
-                    }}
+                  <Button
+                    size="small"
+                    onClick={() =>
+                      modal.confirm({
+                        title: t('pages.provision.drift.cancel.title'),
+                        okButtonProps: { danger: true },
+                        onOk: async () => {
+                          try {
+                            await cancelProvisionDriftResolution(open.id);
+                            done();
+                          } catch {
+                            // 失败由请求层提示
+                          }
+                        },
+                      })
+                    }
                   >
-                    <Button size="small">
-                      {t('pages.provision.drift.cancel')}
-                    </Button>
-                  </Popconfirm>
+                    {t('pages.provision.drift.cancel')}
+                  </Button>
                 )}
               </Space>
             )
@@ -411,6 +451,8 @@ export const DriftTab: React.FC<{
       )}
       <ProTable<ProvisionDrift>
         ghost
+        size="small"
+        className={styles.tabTable}
         rowKey="id"
         actionRef={actionRef}
         options={false}
@@ -430,52 +472,48 @@ export const DriftTab: React.FC<{
             : undefined
         }
         tableAlertRender={false}
-        toolBarRender={() =>
-          canResolve
-            ? [
-                <Button
-                  key="adopt"
-                  type="primary"
-                  disabled={!canWhole}
-                  onClick={() => setDialog({ kind: 'request', verb: 'adopt' })}
-                >
-                  {t('pages.provision.drift.request.adopt')}
-                </Button>,
-                <Button
-                  key="revert"
-                  disabled={!canWhole}
-                  onClick={() => setDialog({ kind: 'request', verb: 'revert' })}
-                >
-                  {t('pages.provision.drift.request.revert')}
-                </Button>,
-                <Button
-                  key="waive"
-                  disabled={!selectedWaivable}
-                  onClick={() =>
-                    setDialog({
-                      kind: 'request',
-                      verb: 'waive',
-                      ids: selected.map((d) => d.id),
-                    })
-                  }
-                >
-                  {t('pages.provision.drift.request.waive')}
-                </Button>,
-                <Button
-                  key="close"
-                  disabled={!selectedClosable}
-                  onClick={() =>
-                    setDialog({
-                      kind: 'request',
-                      verb: 'close',
-                      ids: selected.map((d) => d.id),
-                    })
-                  }
-                >
-                  {t('pages.provision.drift.request.close')}
-                </Button>,
-              ]
-            : []
+        headerTitle={
+          canResolve && (
+            <Space>
+              <Button
+                type="primary"
+                disabled={!canWhole}
+                onClick={() => setDialog({ kind: 'request', verb: 'adopt' })}
+              >
+                {t('pages.provision.drift.request.adopt')}
+              </Button>
+              <Button
+                disabled={!canWhole}
+                onClick={() => setDialog({ kind: 'request', verb: 'revert' })}
+              >
+                {t('pages.provision.drift.request.revert')}
+              </Button>
+              <Button
+                disabled={!selectedWaivable}
+                onClick={() =>
+                  setDialog({
+                    kind: 'request',
+                    verb: 'waive',
+                    ids: selected.map((d) => d.id),
+                  })
+                }
+              >
+                {t('pages.provision.drift.request.waive')}
+              </Button>
+              <Button
+                disabled={!selectedClosable}
+                onClick={() =>
+                  setDialog({
+                    kind: 'request',
+                    verb: 'close',
+                    ids: selected.map((d) => d.id),
+                  })
+                }
+              >
+                {t('pages.provision.drift.request.close')}
+              </Button>
+            </Space>
+          )
         }
         expandable={{
           expandedRowRender: (row) => <DriftDetail drift={row} />,
@@ -527,26 +565,23 @@ export const DriftTab: React.FC<{
                       title: t('common.column.action'),
                       width: 90,
                       render: (_: unknown, row: ProvisionWaiver) => (
-                        <Popconfirm
+                        <ConfirmLink
+                          danger
                           title={t('pages.provision.drift.removeWaiver.title')}
                           description={t(
                             'pages.provision.drift.removeWaiver.description',
                           )}
                           onConfirm={async () => {
-                            try {
-                              await removeProvisionWaiver(
-                                stack.id,
-                                row.address,
-                                row.attribute,
-                              );
-                              done();
-                            } catch {
-                              // 失败由请求层提示
-                            }
+                            await removeProvisionWaiver(
+                              stack.id,
+                              row.address,
+                              row.attribute,
+                            );
+                            done();
                           }}
                         >
-                          <a>{t('common.action.remove')}</a>
-                        </Popconfirm>
+                          {t('common.action.remove')}
+                        </ConfirmLink>
                       ),
                     },
                   ]

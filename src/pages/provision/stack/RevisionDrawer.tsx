@@ -24,9 +24,13 @@ import type {
   ProvisionTemplateVersion,
 } from '@/services/provision/typings';
 import { useFormRules, useT } from '@/utils/i18n';
-import { useProvisionTemplates } from '../components/hooks';
+import {
+  useProvisionTemplates,
+  useVersionOptionLabel,
+} from '../components/hooks';
 import { PROVISION_LIMITS } from '../components/meta';
 import { ReferencesField } from '../components/ReferencesField';
+import { validateStatusOf } from '../components/templateMeta';
 import { VariableFields } from '../components/VariableFields';
 import {
   buildVariables,
@@ -72,6 +76,7 @@ export const RevisionDrawer: React.FC<{
   const { message } = App.useApp();
   const rules = useFormRules();
   const [form] = Form.useForm<RevisionFormValues>();
+  const versionLabel = useVersionOptionLabel();
   // 跨栈引用只能上层引用下层：按本栈模板的分层限制可引用的栈
   const templates = useProvisionTemplates();
   const fromLayer =
@@ -125,6 +130,7 @@ export const RevisionDrawer: React.FC<{
         const { plain, secret } = buildVariables(
           variables.filter((v) => !referenced.has(v.name)),
           values.vars,
+          latestRevision?.variables,
         );
         // 填了任何一个敏感变量，之前保存过的就都要重填（平台解不开已保存的取值）
         const saved = latestRevision?.sensitiveNames ?? [];
@@ -175,8 +181,15 @@ export const RevisionDrawer: React.FC<{
         allowClear={false}
         options={versions.map((v) => ({
           value: v.id,
-          label: v.note ? `${v.label} · ${v.note}` : v.label,
+          label: versionLabel(v),
         }))}
+        extra={
+          version &&
+          version.id !== baseVersionId &&
+          validateStatusOf(version) !== 'passed'
+            ? t('pages.provision.template.validate.notPassedHint')
+            : undefined
+        }
         rules={[rules.select(t('pages.provision.stack.templateVersion'))]}
       />
       <ProFormText
@@ -193,6 +206,7 @@ export const RevisionDrawer: React.FC<{
         variables={version?.variables}
         editing
         savedSecrets={latestRevision?.sensitiveNames}
+        live={{ versionId: version?.id, stackId: stack.id }}
       />
       <Col span={24}>
         <SectionTitle style={{ marginTop: 4 }}>

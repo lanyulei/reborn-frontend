@@ -5,7 +5,16 @@
  * 计划还会变化（等审批、等执行、执行中）时每 5 秒刷新。
  */
 import { Link, useModel, useParams, useQuery } from '@umijs/max';
-import { Alert, App, Button, Descriptions, Flex, Table, Tag } from 'antd';
+import {
+  Alert,
+  App,
+  Button,
+  Descriptions,
+  Flex,
+  Table,
+  Tag,
+  Typography,
+} from 'antd';
 import type React from 'react';
 import { useState } from 'react';
 import { SectionTitle } from '@/components/SectionTitle';
@@ -29,6 +38,7 @@ import { useT } from '@/utils/i18n';
 import { PAGE_QUERY_OPTIONS } from '@/utils/query';
 import { usePageVisible } from '@/utils/usePageVisible';
 import { ChangeSetView } from '../components/ChangeSetView';
+import { CostEstimateView } from '../components/CostEstimate';
 import { DetailShell } from '../components/DetailShell';
 import { CommentModal } from '../components/dialogs';
 import { useNow, useUserText } from '../components/hooks';
@@ -101,9 +111,11 @@ const PlanView: React.FC<{ plan: ProvisionPlan; onChanged: () => void }> = ({
     <div>
       <Flex justify="space-between" align="center" wrap gap={8}>
         <Flex align="center" gap={12} wrap>
-          <Link to={`/provision/stack/${plan.stackId}`}>
-            {plan.stackName || plan.stackId.slice(0, 8)}
-          </Link>
+          <Typography.Title level={4} style={{ margin: 0 }}>
+            <Link to={`/provision/stack/${plan.stackId}`}>
+              {plan.stackName || plan.stackId.slice(0, 8)}
+            </Link>
+          </Typography.Title>
           {plan.destroy ? (
             <Tag color="error">{t('pages.provision.plan.kind.destroy')}</Tag>
           ) : plan.revert ? (
@@ -145,7 +157,7 @@ const PlanView: React.FC<{ plan: ProvisionPlan; onChanged: () => void }> = ({
         </Flex>
       </Flex>
 
-      <div style={{ marginTop: 12 }}>
+      <div className={styles.notices}>
         {plan.status === 'blocked' && (
           <Alert
             className={styles.notice}
@@ -296,6 +308,14 @@ const PlanView: React.FC<{ plan: ProvisionPlan; onChanged: () => void }> = ({
       )}
       <SectionTitle>{t('pages.provision.plan.section.approvals')}</SectionTitle>
       <ApprovalList approvals={plan.approvals} />
+      {plan.costEstimate && (
+        <>
+          <SectionTitle>
+            {t('pages.provision.pricing.estimate.title')}
+          </SectionTitle>
+          <CostEstimateView estimate={plan.costEstimate} />
+        </>
+      )}
       <SectionTitle>{t('pages.provision.plan.section.changeset')}</SectionTitle>
       <ChangeSetView changeset={plan.changeset} />
       {plan.revert && (
@@ -338,7 +358,6 @@ const PlanView: React.FC<{ plan: ProvisionPlan; onChanged: () => void }> = ({
 
 const ProvisionPlanDetailPage: React.FC = () => {
   const { id = '' } = useParams<{ id: string }>();
-  const t = useT();
   const visible = usePageVisible();
   const { data, error, isLoading, refetch } = useQuery({
     ...PAGE_QUERY_OPTIONS,
@@ -350,8 +369,6 @@ const ProvisionPlanDetailPage: React.FC = () => {
   });
   return (
     <DetailShell
-      backTo="/provision/plan"
-      backText={t('pages.provision.plan.backToList')}
       loading={isLoading}
       error={!data && error ? getProvisionErrorMessage(error) : undefined}
       onRetry={() => void refetch()}

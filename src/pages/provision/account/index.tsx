@@ -21,6 +21,7 @@ import { useProvisionStyles } from '../components/styles';
 import { AccountDrawer } from './AccountDrawer';
 import { AuditProgress } from './AuditProgress';
 import { ControlCard } from './ControlCard';
+import { useVerifyAccount } from './verify';
 
 const ProvisionAccountPage: React.FC = () => {
   const actionRef = useRef<ActionType>(null);
@@ -29,6 +30,7 @@ const ProvisionAccountPage: React.FC = () => {
   const has = usePermissions();
   const t = useT();
   const { control, runners, refetch } = useProvisionControl();
+  const verify = useVerifyAccount();
   // undefined = 抽屉关闭；null = 新建；对象 = 编辑
   const [formRow, setFormRow] = useState<ProvisionAccount | null | undefined>(
     undefined,
@@ -130,11 +132,19 @@ const ProvisionAccountPage: React.FC = () => {
       title: t('common.column.action'),
       valueType: 'option',
       fixed: 'right',
-      width: 130,
+      width: 190,
       render: (_, record) => [
         has('provision.account.update') && (
           <a key="edit" onClick={() => setFormRow(record)}>
             {t('common.action.edit')}
+          </a>
+        ),
+        has('provision.account.verify') && (
+          <a
+            key="verify"
+            onClick={() => verify({ id: record.id, name: record.spec.name })}
+          >
+            {t('pages.provision.account.verify.action')}
           </a>
         ),
         has('provision.account.delete') && (
@@ -188,7 +198,12 @@ const ProvisionAccountPage: React.FC = () => {
           key={formRow?.id ?? 'create'}
           row={formRow}
           onClose={() => setFormRow(undefined)}
-          onSaved={reload}
+          onSaved={(saved) => {
+            reload();
+            if (saved.verify && has('provision.account.verify')) {
+              void verify(saved, true);
+            }
+          }}
         />
       )}
     </PageContainer>

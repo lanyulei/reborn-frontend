@@ -100,7 +100,7 @@ curl -s http://127.0.0.1:8010/healthz          # 各服务的就绪探针：8010
 | 备份 / 恢复 | `sudo scripts/binary-backup.sh [目录]`（需要 postgresql-client）、`sudo scripts/binary-restore.sh <备份目录>`，见 [backup-restore.md](backup-restore.md) |
 | 加装 cicd | `sudo ./install.sh binary --with-cicd`（沿用已有 env，只多起一个服务） |
 | 加装日志链路数据面 | `sudo ./install.sh binary --with-telemetry`（沿用已有 env，补上 `REBORN_TELEMETRY_ADDR` 与 `REBORN_TELEMETRY_INTERNAL_KEY`，重启各服务并多起一个 `reborn@telemetry`） |
-| 加装资源编排执行引擎 | `sudo ./install.sh binary --with-provision`（沿用已有 env，多起一个 `reborn@provision`）。执行节点另装：`sudo scripts/agent-install.sh provision-runner --engine-url http://127.0.0.1:8101 --token '<节点 ID>.<密钥>'` |
+| 加装资源编排执行引擎 | `sudo ./install.sh binary --with-provision`（沿用已有 env，补上 `REBORN_PROVISION_ENGINE_ADDR` 与 `REBORN_PROVISION_INTERNAL_KEY`，重启各服务并多起一个 `reborn@provision`）。执行节点另装：`sudo scripts/agent-install.sh provision-runner --engine-url http://127.0.0.1:8101 --token '<节点 ID>.<密钥>'` |
 
 升级会保留最近 3 个版本（`--keep N` 可调）。
 
@@ -118,7 +118,7 @@ sudo systemctl restart reborn.target
 
 ## 分机部署与多实例
 
-- 分机：每台机器都跑安装脚本（同一份 `reborn.env`：主密钥、内部密钥、数据库连接串必须一致），然后在不需要的机器上 `systemctl disable --now reborn@<服务>`。服务之间的地址（`REBORN_AI_ADDR`、`REBORN_AI_CORE_ADDR`、`REBORN_CICD_ENGINE_ADDR`、`REBORN_TELEMETRY_ADDR`、k8s 的 `REBORN_SERVER_HTTP_ADVERTISE_ADDR`）改成对方可达的地址。core 到日志链路数据面的调用有签名、没有加密，跨主机时走内网或加一层 TLS。
+- 分机：每台机器都跑安装脚本（同一份 `reborn.env`：主密钥、内部密钥、数据库连接串必须一致），然后在不需要的机器上 `systemctl disable --now reborn@<服务>`。服务之间的地址（`REBORN_AI_ADDR`、`REBORN_AI_CORE_ADDR`、`REBORN_CICD_ENGINE_ADDR`、`REBORN_TELEMETRY_ADDR`、`REBORN_PROVISION_ENGINE_ADDR`、k8s 的 `REBORN_SERVER_HTTP_ADVERTISE_ADDR`）改成对方可达的地址。core 到日志链路数据面、到资源编排执行引擎（8100）的调用有签名、没有加密，跨主机时走内网或加一层 TLS。
 - 多实例：core、notify、cmdb、monitor、job（engine）、k8s、cicd（engine）、telemetry、provision（engine）都可以跑多个实例；ai 目前保持单实例。core 多实例时 `/var/lib/reborn/core/uploads` 必须是共享存储，或改用 S3；cicd 多实例时依赖缓存改用 S3。
 - 数据库连接数按实例数预留，每个实例约 17 条（notify 33 条），详见 [production.md](production.md)。
 - 服务必须直连 PostgreSQL（选主用会话级 advisory lock，不能经事务级连接池）。

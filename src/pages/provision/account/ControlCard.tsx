@@ -82,9 +82,7 @@ export const ControlCard: React.FC<{
   return (
     <Card
       variant="outlined"
-      size="small"
       style={{ marginBottom: 16 }}
-      styles={{ header: { padding: '16px 24px' } }}
       title={
         <Flex align="center" gap={8}>
           {t('pages.provision.control.title')}

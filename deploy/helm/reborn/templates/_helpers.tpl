@@ -266,6 +266,16 @@ exec /app/bin/migrate -conf /app/configs up
   value: {{ printf "http://%s-telemetry:8090" (include "reborn.fullname" .) | quote }}
 {{ include "reborn.secretEnv" (dict "ctx" . "name" "REBORN_TELEMETRY_INTERNAL_KEY") }}
 {{- end }}
+{{- if .Values.provision.enabled }}
+- name: REBORN_PROVISION_ENGINE_ADDR
+  value: {{ printf "http://%s-provision:8100" (include "reborn.fullname" .) | quote }}
+{{ include "reborn.secretEnv" (dict "ctx" . "name" "REBORN_PROVISION_INTERNAL_KEY" "optional" true) }}
+{{- end }}
+{{- if .Values.provision.phase3Enabled }}
+- name: REBORN_PROVISION_PHASE3_ENABLED
+  value: "true"
+{{- end }}
+{{- include "reborn.plainEnv" (dict "name" "REBORN_PROVISION_PROVIDER_SOURCES" "value" (join "," (.Values.provision.providerSources | default list))) }}
 - name: REBORN_SECURITY_FORCE_PASSWORD_CHANGE
   value: {{ .Values.security.forcePasswordChange | toString | quote }}
 {{- include "reborn.plainEnv" (dict "name" "REBORN_DATA_SCHEMA_CHECK" "value" .Values.security.schemaCheck) }}
@@ -351,12 +361,15 @@ core 回连调试终端用的地址缺省是 Pod 自己的地址（多副本时�
 {{- end -}}
 
 {{/*
-资源编排执行引擎只跑 engine 角色。数据库与主密钥是公共项（go-services.yaml），不接事件总线，core 也不需要它的地址。
+资源编排执行引擎只跑 engine 角色。数据库与主密钥是公共项（go-services.yaml），不接事件总线。
+内部密钥与 core 读同一个 REBORN_PROVISION_INTERNAL_KEY（core 经 Service 的 8100 调用引擎的内部接口：实时候选项、
+状态导出 / 迁入）。写成 optional：用 existingSecret 的老安装里没有这个键时两边照常启动，只是这几项功能停用。
 配了 TLS Secret 就以证书监听执行节点协议端口（8101）；没配时是镜像自带配置的明文监听。
 */}}
 {{- define "reborn.env.provision" -}}
 - name: SERVER_ROLES
   value: engine
+{{ include "reborn.secretEnv" (dict "ctx" . "name" "REBORN_PROVISION_INTERNAL_KEY" "optional" true) }}
 {{- if .Values.provision.tlsSecret }}
 - name: REBORN_SERVER_RUNNER_CERT_FILE
   value: /etc/reborn/provision/tls/tls.crt

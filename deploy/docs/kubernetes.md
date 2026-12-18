@@ -27,7 +27,7 @@ helm upgrade --install reborn oci://ghcr.io/lanyulei/charts/reborn -n reborn --c
 - 强制改密缺省关闭：`--set security.forcePasswordChange=true`。
 - 持续交付引擎：`--set cicd.enabled=true --set features.monitorSiteUrl=https://ops.example.com`，多副本时 `cicd.cache.driver=s3`。
 - 日志链路数据面：`--set telemetry.enabled=true`。core 会多出它的地址（集群内的 Service，8090）与内部密钥两个环境变量，密钥自动生成；用 `existingSecret` 时要先在 Secret 里加上 `REBORN_TELEMETRY_INTERNAL_KEY`。不启用时 core 的环境变量不变，日志检索和链路检索页提示服务不可用。生产环境用 `telemetry.configOverride` 收紧出站地址策略，见 [components.md](components.md) 第 8 节。
-- 资源编排执行引擎：`--set provision.enabled=true`。不启用时资源编排的页面照常可用，只是提交的运行一直排队。执行节点不在集群里：它要用宿主机的容器运行时，装在集群外能连到节点协议端口（8101）的 Linux 机器上；要给集群外的节点用时再发布这个端口（`provision.runnerProtocol.type=NodePort` 或 `LoadBalancer`），并配 TLS（`provision.tlsSecret`）。见 [components.md](components.md) 第 9 节。
+- 资源编排执行引擎：`--set provision.enabled=true`。不启用时资源编排的页面照常可用，只是提交的运行一直排队。启用后 core 会多出它的地址（集群内的 Service，8100）与内部密钥两个环境变量，密钥自动生成；用 `existingSecret` 时自己在 Secret 里加上 `REBORN_PROVISION_INTERNAL_KEY`（没有它只是变量的实时候选项、状态的导出与迁入不可用）。三期功能的开关是 `provision.phase3Enabled`（全部组件升级完成后再打开），允许的 provider 来源清单是 `provision.providerSources`。执行节点不在集群里：它要用宿主机的容器运行时，装在集群外能连到节点协议端口（8101）的 Linux 机器上；要给集群外的节点用时再发布这个端口（`provision.runnerProtocol.type=NodePort` 或 `LoadBalancer`），并配 TLS（`provision.tlsSecret`）。见 [components.md](components.md) 第 9 节。
 - 多副本：各服务 `replicaCount`；core 多副本时上传目录要 RWX 卷（或改 S3）；渲染时按副本数核对 `postgresql.maxConnections`，不够直接报错。
 
 ## 装完
