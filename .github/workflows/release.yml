@@ -54,17 +54,17 @@ jobs:
         image:
           [core, notify, cmdb, monitor, job, k8s, ai, cicd, telemetry, provision, frontend, k8s-agent, k8s-shell, provision-executor]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           path: reborn-frontend
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: ${{ github.repository_owner }}/reborn-backend
           ref: ${{ needs.meta.outputs.backend_ref }}
           path: reborn-backend
-      - uses: docker/setup-qemu-action@v3
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -78,19 +78,19 @@ jobs:
     needs: meta
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           path: reborn-frontend
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: ${{ github.repository_owner }}/reborn-backend
           ref: ${{ needs.meta.outputs.backend_ref }}
           path: reborn-backend
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version: 1.27.5
           cache-dependency-path: reborn-backend/*/go.sum
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - run: npm install -g pnpm@12.16.1
@@ -102,7 +102,7 @@ jobs:
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | helm registry login ghcr.io -u "${{ github.actor }}" --password-stdin
           helm push "dist/reborn-${{ needs.meta.outputs.version }}.tgz" "oci://ghcr.io/${{ needs.meta.outputs.owner }}/charts"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: release-files
           path: dist/*
@@ -112,8 +112,8 @@ jobs:
     needs: [meta, images, artifacts]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           name: release-files
           path: dist
